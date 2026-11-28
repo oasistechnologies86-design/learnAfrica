@@ -8,7 +8,7 @@ quizzes, certificates, payments, payouts, live sessions, and a real-time communi
 - **Database:** **Supabase Postgres** (production) / SQLite (local dev) — auto-detected
 - **File storage:** **Supabase Storage** (thumbnails, avatars, resources, videos)
 - **Payments:** **Paystack** (Ghana MoMo, cards, GHIPSS) with a mock mode for local dev
-- **Email OTP:** **SendPulse** (optional signup verification)
+- **Email:** Optional account-verification and account-recovery workflows; provider setup is only needed when those email features are enabled
 
 > This is the main project guide. The frontend folder also contains a short frontend-specific README.
 
@@ -46,18 +46,18 @@ Read the question that matches you and go to that part.
    so nothing can cost you money.
 
 2. I want to put the app online so other people can use it.
-   You will deploy the two programs and create a few free accounts (a database, a
-   file store, a payment account, and an email account). Do these in order:
-   [Part 1: Supabase](#production-setup--part-1-supabase),
-   [Part 2: SendPulse](#production-setup--part-2-sendpulse-email-otp),
-   [Part 3: Paystack](#production-setup--part-3-paystack-payments),
-   [Deploy the backend to Render](#deploy-the-backend-to-render), then
+   Set up the database and storage, configure Paystack for real payments, then
+   deploy the backend to Render and frontend to Vercel. Email providers and
+   browser push are optional integrations; only configure them if you intend to
+   use those features. See [Supabase](#production-setup--part-1-supabase),
+   [Paystack](#production-setup--part-3-paystack-payments),
+   [Deploy the backend to Render](#deploy-the-backend-to-render), and
    [Deploy the frontend to Vercel](#deploy-the-frontend-to-vercel).
 
-3. My app is already online. I want to switch on the newer features (emergency
-   password reset, choosing which email account sends mail, and Google sign-in).
-   Go to [Production setup — part 4](#production-setup--part-4-google-sign-in-and-email-senders-optional),
-   then [Turning features on in the admin panel](#turning-features-on-in-the-admin-panel).
+3. My app is already online. I want to configure optional integrations.
+   See [Google sign-in and email provider configuration](#production-setup--part-4-google-sign-in-and-email-senders-optional),
+   [browser push notifications](#browser-push-notifications), and
+   [Turning features on in the admin panel](#turning-features-on-in-the-admin-panel).
 
 4. Something is broken.
    Go to [Troubleshooting](#troubleshooting).
@@ -145,7 +145,7 @@ when you already know the app runs on your own machine.
   any course. See `frontend/src/components/customLessons/`.
 - **Search & filters** — by title, description, category, instructor, tag, course code.
 - **Community chat** over WebSockets, plus per-lesson discussion boards.
-- **Email OTP verification** (optional) via SendPulse, toggled from the admin panel.
+- **Account email workflows** such as optional signup verification and password recovery. These are separate from in-app notifications and browser push.
 - **Payments & payouts** — revenue split between platform and instructor, with manual
   and automatic payout flows.
 - **Database backup & restore** from the admin panel (JSON export/import).
@@ -164,7 +164,8 @@ when you already know the app runs on your own machine.
 | Database | Supabase Postgres (prod) / SQLite (dev) |
 | File storage | Supabase Storage |
 | Payments | Paystack |
-| Email | SendPulse |
+| Email integrations | SendPulse and connected Gmail accounts (optional; see email setup section) |
+| Browser push | Standard Web Push with VAPID keys; no paid notification vendor required |
 
 > ⚠ **Do not upgrade gunicorn past 23.x.** gunicorn 26 removed the built-in eventlet
 > worker (`--worker-class eventlet`), which is exactly what the
@@ -194,7 +195,7 @@ learnAfrica/
 │   ├── requirements.txt
 │   ├── render.yaml                   # Legacy config file; deploy using a Render Web Service
 │   ├── Procfile                      # Alternate start command
-│   ├── env.example                   # Local env template → copy to .env
+│   ├── .env.example                  # Current backend environment template → copy to .env
 │   └── check_sendpulse.py             # Standalone SendPulse credential tester
 │
 ├── frontend/                         # React SPA (deploys to Vercel)
@@ -1595,3 +1596,69 @@ LearnAfrica supports five quiz question types in the instructor editor and JSON 
 Option indexes start at zero, so `0` means the first option. Dropdown questions are single-answer questions. The correct answer stays on the server during an active assessment, and the server grades the submitted option index. Choice and dropdown questions require at least two non-empty options and a valid zero-based `correct_answer`. Multiple-selection questions use `correct_answers` with at least two valid indexes. Fill-in-the-blank questions use a non-empty text `correct_answer`. The instructor's **Download template** includes an example of every supported question type.
 
 The generic instruction above student questions no longer says that some questions may have multiple answers. The multiple-selection question itself displays **Select all that apply**. The existing assessment information shown before the quiz starts is unchanged.
+
+
+---
+
+## Current implementation notes (verified against the repository)
+
+This section records the current configuration and avoids treating optional integrations as mandatory.
+
+### Notifications
+
+- **In-app notifications** are part of the application and use the app's notification state and real-time connection. They do not require a paid notification provider.
+- **Browser push notifications** use the standard Web Push protocol with VAPID keys. They are optional and require an explicit user action in Settings before the browser permission prompt is shown.
+- To enable browser push, configure `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, and `VAPID_SUBJECT` on the backend host. Keep the private key on the backend only. Follow [docs/browser-push-notifications.md](docs/browser-push-notifications.md) for key generation, setup, and expected behaviour.
+- Browser push is not the same as in-app notifications. In-app notifications continue independently if browser push is not configured.
+- The notification sound preference is controlled in the user's settings. Browser push delivery timing can be affected by browser/OS restrictions and a sleeping free hosting instance.
+
+### Email integrations: do not confuse email with notifications
+
+The codebase still contains email-related account workflows and provider integrations. SendPulse and Gmail sender setup is therefore documented as an optional integration, not as a requirement for running the core LMS. Do not configure email providers just to receive in-app notifications or browser push.
+
+The current repository includes email verification and password-recovery code. If the product's email policy changes, update the backend implementation and its tests as well as this documentation; changing this README alone does not disable email sending.
+
+### Environment templates
+
+Use the checked-in templates as the source of truth when creating local environment files:
+
+- Backend: copy `backend/.env.example` to `backend/.env`.
+- Frontend: copy `frontend/.env.example` to `frontend/.env.local`.
+
+The older `backend/env.example` file is retained for compatibility. Prefer `.env.example` for new setup. The frontend only receives `VITE_*` values; never place backend secrets, database credentials, Paystack secret keys, Supabase service keys, or VAPID private keys in the frontend environment.
+
+### Frontend commands
+
+The current `frontend/package.json` provides these scripts:
+
+| Command | Purpose |
+|---|---|
+| `npm run dev` | Start the Vite development server. |
+| `npm run build` | Run the SEO prebuild step and create the production build. |
+| `npm run preview` | Preview the built frontend locally. |
+| `npm run lint` | Run ESLint. |
+| `npm run verify:pdf` | Run PDF verification checks. |
+| `npm run verify:documents` | Run document verification checks. |
+| `npm run verify:mobile` | Run mobile navigation verification. |
+| `npm run verify:statement` | Run statement verification. |
+| `npm run verify:navigation` | Run navigation verification. |
+| `npm run verify:branding` | Run branding verification. |
+
+Run a script from the `frontend/` directory.
+
+### Mobile header controls
+
+The mobile header keeps its existing overall header height. The theme, notification, and icon-only logout controls use larger touch targets (44px) to make them easier to tap. This is a responsive control-size adjustment, not a change to the desktop header layout.
+
+### Roles and access control
+
+The application has student, instructor, and administrator experiences. Instructor access also depends on the instructor approval status. The backend contains compatibility checks for the legacy `superadmin` role in some authorization and bootstrap paths; do not create or assign a separate super-admin role as part of ordinary user administration. The configured owner account is protected by the backend bootstrap and restore safeguards.
+
+### Deployment and operational cautions
+
+- The backend is a Render Web Service and the frontend is a Vercel project. The repository's `backend/render.yaml` is not the recommended Blueprint deployment path; follow the Web Service instructions in this guide.
+- After changing frontend `VITE_*` variables in Vercel, rebuild/redeploy the frontend because Vite embeds them at build time.
+- Keep backend secrets in Render environment settings or a local ignored `.env` file. Never commit real credentials.
+- Browser push requires backend VAPID configuration and a redeploy after changing those variables.
+- This README describes repository configuration. It does not certify that external Render, Vercel, Supabase, Paystack, Google, or email-provider dashboards are currently configured correctly.
+
