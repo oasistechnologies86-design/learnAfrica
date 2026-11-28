@@ -89,7 +89,11 @@ export default function SettingsPage() {
 
   useEffect(() => {
     if (!user) return;
-    pushApi('/api/push/status').then(result => setBrowserPushEnabled(!!result.enabled)).catch(() => setBrowserPushEnabled(false));
+    pushApi('/api/push/status').then(async result => {
+      const registration = await navigator.serviceWorker.register('/sw.js');
+      const subscription = await registration.pushManager.getSubscription();
+      setBrowserPushEnabled(!!subscription && (result.endpoints || []).includes(subscription.endpoint));
+    }).catch(() => setBrowserPushEnabled(false));
   }, [user?.id]);
 
   const toggleBrowserPush = async () => {
@@ -108,12 +112,12 @@ export default function SettingsPage() {
         setPushMessage('Browser notifications are turned off.');
         return;
       }
+      const { publicKey } = await pushApi('/api/push/public-key');
+      if (!publicKey) throw new Error('Browser notifications are not configured yet.');
       const permission = Notification.permission === 'default' ? await Notification.requestPermission() : Notification.permission;
       if (permission !== 'granted') throw new Error(permission === 'denied'
         ? 'Notifications are blocked in your browser. Allow them in browser site settings first.'
         : 'Notification permission was not granted.');
-      const { publicKey } = await pushApi('/api/push/public-key');
-      if (!publicKey) throw new Error('Browser notifications are not configured yet.');
       const subscription = existing || await registration.pushManager.subscribe({
         userVisibleOnly: true, applicationServerKey: decodeVapidKey(publicKey),
       });

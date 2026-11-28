@@ -6008,9 +6008,9 @@ def create_app() -> Flask:
     @token_required
     def push_status():
         db = get_db()
-        count = db.execute('SELECT COUNT(*) AS total FROM push_subscriptions WHERE user_id=?',
-                           (g.current_user['user_id'],)).fetchone()
-        return jsonify({'enabled': bool(count and int(count['total'] or 0) > 0)})
+        rows = db.execute('SELECT endpoint FROM push_subscriptions WHERE user_id=?',
+                          (g.current_user['user_id'],)).fetchall()
+        return jsonify({'endpoints': [row['endpoint'] for row in rows]})
 
     @app.route('/api/push/subscribe', methods=['POST'])
     @token_required
