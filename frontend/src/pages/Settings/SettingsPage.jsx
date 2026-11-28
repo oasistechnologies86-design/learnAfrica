@@ -3,7 +3,7 @@ import { useTheme } from '../../context/ThemeContext';
 import { useAuth } from '../../context/AuthContext';
 import { Button } from '../../components/common/Button';
 import { Card, CardContent, CardHeader, CardTitle } from '../../components/common/Card';
-import { Loader2, Save, CheckCircle2, XCircle, Bell, Shield, Palette, GraduationCap, AlertTriangle, Trash2 } from 'lucide-react';
+import { Loader2, Save, CheckCircle2, XCircle, Bell, Shield, Palette, GraduationCap, AlertTriangle, Trash2, Volume2, VolumeX } from 'lucide-react';
 import DeleteAccountSection from '../../components/delete/DeleteAccountSection';
 import UpdatePasswordSection from '../../components/updatepassword/UpdatePasswordSection';
 import { cn } from '../../lib/utils';
@@ -21,8 +21,12 @@ const SettingRow = ({ label, desc, children, icon: Icon }) => (
   </div>
 );
 
-const Switch = ({ checked, onChange, disabled }) => (
+const Switch = ({ checked, onChange, disabled, label }) => (
   <button
+    type="button"
+    role="switch"
+    aria-checked={checked}
+    aria-label={label}
     onClick={onChange}
     disabled={disabled}
     className={cn(
@@ -37,7 +41,7 @@ const Switch = ({ checked, onChange, disabled }) => (
 
 export default function SettingsPage() {
   const { theme, toggleTheme } = useTheme();
-  const { isInstructorMode, user, updateUser } = useAuth();
+  const { isInstructorMode, user, updateUser, notificationSoundEnabled, setNotificationSoundEnabled } = useAuth();
 
   const [isSaving, setIsSaving] = useState(false);
   const [hasChanges, setHasChanges] = useState(false);
@@ -166,7 +170,10 @@ export default function SettingsPage() {
               <Switch checked={settings.notifications.push} onChange={() => handleToggle('notifications', 'push')} />
             </SettingRow>
             <SettingRow label="Course Updates" desc="News about your enrolled courses" icon={Bell}>
-              <Switch checked={settings.notifications.updates} onChange={() => handleToggle('notifications', 'updates')} />
+              <Switch checked={settings.notifications.updates} onChange={() => handleToggle('notifications', 'updates')} label="Course updates" />
+            </SettingRow>
+            <SettingRow label="Notification Sound" desc={notificationSoundEnabled ? 'Play a chime when a new notification arrives' : 'Notification alerts will be silent'} icon={notificationSoundEnabled ? Volume2 : VolumeX}>
+              <Switch checked={notificationSoundEnabled} onChange={() => setNotificationSoundEnabled(!notificationSoundEnabled)} label="Notification sound" />
             </SettingRow>
           </CardContent>
         </Card>
