@@ -164,7 +164,47 @@ def create_notification(db, user_id: str, ntype: str, title: str,
         db.commit()
     except Exception:
         pass
+    try:
+        _send_browser_push(db, user_id, notif, use_postgres)
+    except Exception:
+        pass
     return notif
+
+
+def _send_browser_push(db, user_id: str, notif: dict, use_postgres: bool) -> None:
+    public_key = (os.environ.get('VAPID_PUBLIC_KEY') or '').strip()
+    private_key = (os.environ.get('VAPID_PRIVATE_KEY') or '').strip()
+    subject = (os.environ.get('VAPID_SUBJECT') or 'mailto:support@learnafrica.app').strip()
+    if not public_key or not private_key:
+        return
+    try:
+        from pywebpush import webpush, WebPushException
+    except ImportError:
+        return
+    ph = '%s' if use_postgres else '?'
+    rows = db.execute('SELECT id, endpoint, p256dh, auth FROM push_subscriptions WHERE user_id=' + ph, (user_id,)).fetchall()
+    import json as _json
+    payload = _json.dumps({
+        'title': str(notif.get('title') or 'LearnAfrica'),
+        'body': str(notif.get('message') or 'You have a new notification.'),
+        'url': '/',
+        'tag': str(notif.get('id') or 'learnafrica-notification'),
+    })
+    for row in rows:
+        try:
+            webpush(
+                subscription_info={'endpoint': row['endpoint'], 'keys': {'p256dh': row['p256dh'], 'auth': row['auth']}},
+                data=payload,
+                vapid_private_key=private_key,
+                vapid_claims={'sub': subject},
+                timeout=8,
+            )
+        except WebPushException as exc:
+            status = getattr(getattr(exc, 'response', None), 'status_code', None)
+            if status in (404, 410):
+                db.execute('DELETE FROM push_subscriptions WHERE id=' + ph + ' AND user_id=' + ph, (row['id'], user_id))
+        except Exception:
+            continue
 
 
 def push_notification(socketio, user_id: str, notif: dict) -> None:
