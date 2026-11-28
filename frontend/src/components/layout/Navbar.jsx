@@ -191,7 +191,7 @@ export default function Navbar() {
               z-[70] keeps the hamburger ABOVE the mobile menu overlay (z-50) so the
               user can always toggle the menu closed — the overlay starts below the
               header (top-16) and never covers this control. */}
-          <div className="lg:hidden relative z-[70] isolate flex items-center gap-2 shrink-0 min-w-0">
+          <div className="lg:hidden relative z-[70] isolate flex items-center gap-1 sm:gap-2 shrink-0 min-w-0">
             {isAuthenticated && <NotificationsDropdown compact />}
             <ThemeToggle compact />
             {isAuthenticated && <LogoutButton variant="icon" label="Logout" />}
@@ -200,7 +200,7 @@ export default function Navbar() {
               aria-label="Toggle menu"
               aria-expanded={isMobileMenuOpen}
               className={cn(
-                'relative z-[90] flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border transition-colors active:scale-95 touch-manipulation',
+                'relative z-[90] flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border transition-colors active:scale-95 touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2',
                 isMobileMenuOpen
                   ? 'border-primary bg-primary/10 text-primary'
                   : 'border-input bg-background hover:bg-muted'
