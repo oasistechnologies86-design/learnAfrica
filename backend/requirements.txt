@@ -34,3 +34,6 @@ python-dotenv==1.2.4
 # International country + phone data (maintained datasets)
 pycountry==26.2.16
 phonenumbers==9.0.41
+
+# Standard Web Push delivery; no paid notification vendor required
+pywebpush==2.0.3

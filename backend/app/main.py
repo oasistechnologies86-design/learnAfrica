@@ -30,7 +30,7 @@ from flask_socketio import SocketIO, emit, join_room
 from threading import Lock
 import jwt
 import requests
-from urllib.parse import urlencode
+from urllib.parse import urlencode, urlparse
 from html import escape
 
 from .database  import get_db, close_db, init_db, ensure_column, ensure_transactions_table
@@ -5995,6 +5995,68 @@ def create_app() -> Flask:
             }
             leaderboard_rows.append(item)
         return jsonify({'leaderboard': leaderboard_rows})
+
+    # ── BROWSER PUSH NOTIFICATIONS ───────────────────────────────────────────────
+    @app.route('/api/push/public-key', methods=['GET'])
+    def push_public_key():
+        key = (os.environ.get('VAPID_PUBLIC_KEY') or '').strip()
+        if not key:
+            return jsonify({'error': 'Browser push is not configured on the server.'}), 503
+        return jsonify({'publicKey': key})
+
+    @app.route('/api/push/status', methods=['GET'])
+    @token_required
+    def push_status():
+        db = get_db()
+        rows = db.execute('SELECT endpoint FROM push_subscriptions WHERE user_id=?',
+                          (g.current_user['user_id'],)).fetchall()
+        return jsonify({'endpoints': [row['endpoint'] for row in rows]})
+
+    @app.route('/api/push/subscribe', methods=['POST'])
+    @token_required
+    def push_subscribe():
+        data = request.get_json(silent=True) or {}
+        sub = data.get('subscription') or {}
+        endpoint = str(sub.get('endpoint') or '').strip()
+        keys = sub.get('keys') or {}
+        p256dh = str(keys.get('p256dh') or '').strip()
+        auth_key = str(keys.get('auth') or '').strip()
+        endpoint_host = (urlparse(endpoint).hostname or '').lower()
+        allowed_push_host = (
+            endpoint_host == 'fcm.googleapis.com'
+            or endpoint_host == 'web.push.apple.com'
+            or endpoint_host == 'push.services.mozilla.com'
+            or endpoint_host.endswith('.push.services.mozilla.com')
+            or endpoint_host.endswith('.notify.windows.com')
+        )
+        if urlparse(endpoint).scheme != 'https' or not allowed_push_host or not p256dh or not auth_key:
+            return jsonify({'error': 'A valid browser push subscription is required.'}), 400
+        if not (os.environ.get('VAPID_PUBLIC_KEY') and os.environ.get('VAPID_PRIVATE_KEY')):
+            return jsonify({'error': 'Browser push is not configured on the server.'}), 503
+        db = get_db()
+        uid = g.current_user['user_id']
+        db.execute(
+            'INSERT INTO push_subscriptions (id,user_id,endpoint,p256dh,auth,created_at,updated_at) '
+            'VALUES (?,?,?,?,?,CURRENT_TIMESTAMP,CURRENT_TIMESTAMP) '
+            'ON CONFLICT (endpoint) DO UPDATE SET user_id=excluded.user_id, '
+            'p256dh=excluded.p256dh, auth=excluded.auth, updated_at=CURRENT_TIMESTAMP',
+            (str(uuid.uuid4()), uid, endpoint, p256dh, auth_key)
+        )
+        db.commit()
+        return jsonify({'enabled': True})
+
+    @app.route('/api/push/subscribe', methods=['DELETE'])
+    @token_required
+    def push_unsubscribe():
+        data = request.get_json(silent=True) or {}
+        endpoint = str(data.get('endpoint') or '').strip()
+        if not endpoint:
+            return jsonify({'error': 'Subscription endpoint is required.'}), 400
+        db = get_db()
+        db.execute('DELETE FROM push_subscriptions WHERE user_id=? AND endpoint=?',
+                   (g.current_user['user_id'], endpoint))
+        db.commit()
+        return jsonify({'enabled': False})
 
     # ── NOTIFICATIONS ─────────────────────────────────────────────────────────────
     @app.route('/api/notifications', methods=['GET'])

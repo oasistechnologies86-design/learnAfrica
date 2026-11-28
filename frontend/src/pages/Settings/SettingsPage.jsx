@@ -48,6 +48,9 @@ export default function SettingsPage() {
   const [showDeleteVerification, setShowDeleteVerification] = useState(false);
   const [showPasswordForm, setShowPasswordForm] = useState(false);
   const [status, setStatus] = useState({ type: null, message: '' });
+  const [browserPushEnabled, setBrowserPushEnabled] = useState(false);
+  const [pushBusy, setPushBusy] = useState(false);
+  const [pushMessage, setPushMessage] = useState('');
 
   const [settings, setSettings] = useState({
     notifications: { email: true, push: false, updates: true },
@@ -66,6 +69,65 @@ export default function SettingsPage() {
       setHasChanges(false);
     }
   }, [user]);
+
+  const pushApi = async (path, options = {}) => {
+    const token = sessionStorage.getItem('auth_token');
+    const response = await fetch(`${import.meta.env.VITE_API_URL || ''}${path}`, {
+      ...options,
+      headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}), ...(options.headers || {}) },
+    });
+    const payload = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(payload.error || 'Browser notifications could not be updated.');
+    return payload;
+  };
+
+  const decodeVapidKey = value => {
+    const padded = value + '='.repeat((4 - value.length % 4) % 4);
+    const raw = atob(padded.replace(/-/g, '+').replace(/_/g, '/'));
+    return Uint8Array.from([...raw].map(char => char.charCodeAt(0)));
+  };
+
+  useEffect(() => {
+    if (!user) return;
+    pushApi('/api/push/status').then(async result => {
+      const registration = await navigator.serviceWorker.register('/sw.js');
+      const subscription = await registration.pushManager.getSubscription();
+      setBrowserPushEnabled(!!subscription && (result.endpoints || []).includes(subscription.endpoint));
+    }).catch(() => setBrowserPushEnabled(false));
+  }, [user?.id]);
+
+  const toggleBrowserPush = async () => {
+    setPushBusy(true);
+    setPushMessage('');
+    try {
+      if (!('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window)) {
+        throw new Error('This browser does not support push notifications.');
+      }
+      const registration = await navigator.serviceWorker.register('/sw.js');
+      const existing = await registration.pushManager.getSubscription();
+      if (browserPushEnabled && existing) {
+        await pushApi('/api/push/subscribe', { method: 'DELETE', body: JSON.stringify({ endpoint: existing.endpoint }) });
+        await existing.unsubscribe();
+        setBrowserPushEnabled(false);
+        setPushMessage('Browser notifications are turned off.');
+        return;
+      }
+      const { publicKey } = await pushApi('/api/push/public-key');
+      if (!publicKey) throw new Error('Browser notifications are not configured yet.');
+      const permission = Notification.permission === 'default' ? await Notification.requestPermission() : Notification.permission;
+      if (permission !== 'granted') throw new Error(permission === 'denied'
+        ? 'Notifications are blocked in your browser. Allow them in browser site settings first.'
+        : 'Notification permission was not granted.');
+      const subscription = existing || await registration.pushManager.subscribe({
+        userVisibleOnly: true, applicationServerKey: decodeVapidKey(publicKey),
+      });
+      await pushApi('/api/push/subscribe', { method: 'POST', body: JSON.stringify({ subscription: subscription.toJSON() }) });
+      setBrowserPushEnabled(true);
+      setPushMessage('Browser notifications are enabled on this device.');
+    } catch (error) {
+      setPushMessage(error.message || 'Could not update browser notifications.');
+    } finally { setPushBusy(false); }
+  };
 
   const handleToggle = (category, key) => {
     if (status.type) setStatus({ type: null, message: '' });
@@ -163,12 +225,10 @@ export default function SettingsPage() {
             </div>
           </CardHeader>
           <CardContent className="divide-y divide-border/40">
-            <SettingRow label="Email Communications" desc={user?.email || 'Updates to your primary inbox'} icon={Bell}>
-              <Switch checked={settings.notifications.email} onChange={() => handleToggle('notifications', 'email')} />
+            <SettingRow label="Push Notifications" desc="Receive LearnAfrica alerts through this browser" icon={Bell}>
+              <Switch checked={browserPushEnabled} onChange={toggleBrowserPush} disabled={pushBusy} label="Browser push notifications" />
             </SettingRow>
-            <SettingRow label="Push Notifications" desc="Real-time alerts via browser" icon={Bell}>
-              <Switch checked={settings.notifications.push} onChange={() => handleToggle('notifications', 'push')} />
-            </SettingRow>
+            {pushMessage && <p className="pb-3 text-xs text-muted-foreground" role="status">{pushMessage}</p>}
             <SettingRow label="Course Updates" desc="News about your enrolled courses" icon={Bell}>
               <Switch checked={settings.notifications.updates} onChange={() => handleToggle('notifications', 'updates')} label="Course updates" />
             </SettingRow>
