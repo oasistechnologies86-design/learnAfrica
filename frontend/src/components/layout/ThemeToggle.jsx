@@ -20,7 +20,7 @@ export function ThemeToggle({ compact = false }) {
         )}
       </div>
 
-      <span className={`${compact ? 'ml-1.5 text-xs' : 'ml-2 text-xs sm:text-sm'} font-semibold text-foreground/80 transition-colors duration-200 group-hover:text-primary whitespace-nowrap`}>
+      <span className={`${compact ? 'hidden sm:inline ml-1.5 text-xs' : 'ml-2 text-xs sm:text-sm'} font-semibold text-foreground/80 transition-colors duration-200 group-hover:text-primary whitespace-nowrap`}>
         Toggle Theme
       </span>
     </button>
