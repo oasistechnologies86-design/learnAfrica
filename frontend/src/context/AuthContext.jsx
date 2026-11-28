@@ -80,6 +80,58 @@ export function AuthProvider({ children }) {
   const [isLoading, setIsLoading]               = useState(true);
   const [sessionError, setSessionError]         = useState(null);
   const [notifications, setNotifications]       = useState([]);
+  const [notificationSoundEnabledState, setNotificationSoundEnabledState] = useState(
+    () => localStorage.getItem('learnafrica_notification_sound') !== 'off'
+  );
+  const notificationAudioRef = useRef(null);
+  const seenLiveNotificationIdsRef = useRef(new Set());
+
+  const setNotificationSoundEnabled = useCallback((enabled) => {
+    setNotificationSoundEnabledState(Boolean(enabled));
+    localStorage.setItem('learnafrica_notification_sound', enabled ? 'on' : 'off');
+    if (enabled && notificationAudioRef.current?.state === 'suspended') {
+      notificationAudioRef.current.resume().catch(() => {});
+    }
+  }, []);
+
+  useEffect(() => {
+    const unlockNotificationAudio = () => {
+      if (!notificationAudioRef.current) {
+        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+        if (AudioContextClass) notificationAudioRef.current = new AudioContextClass();
+      }
+      if (notificationAudioRef.current?.state === 'suspended') {
+        notificationAudioRef.current.resume().catch(() => {});
+      }
+    };
+    window.addEventListener('pointerdown', unlockNotificationAudio, { once: true });
+    window.addEventListener('keydown', unlockNotificationAudio, { once: true });
+    return () => {
+      window.removeEventListener('pointerdown', unlockNotificationAudio);
+      window.removeEventListener('keydown', unlockNotificationAudio);
+    };
+  }, []);
+
+  const playNotificationChime = useCallback(() => {
+    if (!notificationSoundEnabledState) return;
+    const audio = notificationAudioRef.current;
+    if (!audio || audio.state !== 'running') return;
+    const now = audio.currentTime;
+    [880, 1174].forEach((frequency, index) => {
+      const oscillator = audio.createOscillator();
+      const gain = audio.createGain();
+      const start = now + index * 0.13;
+      oscillator.type = 'sine';
+      oscillator.frequency.setValueAtTime(frequency, start);
+      gain.gain.setValueAtTime(0.0001, start);
+      gain.gain.exponentialRampToValueAtTime(0.12, start + 0.025);
+      gain.gain.exponentialRampToValueAtTime(0.0001, start + 0.22);
+      oscillator.connect(gain);
+      gain.connect(audio.destination);
+      oscillator.start(start);
+      oscillator.stop(start + 0.24);
+    });
+  }, [notificationSoundEnabledState]);
   const [rawCourses, setRawCourses]             = useState([]);
   const [enrollmentMap, setEnrollmentMap]       = useState({});
   // Pending instructor who still owes the registration fee. Set on login,
@@ -127,14 +179,21 @@ export function AuthProvider({ children }) {
         console.log('[WebSocket] disconnected:', reason);
         if (reason === 'io client disconnect') { window.__learnafricaSocket = null; return; }
       });
-      s.on('new_notification', (n) =>
-        setNotifications(prev => [{ ...n, read: false }, ...prev])
-      );
+      s.on('new_notification', (n) => {
+        const liveId = n?.id == null ? null : String(n.id);
+        if (liveId && seenLiveNotificationIdsRef.current.has(liveId)) return;
+        if (liveId) seenLiveNotificationIdsRef.current.add(liveId);
+        setNotifications(prev => {
+          if (liveId && prev.some(item => String(item.id) === liveId)) return prev;
+          return [{ ...n, read: false }, ...prev];
+        });
+        playNotificationChime();
+      });
       socketRef.current = s;
     } catch (e) {
       console.warn('Socket init error:', e.message);
     }
-  }, [disconnectSocket]);
+  }, [disconnectSocket, playNotificationChime]);
 
   // ── Loaders ───────────────────────────────────────────────────────────────
   const loadProfile = useCallback(async () => {
@@ -387,7 +446,7 @@ export function AuthProvider({ children }) {
   const value = useMemo(() => ({
     user, courses, isAuthenticated: !!user, isLoading, sessionError,
     clearSessionError: () => setSessionError(null),
-    role: user?.role, notifications, unreadCount,
+    role: user?.role, notifications, unreadCount, notificationSoundEnabled: notificationSoundEnabledState, setNotificationSoundEnabled,
     registrationPaymentDue,
     profileComplete,
     refreshRegistrationPayment,
@@ -395,7 +454,7 @@ export function AuthProvider({ children }) {
     enrollInCourse, markAsRead, markAllAsRead, deleteNotification, clearAllNotifications,
     refreshCourses: loadCourses,
     refreshProfile: loadProfile,
-  }), [user, courses, isLoading, sessionError, notifications, unreadCount,
+  }), [user, courses, isLoading, sessionError, notifications, unreadCount, notificationSoundEnabledState, setNotificationSoundEnabled,
       registrationPaymentDue, profileComplete, refreshRegistrationPayment,
       login, signup, loginWithGoogle, logout, updateUser, updateProgress,
       enrollInCourse, markAsRead, markAllAsRead, deleteNotification, clearAllNotifications,
