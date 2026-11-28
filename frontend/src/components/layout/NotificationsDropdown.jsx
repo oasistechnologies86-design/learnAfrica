@@ -3,7 +3,7 @@ import { useState, useRef, useEffect } from 'react';
 import { cn } from '@/lib/utils';
 import MobileNotificationsDrawer from './MobileNotificationsDrawer';
 import { useAuth } from '@/context/AuthContext';
-import { Bell, ChevronDown, BookOpen, Trophy, Clock, Settings, UserPlus, MessageSquare, ShieldCheck, Info } from 'lucide-react';
+import { Bell, BellRing, ChevronDown, BookOpen, Trophy, Clock, Settings, UserPlus, MessageSquare, ShieldCheck, Info, Volume2, VolumeX } from 'lucide-react';
 
 const notificationIcons = {
   course: <BookOpen className="w-5 h-5" />,
@@ -35,7 +35,7 @@ const NotificationIconHelper = ({ type }) => {
 
 export default function NotificationsDropdown({ hideChevron = false, closeMainMenu, compact = false }) {
   const [isOpen, setIsOpen] = useState(false);
-  const { notifications, unreadCount, markAsRead, markAllAsRead, deleteNotification, clearAllNotifications } = useAuth();
+  const { notifications, unreadCount, markAsRead, markAllAsRead, deleteNotification, clearAllNotifications, notificationSoundEnabled, setNotificationSoundEnabled } = useAuth();
   const dropdownRef = useRef(null);
 
   useEffect(() => {
@@ -56,12 +56,11 @@ export default function NotificationsDropdown({ hideChevron = false, closeMainMe
 
   return (
     <div className="relative" ref={dropdownRef}>
-      <div
-        role="button"
-        tabIndex={0}
+      <button
+        type="button"
         aria-label={unreadCount > 0 ? `Notifications, ${unreadCount} unread` : 'Notifications'}
-        onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setIsOpen(v => !v); } }}
-        onClick={() => setIsOpen(!isOpen)}
+        aria-expanded={isOpen}
+        onClick={() => setIsOpen(v => !v)}
         className={cn(
           'group cursor-pointer flex items-center rounded-lg transition-colors',
           compact
@@ -70,15 +69,24 @@ export default function NotificationsDropdown({ hideChevron = false, closeMainMe
         )}
       >
         <div className="relative flex shrink-0 items-center justify-center">
-          <Bell className="w-[18px] h-[18px]" />
+          {unreadCount > 0 ? <BellRing className="w-[18px] h-[18px] animate-pulse" /> : <Bell className="w-[18px] h-[18px]" />}
           {unreadCount > 0 && <span className="absolute -top-1 -right-1 w-4 h-4 bg-destructive text-destructive-foreground text-2xs font-bold rounded-full flex items-center justify-center">{unreadCount}</span>}
         </div>
         {!compact && <span className="ml-4 md:hidden text-sm font-semibold">Notifications</span>}
         {!hideChevron && !compact && <ChevronDown className={cn("ml-auto md:ml-0 h-4 w-4 transition-transform", isOpen && "rotate-180")} />}
-      </div>
+      </button>
 
       <MobileNotificationsDrawer isOpen={isOpen} onClose={handleCloseEverything} notifications={notifications} unreadCount={unreadCount} markAllAsRead={markAllAsRead} markAsRead={markAsRead} onDelete={deleteNotification} onClearAll={clearAllNotifications} NotificationIcon={NotificationIconHelper} isLoading={false} isDesktopPopover={true} />
       <MobileNotificationsDrawer isOpen={isOpen} onClose={handleCloseEverything} notifications={notifications} unreadCount={unreadCount} markAllAsRead={markAllAsRead} markAsRead={markAsRead} onDelete={deleteNotification} onClearAll={clearAllNotifications} NotificationIcon={NotificationIconHelper} isLoading={false} isDesktopPopover={false} />
+      {isOpen && (
+        <div className="absolute right-0 top-12 z-[95] flex min-w-[190px] items-center justify-between gap-3 rounded-xl border border-border bg-background px-3 py-2 shadow-lg">
+          <span className="text-xs font-semibold text-foreground">Notification sound</span>
+          <button type="button" onClick={() => setNotificationSoundEnabled(!notificationSoundEnabled)} aria-pressed={notificationSoundEnabled} aria-label={notificationSoundEnabled ? 'Turn notification sound off' : 'Turn notification sound on'} className="inline-flex h-8 items-center gap-1.5 rounded-lg px-2 text-xs font-semibold hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+            {notificationSoundEnabled ? <Volume2 className="h-4 w-4 text-primary" /> : <VolumeX className="h-4 w-4 text-muted-foreground" />}
+            {notificationSoundEnabled ? 'On' : 'Off'}
+          </button>
+        </div>
+      )}
     </div>
   );
 }
