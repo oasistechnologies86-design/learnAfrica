@@ -64,12 +64,12 @@ export default function NotificationsDropdown({ hideChevron = false, closeMainMe
         className={cn(
           'group cursor-pointer flex items-center rounded-lg transition-colors',
           compact
-            ? 'h-9 w-9 justify-center shrink-0 border border-input bg-background hover:bg-muted active:scale-95 touch-manipulation'
+            ? 'h-11 w-11 justify-center shrink-0 border border-input bg-background hover:bg-muted active:scale-95 touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2'
             : 'md:h-9 h-14 md:justify-center bg-card md:bg-transparent border md:border-none border-input px-3 md:px-1 hover:bg-muted'
         )}
       >
         <div className="relative flex shrink-0 items-center justify-center">
-          {unreadCount > 0 ? <BellRing className="w-[18px] h-[18px] animate-pulse" /> : <Bell className="w-[18px] h-[18px]" />}
+          {unreadCount > 0 ? <BellRing className="w-[22px] h-[22px] animate-pulse" /> : <Bell className="w-[22px] h-[22px]" />}
           {unreadCount > 0 && <span className="absolute -top-1 -right-1 w-4 h-4 bg-destructive text-destructive-foreground text-2xs font-bold rounded-full flex items-center justify-center">{unreadCount}</span>}
         </div>
         {!compact && <span className="ml-4 md:hidden text-sm font-semibold">Notifications</span>}
