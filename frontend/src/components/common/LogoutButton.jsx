@@ -37,7 +37,7 @@ export default function LogoutButton({
   const styles = variant === 'solid'
     ? 'w-full h-11 justify-center rounded-xl bg-red-500/5 border border-red-500/10 text-3xs font-black uppercase tracking-widest hover:bg-red-500 hover:text-white'
     : variant === 'icon'
-      ? 'relative z-[95] h-9 w-9 min-w-9 justify-center rounded-lg border border-red-500/20 bg-red-500/5 hover:bg-red-500 hover:text-white active:scale-95 touch-manipulation'
+      ? 'relative z-[95] h-11 w-11 min-w-11 justify-center rounded-lg border border-red-500/20 bg-red-500/5 hover:bg-red-500 hover:text-white active:scale-95 touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500 focus-visible:ring-offset-2'
       : 'w-full rounded-xl px-4 py-3 text-sm hover:bg-red-500/10';
 
   return (
@@ -49,7 +49,7 @@ export default function LogoutButton({
         title={label || 'Logout'}
         className={cn(base, styles, className)}
       >
-        <LogOut className={cn(variant === 'icon' ? 'h-5 w-5' : 'h-4 w-4', iconClassName)} strokeWidth={2.5} />
+        <LogOut className={cn(variant === 'icon' ? 'h-[22px] w-[22px]' : 'h-4 w-4', iconClassName)} strokeWidth={2.5} />
         {variant !== 'icon' && <span>{label || 'Logout'}</span>}
       </button>
 
