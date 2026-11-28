@@ -228,7 +228,11 @@ export function AuthProvider({ children }) {
   const loadNotifications = useCallback(async () => {
     try {
       const { notifications: data } = await api('/api/notifications');
-      setNotifications(Array.isArray(data) ? data : []);
+      const loaded = Array.isArray(data) ? data : [];
+      loaded.forEach(item => {
+        if (item?.id != null) seenLiveNotificationIdsRef.current.add(String(item.id));
+      });
+      setNotifications(loaded);
     } catch {}
   }, []);
 
