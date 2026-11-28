@@ -30,7 +30,7 @@ from flask_socketio import SocketIO, emit, join_room
 from threading import Lock
 import jwt
 import requests
-from urllib.parse import urlencode
+from urllib.parse import urlencode, urlparse
 from html import escape
 
 from .database  import get_db, close_db, init_db, ensure_column, ensure_transactions_table
@@ -6021,7 +6021,15 @@ def create_app() -> Flask:
         keys = sub.get('keys') or {}
         p256dh = str(keys.get('p256dh') or '').strip()
         auth_key = str(keys.get('auth') or '').strip()
-        if not endpoint.startswith('https://') or not p256dh or not auth_key:
+        endpoint_host = (urlparse(endpoint).hostname or '').lower()
+        allowed_push_host = (
+            endpoint_host == 'fcm.googleapis.com'
+            or endpoint_host == 'web.push.apple.com'
+            or endpoint_host == 'push.services.mozilla.com'
+            or endpoint_host.endswith('.push.services.mozilla.com')
+            or endpoint_host.endswith('.notify.windows.com')
+        )
+        if urlparse(endpoint).scheme != 'https' or not allowed_push_host or not p256dh or not auth_key:
             return jsonify({'error': 'A valid browser push subscription is required.'}), 400
         if not (os.environ.get('VAPID_PUBLIC_KEY') and os.environ.get('VAPID_PRIVATE_KEY')):
             return jsonify({'error': 'Browser push is not configured on the server.'}), 503
