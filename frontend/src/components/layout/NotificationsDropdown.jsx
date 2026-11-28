@@ -56,12 +56,11 @@ export default function NotificationsDropdown({ hideChevron = false, closeMainMe
 
   return (
     <div className="relative" ref={dropdownRef}>
-      <div
-        role="button"
-        tabIndex={0}
+      <button
+        type="button"
         aria-label={unreadCount > 0 ? `Notifications, ${unreadCount} unread` : 'Notifications'}
-        onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setIsOpen(v => !v); } }}
-        onClick={() => setIsOpen(!isOpen)}
+        aria-expanded={isOpen}
+        onClick={() => setIsOpen(v => !v)}
         className={cn(
           'group cursor-pointer flex items-center rounded-lg transition-colors',
           compact
@@ -75,7 +74,7 @@ export default function NotificationsDropdown({ hideChevron = false, closeMainMe
         </div>
         {!compact && <span className="ml-4 md:hidden text-sm font-semibold">Notifications</span>}
         {!hideChevron && !compact && <ChevronDown className={cn("ml-auto md:ml-0 h-4 w-4 transition-transform", isOpen && "rotate-180")} />}
-      </div>
+      </button>
 
       <MobileNotificationsDrawer isOpen={isOpen} onClose={handleCloseEverything} notifications={notifications} unreadCount={unreadCount} markAllAsRead={markAllAsRead} markAsRead={markAsRead} onDelete={deleteNotification} onClearAll={clearAllNotifications} NotificationIcon={NotificationIconHelper} isLoading={false} isDesktopPopover={true} />
       <MobileNotificationsDrawer isOpen={isOpen} onClose={handleCloseEverything} notifications={notifications} unreadCount={unreadCount} markAllAsRead={markAllAsRead} markAsRead={markAsRead} onDelete={deleteNotification} onClearAll={clearAllNotifications} NotificationIcon={NotificationIconHelper} isLoading={false} isDesktopPopover={false} />
