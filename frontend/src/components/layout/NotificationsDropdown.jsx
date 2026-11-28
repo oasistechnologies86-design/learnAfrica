@@ -64,7 +64,7 @@ export default function NotificationsDropdown({ hideChevron = false, closeMainMe
         className={cn(
           'group cursor-pointer flex items-center rounded-lg transition-colors',
           compact
-            ? 'h-10 w-10 justify-center border border-input bg-background hover:bg-muted active:scale-95'
+            ? 'h-9 w-9 justify-center shrink-0 border border-input bg-background hover:bg-muted active:scale-95 touch-manipulation'
             : 'md:h-9 h-14 md:justify-center bg-card md:bg-transparent border md:border-none border-input px-3 md:px-1 hover:bg-muted'
         )}
       >

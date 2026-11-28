@@ -130,7 +130,7 @@ export default function Navbar() {
   return (
     <>
       <header className="sticky top-0 z-[60] w-full border-b border-border bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
-        <div className="container mx-auto flex h-16 items-center justify-between px-4 gap-4">
+        <div className="container mx-auto flex h-16 min-w-0 items-center justify-between px-2 sm:px-4 gap-2 sm:gap-4">
           {/* Logo */}
           <Link
             to={isAdmin ? '/admin' : isInstructor ? '/instructor' : isStudent ? '/dashboard' : '/'}
@@ -191,7 +191,7 @@ export default function Navbar() {
               z-[70] keeps the hamburger ABOVE the mobile menu overlay (z-50) so the
               user can always toggle the menu closed — the overlay starts below the
               header (top-16) and never covers this control. */}
-          <div className="lg:hidden relative z-[70] flex items-center gap-1.5 sm:gap-2 shrink-0 min-w-0">
+          <div className="lg:hidden relative z-[70] isolate flex items-center gap-1 sm:gap-2 shrink-0 min-w-0">
             {isAuthenticated && <NotificationsDropdown compact />}
             <ThemeToggle compact />
             {isAuthenticated && <LogoutButton variant="icon" label="Logout" />}
@@ -200,7 +200,7 @@ export default function Navbar() {
               aria-label="Toggle menu"
               aria-expanded={isMobileMenuOpen}
               className={cn(
-                'relative z-[80] flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border transition-all active:scale-95 touch-manipulation',
+                'relative z-[90] flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border transition-colors active:scale-95 touch-manipulation',
                 isMobileMenuOpen
                   ? 'border-primary bg-primary/10 text-primary'
                   : 'border-input bg-background hover:bg-muted'

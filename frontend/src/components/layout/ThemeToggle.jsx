@@ -10,7 +10,7 @@ export function ThemeToggle({ compact = false }) {
       onClick={toggleTheme}
       aria-label="Toggle theme"
       aria-pressed={theme === 'dark'}
-      className={`group flex ${compact ? 'h-10 min-w-0 px-2' : 'md:h-9 h-14 px-3'} shrink-0 cursor-pointer items-center justify-center rounded-lg bg-card border border-input transition-colors duration-200 hover:border-primary/50 hover:bg-primary/10 active:bg-primary/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring`}
+      className={`group flex ${compact ? 'h-9 min-w-0 max-w-[112px] px-1.5 relative z-[75]' : 'md:h-9 h-14 px-3'} shrink-0 cursor-pointer items-center justify-center rounded-lg bg-card border border-input transition-colors duration-200 hover:border-primary/50 hover:bg-primary/10 active:bg-primary/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring`}
     >
       <div className="flex shrink-0 items-center justify-center scale-110 text-muted-foreground transition-colors duration-200 group-hover:text-primary">
         {theme === 'light' ? (
@@ -20,7 +20,7 @@ export function ThemeToggle({ compact = false }) {
         )}
       </div>
 
-      <span className={`${compact ? 'ml-1.5 text-[11px]' : 'ml-2 text-xs sm:text-sm'} font-semibold text-foreground/80 transition-colors duration-200 group-hover:text-primary whitespace-nowrap`}>
+      <span className={`${compact ? 'ml-1 text-[10px]' : 'ml-2 text-xs sm:text-sm'} font-semibold text-foreground/80 transition-colors duration-200 group-hover:text-primary whitespace-nowrap`}>
         Toggle Theme
       </span>
     </button>

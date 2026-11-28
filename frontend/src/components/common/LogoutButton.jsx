@@ -37,7 +37,7 @@ export default function LogoutButton({
   const styles = variant === 'solid'
     ? 'w-full h-11 justify-center rounded-xl bg-red-500/5 border border-red-500/10 text-3xs font-black uppercase tracking-widest hover:bg-red-500 hover:text-white'
     : variant === 'icon'
-      ? 'relative z-[85] h-10 w-10 min-w-10 justify-center rounded-lg border border-red-500/20 bg-red-500/5 hover:bg-red-500 hover:text-white active:scale-95 touch-manipulation'
+      ? 'relative z-[95] h-9 w-9 min-w-9 justify-center rounded-lg border border-red-500/20 bg-red-500/5 hover:bg-red-500 hover:text-white active:scale-95 touch-manipulation'
       : 'w-full rounded-xl px-4 py-3 text-sm hover:bg-red-500/10';
 
   return (
