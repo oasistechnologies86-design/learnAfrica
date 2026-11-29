@@ -56,9 +56,14 @@ export function CertificateDocument({ data, displayName, id = 'certificate-conte
       <div aria-hidden="true" data-cert-corner className="absolute right-4 top-4 z-0 h-7 w-7 border-r-[3px] border-t-[3px] border-primary/60 pointer-events-none" />
       <div aria-hidden="true" data-cert-corner className="absolute bottom-4 left-4 z-0 h-7 w-7 border-b-[3px] border-l-[3px] border-primary/60 pointer-events-none" />
       <div aria-hidden="true" data-cert-corner className="absolute bottom-4 right-4 z-0 h-7 w-7 border-b-[3px] border-r-[3px] border-primary/60 pointer-events-none" />
+      {/* Subtle brand watermark stays behind all certificate details and is included in PDF/print output. */}
+      <img aria-hidden="true" src="/logo-light.png" alt="" className="pointer-events-none absolute left-1/2 top-1/2 z-0 h-[360px] w-[360px] -translate-x-1/2 -translate-y-1/2 object-contain opacity-[0.055]" />
 
       <div data-cert-main className="absolute inset-x-0 top-0 bottom-[148px] z-10 flex flex-col items-center px-16 pt-7 pb-3 text-center">
-        <p className="mb-2 text-xs font-bold uppercase tracking-[0.3em] text-primary">LearnAfrica</p>
+        <div className="mb-2 flex items-center justify-center gap-2">
+          <img src="/logo-light.png" alt="" aria-hidden="true" className="h-5 w-5 shrink-0 object-contain" />
+          <p className="text-xs font-bold uppercase tracking-[0.3em] text-primary">LearnAfrica</p>
+        </div>
         <h1 className="font-serif text-4xl font-bold uppercase tracking-[0.1em] text-slate-900">
           Certificate of Completion
         </h1>
