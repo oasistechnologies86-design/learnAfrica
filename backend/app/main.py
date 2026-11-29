@@ -1558,7 +1558,7 @@ def create_app() -> Flask:
 
 
     def _touch_streak(db, user_id):
-        """Update the daily streak and persist the seven-day badge once earned."""
+        """Update the daily streak and persist the 30-day badge once earned."""
         try:
             row = db.execute('SELECT streak, last_activity FROM user_stats WHERE user_id=?', (user_id,)).fetchone()
             if not row:
@@ -1572,9 +1572,9 @@ def create_app() -> Flask:
                            (streak, today.isoformat(), user_id))
             else:
                 streak = int(row['streak'] or 0)
-            # This also repairs accounts that reached seven days before this
+            # This also repairs accounts that reached 30 days before this
             # award hook existed, or whose first insert previously failed.
-            if streak >= 7:
+            if streak >= 30:
                 db.execute(
                     "INSERT INTO user_badges (user_id,badge_key) VALUES(?,'CONSISTENT_LEARNER') ON CONFLICT DO NOTHING",
                     (user_id,)
@@ -3325,7 +3325,7 @@ def create_app() -> Flask:
                 db.commit()
                 pq = db.execute('SELECT perfect_quizzes FROM user_stats WHERE user_id=?',
                                 (g.current_user['user_id'],)).fetchone()
-                if pq and pq['perfect_quizzes'] >= 5:
+                if pq and pq['perfect_quizzes'] >= 10:
                     db.execute(
                         "INSERT INTO user_badges (user_id,badge_key) VALUES(?,'QUIZ_MASTER') ON CONFLICT DO NOTHING",
                         (g.current_user['user_id'],)
@@ -7201,8 +7201,8 @@ def create_app() -> Flask:
             criteria = {
                 'lessons_completed': int(lessons_count or 0) >= 1,
                 'courses_completed': int(courses_count or 0) >= 1,
-                'perfect_quizzes': perfect_count >= 5,
-                'streak': streak_count >= 7 and streak_is_current,
+                'perfect_quizzes': perfect_count >= 10,
+                'streak': streak_count >= 30 and streak_is_current,
                 'profile_completed': bool((user['bio'] or '').strip() and (user['avatar'] or '').strip()),
             }
             if not criteria[definition[1]]:
