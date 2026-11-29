@@ -28,8 +28,8 @@ const ProgressCard = lazy(() => import('@/components/dashboard/ProgressCard'));
 const badgeConfig = [
   { id:'1', key:'FIRST_STEPS',        title:'First Steps',        description:'Complete your first lesson.',  iconName:'Target',   requirementType:'lessons_completed', goal:1,  color:'emerald', gradient:['#0B3D2E','#10B981'] },
   { id:'2', key:'COURSE_CHAMPION',    title:'Course Champion',    description:'Finish an entire course.',      iconName:'Trophy',   requirementType:'courses_completed', goal:1,  color:'gold',    gradient:['#0B3D2E','#0E5B43'] },
-  { id:'3', key:'QUIZ_MASTER',        title:'Quiz Master',        description:'Get 5 perfect quiz scores.',    iconName:'BookOpen', requirementType:'perfect_quizzes',   goal:5,  color:'emerald', gradient:['#08352A','#0F5132'] },
-  { id:'4', key:'CONSISTENT_LEARNER', title:'Consistent Learner', description:'7 day learning streak.',        iconName:'Flame',    requirementType:'streak',            goal:7,  color:'emerald', gradient:['#0B3D2E','#0A4A38'] },
+  { id:'3', key:'QUIZ_MASTER',        title:'Quiz Master',        description:'Get 10 perfect quiz scores.',    iconName:'BookOpen', requirementType:'perfect_quizzes',   goal:10,  color:'emerald', gradient:['#08352A','#0F5132'] },
+  { id:'4', key:'CONSISTENT_LEARNER', title:'Consistent Learner', description:'30 day learning streak.',        iconName:'Flame',    requirementType:'streak',            goal:30,  color:'emerald', gradient:['#0B3D2E','#0A4A38'] },
   { id:'5', key:'PATHFINDER',         title:'Pathfinder',         description:'Complete your profile.',        iconName:'Compass',  requirementType:'profile_completed', goal:1,  color:'gold',    gradient:['#0B3D2E','#12503C'] },
 ];
 
