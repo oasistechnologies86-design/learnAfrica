@@ -84,12 +84,12 @@ export function BadgeDocument({ badge, displayName, badgeId, issuedDate, id = 'b
       <div aria-hidden="true" className="pointer-events-none absolute -right-16 -top-16 h-64 w-64 rounded-full border border-white/10" />
       <div aria-hidden="true" className="pointer-events-none absolute -bottom-10 -left-10 h-44 w-44 rounded-full border border-white/10" />
       {/* Low-opacity logo watermark adds platform identity without competing with the award title or seal. */}
-      <img aria-hidden="true" src="/logo-dark.png" alt="" className="pointer-events-none absolute left-1/2 top-1/2 z-0 h-[300px] w-[300px] -translate-x-1/2 -translate-y-1/2 object-contain opacity-[0.075]" />
+      <img aria-hidden="true" src="/logo-light.png" alt="" className="pointer-events-none absolute left-1/2 top-1/2 z-0 h-[300px] w-[300px] -translate-x-1/2 -translate-y-1/2 object-contain opacity-[0.075]" />
 
       <header className="relative z-10 flex shrink-0 items-center justify-between border-b border-white/20 pb-3">
         <div className="flex min-w-0 items-center gap-2">
           <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-white/95 p-1">
-            <img src="/logo-dark.png" alt="" aria-hidden="true" className="h-full w-full object-contain" />
+            <img src="/logo-light.png" alt="" aria-hidden="true" className="h-full w-full object-contain" />
           </span>
           <p className="text-xs font-extrabold uppercase tracking-[0.28em]" style={{ color: palette.accent }}>LearnAfrica</p>
         </div>
