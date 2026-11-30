@@ -451,7 +451,8 @@ export default function BoundedYouTubePlayer({
       aria-label={title}
       onPointerMove={revealControls}
       onPointerEnter={revealControls}
-      onPointerLeave={() => {
+      onPointerLeave={event => {
+        if (event.pointerType !== 'mouse') return;
         if (isPlaying) {
           if (controlsTimerRef.current) window.clearTimeout(controlsTimerRef.current);
           controlsTimerRef.current = window.setTimeout(() => setControlsVisible(false), 850);
