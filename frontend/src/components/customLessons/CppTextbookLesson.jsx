@@ -1,7 +1,6 @@
 import React from 'react';
 
 // Sixteen standalone C++ textbook lessons. The lesson key selects the chapter;
-// CustomLessonFrame supplies the normal LearnAfrica reading, audio and completion UI.
 const chapters = {
   'cpp-lesson-01-introduction-setup': {
     title: 'Introduction to C++ and Development Setup',
