@@ -427,7 +427,7 @@ export default function ProfilePage() {
                   <label className="text-3xs font-bold text-muted-foreground uppercase tracking-widest ml-1">Bio</label>
                   <textarea name="bio" value={formData.bio} onChange={handleChange} disabled={!isEditing} rows={4}
                     placeholder="Briefly describe your background…"
-                    className={cn('w-full px-4 py-3 rounded-xl border transition-all outline-none text-sm leading-relaxed',
+                    className={cn('w-full px-4 py-3 rounded-xl border transition-all outline-none text-sm leading-relaxed text-left',
                       isEditing ? 'bg-background border-primary/40 focus:ring-2 focus:ring-primary/20 focus:border-primary'
                                 : 'bg-muted/40 border-transparent text-muted-foreground resize-none')} />
                 </div>
