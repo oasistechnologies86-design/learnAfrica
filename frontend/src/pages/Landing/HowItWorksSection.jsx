@@ -1,5 +1,5 @@
 /**
- * HowItWorksSection — the landing "How it works" card.
+ * HowItWorksSection. the landing "How it works" card.
  *
  * A single wide card split into a content half and a coloured panel half. The
  * panel stays fixed on the right; moving between steps gently cross-fades the
@@ -21,35 +21,51 @@ import { useMediaQuery } from '@/lib/useMediaQuery';
 const STEPS = [
   {
     icon: User,
-    eyebrow: 'Getting started',
-    tagline: 'Your account, ready in seconds',
-    title: 'Create your account',
-    description: 'Sign up free in seconds. No card, no waiting — just your name and an email to begin.',
-    points: ['Free to join', 'No card required', 'Pick up on any device'],
+    eyebrow: 'Create your account',
+    tagline: 'Choose the account that fits your goal',
+    title: 'Sign up for LearnAfrica',
+    description: 'Create your account as a student or instructor. Student accounts are free, and instructor registration follows the fee shown during sign-up.',
+    points: ['Choose student or instructor', 'Set up your profile', 'Sign in securely on any device'],
   },
   {
     icon: BookOpen,
-    eyebrow: 'Pick your path',
-    tagline: 'Hundreds of courses to choose from',
-    title: 'Choose your course',
-    description: 'Browse by subject, level or instructor, and filter for free or paid — whatever fits your goal.',
-    points: ['Expert-led courses', 'Free and paid options', 'Filter by what matters'],
+    eyebrow: 'Explore learning',
+    tagline: 'Find a course that matches your goals',
+    title: 'Browse and choose a course',
+    description: 'Explore courses by subject and review the course details, lessons, instructor and available learning options before you enrol.',
+    points: ['Explore course subjects', 'Review course details', 'Compare free and paid courses'],
+  },
+  {
+    icon: IdCard,
+    eyebrow: 'Join a course',
+    tagline: 'Get access to your learning materials',
+    title: 'Enrol in your chosen course',
+    description: 'Join a free course or complete the payment for a paid course. Once enrolled, your course appears in your learning area.',
+    points: ['Enrol in free courses', 'Pay securely for paid courses', 'Open your course from your dashboard'],
   },
   {
     icon: Play,
-    eyebrow: 'Learn your way',
-    tagline: 'Study on your own schedule',
-    title: 'Learn at your own pace',
-    description: 'Watch lessons, join the discussion and take quizzes whenever it suits you, on any device.',
-    points: ['Video lessons', 'Quizzes and discussions', 'Learn when it suits you'],
+    eyebrow: 'Study and practise',
+    tagline: 'Learn at a pace that works for you',
+    title: 'Work through lessons and resources',
+    description: 'Watch course videos, read learning materials, use course resources and follow your progress as you complete each lesson.',
+    points: ['Access lessons and resources', 'Study across your devices', 'Track your course progress'],
+  },
+  {
+    icon: Check,
+    eyebrow: 'Check your understanding',
+    tagline: 'Put your knowledge into practice',
+    title: 'Complete quizzes and assessments',
+    description: 'Take the quizzes and required assessments for your course. Review your results and work towards meeting the course completion requirements.',
+    points: ['Take course quizzes', 'Complete required assessments', 'Work towards the final exam'],
   },
   {
     icon: Award,
-    eyebrow: 'Get certified',
-    tagline: 'Prove what you have learned',
-    title: 'Take quizzes and earn your certificate',
-    description: 'Pass the final exam and download a certificate you can verify, share and be proud of.',
-    points: ['Verifiable certificate', 'Share with employers', 'Yours for life'],
+    eyebrow: 'Celebrate your progress',
+    tagline: 'Show what you have achieved',
+    title: 'Earn and share your certificate',
+    description: 'Meet the course requirements and pass the final exam to earn an eligible certificate. Share it and let others verify its authenticity.',
+    points: ['Complete the course requirements', 'Earn an eligible certificate', 'Share and verify your achievement'],
   },
 ];
 
@@ -69,7 +85,7 @@ export function HowItWorksSection({ isAuthenticated }) {
   const current = STEPS[step];
   const fade = !reduce && 'fade-in-soft';
 
-  // Live visibility — unlike a one-shot observer, this turns false again when
+  // Live visibility. unlike a one-shot observer, this turns false again when
   // the section scrolls away, which is what pauses autoplay.
   useEffect(() => {
     if (!sectionRef) return;
@@ -266,10 +282,10 @@ export function HowItWorksSection({ isAuthenticated }) {
         <div className="mx-auto mb-10 max-w-2xl text-center">
           <p className="text-xs font-bold uppercase tracking-[0.22em] text-primary">How it works</p>
           <h2 className="mt-3 text-3xl font-bold tracking-tight sm:text-4xl">
-            Start learning in 4 simple steps
+            Start learning in 6 simple steps
           </h2>
           <p className="mt-3 text-muted-foreground">
-            From signing up to earning your certificate, it only takes a few minutes.
+            From creating your account to earning a certificate, follow each stage of your learning journey.
           </p>
         </div>
 
@@ -285,7 +301,7 @@ export function HowItWorksSection({ isAuthenticated }) {
           onFocus={stopAuto}
           className="split-card relative mx-auto max-w-5xl overflow-hidden rounded-[20px] bg-card shadow-[0_30px_80px_-30px_rgba(0,0,0,0.35)] ring-1 ring-black/5 dark:ring-white/10 h-[520px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
-          {/* Content half — fixed on the left; gentle fade per step. */}
+          {/* Content half. fixed on the left; gentle fade per step. */}
           <div
             role="tabpanel"
             className="absolute inset-y-0 left-0 z-20 flex w-1/2 flex-col justify-center bg-card px-10 py-10 xl:px-12"
@@ -295,7 +311,7 @@ export function HowItWorksSection({ isAuthenticated }) {
             </div>
           </div>
 
-          {/* Green panel — fixed on the right; gentle fade per step. */}
+          {/* Green panel. fixed on the right; gentle fade per step. */}
           <div className="absolute inset-y-0 right-0 z-10 w-1/2">
             <div key={step} className={cn('h-full', fade)}>
               {panel}
