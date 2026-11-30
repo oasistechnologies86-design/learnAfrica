@@ -34,8 +34,8 @@ export function getYouTubeVideoId(url) {
   try {
     const rawUrl = String(url || '').trim();
     if (!rawUrl) return null;
-    const parsed = new URL(/^https?:\\/\\//i.test(rawUrl) ? rawUrl : `https://${rawUrl}`);
-    const host = parsed.hostname.replace(/^www\\./i, '').toLowerCase();
+    const parsed = new URL(/^https?:\/\//i.test(rawUrl) ? rawUrl : `https://${rawUrl}`);
+    const host = parsed.hostname.replace(/^www\./i, '').toLowerCase();
     if (host === 'youtu.be') return parsed.pathname.split('/').filter(Boolean)[0] || null;
     if (!['youtube.com', 'm.youtube.com', 'music.youtube.com', 'youtube-nocookie.com'].includes(host)) return null;
     if (parsed.searchParams.get('v')) return parsed.searchParams.get('v');
