@@ -28,13 +28,12 @@ export default function ProgressCard({ course }) {
             )}
           </div>
           <div className="min-w-0 flex-1">
-            <div className="mb-1.5 flex flex-wrap items-center gap-2 text-2xs">
-              <span className="max-w-full truncate rounded-md bg-muted/60 px-2 py-0.5 text-[10px] font-medium tracking-wide text-muted-foreground">
-                {course.category}
-              </span>
-              <span className="truncate text-xs text-muted-foreground">{course.instructor_name}</span>
-            </div>
-            <h3 className="mb-3 line-clamp-2 text-sm font-bold leading-snug text-foreground sm:text-[15px]">{course.title}</h3>
+            <h3 className="mb-1 line-clamp-2 text-sm font-bold leading-snug text-foreground sm:text-[15px]">{course.title}</h3>
+            {course.course_code && (
+              <p className="mb-3 text-[11px] font-semibold tracking-wide text-muted-foreground">
+                Course code: <span className="font-mono">{course.course_code}</span>
+              </p>
+            )}
             <div className="space-y-1.5">
               <div className="flex items-center justify-between gap-2">
                 <span className="flex min-w-0 items-center gap-1 text-2xs font-medium text-muted-foreground">
