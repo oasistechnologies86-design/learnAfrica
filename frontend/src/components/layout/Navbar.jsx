@@ -135,12 +135,12 @@ export default function Navbar({ authMode = false } = {}) {
         <div className="container mx-auto flex h-16 w-full min-w-0 max-w-full items-center justify-between gap-3 px-3 sm:px-4">
           <Link
             to="/"
-            className="inline-flex h-14 md:h-9 shrink-0 items-center gap-2 rounded-lg border border-input bg-card px-3 text-sm font-semibold text-foreground shadow-sm transition-colors duration-200 hover:border-primary/50 hover:bg-primary/10 active:bg-primary/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className="group inline-flex h-11 min-w-[44px] shrink-0 items-center justify-center gap-1.5 rounded-lg border border-input bg-card px-2 text-xs font-semibold text-foreground transition-colors duration-200 hover:border-primary/50 hover:bg-primary/10 active:bg-primary/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring lg:h-9 lg:min-w-0 lg:gap-2 lg:px-3 lg:text-sm"
           >
-            <ArrowLeft className="h-4 w-4 shrink-0" />
+            <ArrowLeft className="h-[18px] w-[18px] shrink-0" />
             <span>Back to LearnAfrica</span>
           </Link>
-          <ThemeToggle />
+          <ThemeToggle responsive />
         </div>
       </header>
     );
