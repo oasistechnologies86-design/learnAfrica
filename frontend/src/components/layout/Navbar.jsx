@@ -98,10 +98,10 @@ export default function Navbar() {
 
   // Dedicated pages are direct links; only About remains an in-page jump.
   const pageLinks = [
+    { href: '/about', label: 'About', icon: Info },
     { href: '/verify-credential', label: 'Verify Certificate', icon: ShieldCheck },
     { href: '/community', label: 'Community', icon: MessageSquare },
   ];
-  const scrollButtons = [{ id: 'about-section', label: 'About', icon: Info }];
 
   // Lock body scroll when mobile menu open
   useEffect(() => {
@@ -158,12 +158,7 @@ export default function Navbar() {
                 {link.label}
               </Link>
             ))}
-            {scrollButtons.map(btn => (
-              <button key={btn.id} onClick={() => scrollTo(btn.id)}
-                className="text-sm font-semibold text-muted-foreground hover:text-primary transition-colors flex items-center gap-1.5">
-                <btn.icon className="h-3.5 w-3.5" /> {btn.label}
-              </button>
-            ))}
+
           </nav>
 
           {/* Desktop right */}
@@ -273,14 +268,7 @@ export default function Navbar() {
                       <ChevronRight className="h-4 w-4 ml-auto text-muted-foreground/40" />
                     </Link>
                   ))}
-                  {scrollButtons.map(btn => (
-                    <button key={btn.id} onClick={() => { scrollTo(btn.id); closeMenu(); }}
-                      className="w-full flex items-center gap-4 rounded-xl px-4 py-3.5 text-foreground/80 hover:bg-muted border border-transparent transition-all">
-                      <btn.icon className="h-5 w-5 shrink-0 text-muted-foreground" />
-                      <span className="text-sm font-semibold">{btn.label}</span>
-                      <ChevronRight className="h-4 w-4 ml-auto text-muted-foreground/40" />
-                    </button>
-                  ))}
+
                 </div>
               )}
 
