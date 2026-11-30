@@ -1,12 +1,10 @@
 /**
  * Shared authentication shell.
- * Uses the exact public landing-page hero image so login, signup and every
- * recovery/verification step feel like part of the same LearnAfrica experience.
+ * Uses the same site header as the public homepage so authentication pages
+ * remain visually consistent with the rest of LearnAfrica.
  */
 import { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
-import { ArrowLeft } from 'lucide-react';
-import { ThemeToggle } from '@/components/layout/ThemeToggle';
+import Navbar from '@/components/layout/Navbar';
 import { cn } from '@/lib/utils';
 
 export function AuthCard({ children }) {
@@ -22,7 +20,7 @@ export function AuthCard({ children }) {
   }, []);
 
   return (
-    <main className="relative isolate flex min-h-screen items-start justify-center overflow-x-clip bg-slate-950 px-3 py-4 sm:px-6 sm:py-6 lg:items-center">
+    <main className="relative isolate flex min-h-screen flex-col overflow-x-clip bg-slate-950">
       {/* Keep the authentication backdrop identical to the public landing hero. */}
       <img
         src="/hero-graduation-female.jpg"
@@ -34,19 +32,9 @@ export function AuthCard({ children }) {
       <div aria-hidden="true" className="fixed inset-0 -z-10 bg-gradient-to-r from-slate-950/95 via-slate-950/80 to-slate-950/45" />
       <div aria-hidden="true" className="fixed inset-0 -z-10 bg-gradient-to-t from-slate-950/45 via-transparent to-slate-950/25" />
 
-      <div className="relative z-10 flex min-h-[calc(100vh-2rem)] w-full max-w-6xl flex-col sm:min-h-[calc(100vh-3rem)]">
-        <header className="sticky top-0 z-30 -mx-1 mb-5 flex shrink-0 items-center justify-between gap-3 rounded-2xl border border-white/20 bg-slate-950/75 px-3 py-2 shadow-lg backdrop-blur-xl sm:-mx-2 sm:mb-7 sm:px-4">
-          <Link
-            to="/"
-            className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-white/20 bg-white/10 px-3 py-2 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-white/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
-          >
-            <ArrowLeft className="h-4 w-4" />
-            <span className="hidden sm:inline">Back to LearnAfrica</span>
-            <span className="sm:hidden">Home</span>
-          </Link>
-          <ThemeToggle compact />
-        </header>
+      <Navbar authMode />
 
+      <div className="relative z-10 mx-auto flex min-h-[calc(100vh-4rem)] w-full max-w-6xl flex-1 flex-col px-3 py-4 sm:px-6 sm:py-6">
         <div className="flex flex-1 items-start justify-center pb-4 lg:items-center">
           <section
             aria-label="LearnAfrica account access"
