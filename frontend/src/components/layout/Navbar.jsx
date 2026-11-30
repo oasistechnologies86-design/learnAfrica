@@ -256,21 +256,18 @@ export default function Navbar() {
                 })}
               </nav>
 
-              {/* Scroll buttons */}
-              {scrollButtons.length > 0 && (
-                <div className="space-y-2">
-                  <p className="text-3xs font-black uppercase tracking-[0.25em] text-muted-foreground/60 px-3">Quick Links</p>
-                  {pageLinks.map(link => (
-                    <Link key={link.href} to={link.href} onClick={closeMenu}
-                      className="w-full flex items-center gap-4 rounded-xl px-4 py-3.5 text-foreground/80 hover:bg-muted border border-transparent transition-all">
-                      <link.icon className="h-5 w-5 shrink-0 text-muted-foreground" />
-                      <span className="text-sm font-semibold">{link.label}</span>
-                      <ChevronRight className="h-4 w-4 ml-auto text-muted-foreground/40" />
-                    </Link>
-                  ))}
-
-                </div>
-              )}
+              {/* Dedicated public pages */}
+              <div className="space-y-2">
+                <p className="text-3xs font-black uppercase tracking-[0.25em] text-muted-foreground/60 px-3">Quick Links</p>
+                {pageLinks.map(link => (
+                  <Link key={link.href} to={link.href} onClick={closeMenu}
+                    className="w-full flex items-center gap-4 rounded-xl px-4 py-3.5 text-foreground/80 hover:bg-muted border border-transparent transition-all">
+                    <link.icon className="h-5 w-5 shrink-0 text-muted-foreground" />
+                    <span className="text-sm font-semibold">{link.label}</span>
+                    <ChevronRight className="h-4 w-4 ml-auto text-muted-foreground/40" />
+                  </Link>
+                ))}
+              </div>
 
               {/* Auth / Profile section */}
               <div className="space-y-3 pt-4 border-t border-border">
