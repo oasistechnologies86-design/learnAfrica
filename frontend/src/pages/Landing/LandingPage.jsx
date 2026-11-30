@@ -160,18 +160,15 @@ function TestimonialsSection() {
         >
           {COMMUNITY_PHOTOS.map((src, i) => {
             const position = (i - photoIdx + COMMUNITY_PHOTOS.length) % COMMUNITY_PHOTOS.length;
-            const active = position === 0;
+            const active = position === 2;
             return (
               <div
                 key={src}
-                className={cn(
-                  'absolute top-1/2 h-[82%] overflow-hidden rounded-xl shadow-md transition-all duration-700 ease-in-out sm:rounded-2xl',
-                  active ? 'z-10 h-full opacity-100' : 'opacity-75'
-                )}
+                className="absolute top-1/2 h-full w-1/5 overflow-hidden rounded-xl shadow-md transition-[left,transform] duration-1000 ease-in-out sm:rounded-2xl"
                 style={{
                   left: `${position * 20}%`,
-                  width: '20%',
-                  transform: `translateY(-50%) scale(${active ? 1.08 : 0.9})`,
+                  transform: `translateY(-50%) scale(${active ? 1.06 : 1})`,
+                  zIndex: active ? 2 : 1,
                 }}
                 aria-current={active ? 'true' : undefined}
               >
