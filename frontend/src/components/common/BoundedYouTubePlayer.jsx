@@ -3,6 +3,8 @@ import {
   Check,
   Maximize2,
   Minimize2,
+  Monitor,
+  Smartphone,
   Pause,
   Play,
   RotateCcw,
@@ -97,6 +99,8 @@ export default function BoundedYouTubePlayer({
   const [showSpeedMenu, setShowSpeedMenu] = useState(false);
   const [controlsVisible, setControlsVisible] = useState(true);
   const [isFullscreen, setIsFullscreen] = useState(false);
+  const [screenOrientation, setScreenOrientation] = useState('auto');
+  const [orientationMessage, setOrientationMessage] = useState('');
   const onCurrentTimeChangeRef = useRef(onCurrentTimeChange);
   const onPlayerReadyRef = useRef(onPlayerReady);
   const videoId = getYouTubeVideoId(url);
@@ -130,8 +134,18 @@ export default function BoundedYouTubePlayer({
 
   useEffect(() => {
     const syncFullscreen = () => setIsFullscreen(document.fullscreenElement === wrapperRef.current);
+    const syncOrientation = () => {
+      const type = window.screen?.orientation?.type || '';
+      if (type.startsWith('landscape')) setScreenOrientation('landscape');
+      else if (type.startsWith('portrait')) setScreenOrientation('portrait');
+    };
     document.addEventListener('fullscreenchange', syncFullscreen);
-    return () => document.removeEventListener('fullscreenchange', syncFullscreen);
+    window.screen?.orientation?.addEventListener?.('change', syncOrientation);
+    syncOrientation();
+    return () => {
+      document.removeEventListener('fullscreenchange', syncFullscreen);
+      window.screen?.orientation?.removeEventListener?.('change', syncOrientation);
+    };
   }, []);
 
   useEffect(() => {
@@ -358,9 +372,40 @@ export default function BoundedYouTubePlayer({
     const wrapper = wrapperRef.current;
     if (!wrapper) return;
     try {
-      if (document.fullscreenElement === wrapper) await document.exitFullscreen();
-      else if (wrapper.requestFullscreen) await wrapper.requestFullscreen();
+      if (document.fullscreenElement === wrapper) {
+        await document.exitFullscreen();
+        try { window.screen?.orientation?.unlock?.(); } catch {}
+        setScreenOrientation('auto');
+      } else if (wrapper.requestFullscreen) {
+        await wrapper.requestFullscreen();
+      }
     } catch {}
+    revealControls();
+  };
+
+  const changeScreenOrientation = async mode => {
+    setOrientationMessage('');
+    try {
+      if (mode === 'auto') {
+        window.screen?.orientation?.unlock?.();
+        setScreenOrientation('auto');
+        setShowSpeedMenu(false);
+        revealControls();
+        return;
+      }
+      const wrapper = wrapperRef.current;
+      if (!wrapper?.requestFullscreen || !window.screen?.orientation?.lock) {
+        setOrientationMessage('This browser cannot lock screen orientation. Rotate your device manually.');
+        return;
+      }
+      if (document.fullscreenElement !== wrapper) await wrapper.requestFullscreen();
+      await window.screen.orientation.lock(mode);
+      setScreenOrientation(mode);
+      setShowSpeedMenu(false);
+      revealControls();
+    } catch {
+      setOrientationMessage('Screen rotation could not be locked. Keep the video fullscreen and rotate your device manually.');
+    }
   };
 
   const handleKeyboard = event => {
@@ -420,13 +465,19 @@ export default function BoundedYouTubePlayer({
     >
       <div className="relative min-h-0 flex-1 bg-black">
         <div ref={mountRef} className="absolute inset-0 h-full w-full" />
+        <button
+          type="button"
+          aria-label="Tap to show video controls"
+          onClick={revealControls}
+          className="absolute inset-0 z-10 cursor-pointer bg-transparent"
+        />
         {!isReady && (
-          <div className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-3 bg-[#050807] text-xs text-white/65" role="status">
+          <div className="absolute inset-0 z-20 flex flex-col items-center justify-center gap-3 bg-[#050807] text-xs text-white/65" role="status">
             <span className="h-9 w-9 animate-spin rounded-full border-2 border-white/15 border-t-emerald-400" />
             Preparing your lesson…
           </div>
         )}
-        <div className={`pointer-events-none absolute inset-x-0 top-0 z-20 flex items-start justify-between bg-gradient-to-b from-black/65 to-transparent px-4 pb-10 pt-4 transition-opacity duration-300 sm:px-6 sm:pt-5 ${controlsVisible || !isPlaying ? 'opacity-100' : 'opacity-0'}`}>
+        <div className={`pointer-events-none absolute inset-x-0 top-0 z-30 flex items-start justify-between bg-gradient-to-b from-black/65 to-transparent px-4 pb-10 pt-4 transition-opacity duration-300 sm:px-6 sm:pt-5 ${controlsVisible || !isPlaying ? 'opacity-100' : 'opacity-0'}`}>
           <div className="min-w-0">
             <div className="mb-1 flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.2em] text-emerald-300/95">
               <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 shadow-[0_0_10px_rgba(52,211,153,0.8)]" />
@@ -448,7 +499,7 @@ export default function BoundedYouTubePlayer({
             <Play size={29} fill="currentColor" className="ml-1" />
           </button>
         )}
-        <div className={`absolute inset-x-0 bottom-0 z-20 bg-gradient-to-t from-black/95 via-black/75 to-transparent px-3 pb-3 pt-14 transition-all duration-300 sm:px-5 sm:pb-4 ${controlsVisible || !isPlaying ? 'translate-y-0 opacity-100' : 'pointer-events-none translate-y-2 opacity-0'}`}>
+        <div className={`absolute inset-x-0 bottom-0 z-30 bg-gradient-to-t from-black/95 via-black/75 to-transparent px-3 pb-3 pt-14 transition-all duration-300 sm:px-5 sm:pb-4 ${controlsVisible || !isPlaying ? 'translate-y-0 opacity-100' : 'pointer-events-none translate-y-2 opacity-0'}`}>
           <div className="group/timeline relative mb-3 flex h-5 items-center">
             <div className="absolute inset-x-0 h-1 overflow-hidden rounded-full bg-white/25 transition-all group-hover/timeline:h-1.5">
               <div className="h-full rounded-full bg-emerald-400 shadow-[0_0_12px_rgba(52,211,153,0.65)]" style={{ width: `${progressPercent}%` }} />
@@ -520,6 +571,20 @@ export default function BoundedYouTubePlayer({
                       {playbackRate === rate && <Check size={14} className="text-emerald-400" />}
                     </button>
                   ))}
+                  <div className="my-1 border-t border-white/10" />
+                  <p className="px-2.5 pb-1.5 pt-1 text-[9px] font-bold uppercase tracking-[0.16em] text-white/40">Screen orientation</p>
+                  {[
+                    { value: 'landscape', label: 'Landscape', Icon: Monitor },
+                    { value: 'portrait', label: 'Portrait', Icon: Smartphone },
+                    { value: 'auto', label: 'Automatic', Icon: Smartphone },
+                  ].map(option => (
+                    <button key={option.value} type="button" role="menuitem" onClick={() => changeScreenOrientation(option.value)}
+                      className="flex w-full items-center justify-between rounded-lg px-2.5 py-2 text-xs text-white/80 transition hover:bg-white/10 hover:text-white">
+                      <span className="flex items-center gap-2"><option.Icon size={14} />{option.label}</span>
+                      {screenOrientation === option.value && <Check size={14} className="text-emerald-400" />}
+                    </button>
+                  ))}
+                  {orientationMessage && <p className="px-2.5 py-2 text-[10px] leading-relaxed text-amber-200" role="status">{orientationMessage}</p>}
                 </div>
               )}
             </div>
