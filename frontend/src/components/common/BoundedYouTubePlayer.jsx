@@ -473,12 +473,12 @@ export default function BoundedYouTubePlayer({
               {isPlaying ? <Pause size={18} fill="currentColor" /> : <Play size={18} fill="currentColor" className="ml-0.5" />}
             </button>
             <button type="button" onClick={() => skipBy(-10)} disabled={!isReady}
-              className="hidden h-9 w-9 shrink-0 items-center justify-center rounded-full text-white/80 transition hover:bg-white/10 hover:text-white disabled:opacity-40 sm:flex"
+              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-white/80 transition hover:bg-white/10 hover:text-white disabled:opacity-40 sm:h-9 sm:w-9"
               aria-label="Back 10 seconds" title="Back 10 seconds">
               <RotateCcw size={18} />
             </button>
             <button type="button" onClick={() => skipBy(10)} disabled={!isReady}
-              className="hidden h-9 w-9 shrink-0 items-center justify-center rounded-full text-white/80 transition hover:bg-white/10 hover:text-white disabled:opacity-40 sm:flex"
+              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-white/80 transition hover:bg-white/10 hover:text-white disabled:opacity-40 sm:h-9 sm:w-9"
               aria-label="Forward 10 seconds" title="Forward 10 seconds">
               <RotateCw size={18} />
             </button>
