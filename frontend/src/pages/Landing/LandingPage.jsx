@@ -109,9 +109,10 @@ function TestimonialsSection() {
   const COMMUNITY_PHOTOS = ['/carousel-collab.jpg', '/carousel-library.webp', '/carousel-lab.webp', '/carousel-study-outdoors.jpg', '/carousel-graduation-group.jpg'];
   const [photoIdx, setPhotoIdx] = useState(0);
   useEffect(() => {
+    if (paused) return;
     const id = setInterval(() => setPhotoIdx(i => (i + 1) % COMMUNITY_PHOTOS.length), 4000);
     return () => clearInterval(id);
-  }, []);
+  }, [paused]);
 
   const go = useCallback((idx, dir) => {
     if (animating) return;
@@ -152,35 +153,37 @@ function TestimonialsSection() {
         {/* Real community photos — a separate visual strip, intentionally
             not attached to any single named quote below. */}
         <div
-          className="mx-auto mb-12 sm:mb-16 w-full max-w-5xl overflow-hidden px-1 py-4"
+          className="relative mx-auto mb-12 sm:mb-16 h-36 w-full max-w-5xl overflow-hidden py-2 sm:h-56"
           onMouseEnter={() => setPaused(true)}
           onMouseLeave={() => setPaused(false)}
           aria-label="LearnAfrica learner community photographs"
         >
-          <div className="flex items-center justify-center gap-2.5 sm:gap-4">
-            {COMMUNITY_PHOTOS
-              .map((src, i) => ({ src, i, position: (i - photoIdx + COMMUNITY_PHOTOS.length) % COMMUNITY_PHOTOS.length }))
-              .sort((a, b) => a.position - b.position)
-              .map(({ src, i, position }) => (
-                <div
-                  key={src}
-                  className={cn(
-                    'relative shrink-0 overflow-hidden rounded-2xl shadow-md transition-all duration-700 ease-in-out',
-                    position === 0
-                      ? 'z-10 h-36 w-28 scale-110 sm:h-56 sm:w-44'
-                      : 'h-28 w-20 opacity-75 sm:h-44 sm:w-32'
-                  )}
-                  aria-current={position === 0 ? 'true' : undefined}
-                >
-                  <img
-                    src={src}
-                    alt="LearnAfrica learner community"
-                    loading="lazy"
-                    className="h-full w-full object-cover"
-                  />
-                </div>
-              ))}
-          </div>
+          {COMMUNITY_PHOTOS.map((src, i) => {
+            const position = (i - photoIdx + COMMUNITY_PHOTOS.length) % COMMUNITY_PHOTOS.length;
+            const active = position === 0;
+            return (
+              <div
+                key={src}
+                className={cn(
+                  'absolute top-1/2 h-[82%] overflow-hidden rounded-xl shadow-md transition-all duration-700 ease-in-out sm:rounded-2xl',
+                  active ? 'z-10 h-full opacity-100' : 'opacity-75'
+                )}
+                style={{
+                  left: `${position * 20}%`,
+                  width: '20%',
+                  transform: `translateY(-50%) scale(${active ? 1.08 : 0.9})`,
+                }}
+                aria-current={active ? 'true' : undefined}
+              >
+                <img
+                  src={src}
+                  alt="LearnAfrica learner community"
+                  loading="lazy"
+                  className="h-full w-full object-cover"
+                />
+              </div>
+            );
+          })}
         </div>
 
         {/* Carousel */}
