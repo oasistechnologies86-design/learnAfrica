@@ -288,7 +288,6 @@ export function SignupPage() {
           <div className="grid grid-cols-1 gap-3 sm:gap-4 lg:grid-cols-2">
             {options.map((opt) => {
               const isInstructor = opt.id === 'instructor'
-              const feeUnavailable = isInstructor && (regInfo === null || regInfo.error)
               const feeIsFree = isInstructor && regInfo?.is_free === true
               const Icon = opt.icon
               return (
