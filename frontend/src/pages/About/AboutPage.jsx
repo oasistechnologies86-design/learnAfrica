@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { ArrowRight, GraduationCap, Award, Users, ShieldCheck, Target } from 'lucide-react';
+import { ArrowRight, GraduationCap, Award, Users, ShieldCheck, Target, BookOpen } from 'lucide-react';
 import { Button } from '@/components/common/Button';
 
 const pillars = [
