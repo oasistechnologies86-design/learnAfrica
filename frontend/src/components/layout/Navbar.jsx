@@ -96,7 +96,7 @@ export default function Navbar() {
     { href: '/blog',        label: 'Blog',        icon: FileText },
   ];
 
-  // Dedicated pages are direct links; only About remains an in-page jump.
+  // Public destinations use direct page links, including the dedicated About page.
   const pageLinks = [
     { href: '/about', label: 'About', icon: Info },
     { href: '/verify-credential', label: 'Verify Certificate', icon: ShieldCheck },
