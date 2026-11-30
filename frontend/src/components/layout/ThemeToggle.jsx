@@ -1,7 +1,7 @@
 import { useTheme } from '@/context/ThemeContext'
 import { Sun, Moon } from 'lucide-react'
 
-export function ThemeToggle({ compact = false, bare = false }) {
+export function ThemeToggle({ compact = false }) {
   const { theme, toggleTheme } = useTheme()
 
   return (
@@ -10,7 +10,7 @@ export function ThemeToggle({ compact = false, bare = false }) {
       onClick={toggleTheme}
       aria-label="Toggle theme"
       aria-pressed={theme === 'dark'}
-      className={`group flex ${compact ? 'h-11 min-w-[44px] px-2 relative z-[75]' : 'md:h-9 h-14 px-3'} shrink-0 cursor-pointer items-center justify-center ${bare ? 'rounded-none border-0 bg-transparent shadow-none hover:bg-transparent active:bg-transparent' : 'rounded-lg bg-card border border-input hover:border-primary/50 hover:bg-primary/10 active:bg-primary/15'} transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring`}
+      className={`group flex ${compact ? 'h-11 min-w-[44px] px-2 relative z-[75]' : 'md:h-9 h-14 px-3'} shrink-0 cursor-pointer items-center justify-center rounded-lg bg-card border border-input transition-colors duration-200 hover:border-primary/50 hover:bg-primary/10 active:bg-primary/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring`}
     >
       <div className="flex shrink-0 items-center justify-center scale-110 text-muted-foreground transition-colors duration-200 group-hover:text-primary">
         {theme === 'light' ? (
