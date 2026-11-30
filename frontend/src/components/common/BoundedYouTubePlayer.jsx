@@ -98,6 +98,7 @@ export default function BoundedYouTubePlayer({
   const [isMuted, setIsMuted] = useState(false);
   const [playbackRate, setPlaybackRate] = useState(1);
   const [showSpeedMenu, setShowSpeedMenu] = useState(false);
+  const [showOrientationMenu, setShowOrientationMenu] = useState(false);
   const [controlsVisible, setControlsVisible] = useState(true);
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [screenOrientation, setScreenOrientation] = useState('auto');
@@ -118,7 +119,7 @@ export default function BoundedYouTubePlayer({
       controlsTimerRef.current = window.setTimeout(() => {
         setControlsVisible(false);
         setShowSpeedMenu(false);
-      }, 2600);
+      }, 3000);
     }
   }, [isPlaying]);
 
@@ -378,22 +379,9 @@ export default function BoundedYouTubePlayer({
         try { window.screen?.orientation?.unlock?.(); } catch {}
         setScreenOrientation('auto');
       } else if (wrapper.requestFullscreen) {
+        // Do not force landscape: let the device keep its current orientation.
+        // Users can explicitly choose portrait or landscape when supported.
         await wrapper.requestFullscreen();
-        // Fullscreen playback defaults to landscape. Users can switch to
-        // portrait or Automatic from the orientation menu afterward.
-        if (window.screen?.orientation?.lock) {
-          try {
-            await window.screen.orientation.lock('landscape');
-            setScreenOrientation('landscape');
-            setOrientationMessage('');
-          } catch {
-            setScreenOrientation('auto');
-            setOrientationMessage('This browser does not allow automatic screen rotation. Rotate your device manually, or choose an orientation your browser supports.');
-          }
-        } else {
-          setScreenOrientation('auto');
-          setOrientationMessage('This browser cannot lock screen orientation. Rotate your device manually.');
-        }
       }
     } catch {
       // Fullscreen can be unavailable or denied by the browser.
@@ -407,7 +395,7 @@ export default function BoundedYouTubePlayer({
       if (mode === 'auto') {
         window.screen?.orientation?.unlock?.();
         setScreenOrientation('auto');
-        setShowSpeedMenu(false);
+        setShowOrientationMenu(false);
         revealControls();
         return;
       }
@@ -419,7 +407,7 @@ export default function BoundedYouTubePlayer({
       if (document.fullscreenElement !== wrapper) await wrapper.requestFullscreen();
       await window.screen.orientation.lock(mode);
       setScreenOrientation(mode);
-      setShowSpeedMenu(false);
+      setShowOrientationMenu(false);
       revealControls();
     } catch {
       setOrientationMessage('Screen rotation could not be locked. Keep the video fullscreen and rotate your device manually.');
@@ -470,13 +458,17 @@ export default function BoundedYouTubePlayer({
       ref={wrapperRef}
       className={className + ' group relative isolate flex flex-col overflow-hidden rounded-2xl bg-[#050807] text-white shadow-[0_18px_55px_rgba(0,0,0,0.28)] [&:fullscreen]:h-screen [&:fullscreen]:w-screen [&:fullscreen]:rounded-none'}
       aria-label={title}
-      onPointerMove={revealControls}
-      onPointerEnter={revealControls}
+      onPointerMove={event => { if (event.pointerType === 'mouse') revealControls(); }}
+      onPointerEnter={event => { if (event.pointerType === 'mouse') revealControls(); }}
       onPointerLeave={event => {
         if (event.pointerType !== 'mouse') return;
         if (isPlaying) {
           if (controlsTimerRef.current) window.clearTimeout(controlsTimerRef.current);
-          controlsTimerRef.current = window.setTimeout(() => setControlsVisible(false), 850);
+          controlsTimerRef.current = window.setTimeout(() => {
+            setControlsVisible(false);
+            setShowSpeedMenu(false);
+            setShowOrientationMenu(false);
+          }, 850);
         }
       }}
       onKeyDown={handleKeyboard}
@@ -486,8 +478,17 @@ export default function BoundedYouTubePlayer({
         <div ref={mountRef} className="absolute inset-0 h-full w-full" />
         <button
           type="button"
-          aria-label="Tap to show video controls"
-          onClick={revealControls}
+          aria-label={controlsVisible ? 'Hide video controls' : 'Show video controls'}
+          onClick={() => {
+            if (controlsVisible) {
+              if (controlsTimerRef.current) window.clearTimeout(controlsTimerRef.current);
+              setControlsVisible(false);
+              setShowSpeedMenu(false);
+              setShowOrientationMenu(false);
+            } else {
+              revealControls();
+            }
+          }}
           className="absolute inset-0 z-10 cursor-pointer bg-transparent"
         />
         {!isReady && (
@@ -517,6 +518,7 @@ export default function BoundedYouTubePlayer({
               event.stopPropagation();
               lastCenterPointerActivationRef.current = Date.now();
               togglePlayback();
+              revealControls();
             }}
             onClick={event => {
               event.preventDefault();
@@ -526,6 +528,7 @@ export default function BoundedYouTubePlayer({
               // follow-up click while preserving mouse and keyboard clicks.
               if (Date.now() - lastCenterPointerActivationRef.current < 800) return;
               togglePlayback();
+              revealControls();
             }}
             className={`pointer-events-auto absolute left-1/2 top-1/2 z-[60] flex h-16 w-16 -translate-x-1/2 -translate-y-1/2 touch-manipulation items-center justify-center rounded-full border border-white/30 bg-emerald-500/90 text-white shadow-[0_8px_35px_rgba(16,185,129,0.35)] backdrop-blur-md transition-[opacity,transform] duration-200 ease-out hover:bg-emerald-400 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-emerald-300/50 sm:h-[76px] sm:w-[76px] ${controlsVisible || !isPlaying ? 'scale-100 opacity-100' : 'scale-90 opacity-0'}`}
             aria-label={isPlaying ? 'Pause video' : 'Play video'}
@@ -604,23 +607,16 @@ export default function BoundedYouTubePlayer({
               />
             </div>
             <div className="relative shrink-0">
-              <button type="button" onClick={() => setShowSpeedMenu(value => !value)} disabled={!isReady}
-                className="flex h-9 items-center gap-1 rounded-full px-2 text-[11px] font-semibold text-white/80 transition hover:bg-white/10 hover:text-white disabled:opacity-40 sm:px-3 sm:text-xs"
-                aria-label={`Playback speed ${playbackRate} times`} aria-expanded={showSpeedMenu}>
-                <Settings2 size={16} />
-                <span>{playbackRate}×</span>
+              <button type="button"
+                onClick={() => { setShowOrientationMenu(value => !value); setShowSpeedMenu(false); revealControls(); }}
+                disabled={!isReady}
+                className="flex h-9 items-center gap-1.5 rounded-full px-2 text-white/85 transition hover:bg-white/10 hover:text-white disabled:opacity-40 sm:px-3"
+                aria-label="Choose screen orientation" aria-expanded={showOrientationMenu} title="Screen orientation">
+                <Monitor size={17} />
+                <span className="hidden text-[11px] font-semibold sm:inline">Rotate</span>
               </button>
-              {showSpeedMenu && (
-                <div className="absolute bottom-12 right-0 z-50 max-h-[min(70vh,24rem)] w-52 overflow-y-auto rounded-xl border border-white/10 bg-[#101a16]/95 p-1.5 shadow-2xl backdrop-blur-xl" role="menu" aria-label="Playback speed">
-                  <p className="px-2.5 pb-1.5 pt-1 text-[9px] font-bold uppercase tracking-[0.16em] text-white/40">Playback speed</p>
-                  {playbackRates.map(rate => (
-                    <button key={rate} type="button" role="menuitem" onClick={() => changePlaybackRate(rate)}
-                      className="flex w-full items-center justify-between rounded-lg px-2.5 py-2 text-xs text-white/80 transition hover:bg-white/10 hover:text-white">
-                      <span>{rate === 1 ? 'Normal' : `${rate}×`}</span>
-                      {playbackRate === rate && <Check size={14} className="text-emerald-400" />}
-                    </button>
-                  ))}
-                  <div className="my-1 border-t border-white/10" />
+              {showOrientationMenu && (
+                <div className="absolute bottom-12 right-0 z-50 w-48 rounded-xl border border-white/10 bg-[#101a16]/95 p-1.5 shadow-2xl backdrop-blur-xl" role="menu" aria-label="Screen orientation">
                   <p className="px-2.5 pb-1.5 pt-1 text-[9px] font-bold uppercase tracking-[0.16em] text-white/40">Screen orientation</p>
                   {[
                     { value: 'landscape', label: 'Landscape', Icon: Monitor },
@@ -628,12 +624,33 @@ export default function BoundedYouTubePlayer({
                     { value: 'auto', label: 'Automatic', Icon: Smartphone },
                   ].map(option => (
                     <button key={option.value} type="button" role="menuitem" onClick={() => changeScreenOrientation(option.value)}
-                      className="flex w-full items-center justify-between rounded-lg px-2.5 py-2 text-xs text-white/80 transition hover:bg-white/10 hover:text-white">
-                      <span className="flex items-center gap-2"><option.Icon size={14} />{option.label}</span>
+                      className="flex w-full items-center justify-between rounded-lg px-2.5 py-2.5 text-xs text-white/85 transition hover:bg-white/10 hover:text-white">
+                      <span className="flex items-center gap-2"><option.Icon size={15} />{option.label}</span>
                       {screenOrientation === option.value && <Check size={14} className="text-emerald-400" />}
                     </button>
                   ))}
                   {orientationMessage && <p className="px-2.5 py-2 text-[10px] leading-relaxed text-amber-200" role="status">{orientationMessage}</p>}
+                  <p className="px-2.5 pb-1.5 text-[9px] leading-relaxed text-white/40">Orientation locking depends on your browser and may require fullscreen.</p>
+                </div>
+              )}
+            </div>
+            <div className="relative shrink-0">
+              <button type="button" onClick={() => { setShowSpeedMenu(value => !value); setShowOrientationMenu(false); revealControls(); }} disabled={!isReady}
+                className="flex h-9 items-center gap-1 rounded-full px-2 text-[11px] font-semibold text-white/80 transition hover:bg-white/10 hover:text-white disabled:opacity-40 sm:px-3 sm:text-xs"
+                aria-label={`Playback speed ${playbackRate} times`} aria-expanded={showSpeedMenu}>
+                <Settings2 size={16} />
+                <span>{playbackRate}×</span>
+              </button>
+              {showSpeedMenu && (
+                <div className="absolute bottom-12 right-0 z-50 max-h-[min(70vh,24rem)] w-44 overflow-y-auto rounded-xl border border-white/10 bg-[#101a16]/95 p-1.5 shadow-2xl backdrop-blur-xl" role="menu" aria-label="Playback speed">
+                  <p className="px-2.5 pb-1.5 pt-1 text-[9px] font-bold uppercase tracking-[0.16em] text-white/40">Playback speed</p>
+                  {playbackRates.map(rate => (
+                    <button key={rate} type="button" role="menuitem" onClick={() => changePlaybackRate(rate)}
+                      className="flex w-full items-center justify-between rounded-lg px-2.5 py-2.5 text-xs text-white/85 transition hover:bg-white/10 hover:text-white">
+                      <span>{rate === 1 ? 'Normal' : `${rate}×`}</span>
+                      {playbackRate === rate && <Check size={14} className="text-emerald-400" />}
+                    </button>
+                  ))}
                 </div>
               )}
             </div>
