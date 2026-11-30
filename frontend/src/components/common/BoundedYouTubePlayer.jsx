@@ -193,8 +193,11 @@ export default function BoundedYouTubePlayer({
             // Skip the immediate boundary check after a replay seek. The
             // monitor will resume enforcement once the seek reaches start.
             if (!pendingRestartRef.current) publishAndEnforceRange();
-            if (event.data === YT.PlayerState.ENDED && enforceRange && end > 0) {
-              try { event.target.seekTo(end, true); } catch {}
+            if (event.data === YT.PlayerState.ENDED) {
+              try {
+                if (enforceRange && end > 0) event.target.seekTo(end, true);
+                else event.target.seekTo(enforceRange ? start : 0, true);
+              } catch {}
             }
           },
           onError: event => {
@@ -238,10 +241,14 @@ export default function BoundedYouTubePlayer({
     try {
       if (isPlaying) player.pauseVideo();
       else {
-        if (enforceRange && end > 0 && player.getCurrentTime() >= end - 0.2) {
-          pendingRestartRef.current = true;
-          pendingRestartTicksRef.current = 0;
-          player.seekTo(start, true);
+        const ended = typeof player.getPlayerState === 'function'
+          && player.getPlayerState() === window.YT?.PlayerState?.ENDED;
+        if (ended || (enforceRange && end > 0 && player.getCurrentTime() >= end - 0.2)) {
+          if (enforceRange) {
+            pendingRestartRef.current = true;
+            pendingRestartTicksRef.current = 0;
+          }
+          player.seekTo(enforceRange ? start : 0, true);
         }
         player.playVideo();
       }
