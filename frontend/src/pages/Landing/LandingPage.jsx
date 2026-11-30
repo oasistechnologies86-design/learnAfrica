@@ -160,8 +160,6 @@ function TestimonialsSection() {
         `}</style>
         <div
           className="relative mx-auto mb-12 sm:mb-16 h-[190px] w-full max-w-6xl overflow-hidden sm:h-[230px]"
-          onMouseEnter={() => setPaused(true)}
-          onMouseLeave={() => setPaused(false)}
           aria-label="LearnAfrica learner community photographs"
         >
           <div
