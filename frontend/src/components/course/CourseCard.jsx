@@ -20,8 +20,6 @@ export default function CourseCard({ course, enrolled = false }) {
   const difficulty = course.difficulty;
   const weeks = course.weeks_required || course.duration_weeks || 0;
   const duration = weeks > 0 ? `${weeks} ${weeks === 1 ? 'week' : 'weeks'}` : course.duration;
-  const instructor = course.instructor_name || 'Course instructor';
-  const instructorAvatar = course.instructor_avatar || '/placeholder-user.jpg';
   const isFree = course.is_free === 1 || course.is_free === true;
   const price = course.price || 0;
   const progress = course.progress || 0;
@@ -64,29 +62,15 @@ export default function CourseCard({ course, enrolled = false }) {
               {title}
             </h3>
           </Link>
+          <p className="mt-1 text-[11px] font-semibold tracking-wide text-muted-foreground">
+            Course code: <span className="font-mono">{course.course_code || 'Not assigned'}</span>
+          </p>
 
           {description && (
             <p className="mt-2 line-clamp-2 min-h-[2.5rem] text-xs leading-relaxed text-muted-foreground sm:text-[13px]">
               {description}
             </p>
           )}
-
-          <div className="mt-4 flex min-w-0 items-center gap-2.5">
-            <img
-              src={instructorAvatar}
-              alt=""
-              loading="lazy"
-              className="h-8 w-8 shrink-0 rounded-full border border-border/70 bg-muted object-cover"
-            />
-            <div className="min-w-0">
-              <span className="block text-[10px] font-medium uppercase tracking-wider text-muted-foreground">
-                Instructor
-              </span>
-              <span className="block truncate text-xs font-semibold text-foreground">
-                {instructor}
-              </span>
-            </div>
-          </div>
 
           {(duration || hasRating) && (
             <div className="mt-4 flex min-h-5 items-center gap-4 border-t border-border/60 pt-3 text-xs text-muted-foreground">
