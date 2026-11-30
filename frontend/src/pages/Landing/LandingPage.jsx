@@ -103,16 +103,9 @@ function TestimonialsSection() {
   const [paused,    setPaused]    = useState(false);
   const timerRef = useRef(null);
 
-  // Separate, small auto-advancing strip of real community photos. Kept
-  // deliberately independent from the named quote carousel below so no
-  // photo is ever implied to belong to a specific named testimonial-giver.
+  // A continuous photo filmstrip, kept separate from the named quote carousel.
+  // The repeated set lets the track loop without jumping or leaving a blank gap.
   const COMMUNITY_PHOTOS = ['/carousel-collab.jpg', '/carousel-library.webp', '/carousel-lab.webp', '/carousel-study-outdoors.jpg', '/carousel-graduation-group.jpg'];
-  const [photoIdx, setPhotoIdx] = useState(0);
-  useEffect(() => {
-    if (paused) return;
-    const id = setInterval(() => setPhotoIdx(i => (i + 1) % COMMUNITY_PHOTOS.length), 4000);
-    return () => clearInterval(id);
-  }, [paused]);
 
   const go = useCallback((idx, dir) => {
     if (animating) return;
@@ -150,37 +143,45 @@ function TestimonialsSection() {
           </p>
         </div>
 
-        {/* Real community photos — a separate visual strip, intentionally
-            not attached to any single named quote below. */}
+        {/* Large, evenly sized learner photos move together like a filmstrip.
+            Only the photos that fit in the viewport are shown at one time. */}
+        <style>{`
+          @keyframes learner-photo-filmstrip {
+            from { transform: translateX(0); }
+            to { transform: translateX(-50%); }
+          }
+          .learner-photo-track {
+            animation: learner-photo-filmstrip 38s linear infinite;
+            will-change: transform;
+          }
+          @media (prefers-reduced-motion: reduce) {
+            .learner-photo-track { animation: none !important; }
+          }
+        `}</style>
         <div
-          className="relative mx-auto mb-12 sm:mb-16 h-36 w-full max-w-5xl overflow-hidden py-2 sm:h-56"
+          className="relative mx-auto mb-12 sm:mb-16 h-[190px] w-full max-w-6xl overflow-hidden sm:h-[230px]"
           onMouseEnter={() => setPaused(true)}
           onMouseLeave={() => setPaused(false)}
           aria-label="LearnAfrica learner community photographs"
         >
-          {COMMUNITY_PHOTOS.map((src, i) => {
-            const position = (i - photoIdx + COMMUNITY_PHOTOS.length) % COMMUNITY_PHOTOS.length;
-            const active = position === 2;
-            return (
+          <div
+            className="learner-photo-track flex h-full w-max"
+            style={{ animationPlayState: paused ? 'paused' : 'running' }}
+          >
+            {[...COMMUNITY_PHOTOS, ...COMMUNITY_PHOTOS].map((src, i) => (
               <div
-                key={src}
-                className="absolute top-1/2 h-full w-1/5 overflow-hidden rounded-xl shadow-md transition-[left,transform] duration-1000 ease-in-out sm:rounded-2xl"
-                style={{
-                  left: `${position * 20}%`,
-                  transform: `translateY(-50%) scale(${active ? 1.06 : 1})`,
-                  zIndex: active ? 2 : 1,
-                }}
-                aria-current={active ? 'true' : undefined}
+                key={`${src}-${i}`}
+                className="mr-5 h-full w-[78vw] shrink-0 overflow-hidden rounded-2xl shadow-lg sm:w-[clamp(280px,30vw,360px)]"
               >
                 <img
                   src={src}
                   alt="LearnAfrica learner community"
-                  loading="lazy"
+                  loading={i < COMMUNITY_PHOTOS.length ? 'eager' : 'lazy'}
                   className="h-full w-full object-cover"
                 />
               </div>
-            );
-          })}
+            ))}
+          </div>
         </div>
 
         {/* Carousel */}
