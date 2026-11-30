@@ -321,22 +321,31 @@ export function SignupPage() {
                   </span>
 
                   <div className="mt-5 flex w-full items-center justify-between gap-3 border-t border-border pt-4">
-                    <div className="min-w-0">
+                    <div className="min-w-0 flex-1">
                       <p className="text-xs font-medium text-muted-foreground">Registration</p>
-                      <p className={cn('mt-0.5 text-sm font-semibold', isInstructor && !feeIsFree && !feeUnavailable ? 'text-foreground' : 'text-success')}>
-                        {isInstructor
-                          ? regInfo === null
-                            ? 'Checking current fee…'
-                            : regInfo.error
-                              ? 'Fee temporarily unavailable'
-                              : regInfo.is_free
-                                ? 'Free registration'
-                                : `${regInfo.currency || 'GHS'} ${Number(regInfo.fee || 0).toFixed(2)} one-time`
-                          : 'Always free for students'}
-                      </p>
+                      {isInstructor && regInfo?.is_free === false && !regInfo?.error ? (
+                        <div className="mt-0.5">
+                          <p className="whitespace-nowrap text-[13px] font-bold leading-tight text-foreground sm:text-sm">
+                            {regInfo.currency || 'GHS'} {Number(regInfo.fee || 0).toFixed(2)}
+                          </p>
+                          <p className="mt-1 text-[11px] leading-tight text-muted-foreground">
+                            One-time payment
+                          </p>
+                        </div>
+                      ) : (
+                        <p className={cn('mt-0.5 text-sm font-semibold', isInstructor && !feeIsFree && !feeUnavailable ? 'text-foreground' : 'text-success')}>
+                          {isInstructor
+                            ? regInfo === null
+                              ? 'Checking current fee…'
+                              : regInfo.error
+                                ? 'Fee temporarily unavailable'
+                                : 'Free registration'
+                            : 'Always free for students'}
+                        </p>
+                      )}
                     </div>
                     <span className={cn(
-                      'shrink-0 rounded-full px-3 py-1 text-xs font-bold',
+                      'shrink-0 whitespace-nowrap rounded-full px-3 py-1 text-[10px] font-bold sm:text-xs',
                       isInstructor && !feeIsFree ? 'bg-primary/10 text-primary' : 'bg-success/10 text-success'
                     )}>
                       {isInstructor
