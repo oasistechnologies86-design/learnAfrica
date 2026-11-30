@@ -88,6 +88,7 @@ export default function BoundedYouTubePlayer({
   const controlsTimerRef = useRef(null);
   const pendingRestartRef = useRef(false);
   const pendingRestartTicksRef = useRef(0);
+  const lastCenterPointerActivationRef = useRef(0);
   const [error, setError] = useState('');
   const [isReady, setIsReady] = useState(false);
   const [isPlaying, setIsPlaying] = useState(false);
@@ -375,8 +376,25 @@ export default function BoundedYouTubePlayer({
         setScreenOrientation('auto');
       } else if (wrapper.requestFullscreen) {
         await wrapper.requestFullscreen();
+        // Fullscreen playback defaults to landscape. Users can switch to
+        // portrait or Automatic from the orientation menu afterward.
+        if (window.screen?.orientation?.lock) {
+          try {
+            await window.screen.orientation.lock('landscape');
+            setScreenOrientation('landscape');
+            setOrientationMessage('');
+          } catch {
+            setScreenOrientation('auto');
+            setOrientationMessage('This browser does not allow automatic screen rotation. Rotate your device manually, or choose an orientation your browser supports.');
+          }
+        } else {
+          setScreenOrientation('auto');
+          setOrientationMessage('This browser cannot lock screen orientation. Rotate your device manually.');
+        }
       }
-    } catch {}
+    } catch {
+      // Fullscreen can be unavailable or denied by the browser.
+    }
     revealControls();
   };
 
@@ -490,8 +508,23 @@ export default function BoundedYouTubePlayer({
         {!isPlaying && isReady && (
           <button
             type="button"
-            onClick={togglePlayback}
-            className="absolute left-1/2 top-1/2 z-30 flex h-16 w-16 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border border-white/30 bg-emerald-500/90 text-white shadow-[0_8px_35px_rgba(16,185,129,0.35)] backdrop-blur-md transition duration-200 hover:scale-105 hover:bg-emerald-400 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-emerald-300/50 sm:h-[76px] sm:w-[76px]"
+            onPointerUp={event => {
+              if (event.pointerType === 'mouse') return;
+              event.preventDefault();
+              event.stopPropagation();
+              lastCenterPointerActivationRef.current = Date.now();
+              togglePlayback();
+            }}
+            onClick={event => {
+              event.preventDefault();
+              event.stopPropagation();
+              // Touch browsers may synthesize a click after pointerup. The
+              // pointerup handler already activated playback, so ignore that
+              // follow-up click while preserving mouse and keyboard clicks.
+              if (Date.now() - lastCenterPointerActivationRef.current < 800) return;
+              togglePlayback();
+            }}
+            className="pointer-events-auto absolute left-1/2 top-1/2 z-[60] flex h-16 w-16 -translate-x-1/2 -translate-y-1/2 touch-manipulation items-center justify-center rounded-full border border-white/30 bg-emerald-500/90 text-white shadow-[0_8px_35px_rgba(16,185,129,0.35)] backdrop-blur-md transition duration-200 hover:scale-105 hover:bg-emerald-400 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-emerald-300/50 sm:h-[76px] sm:w-[76px]"
             aria-label="Play video"
           >
             <Play size={29} fill="currentColor" className="ml-1" />
