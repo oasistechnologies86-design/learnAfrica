@@ -508,7 +508,7 @@ export default function BoundedYouTubePlayer({
             {enforceRange && end > start ? 'LESSON CLIP' : 'VIDEO'}
           </span>
         </div>
-        {!isPlaying && isReady && (
+        {isReady && (
           <button
             type="button"
             onPointerUp={event => {
@@ -527,10 +527,10 @@ export default function BoundedYouTubePlayer({
               if (Date.now() - lastCenterPointerActivationRef.current < 800) return;
               togglePlayback();
             }}
-            className="pointer-events-auto absolute left-1/2 top-1/2 z-[60] flex h-16 w-16 -translate-x-1/2 -translate-y-1/2 touch-manipulation items-center justify-center rounded-full border border-white/30 bg-emerald-500/90 text-white shadow-[0_8px_35px_rgba(16,185,129,0.35)] backdrop-blur-md transition duration-200 hover:scale-105 hover:bg-emerald-400 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-emerald-300/50 sm:h-[76px] sm:w-[76px]"
-            aria-label="Play video"
+            className={`pointer-events-auto absolute left-1/2 top-1/2 z-[60] flex h-16 w-16 -translate-x-1/2 -translate-y-1/2 touch-manipulation items-center justify-center rounded-full border border-white/30 bg-emerald-500/90 text-white shadow-[0_8px_35px_rgba(16,185,129,0.35)] backdrop-blur-md transition-[opacity,transform] duration-200 ease-out hover:bg-emerald-400 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-emerald-300/50 sm:h-[76px] sm:w-[76px] ${controlsVisible || !isPlaying ? 'scale-100 opacity-100' : 'scale-90 opacity-0'}`}
+            aria-label={isPlaying ? 'Pause video' : 'Play video'}
           >
-            <Play size={29} fill="currentColor" className="ml-1" />
+            {isPlaying ? <Pause size={29} fill="currentColor" /> : <Play size={29} fill="currentColor" className="ml-1" />}
           </button>
         )}
         <div className={`pointer-events-none absolute inset-x-0 bottom-0 z-30 bg-gradient-to-t from-black/95 via-black/75 to-transparent px-3 pb-3 pt-14 transition-all duration-300 sm:px-5 sm:pb-4 ${controlsVisible || !isPlaying ? 'translate-y-0 opacity-100' : 'translate-y-2 opacity-0'}`}>
