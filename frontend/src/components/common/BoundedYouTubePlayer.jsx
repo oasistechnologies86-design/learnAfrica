@@ -133,19 +133,16 @@ export default function BoundedYouTubePlayer({
   }, [isPlaying, revealControls]);
 
   useEffect(() => {
-    const syncFullscreen = () => setIsFullscreen(document.fullscreenElement === wrapperRef.current);
-    const syncOrientation = () => {
-      const type = window.screen?.orientation?.type || '';
-      if (type.startsWith('landscape')) setScreenOrientation('landscape');
-      else if (type.startsWith('portrait')) setScreenOrientation('portrait');
+    const syncFullscreen = () => {
+      const active = document.fullscreenElement === wrapperRef.current;
+      setIsFullscreen(active);
+      if (!active) {
+        try { window.screen?.orientation?.unlock?.(); } catch {}
+        setScreenOrientation('auto');
+      }
     };
     document.addEventListener('fullscreenchange', syncFullscreen);
-    window.screen?.orientation?.addEventListener?.('change', syncOrientation);
-    syncOrientation();
-    return () => {
-      document.removeEventListener('fullscreenchange', syncFullscreen);
-      window.screen?.orientation?.removeEventListener?.('change', syncOrientation);
-    };
+    return () => document.removeEventListener('fullscreenchange', syncFullscreen);
   }, []);
 
   useEffect(() => {
@@ -562,7 +559,7 @@ export default function BoundedYouTubePlayer({
                 <span>{playbackRate}×</span>
               </button>
               {showSpeedMenu && (
-                <div className="absolute bottom-12 right-0 z-50 w-36 overflow-hidden rounded-xl border border-white/10 bg-[#101a16]/95 p-1.5 shadow-2xl backdrop-blur-xl" role="menu" aria-label="Playback speed">
+                <div className="absolute bottom-12 right-0 z-50 max-h-[min(70vh,24rem)] w-52 overflow-y-auto rounded-xl border border-white/10 bg-[#101a16]/95 p-1.5 shadow-2xl backdrop-blur-xl" role="menu" aria-label="Playback speed">
                   <p className="px-2.5 pb-1.5 pt-1 text-[9px] font-bold uppercase tracking-[0.16em] text-white/40">Playback speed</p>
                   {playbackRates.map(rate => (
                     <button key={rate} type="button" role="menuitem" onClick={() => changePlaybackRate(rate)}
