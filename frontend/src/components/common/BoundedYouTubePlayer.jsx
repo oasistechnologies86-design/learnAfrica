@@ -296,7 +296,10 @@ export default function BoundedYouTubePlayer({
     const player = playerRef.current;
     if (!player || !isReady) return;
     try {
-      if (isPlaying) player.pauseVideo();
+      const actualState = typeof player.getPlayerState === 'function'
+        ? player.getPlayerState()
+        : (isPlaying ? window.YT?.PlayerState?.PLAYING : window.YT?.PlayerState?.PAUSED);
+      if (actualState === window.YT?.PlayerState?.PLAYING) player.pauseVideo();
       else {
         const ended = typeof player.getPlayerState === 'function'
           && player.getPlayerState() === window.YT?.PlayerState?.ENDED;
@@ -549,8 +552,23 @@ export default function BoundedYouTubePlayer({
             />
           </div>
           <div className="pointer-events-auto flex min-w-0 items-center gap-1.5 sm:gap-3">
-            <button type="button" onClick={togglePlayback} disabled={!isReady}
-              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-emerald-500 text-white shadow-lg shadow-emerald-950/30 transition hover:bg-emerald-400 disabled:opacity-40"
+            <button type="button"
+              onPointerUp={event => {
+                if (event.pointerType === 'mouse') return;
+                event.preventDefault();
+                event.stopPropagation();
+                lastCenterPointerActivationRef.current = Date.now();
+                togglePlayback();
+              }}
+              onClick={event => {
+                event.preventDefault();
+                event.stopPropagation();
+                // Avoid a second toggle from the synthetic click after touch.
+                if (Date.now() - lastCenterPointerActivationRef.current < 800) return;
+                togglePlayback();
+              }}
+              disabled={!isReady}
+              className="flex h-10 w-10 shrink-0 touch-manipulation items-center justify-center rounded-full bg-emerald-500 text-white shadow-lg shadow-emerald-950/30 transition hover:bg-emerald-400 disabled:opacity-40"
               aria-label={isPlaying ? 'Pause video' : 'Play video'}>
               {isPlaying ? <Pause size={18} fill="currentColor" /> : <Play size={18} fill="currentColor" className="ml-0.5" />}
             </button>
