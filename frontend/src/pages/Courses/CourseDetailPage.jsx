@@ -388,7 +388,7 @@ export function CourseDetailPage() {
               {course.instructor_bio && (
                 <div className="mt-6 p-4 bg-primary/5 rounded-lg border border-primary/20">
                   <p className="text-xs font-bold text-primary uppercase mb-2">About the Instructor</p>
-                  <ExpandableText text={course.instructor_bio} className="text-sm text-foreground leading-relaxed" previewLines={4} threshold={160} />
+                  <ExpandableText text={course.instructor_bio} className="text-sm text-foreground leading-relaxed text-left" previewLines={4} threshold={160} />
                 </div>
               )}
 
