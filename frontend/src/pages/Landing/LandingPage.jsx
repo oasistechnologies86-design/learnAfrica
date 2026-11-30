@@ -106,6 +106,49 @@ function TestimonialsSection() {
   // A continuous photo filmstrip, kept separate from the named quote carousel.
   // The repeated set lets the track loop without jumping or leaving a blank gap.
   const COMMUNITY_PHOTOS = ['/carousel-collab.jpg', '/carousel-library.webp', '/carousel-lab.webp', '/carousel-study-outdoors.jpg', '/carousel-graduation-group.jpg'];
+  const photoViewportRef = useRef(null);
+  const photoTrackRef = useRef(null);
+  const dragRef = useRef({ active: false, startX: 0, startDelay: 0 });
+  const [photoDelay, setPhotoDelay] = useState(0);
+
+  // The arrows and drag gesture adjust the animation's timeline without
+  // changing the photo sizes, spacing, or seamless duplicated track.
+  const movePhotos = useCallback((direction) => {
+    setPhotoDelay(value => value - direction * 4);
+    setPaused(true);
+    window.setTimeout(() => setPaused(false), 900);
+  }, []);
+
+  const handlePhotoPointerDown = (event) => {
+    if (event.pointerType === 'mouse' && event.button !== 0) return;
+    dragRef.current = { active: true, startX: event.clientX, startDelay: photoDelay };
+    event.currentTarget.setPointerCapture?.(event.pointerId);
+    setPaused(true);
+  };
+
+  const handlePhotoPointerMove = (event) => {
+    if (!dragRef.current.active || !photoTrackRef.current) return;
+    const halfWidth = photoTrackRef.current.scrollWidth / 2;
+    if (!halfWidth) return;
+    const delta = event.clientX - dragRef.current.startX;
+    setPhotoDelay(dragRef.current.startDelay + (delta / halfWidth) * 38);
+  };
+
+  const handlePhotoPointerUp = () => {
+    if (!dragRef.current.active) return;
+    dragRef.current.active = false;
+    setPaused(false);
+  };
+
+  const handlePhotoWheel = (event) => {
+    if (Math.abs(event.deltaX) > 0 || Math.abs(event.deltaY) > 0) {
+      setPhotoDelay(value => value + ((event.deltaX || event.deltaY) / 120) * 1.5);
+      setPaused(true);
+      window.clearTimeout(photoWheelTimer.current);
+      photoWheelTimer.current = window.setTimeout(() => setPaused(false), 700);
+    }
+  };
+  const photoWheelTimer = useRef(null);
 
   const go = useCallback((idx, dir) => {
     if (animating) return;
@@ -159,12 +202,28 @@ function TestimonialsSection() {
           }
         `}</style>
         <div
-          className="relative mx-auto mb-12 sm:mb-16 h-[190px] w-full max-w-6xl overflow-hidden sm:h-[230px]"
+          ref={photoViewportRef}
+          className="relative mx-auto mb-12 sm:mb-16 h-[190px] w-full max-w-6xl overflow-hidden sm:h-[230px] group"
           onMouseEnter={() => setPaused(true)}
-          onMouseLeave={() => setPaused(false)}
-          aria-label="LearnAfrica learner community photographs"
+          onMouseLeave={() => { if (!dragRef.current.active) setPaused(false); }}
+          onPointerDown={handlePhotoPointerDown}
+          onPointerMove={handlePhotoPointerMove}
+          onPointerUp={handlePhotoPointerUp}
+          onPointerCancel={handlePhotoPointerUp}
+          onWheel={handlePhotoWheel}
+          aria-label="LearnAfrica learner community photographs. Drag or scroll to browse."
+          style={{ touchAction: 'pan-y', cursor: 'grab' }}
         >
+          <button type="button" onClick={() => movePhotos(-1)} aria-label="Scroll learner photos left"
+            className="absolute left-2 sm:left-3 top-1/2 z-20 -translate-y-1/2 flex h-9 w-9 sm:h-10 sm:w-10 items-center justify-center rounded-full border border-primary/20 bg-background/90 text-primary shadow-lg backdrop-blur transition hover:bg-primary hover:text-primary-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+            <ChevronLeft className="h-5 w-5" />
+          </button>
+          <button type="button" onClick={() => movePhotos(1)} aria-label="Scroll learner photos right"
+            className="absolute right-2 sm:right-3 top-1/2 z-20 -translate-y-1/2 flex h-9 w-9 sm:h-10 sm:w-10 items-center justify-center rounded-full border border-primary/20 bg-background/90 text-primary shadow-lg backdrop-blur transition hover:bg-primary hover:text-primary-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+            <ChevronRight className="h-5 w-5" />
+          </button>
           <div
+            ref={photoTrackRef}
             className="learner-photo-track flex h-full w-max"
             style={{ animationPlayState: paused ? 'paused' : 'running' }}
           >
