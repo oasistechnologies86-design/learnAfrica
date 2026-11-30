@@ -46,7 +46,7 @@ export function getYouTubeVideoId(url) {
   try {
     const rawUrl = String(url || '').trim();
     if (!rawUrl) return null;
-    const parsed = new URL(/^https?:\/\//i.test(rawUrl) ? rawUrl : \`https://\${rawUrl}\`);
+    const parsed = new URL(/^https?:\/\//i.test(rawUrl) ? rawUrl : `https://${rawUrl}`);
     const host = parsed.hostname.replace(/^www\./i, '').toLowerCase();
     if (host === 'youtu.be') return parsed.pathname.split('/').filter(Boolean)[0] || null;
     if (!['youtube.com', 'm.youtube.com', 'music.youtube.com', 'youtube-nocookie.com'].includes(host)) return null;
@@ -63,8 +63,8 @@ function formatTime(value) {
   const minutes = Math.floor((seconds % 3600) / 60);
   const remainder = seconds % 60;
   return hours
-    ? \`\${hours}:\${String(minutes).padStart(2, '0')}:\${String(remainder).padStart(2, '0')}\`
-    : \`\${minutes}:\${String(remainder).padStart(2, '0')}\`;
+    ? `${hours}:${String(minutes).padStart(2, '0')}:${String(remainder).padStart(2, '0')}`
+    : `${minutes}:${String(remainder).padStart(2, '0')}`;
 }
 
 const playbackRates = [0.5, 0.75, 1, 1.25, 1.5, 1.75, 2];
@@ -390,7 +390,7 @@ export default function BoundedYouTubePlayer({
         <p className="max-w-sm text-white/80">{error}</p>
         {videoId && (
           <a
-            href={\`https://www.youtube.com/watch?v=\${encodeURIComponent(videoId)}\`}
+            href={`https://www.youtube.com/watch?v=${encodeURIComponent(videoId)}`}
             target="_blank"
             rel="noreferrer"
             className="rounded-xl border border-white/20 bg-white/10 px-4 py-2.5 font-semibold transition hover:bg-white/15"
@@ -426,7 +426,7 @@ export default function BoundedYouTubePlayer({
             Preparing your lesson…
           </div>
         )}
-        <div className={\`pointer-events-none absolute inset-x-0 top-0 z-20 flex items-start justify-between bg-gradient-to-b from-black/65 to-transparent px-4 pb-10 pt-4 transition-opacity duration-300 sm:px-6 sm:pt-5 \${controlsVisible || !isPlaying ? 'opacity-100' : 'opacity-0'}\`}>
+        <div className={`pointer-events-none absolute inset-x-0 top-0 z-20 flex items-start justify-between bg-gradient-to-b from-black/65 to-transparent px-4 pb-10 pt-4 transition-opacity duration-300 sm:px-6 sm:pt-5 ${controlsVisible || !isPlaying ? 'opacity-100' : 'opacity-0'}`}>
           <div className="min-w-0">
             <div className="mb-1 flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.2em] text-emerald-300/95">
               <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 shadow-[0_0_10px_rgba(52,211,153,0.8)]" />
@@ -448,10 +448,10 @@ export default function BoundedYouTubePlayer({
             <Play size={29} fill="currentColor" className="ml-1" />
           </button>
         )}
-        <div className={\`absolute inset-x-0 bottom-0 z-20 bg-gradient-to-t from-black/95 via-black/75 to-transparent px-3 pb-3 pt-14 transition-all duration-300 sm:px-5 sm:pb-4 \${controlsVisible || !isPlaying ? 'translate-y-0 opacity-100' : 'pointer-events-none translate-y-2 opacity-0'}\`}>
+        <div className={`absolute inset-x-0 bottom-0 z-20 bg-gradient-to-t from-black/95 via-black/75 to-transparent px-3 pb-3 pt-14 transition-all duration-300 sm:px-5 sm:pb-4 ${controlsVisible || !isPlaying ? 'translate-y-0 opacity-100' : 'pointer-events-none translate-y-2 opacity-0'}`}>
           <div className="group/timeline relative mb-3 flex h-5 items-center">
             <div className="absolute inset-x-0 h-1 overflow-hidden rounded-full bg-white/25 transition-all group-hover/timeline:h-1.5">
-              <div className="h-full rounded-full bg-emerald-400 shadow-[0_0_12px_rgba(52,211,153,0.65)]" style={{ width: \`\${progressPercent}%\` }} />
+              <div className="h-full rounded-full bg-emerald-400 shadow-[0_0_12px_rgba(52,211,153,0.65)]" style={{ width: `${progressPercent}%` }} />
             </div>
             <input
               type="range"
@@ -462,7 +462,7 @@ export default function BoundedYouTubePlayer({
               onChange={event => seekWithinTimeline(event.target.value)}
               disabled={!isReady || timelineDuration <= 0}
               aria-label="Lesson video timeline"
-              aria-valuetext={\`\${formatTime(timelinePosition)} of \${formatTime(timelineDuration)}\`}
+              aria-valuetext={`${formatTime(timelinePosition)} of ${formatTime(timelineDuration)}`}
               className="absolute inset-0 h-full w-full cursor-pointer appearance-none bg-transparent disabled:cursor-not-allowed [&::-moz-range-thumb]:h-3 [&::-moz-range-thumb]:w-3 [&::-moz-range-thumb]:rounded-full [&::-moz-range-thumb]:border-0 [&::-moz-range-thumb]:bg-emerald-300 [&::-webkit-slider-runnable-track]:h-1 [&::-webkit-slider-thumb]:-mt-1 [&::-webkit-slider-thumb]:h-3 [&::-webkit-slider-thumb]:w-3 [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:bg-emerald-300"
             />
           </div>
@@ -506,7 +506,7 @@ export default function BoundedYouTubePlayer({
             <div className="relative shrink-0">
               <button type="button" onClick={() => setShowSpeedMenu(value => !value)} disabled={!isReady}
                 className="flex h-9 items-center gap-1 rounded-full px-2 text-[11px] font-semibold text-white/80 transition hover:bg-white/10 hover:text-white disabled:opacity-40 sm:px-3 sm:text-xs"
-                aria-label={\`Playback speed \${playbackRate} times\`} aria-expanded={showSpeedMenu}>
+                aria-label={`Playback speed ${playbackRate} times`} aria-expanded={showSpeedMenu}>
                 <Settings2 size={16} />
                 <span>{playbackRate}×</span>
               </button>
@@ -516,7 +516,7 @@ export default function BoundedYouTubePlayer({
                   {playbackRates.map(rate => (
                     <button key={rate} type="button" role="menuitem" onClick={() => changePlaybackRate(rate)}
                       className="flex w-full items-center justify-between rounded-lg px-2.5 py-2 text-xs text-white/80 transition hover:bg-white/10 hover:text-white">
-                      <span>{rate === 1 ? 'Normal' : \`\${rate}×\`}</span>
+                      <span>{rate === 1 ? 'Normal' : `${rate}×`}</span>
                       {playbackRate === rate && <Check size={14} className="text-emerald-400" />}
                     </button>
                   ))}
