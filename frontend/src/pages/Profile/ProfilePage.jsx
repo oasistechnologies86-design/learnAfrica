@@ -90,12 +90,12 @@ function useRoleStats(role, sharedUserStats) {
 
 function StatTile({ icon: Icon, value, label, theme }) {
   return (
-    <div className="flex min-w-0 items-center gap-2.5 rounded-xl border border-border bg-card p-3 shadow-sm sm:gap-3 sm:p-4">
-      <div className={cn('shrink-0 rounded-lg p-2', theme)}>
-        <Icon className="h-4 w-4 sm:h-[18px] sm:w-[18px]" />
+    <div className="flex min-w-0 items-center gap-2 rounded-xl border border-border bg-card p-2.5 shadow-sm sm:gap-3 sm:p-4">
+      <div className={cn('shrink-0 rounded-lg p-1.5 sm:p-2', theme)}>
+        <Icon className="h-3.5 w-3.5 sm:h-[18px] sm:w-[18px]" />
       </div>
       <div className="min-w-0 flex-1">
-        <p className="truncate text-base font-bold tracking-tight text-foreground sm:text-lg">{value}</p>
+        <p className="truncate text-sm font-bold tracking-tight text-foreground sm:text-lg">{value}</p>
         <p className="whitespace-nowrap text-[9px] font-semibold normal-case leading-tight tracking-normal text-muted-foreground sm:text-[10px] md:text-xs">{label}</p>
       </div>
     </div>
