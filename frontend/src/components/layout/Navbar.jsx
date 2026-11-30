@@ -127,6 +127,25 @@ export default function Navbar({ authMode = false } = {}) {
 
   if (isLoading) return <div className="h-16 bg-background border-b border-border" />;
 
+  // Authentication pages keep the site's header treatment, with only the two
+  // requested actions. Homepage navigation and the mobile menu stay hidden.
+  if (authMode) {
+    return (
+      <header className="sticky top-0 z-[60] w-full border-b border-border bg-background shadow-sm">
+        <div className="container mx-auto flex h-16 w-full min-w-0 max-w-full items-center justify-between gap-3 px-3 sm:px-4">
+          <Link
+            to="/"
+            className="inline-flex min-h-10 shrink-0 items-center gap-2 rounded-lg border border-input bg-card px-3 sm:px-4 text-sm font-semibold text-foreground shadow-sm transition-colors hover:border-primary/50 hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+          >
+            <ArrowLeft className="h-4 w-4 shrink-0" />
+            <span>Back to LearnAfrica</span>
+          </Link>
+          <ThemeToggle />
+        </div>
+      </header>
+    );
+  }
+
   return (
     <>
       <header className="sticky top-0 z-[60] w-full border-b border-border bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
