@@ -497,8 +497,8 @@ export default function BoundedYouTubePlayer({
             <Play size={29} fill="currentColor" className="ml-1" />
           </button>
         )}
-        <div className={`absolute inset-x-0 bottom-0 z-30 bg-gradient-to-t from-black/95 via-black/75 to-transparent px-3 pb-3 pt-14 transition-all duration-300 sm:px-5 sm:pb-4 ${controlsVisible || !isPlaying ? 'translate-y-0 opacity-100' : 'pointer-events-none translate-y-2 opacity-0'}`}>
-          <div className="group/timeline relative mb-3 flex h-5 items-center">
+        <div className={`pointer-events-none absolute inset-x-0 bottom-0 z-30 bg-gradient-to-t from-black/95 via-black/75 to-transparent px-3 pb-3 pt-14 transition-all duration-300 sm:px-5 sm:pb-4 ${controlsVisible || !isPlaying ? 'translate-y-0 opacity-100' : 'translate-y-2 opacity-0'}`}>
+          <div className="group/timeline pointer-events-auto relative mb-3 flex h-5 items-center">
             <div className="absolute inset-x-0 h-1 overflow-hidden rounded-full bg-white/25 transition-all group-hover/timeline:h-1.5">
               <div className="h-full rounded-full bg-emerald-400 shadow-[0_0_12px_rgba(52,211,153,0.65)]" style={{ width: `${progressPercent}%` }} />
             </div>
@@ -515,7 +515,7 @@ export default function BoundedYouTubePlayer({
               className="absolute inset-0 h-full w-full cursor-pointer appearance-none bg-transparent disabled:cursor-not-allowed [&::-moz-range-thumb]:h-3 [&::-moz-range-thumb]:w-3 [&::-moz-range-thumb]:rounded-full [&::-moz-range-thumb]:border-0 [&::-moz-range-thumb]:bg-emerald-300 [&::-webkit-slider-runnable-track]:h-1 [&::-webkit-slider-thumb]:-mt-1 [&::-webkit-slider-thumb]:h-3 [&::-webkit-slider-thumb]:w-3 [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:bg-emerald-300"
             />
           </div>
-          <div className="flex min-w-0 items-center gap-1.5 sm:gap-3">
+          <div className="pointer-events-auto flex min-w-0 items-center gap-1.5 sm:gap-3">
             <button type="button" onClick={togglePlayback} disabled={!isReady}
               className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-emerald-500 text-white shadow-lg shadow-emerald-950/30 transition hover:bg-emerald-400 disabled:opacity-40"
               aria-label={isPlaying ? 'Pause video' : 'Play video'}>
