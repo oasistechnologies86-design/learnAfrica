@@ -375,8 +375,25 @@ export default function BoundedYouTubePlayer({
         setScreenOrientation('auto');
       } else if (wrapper.requestFullscreen) {
         await wrapper.requestFullscreen();
+        // Fullscreen playback defaults to landscape. Users can switch to
+        // portrait or Automatic from the orientation menu afterward.
+        if (window.screen?.orientation?.lock) {
+          try {
+            await window.screen.orientation.lock('landscape');
+            setScreenOrientation('landscape');
+            setOrientationMessage('');
+          } catch {
+            setScreenOrientation('auto');
+            setOrientationMessage('This browser does not allow automatic screen rotation. Rotate your device manually, or choose an orientation your browser supports.');
+          }
+        } else {
+          setScreenOrientation('auto');
+          setOrientationMessage('This browser cannot lock screen orientation. Rotate your device manually.');
+        }
       }
-    } catch {}
+    } catch {
+      // Fullscreen can be unavailable or denied by the browser.
+    }
     revealControls();
   };
 
