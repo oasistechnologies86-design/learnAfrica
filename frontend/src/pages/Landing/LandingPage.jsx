@@ -4,7 +4,7 @@ import {
   BookOpen, Users, Award, Play, ArrowRight, Star, Sparkles,
   Zap, Target, MessageSquare,
   ShieldCheck, Search, Quote, ChevronLeft, ChevronRight,
-  LayoutDashboard, PlusCircle, BarChart2, Receipt, Trophy, Wallet, Ticket, Settings, GraduationCap
+  LayoutDashboard, PlusCircle, BarChart2, Receipt, Trophy, Wallet, Ticket, Settings, GraduationCap, X
 } from 'lucide-react';
 import { Button } from '@/components/common/Button';
 import { Card } from '@/components/common/Card';
@@ -101,6 +101,8 @@ function TestimonialsSection() {
   const [animating, setAnimating] = useState(false);
   const [direction, setDirection] = useState('next'); // 'next' | 'prev'
   const [paused,    setPaused]    = useState(false);
+  const [photosPaused, setPhotosPaused] = useState(false);
+  const [selectedPhoto, setSelectedPhoto] = useState(null);
   const timerRef = useRef(null);
 
   // A continuous photo filmstrip, kept separate from the named quote carousel.
@@ -164,14 +166,17 @@ function TestimonialsSection() {
         >
           <div
             className="learner-photo-track flex h-full w-max"
-            style={{ animationPlayState: paused ? 'paused' : 'running' }}
+            style={{ animationPlayState: photosPaused ? 'paused' : 'running' }}
           >
             {[...COMMUNITY_PHOTOS, ...COMMUNITY_PHOTOS].map((src, i) => (
-              <div
+              <button
+                type="button"
                 key={`${src}-${i}`}
-                className="mr-5 h-full w-[78vw] shrink-0 overflow-hidden rounded-2xl shadow-lg sm:w-[clamp(280px,30vw,360px)]"
-                onMouseEnter={() => setPaused(true)}
-                onMouseLeave={() => setPaused(false)}
+                aria-label="View larger learner community photo"
+                onClick={() => setSelectedPhoto(src)}
+                onMouseEnter={() => setPhotosPaused(true)}
+                onMouseLeave={() => setPhotosPaused(false)}
+                className="mr-5 h-full w-[78vw] shrink-0 overflow-hidden rounded-2xl shadow-lg cursor-pointer focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary sm:w-[clamp(280px,30vw,360px)]"
               >
                 <img
                   src={src}
@@ -179,10 +184,32 @@ function TestimonialsSection() {
                   loading={i < COMMUNITY_PHOTOS.length ? 'eager' : 'lazy'}
                   className="h-full w-full object-cover"
                 />
-              </div>
+              </button>
             ))}
           </div>
         </div>
+
+        {selectedPhoto && (
+          <div
+            className="fixed inset-0 z-[10000] flex items-center justify-center bg-black/85 backdrop-blur-sm p-4"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Learner community photo"
+            onClick={() => setSelectedPhoto(null)}
+          >
+            <div className="relative w-full max-w-5xl" onClick={event => event.stopPropagation()}>
+              <button
+                type="button"
+                onClick={() => setSelectedPhoto(null)}
+                aria-label="Close enlarged photo"
+                className="absolute -right-2 -top-2 z-10 flex h-10 w-10 items-center justify-center rounded-full bg-background text-foreground shadow-lg hover:bg-primary hover:text-primary-foreground"
+              >
+                <X className="h-5 w-5" />
+              </button>
+              <img src={selectedPhoto} alt="LearnAfrica learner community" className="max-h-[85vh] w-full rounded-xl object-contain" />
+            </div>
+          </div>
+        )}
 
         {/* Carousel */}
         <div className="relative max-w-4xl mx-auto"
