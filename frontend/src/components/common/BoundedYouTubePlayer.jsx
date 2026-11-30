@@ -88,6 +88,7 @@ export default function BoundedYouTubePlayer({
   const controlsTimerRef = useRef(null);
   const pendingRestartRef = useRef(false);
   const pendingRestartTicksRef = useRef(0);
+  const lastCenterPointerActivationRef = useRef(0);
   const [error, setError] = useState('');
   const [isReady, setIsReady] = useState(false);
   const [isPlaying, setIsPlaying] = useState(false);
@@ -507,9 +508,20 @@ export default function BoundedYouTubePlayer({
         {!isPlaying && isReady && (
           <button
             type="button"
+            onPointerUp={event => {
+              if (event.pointerType === 'mouse') return;
+              event.preventDefault();
+              event.stopPropagation();
+              lastCenterPointerActivationRef.current = Date.now();
+              togglePlayback();
+            }}
             onClick={event => {
               event.preventDefault();
               event.stopPropagation();
+              // Touch browsers may synthesize a click after pointerup. The
+              // pointerup handler already activated playback, so ignore that
+              // follow-up click while preserving mouse and keyboard clicks.
+              if (Date.now() - lastCenterPointerActivationRef.current < 800) return;
               togglePlayback();
             }}
             className="pointer-events-auto absolute left-1/2 top-1/2 z-[60] flex h-16 w-16 -translate-x-1/2 -translate-y-1/2 touch-manipulation items-center justify-center rounded-full border border-white/30 bg-emerald-500/90 text-white shadow-[0_8px_35px_rgba(16,185,129,0.35)] backdrop-blur-md transition duration-200 hover:scale-105 hover:bg-emerald-400 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-emerald-300/50 sm:h-[76px] sm:w-[76px]"
