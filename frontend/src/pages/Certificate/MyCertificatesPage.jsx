@@ -99,18 +99,18 @@ export default function MyCertificatesPage() {
             {certificates.map((certificate) => (
               <article
                 key={certificate.certificateId}
-                className="flex min-w-0 flex-col gap-3 rounded-2xl border border-amber-100 bg-card p-4 shadow-sm transition-shadow hover:shadow-md sm:flex-row sm:items-center sm:gap-5 sm:p-5 dark:border-[#665B43] dark:bg-[#202A32]"
+                className="flex min-w-0 flex-col gap-3 rounded-xl border border-amber-100 bg-card p-3 shadow-sm transition-shadow hover:shadow-md sm:flex-row sm:items-center sm:gap-4 sm:p-3.5 dark:border-[#665B43] dark:bg-[#202A32]"
               >
                 <div className="flex min-w-0 items-start gap-3 sm:flex-1 sm:items-center sm:gap-4">
-                  <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl border-2 border-amber-300 bg-amber-50 text-amber-600 dark:border-[#9B8452] dark:bg-[#34372F] dark:text-[#E0BD72] sm:h-16 sm:w-16">
-                    <Award className="h-8 w-8" strokeWidth={1.8} />
+                  <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-amber-300 bg-amber-50 text-amber-600 dark:border-[#9B8452] dark:bg-[#34372F] dark:text-[#E0BD72] sm:h-12 sm:w-12">
+                    <Award className="h-6 w-6" strokeWidth={1.8} />
                   </div>
                   <div className="min-w-0 flex-1">
                     <h3 className="break-words text-sm font-bold leading-snug text-foreground sm:text-[15px]">
                       {certificate.courseName}
                     </h3>
-                    <p className="mt-1 text-xs text-muted-foreground">
-                      {certificate.category || 'Course completion'}
+                    <p className="mt-1 text-[11px] font-semibold text-muted-foreground">
+                      Course code: <span className="font-mono">{certificate.courseCode || 'Not assigned'}</span>
                     </p>
                     <p className="mt-2 break-all text-xs text-muted-foreground">
                       <span className="font-semibold text-foreground">Certificate ID:</span>{' '}
@@ -127,7 +127,7 @@ export default function MyCertificatesPage() {
                     to={`/certificate/${encodeURIComponent(certificate.courseId)}`}
                     className="block w-full sm:w-auto"
                   >
-                    <Button className="h-11 w-full gap-2 rounded-xl px-4 text-xs font-semibold sm:w-auto">
+                    <Button className="h-10 w-full gap-2 rounded-lg px-3 text-xs font-semibold sm:h-9 sm:w-auto">
                       <BookOpen className="h-4 w-4" />
                       View and download certificate
                       <ExternalLink className="h-4 w-4" />

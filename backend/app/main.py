@@ -6193,8 +6193,11 @@ def create_app() -> Flask:
         except Exception:
             completion_date = str(completed_at)[:10]
         sig = _get_certificate_signatory()
+        course_row = db.execute('SELECT course_code FROM courses WHERE id=?', (cid,)).fetchone()
+        course_code = (course_row['course_code'] if course_row else None) or None
         return jsonify({'certificate': {
             'courseName':      cert['course_name'],
+            'courseCode':      course_code,
             'instructorName':  cert['instructor_name'],
             'completionDate':  completion_date,
             'certificateId':   cert['cert_id'],
@@ -7051,9 +7054,12 @@ def create_app() -> Flask:
             )
             if err or not cert or cert.get('revoked_at'):
                 continue
+            course_row = db.execute('SELECT course_code FROM courses WHERE id=?', (cert['course_id'],)).fetchone()
+            course_code = (course_row['course_code'] if course_row else None) or None
             certificates.append({
                 'courseId': cert['course_id'],
                 'courseName': cert['course_name'],
+                'courseCode': course_code,
                 'certificateId': cert['cert_id'],
                 'issuedAt': cert['issued_at'],
                 'certificateName': cert.get('certificate_name') or cert.get('user_name'),

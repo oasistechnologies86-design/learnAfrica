@@ -352,15 +352,15 @@ function BadgeCard({ badge, userName }) {
   return (
     <>
       <article className={cn(
-        'relative flex min-w-0 aspect-[3/4] flex-col items-center rounded-[2rem] border-2 bg-card px-3 py-5 shadow-sm transition-shadow hover:shadow-md sm:px-5 sm:py-7',
+        'relative flex min-w-0 aspect-[3/4] flex-col items-center rounded-[2rem] border-2 bg-card px-3 py-5 shadow-sm transition-shadow hover:shadow-md sm:aspect-[4/5] sm:px-4 sm:py-5',
         earned ? (gold ? 'border-amber-200 dark:border-[#8D7950]' : 'border-emerald-200 dark:border-[#527C69]') : 'border-dashed border-slate-300 bg-slate-100/70 opacity-75 dark:border-slate-600 dark:bg-[#202A32] dark:opacity-100'
       )}>
-        <div className="relative mb-4 flex h-20 w-20 shrink-0 items-center justify-center rounded-full sm:h-28 sm:w-28"
+        <div className="relative mb-4 flex h-20 w-20 shrink-0 items-center justify-center rounded-full sm:h-28 sm:w-28 md:mb-3 md:h-20 md:w-20"
           style={{ background: earned ? (gold ? '#D4AD5A' : 'var(--dashboard-earned-green, var(--primary))') : 'var(--muted)' }}>
-          <Icon className={cn('h-10 w-10 sm:h-14 sm:w-14', earned ? (gold ? 'text-[#243326]' : 'text-white') : 'text-slate-500 dark:text-slate-300')} strokeWidth={1.9} />
+          <Icon className={cn('h-10 w-10 sm:h-14 sm:w-14 md:h-10 md:w-10', earned ? (gold ? 'text-[#243326]' : 'text-white') : 'text-slate-500 dark:text-slate-300')} strokeWidth={1.9} />
           {earned && (
-            <span className={cn('absolute -bottom-1 -right-1 flex h-10 w-10 items-center justify-center rounded-full border-[3px] border-card sm:h-12 sm:w-12', gold ? 'bg-[#D4AD5A] text-[#243326]' : 'bg-primary text-primary-foreground')}>
-              <Check className="h-5 w-5 sm:h-6 sm:w-6" strokeWidth={3} />
+            <span className={cn('absolute -bottom-1 -right-1 flex h-10 w-10 items-center justify-center rounded-full border-[3px] border-card sm:h-12 sm:w-12 md:h-8 md:w-8 md:border-2', gold ? 'bg-[#D4AD5A] text-[#243326]' : 'bg-primary text-primary-foreground')}>
+              <Check className="h-5 w-5 sm:h-6 sm:w-6 md:h-4 md:w-4" strokeWidth={3} />
             </span>
           )}
         </div>
@@ -377,7 +377,7 @@ function BadgeCard({ badge, userName }) {
               gold ? 'bg-amber-50 text-amber-800 hover:bg-amber-100 dark:bg-[#3B3527] dark:text-[#F0D99D] dark:hover:bg-[#49402D]' : 'bg-primary/10 text-primary hover:bg-primary/15 dark:bg-[#263A30] dark:text-[#C4E4C7] dark:hover:bg-[#304B3B]'
             )}
           >
-            <Eye className="h-5 w-5 sm:h-7 sm:w-7" /> View Badge
+            <Eye className="h-5 w-5 sm:h-7 sm:w-7 md:h-4 md:w-4" /> View Badge
           </button>
         ) : (
           <div className="mt-auto w-full space-y-3">
@@ -385,7 +385,7 @@ function BadgeCard({ badge, userName }) {
               <span>{badge.currentProgress} / {badge.goal}</span>
               <span>{pct}%</span>
             </div>
-            <div className="h-3 w-full overflow-hidden rounded-full bg-slate-300 dark:bg-slate-600 sm:h-4">
+            <div className="h-3 w-full overflow-hidden rounded-full bg-slate-300 dark:bg-slate-600 sm:h-4 md:h-2.5">
               <div className={cn('h-full rounded-full transition-all', badge.currentProgress > 0 ? (gold ? 'bg-amber-400' : 'bg-primary') : 'bg-transparent')} style={{ width: `${pct}%` }} />
             </div>
           </div>
@@ -694,16 +694,16 @@ export default function StudentDashboard() {
           <div className="space-y-3">
             {earnedCertificates.map(course => (
               <article key={course.id} className="flex min-w-0 items-center gap-3 rounded-[1.75rem] border border-amber-100 bg-card p-3 shadow-sm sm:gap-6 sm:p-6 dark:border-[#665B43] dark:bg-[#202A32]">
-                <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl border-2 border-amber-300 bg-amber-50 text-amber-600 sm:h-[7.25rem] sm:w-[7.25rem] dark:border-[#9B8452] dark:bg-[#34372F] dark:text-[#E0BD72]">
-                  <Award className="h-9 w-9 sm:h-14 sm:w-14" strokeWidth={1.8} />
+                <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl border-2 border-amber-300 bg-amber-50 text-amber-600 sm:h-[7.25rem] sm:w-[7.25rem] md:h-14 md:w-14 md:rounded-xl md:border dark:border-[#9B8452] dark:bg-[#34372F] dark:text-[#E0BD72]">
+                  <Award className="h-9 w-9 sm:h-14 sm:w-14 md:h-7 md:w-7" strokeWidth={1.8} />
                 </div>
                 <div className="min-w-0 flex-1">
-                  <h3 className="mb-1.5 line-clamp-2 text-sm font-bold leading-snug text-foreground sm:text-[15px]">{course.title}</h3>
-                  <p className="text-xs text-muted-foreground">{course.category || 'Course completion'}</p>
+                  <h3 className="mb-1 line-clamp-2 text-sm font-bold leading-snug text-foreground">{course.title}</h3>
+                  <p className="text-[11px] font-semibold text-muted-foreground">Course code: <span className="font-mono">{course.course_code || 'Not assigned'}</span></p>
                 </div>
-                <div className="flex shrink-0 items-center gap-2 sm:gap-3">
-                  <Link to={`/certificate/${encodeURIComponent(course.id)}?download=1`} aria-label={`Download certificate for ${course.title}`} title="Download certificate PDF" className="flex h-12 w-12 items-center justify-center rounded-2xl border-2 border-primary text-primary transition-colors hover:bg-primary/10 sm:h-[5.5rem] sm:w-[5.5rem]">
-                    <Download className="h-6 w-6 sm:h-9 sm:w-9" />
+                <div className="flex shrink-0 items-center gap-2">
+                  <Link to={`/certificate/${encodeURIComponent(course.id)}?download=1`} aria-label={`Download certificate for ${course.title}`} title="Download certificate PDF" className="flex h-12 w-12 items-center justify-center rounded-2xl border-2 border-primary text-primary transition-colors hover:bg-primary/10 sm:h-[5.5rem] sm:w-[5.5rem] md:h-11 md:w-11 md:rounded-xl md:border">
+                    <Download className="h-6 w-6 md:h-5 md:w-5" />
                   </Link>
                 </div>
               </article>
@@ -734,7 +734,7 @@ export default function StudentDashboard() {
         <div className="mb-4 h-3 w-full overflow-hidden rounded-full bg-slate-200 sm:h-4">
           <div className="h-full rounded-full bg-[#B99749] transition-all" style={{ width: `${(earnedCount / badgeConfig.length) * 100}%` }} />
         </div>
-        <div className="grid grid-cols-2 gap-3 sm:gap-5">
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 sm:gap-4">
           {liveBadges.map(badge => (
             <BadgeCard key={badge.id} badge={badge} userName={user?.name} />
           ))}
@@ -757,8 +757,8 @@ export default function StudentDashboard() {
                   )}
                 </div>
                 <div className="p-4 space-y-2">
-                  <p className="text-3xs font-bold uppercase text-muted-foreground">{course.category}</p>
                   <h3 className="font-semibold text-sm line-clamp-2 leading-snug">{course.title}</h3>
+                  <p className="text-[11px] font-semibold text-muted-foreground">Course code: <span className="font-mono">{course.course_code || 'Not assigned'}</span></p>
                   <div className="flex items-center justify-between text-xs text-muted-foreground">
                     <span className="flex items-center gap-1">
                       <Star className="h-3 w-3 fill-warning text-warning" />

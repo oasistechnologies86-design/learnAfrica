@@ -332,6 +332,9 @@ export function CourseDetailPage() {
               </div>
 
               <h1 className="text-3xl lg:text-4xl font-bold leading-tight">{course.title}</h1>
+              <p className="text-xs font-semibold tracking-wide text-muted-foreground">
+                Course code: <span className="font-mono">{course.course_code || 'Not assigned'}</span>
+              </p>
               <ExpandableText text={course.description} className="text-lg text-muted-foreground" previewLines={3} threshold={130} />
 
               <div className="flex flex-wrap items-center gap-4 sm:gap-6 text-sm">
