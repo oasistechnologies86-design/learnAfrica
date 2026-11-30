@@ -22,7 +22,7 @@ export function AuthCard({ children }) {
   }, []);
 
   return (
-    <main className="relative isolate flex min-h-screen items-start justify-center overflow-x-hidden bg-slate-950 px-3 py-4 sm:px-6 sm:py-6 lg:items-center">
+    <main className="relative isolate flex min-h-screen items-start justify-center overflow-x-clip bg-slate-950 px-3 py-4 sm:px-6 sm:py-6 lg:items-center">
       {/* Keep the authentication backdrop identical to the public landing hero. */}
       <img
         src="/hero-graduation-female.jpg"
@@ -35,7 +35,7 @@ export function AuthCard({ children }) {
       <div aria-hidden="true" className="fixed inset-0 -z-10 bg-gradient-to-t from-slate-950/45 via-transparent to-slate-950/25" />
 
       <div className="relative z-10 flex min-h-[calc(100vh-2rem)] w-full max-w-6xl flex-col sm:min-h-[calc(100vh-3rem)]">
-        <header className="mb-5 flex items-center justify-between sm:mb-7">
+        <header className="sticky top-0 z-30 -mx-1 mb-5 flex shrink-0 items-center justify-between gap-3 bg-slate-950/45 px-1 py-2 backdrop-blur-xl sm:-mx-2 sm:mb-7 sm:px-2">
           <Link
             to="/"
             className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-white/20 bg-black/20 px-3 py-2 text-sm font-semibold text-white backdrop-blur-md transition-colors hover:bg-white/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
