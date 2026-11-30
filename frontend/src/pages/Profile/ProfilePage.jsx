@@ -96,7 +96,7 @@ function StatTile({ icon: Icon, value, label, theme }) {
       </div>
       <div className="min-w-0 flex-1">
         <p className="truncate text-base font-bold tracking-tight text-foreground sm:text-lg">{value}</p>
-        <p className="whitespace-nowrap text-[10px] font-semibold normal-case leading-tight tracking-normal text-muted-foreground sm:text-xs">{label}</p>
+        <p className="whitespace-nowrap text-[9px] font-semibold normal-case leading-tight tracking-normal text-muted-foreground sm:text-[10px] md:text-xs">{label}</p>
       </div>
     </div>
   );
