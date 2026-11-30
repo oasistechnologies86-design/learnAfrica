@@ -298,9 +298,8 @@ export function SignupPage() {
                   aria-label={opt.action}
                   onClick={() => chooseRole(opt.id)}
                   className={cn(
-                    'group flex min-h-0 min-w-0 w-full flex-col items-start rounded-2xl border border-primary/60 p-3 text-left sm:min-h-[270px] sm:p-6',
-                    'bg-card shadow-[0_0_0_1px_hsl(var(--primary)/0.42),0_0_18px_2px_hsl(var(--primary)/0.28)]',
-                    'transition-all duration-200 hover:-translate-y-0.5 hover:border-primary hover:shadow-[0_0_0_1px_hsl(var(--primary)/0.65),0_0_26px_5px_hsl(var(--primary)/0.38)]',
+                    'group flex min-h-[250px] min-w-0 w-full flex-col items-start rounded-2xl border border-border bg-card p-5 text-left shadow-sm transition-all duration-200 hover:-translate-y-1 hover:border-primary/50 hover:shadow-xl sm:min-h-[285px] sm:p-6',
+                    'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2',
                     'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2',
                     'active:translate-y-0',
                     isInstructor
@@ -321,45 +320,30 @@ export function SignupPage() {
                     {opt.description}
                   </span>
 
-                  {isInstructor ? (
+                  <div className="mt-5 flex w-full items-center justify-between gap-3 border-t border-border pt-4">
+                    <div className="min-w-0">
+                      <p className="text-xs font-medium text-muted-foreground">Registration</p>
+                      <p className={cn('mt-0.5 text-sm font-semibold', isInstructor && !feeIsFree && !feeUnavailable ? 'text-foreground' : 'text-success')}>
+                        {isInstructor
+                          ? regInfo === null
+                            ? 'Checking current fee…'
+                            : regInfo.error
+                              ? 'Fee temporarily unavailable'
+                              : regInfo.is_free
+                                ? 'Free registration'
+                                : `${regInfo.currency || 'GHS'} ${Number(regInfo.fee || 0).toFixed(2)} one-time`
+                          : 'Always free for students'}
+                      </p>
+                    </div>
                     <span className={cn(
-                      'mt-2 flex w-full items-start gap-1.5 rounded-xl border px-2.5 py-2 sm:mt-4 sm:gap-2.5 sm:px-3.5 sm:py-3',
-                      feeUnavailable
-                        ? 'border-border bg-muted/50'
-                        : feeIsFree
-                          ? 'border-success/25 bg-success/10'
-                          : 'border-primary/25 bg-primary/10'
+                      'shrink-0 rounded-full px-3 py-1 text-xs font-bold',
+                      isInstructor && !feeIsFree ? 'bg-primary/10 text-primary' : 'bg-success/10 text-success'
                     )}>
-                      <CreditCard className={cn('mt-0.5 h-3.5 w-3.5 shrink-0 sm:h-4 sm:w-4', feeIsFree ? 'text-success' : 'text-primary')} />
-                      <span className="min-w-0">
-                        <span className={cn('block text-xs font-bold sm:text-sm', feeIsFree ? 'text-success' : 'text-foreground')}>
-                          {regInfo === null
-                            ? 'Checking registration fee…'
-                            : regInfo.error
-                              ? 'Registration fee unavailable'
-                              : regInfo.is_free
-                                ? 'Instructor registration is FREE'
-                                : 'Instructor registration requires payment'}
-                        </span>
-                        <span className="mt-0.5 block text-[10px] leading-snug text-muted-foreground sm:text-xs sm:leading-relaxed">
-                          {regInfo === null
-                            ? 'Please wait while we confirm the current fee.'
-                            : regInfo.error
-                              ? 'Please try again shortly.'
-                              : regInfo.is_free
-                                ? 'No registration payment is required.'
-                                : `${regInfo.currency || 'GHS'} ${Number(regInfo.fee || 0).toFixed(2)} one-time registration fee.`}
-                        </span>
-                      </span>
+                      {isInstructor
+                        ? regInfo === null ? 'Checking' : regInfo.error ? 'Check later' : regInfo.is_free ? 'FREE' : 'ONE-TIME FEE'
+                        : 'FREE'}
                     </span>
-                  ) : (
-                    <span className="mt-2 flex w-full items-start gap-1.5 rounded-xl border border-success/25 bg-success/10 px-2.5 py-2 sm:mt-4 sm:gap-2.5 sm:px-3.5 sm:py-3">
-                      <CreditCard className="mt-0.5 h-4 w-4 shrink-0 text-success" />
-                      <span className="min-w-0">
-                        <span className="block text-xs font-bold text-success sm:text-sm">Student registration is always FREE</span>
-                      </span>
-                    </span>
-                  )}
+                  </div>
 
                   <span className={cn(
                     'mt-2 flex min-h-9 w-full items-center justify-center gap-2 rounded-xl px-3 py-2 text-[11px] font-semibold shadow-sm sm:mt-auto sm:min-h-11 sm:py-3 sm:text-sm',

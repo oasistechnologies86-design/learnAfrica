@@ -96,12 +96,12 @@ export default function Navbar() {
     { href: '/blog',        label: 'Blog',        icon: FileText },
   ];
 
-  // Dedicated pages are direct links; only About remains an in-page jump.
+  // Public destinations use direct page links, including the dedicated About page.
   const pageLinks = [
+    { href: '/about', label: 'About', icon: Info },
     { href: '/verify-credential', label: 'Verify Certificate', icon: ShieldCheck },
     { href: '/community', label: 'Community', icon: MessageSquare },
   ];
-  const scrollButtons = [{ id: 'about-section', label: 'About', icon: Info }];
 
   // Lock body scroll when mobile menu open
   useEffect(() => {
@@ -158,12 +158,7 @@ export default function Navbar() {
                 {link.label}
               </Link>
             ))}
-            {scrollButtons.map(btn => (
-              <button key={btn.id} onClick={() => scrollTo(btn.id)}
-                className="text-sm font-semibold text-muted-foreground hover:text-primary transition-colors flex items-center gap-1.5">
-                <btn.icon className="h-3.5 w-3.5" /> {btn.label}
-              </button>
-            ))}
+
           </nav>
 
           {/* Desktop right */}
@@ -261,28 +256,18 @@ export default function Navbar() {
                 })}
               </nav>
 
-              {/* Scroll buttons */}
-              {scrollButtons.length > 0 && (
-                <div className="space-y-2">
-                  <p className="text-3xs font-black uppercase tracking-[0.25em] text-muted-foreground/60 px-3">Quick Links</p>
-                  {pageLinks.map(link => (
-                    <Link key={link.href} to={link.href} onClick={closeMenu}
-                      className="w-full flex items-center gap-4 rounded-xl px-4 py-3.5 text-foreground/80 hover:bg-muted border border-transparent transition-all">
-                      <link.icon className="h-5 w-5 shrink-0 text-muted-foreground" />
-                      <span className="text-sm font-semibold">{link.label}</span>
-                      <ChevronRight className="h-4 w-4 ml-auto text-muted-foreground/40" />
-                    </Link>
-                  ))}
-                  {scrollButtons.map(btn => (
-                    <button key={btn.id} onClick={() => { scrollTo(btn.id); closeMenu(); }}
-                      className="w-full flex items-center gap-4 rounded-xl px-4 py-3.5 text-foreground/80 hover:bg-muted border border-transparent transition-all">
-                      <btn.icon className="h-5 w-5 shrink-0 text-muted-foreground" />
-                      <span className="text-sm font-semibold">{btn.label}</span>
-                      <ChevronRight className="h-4 w-4 ml-auto text-muted-foreground/40" />
-                    </button>
-                  ))}
-                </div>
-              )}
+              {/* Dedicated public pages */}
+              <div className="space-y-2">
+                <p className="text-3xs font-black uppercase tracking-[0.25em] text-muted-foreground/60 px-3">Quick Links</p>
+                {pageLinks.map(link => (
+                  <Link key={link.href} to={link.href} onClick={closeMenu}
+                    className="w-full flex items-center gap-4 rounded-xl px-4 py-3.5 text-foreground/80 hover:bg-muted border border-transparent transition-all">
+                    <link.icon className="h-5 w-5 shrink-0 text-muted-foreground" />
+                    <span className="text-sm font-semibold">{link.label}</span>
+                    <ChevronRight className="h-4 w-4 ml-auto text-muted-foreground/40" />
+                  </Link>
+                ))}
+              </div>
 
               {/* Auth / Profile section */}
               <div className="space-y-3 pt-4 border-t border-border">
