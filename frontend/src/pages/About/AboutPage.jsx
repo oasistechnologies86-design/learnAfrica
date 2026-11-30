@@ -39,15 +39,20 @@ export default function AboutPage() {
             </div>
           </div>
           <div className="relative mx-auto w-full max-w-md">
-            <div className="absolute -inset-4 rounded-[2rem] bg-primary/10 blur-2xl" />
-            <div className="relative rounded-3xl border border-border bg-card p-7 shadow-xl sm:p-9">
-              <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-primary/10 text-primary">
-                <GraduationCap className="h-7 w-7" />
+            <div className="absolute -inset-4 rounded-[2rem] bg-primary/15 blur-2xl" />
+            <div className="relative overflow-hidden rounded-3xl border border-border bg-card shadow-xl">
+              <img
+                src="/hero-community.jpg"
+                alt="Learners studying and working together"
+                className="h-[300px] w-full object-cover sm:h-[360px]"
+                loading="eager"
+              />
+              <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 via-black/45 to-transparent px-6 pb-6 pt-16">
+                <p className="text-2xl font-bold text-white">A place to learn, teach and grow</p>
+                <p className="mt-2 text-sm leading-6 text-white/90">
+                  Discover new subjects, learn at your pace, share expertise and celebrate the progress you make along the way.
+                </p>
               </div>
-              <p className="mt-6 text-2xl font-bold">A place to learn, teach and grow</p>
-              <p className="mt-3 text-sm leading-7 text-muted-foreground">
-                Discover new subjects, learn at your pace, share expertise and celebrate the progress you make along the way.
-              </p>
             </div>
           </div>
         </div>
