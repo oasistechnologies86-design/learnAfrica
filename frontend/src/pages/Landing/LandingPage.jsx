@@ -28,10 +28,12 @@ const CourseCard = ({ course }) => (
       </div>
     </Link>
     <div className="p-4 flex flex-col flex-1">
-      <p className="text-[10px] font-bold uppercase text-muted-foreground mb-1">{course.category}</p>
       <Link to={`/courses/${course.id}`}>
         <h3 className="font-bold text-sm line-clamp-2 hover:text-primary transition-colors">{course.title}</h3>
       </Link>
+      <p className="mt-1 text-[11px] font-semibold tracking-wide text-primary">
+        {course.course_code || course.courseCode || course.code || 'Course code pending'}
+      </p>
       <p className="text-xs text-muted-foreground mt-1 line-clamp-2 flex-1">{course.description}</p>
       <div className="flex items-center justify-between mt-3 pt-3 border-t border-border/40 text-xs text-muted-foreground">
         <div className="flex items-center gap-1">
@@ -149,17 +151,36 @@ function TestimonialsSection() {
 
         {/* Real community photos — a separate visual strip, intentionally
             not attached to any single named quote below. */}
-        <div className="max-w-md mx-auto mb-12 sm:mb-16 rounded-2xl overflow-hidden shadow-lg aspect-[16/9] relative">
-          {COMMUNITY_PHOTOS.map((src, i) => (
-            <img
-              key={src}
-              src={src}
-              alt="Real students learning with LearnAfrica"
-              loading="lazy"
-              className="absolute inset-0 h-full w-full object-cover transition-opacity duration-700"
-              style={{ opacity: i === photoIdx ? 1 : 0 }}
-            />
-          ))}
+        <div
+          className="mx-auto mb-12 sm:mb-16 w-full max-w-5xl overflow-hidden px-1 py-4"
+          onMouseEnter={() => setPaused(true)}
+          onMouseLeave={() => setPaused(false)}
+          aria-label="LearnAfrica learner community photographs"
+        >
+          <div className="flex items-center justify-center gap-2.5 sm:gap-4">
+            {COMMUNITY_PHOTOS
+              .map((src, i) => ({ src, i, position: (i - photoIdx + COMMUNITY_PHOTOS.length) % COMMUNITY_PHOTOS.length }))
+              .sort((a, b) => a.position - b.position)
+              .map(({ src, i, position }) => (
+                <div
+                  key={src}
+                  className={cn(
+                    'relative shrink-0 overflow-hidden rounded-2xl shadow-md transition-all duration-700 ease-in-out',
+                    position === 0
+                      ? 'z-10 h-36 w-28 scale-110 sm:h-56 sm:w-44'
+                      : 'h-28 w-20 opacity-75 sm:h-44 sm:w-32'
+                  )}
+                  aria-current={position === 0 ? 'true' : undefined}
+                >
+                  <img
+                    src={src}
+                    alt="LearnAfrica learner community"
+                    loading="lazy"
+                    className="h-full w-full object-cover"
+                  />
+                </div>
+              ))}
+          </div>
         </div>
 
         {/* Carousel */}
@@ -526,7 +547,7 @@ export function LandingPage() {
         <div className={cn('container mx-auto w-full min-w-0 max-w-full px-4 relative py-14 sm:py-20 lg:py-24', !isAuthenticated && 'z-10')}>
           <div className={cn('grid w-full min-w-0 grid-cols-1 items-center gap-12 lg:gap-16', isAuthenticated && 'lg:grid-cols-2')}>
             {/* ── Text column ── */}
-            <div className={cn('w-full min-w-0', !isAuthenticated ? 'max-w-3xl' : 'max-w-2xl')}>
+            <div className={cn('w-full min-w-0', !isAuthenticated ? 'max-w-2xl lg:ml-6' : 'max-w-2xl')}>
               <div className={cn('inline-flex max-w-full min-w-0 items-center gap-2 rounded-full border px-4 py-1.5 text-sm font-medium whitespace-normal break-words', !isAuthenticated ? 'border-white/25 bg-black/25 text-white/90 backdrop-blur-md' : 'border-border bg-background/70 text-muted-foreground')}>
                 {!isAuthenticated ? <img src="/logo.png" alt="" className="h-5 w-5 shrink-0 object-contain" /> : <Zap className="h-4 w-4 text-primary" />} {hero.badge}
               </div>
