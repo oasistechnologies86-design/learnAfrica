@@ -80,6 +80,11 @@ export function CertificateDocument({ data, displayName, id = 'certificate-conte
         <h3 className="mt-1 max-w-2xl font-serif text-2xl font-bold leading-tight text-primary">
           {data.courseName}
         </h3>
+        {data.courseCode && (
+          <p className="mt-1 text-xs font-semibold tracking-wide text-slate-600">
+            Course code: <span className="font-mono">{data.courseCode}</span>
+          </p>
+        )}
 
         <div className="mt-2 flex w-full items-end justify-between gap-5 px-8">
           {/* Signatory = the authorised platform admin, never the course
@@ -379,14 +384,14 @@ export default function CertificatePage() {
   return (
     <div className="min-h-screen print:bg-white">
       <div className="print:hidden bg-gradient-to-br from-primary/5 via-background to-accent/5 py-8 px-4">
-        <div className="max-w-4xl mx-auto">
+        <div className="mx-auto max-w-3xl">
           <div className="flex flex-col gap-4 mb-6 sm:flex-row sm:items-center sm:justify-between">
             <Link to="/dashboard" className="flex items-center gap-2 text-muted-foreground hover:text-foreground transition-colors text-sm font-medium">
               <ArrowLeft className="w-4 h-4" />
               Back to Dashboard
             </Link>
             <div className="flex flex-col gap-3 sm:flex-row">
-              <Button variant="outline" onClick={handleNativeShare} className="rounded-xl"><Share2 className="w-4 h-4 mr-2" />Share</Button>
+              <Button variant="outline" onClick={handleNativeShare} className="h-10 rounded-lg px-3 text-xs sm:h-9"><Share2 className="w-4 h-4 mr-2" />Share</Button>
               <Button variant="outline" onClick={handlePrint} disabled={printing} className="rounded-xl">
                 {printing ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <Printer className="w-4 h-4 mr-2" />}Print
               </Button>
