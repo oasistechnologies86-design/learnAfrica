@@ -1,4 +1,16 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import {
+  Check,
+  Maximize2,
+  Minimize2,
+  Pause,
+  Play,
+  RotateCcw,
+  RotateCw,
+  Settings2,
+  Volume2,
+  VolumeX,
+} from 'lucide-react';
 
 let youtubeApiPromise;
 
@@ -34,7 +46,7 @@ export function getYouTubeVideoId(url) {
   try {
     const rawUrl = String(url || '').trim();
     if (!rawUrl) return null;
-    const parsed = new URL(/^https?:\/\//i.test(rawUrl) ? rawUrl : `https://${rawUrl}`);
+    const parsed = new URL(/^https?:\/\//i.test(rawUrl) ? rawUrl : \`https://\${rawUrl}\`);
     const host = parsed.hostname.replace(/^www\./i, '').toLowerCase();
     if (host === 'youtu.be') return parsed.pathname.split('/').filter(Boolean)[0] || null;
     if (!['youtube.com', 'm.youtube.com', 'music.youtube.com', 'youtube-nocookie.com'].includes(host)) return null;
@@ -51,9 +63,11 @@ function formatTime(value) {
   const minutes = Math.floor((seconds % 3600) / 60);
   const remainder = seconds % 60;
   return hours
-    ? `${hours}:${String(minutes).padStart(2, '0')}:${String(remainder).padStart(2, '0')}`
-    : `${minutes}:${String(remainder).padStart(2, '0')}`;
+    ? \`\${hours}:\${String(minutes).padStart(2, '0')}:\${String(remainder).padStart(2, '0')}\`
+    : \`\${minutes}:\${String(remainder).padStart(2, '0')}\`;
 }
+
+const playbackRates = [0.5, 0.75, 1, 1.25, 1.5, 1.75, 2];
 
 export default function BoundedYouTubePlayer({
   url,
@@ -69,6 +83,7 @@ export default function BoundedYouTubePlayer({
   const mountRef = useRef(null);
   const playerRef = useRef(null);
   const intervalRef = useRef(null);
+  const controlsTimerRef = useRef(null);
   const pendingRestartRef = useRef(false);
   const pendingRestartTicksRef = useRef(0);
   const [error, setError] = useState('');
@@ -78,6 +93,10 @@ export default function BoundedYouTubePlayer({
   const [duration, setDuration] = useState(0);
   const [volume, setVolume] = useState(100);
   const [isMuted, setIsMuted] = useState(false);
+  const [playbackRate, setPlaybackRate] = useState(1);
+  const [showSpeedMenu, setShowSpeedMenu] = useState(false);
+  const [controlsVisible, setControlsVisible] = useState(true);
+  const [isFullscreen, setIsFullscreen] = useState(false);
   const onCurrentTimeChangeRef = useRef(onCurrentTimeChange);
   const onPlayerReadyRef = useRef(onPlayerReady);
   const videoId = getYouTubeVideoId(url);
@@ -86,6 +105,34 @@ export default function BoundedYouTubePlayer({
 
   useEffect(() => { onCurrentTimeChangeRef.current = onCurrentTimeChange; }, [onCurrentTimeChange]);
   useEffect(() => { onPlayerReadyRef.current = onPlayerReady; }, [onPlayerReady]);
+
+  const revealControls = useCallback(() => {
+    setControlsVisible(true);
+    if (controlsTimerRef.current) window.clearTimeout(controlsTimerRef.current);
+    if (isPlaying) {
+      controlsTimerRef.current = window.setTimeout(() => {
+        setControlsVisible(false);
+        setShowSpeedMenu(false);
+      }, 2600);
+    }
+  }, [isPlaying]);
+
+  useEffect(() => {
+    if (isPlaying) revealControls();
+    else {
+      if (controlsTimerRef.current) window.clearTimeout(controlsTimerRef.current);
+      setControlsVisible(true);
+    }
+    return () => {
+      if (controlsTimerRef.current) window.clearTimeout(controlsTimerRef.current);
+    };
+  }, [isPlaying, revealControls]);
+
+  useEffect(() => {
+    const syncFullscreen = () => setIsFullscreen(document.fullscreenElement === wrapperRef.current);
+    document.addEventListener('fullscreenchange', syncFullscreen);
+    return () => document.removeEventListener('fullscreenchange', syncFullscreen);
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
@@ -104,8 +151,6 @@ export default function BoundedYouTubePlayer({
         onCurrentTimeChangeRef.current?.(current, videoDuration);
         if (!enforceRange) return;
 
-        // A replay seek is asynchronous. Do not enforce the end boundary
-        // against the old playhead while YouTube is still seeking to start.
         if (pendingRestartRef.current) {
           pendingRestartTicksRef.current += 1;
           if (current <= start + 1.25) {
@@ -137,6 +182,7 @@ export default function BoundedYouTubePlayer({
     setIsPlaying(false);
     setCurrentTime(0);
     setDuration(0);
+    setPlaybackRate(1);
     setError('');
     onPlayerReadyRef.current?.(false);
     if (!videoId || !mountRef.current) {
@@ -190,8 +236,6 @@ export default function BoundedYouTubePlayer({
                 intervalRef.current = window.setInterval(publishAndEnforceRange, 200);
               }
             }
-            // Skip the immediate boundary check after a replay seek. The
-            // monitor will resume enforcement once the seek reaches start.
             if (!pendingRestartRef.current) publishAndEnforceRange();
             if (event.data === YT.PlayerState.ENDED) {
               try {
@@ -234,6 +278,7 @@ export default function BoundedYouTubePlayer({
     : (enforceRange && end > start ? end : 0);
   const timelineDuration = Math.max(0, timelineEnd - timelineStart);
   const timelinePosition = Math.min(timelineDuration, Math.max(0, currentTime - timelineStart));
+  const progressPercent = timelineDuration > 0 ? (timelinePosition / timelineDuration) * 100 : 0;
 
   const togglePlayback = () => {
     const player = playerRef.current;
@@ -265,6 +310,14 @@ export default function BoundedYouTubePlayer({
     } catch {}
   };
 
+  const skipBy = amount => {
+    if (!playerRef.current || !isReady) return;
+    const lower = enforceRange ? start : 0;
+    const upper = enforceRange && end > 0 ? end : duration;
+    const target = Math.min(upper || Number.MAX_SAFE_INTEGER, Math.max(lower, currentTime + amount));
+    seekWithinTimeline(target - timelineStart);
+  };
+
   const changeVolume = value => {
     const nextVolume = Math.min(100, Math.max(0, Number(value) || 0));
     setVolume(nextVolume);
@@ -292,6 +345,15 @@ export default function BoundedYouTubePlayer({
     } catch {}
   };
 
+  const changePlaybackRate = rate => {
+    try {
+      playerRef.current?.setPlaybackRate(rate);
+      setPlaybackRate(rate);
+    } catch {}
+    setShowSpeedMenu(false);
+    revealControls();
+  };
+
   const toggleFullscreen = async () => {
     const wrapper = wrapperRef.current;
     if (!wrapper) return;
@@ -301,16 +363,37 @@ export default function BoundedYouTubePlayer({
     } catch {}
   };
 
+  const handleKeyboard = event => {
+    if (['INPUT', 'BUTTON'].includes(event.target?.tagName)) return;
+    if (event.code === 'Space') {
+      event.preventDefault();
+      togglePlayback();
+    } else if (event.code === 'ArrowLeft') {
+      event.preventDefault();
+      skipBy(-5);
+    } else if (event.code === 'ArrowRight') {
+      event.preventDefault();
+      skipBy(5);
+    } else if (event.key.toLowerCase() === 'm') {
+      event.preventDefault();
+      toggleMute();
+    }
+    revealControls();
+  };
+
   if (error) {
     return (
-      <div className={className + ' flex flex-col items-center justify-center gap-3 bg-slate-950 p-5 text-center text-sm text-white'} role="status">
-        <p>{error}</p>
+      <div className={className + ' flex flex-col items-center justify-center gap-4 rounded-2xl bg-slate-950 p-6 text-center text-sm text-white'} role="status">
+        <div className="flex h-12 w-12 items-center justify-center rounded-2xl border border-white/10 bg-white/10 text-emerald-300">
+          <Play size={22} />
+        </div>
+        <p className="max-w-sm text-white/80">{error}</p>
         {videoId && (
           <a
-            href={`https://www.youtube.com/watch?v=${encodeURIComponent(videoId)}`}
+            href={\`https://www.youtube.com/watch?v=\${encodeURIComponent(videoId)}\`}
             target="_blank"
             rel="noreferrer"
-            className="rounded-lg border border-white/30 px-3 py-2 font-semibold hover:bg-white/10"
+            className="rounded-xl border border-white/20 bg-white/10 px-4 py-2.5 font-semibold transition hover:bg-white/15"
           >
             Open video on YouTube
           </a>
@@ -320,58 +403,132 @@ export default function BoundedYouTubePlayer({
   }
 
   return (
-    <div ref={wrapperRef} className={className + ' flex flex-col overflow-hidden bg-black'} aria-label={title}>
-      <div className="relative min-h-0 flex-1">
+    <div
+      ref={wrapperRef}
+      className={className + ' group relative isolate flex flex-col overflow-hidden rounded-2xl bg-[#050807] text-white shadow-[0_18px_55px_rgba(0,0,0,0.28)] [&:fullscreen]:h-screen [&:fullscreen]:w-screen [&:fullscreen]:rounded-none'}
+      aria-label={title}
+      onPointerMove={revealControls}
+      onPointerEnter={revealControls}
+      onPointerLeave={() => {
+        if (isPlaying) {
+          if (controlsTimerRef.current) window.clearTimeout(controlsTimerRef.current);
+          controlsTimerRef.current = window.setTimeout(() => setControlsVisible(false), 850);
+        }
+      }}
+      onKeyDown={handleKeyboard}
+      tabIndex={0}
+    >
+      <div className="relative min-h-0 flex-1 bg-black">
         <div ref={mountRef} className="absolute inset-0 h-full w-full" />
         {!isReady && (
-          <div className="absolute inset-0 flex items-center justify-center bg-slate-950 text-xs text-white/80" role="status">
-            Loading video…
+          <div className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-3 bg-[#050807] text-xs text-white/65" role="status">
+            <span className="h-9 w-9 animate-spin rounded-full border-2 border-white/15 border-t-emerald-400" />
+            Preparing your lesson…
           </div>
         )}
-      </div>
-      <div className="shrink-0 bg-slate-950 px-3 pb-2 pt-2 text-white">
-        <input
-          type="range"
-          min="0"
-          max={timelineDuration || 1}
-          step="0.1"
-          value={Math.min(timelineDuration || 0, timelinePosition)}
-          onChange={event => seekWithinTimeline(event.target.value)}
-          disabled={!isReady || timelineDuration <= 0}
-          aria-label="Lesson video timeline"
-          aria-valuetext={`${formatTime(timelinePosition)} of ${formatTime(timelineDuration)}`}
-          className="mb-1.5 block h-1.5 w-full cursor-pointer accent-emerald-500 disabled:cursor-not-allowed"
-        />
-        <div className="flex items-center gap-3 text-xs">
-          <button type="button" onClick={togglePlayback} disabled={!isReady}
-            className="min-w-12 rounded px-1 py-1 text-left font-semibold hover:bg-white/10 disabled:opacity-50"
-            aria-label={isPlaying ? 'Pause video' : 'Play video'}>
-            {isPlaying ? 'Ⅱ Pause' : '▶ Play'}
-          </button>
-          <span className="min-w-0 flex-1 tabular-nums text-white/90">
-            {formatTime(timelinePosition)} / {formatTime(timelineDuration)}
+        <div className={\`pointer-events-none absolute inset-x-0 top-0 z-20 flex items-start justify-between bg-gradient-to-b from-black/65 to-transparent px-4 pb-10 pt-4 transition-opacity duration-300 sm:px-6 sm:pt-5 \${controlsVisible || !isPlaying ? 'opacity-100' : 'opacity-0'}\`}>
+          <div className="min-w-0">
+            <div className="mb-1 flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.2em] text-emerald-300/95">
+              <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 shadow-[0_0_10px_rgba(52,211,153,0.8)]" />
+              LearnAfrica lesson
+            </div>
+            <p className="max-w-[min(70vw,38rem)] truncate text-sm font-semibold text-white drop-shadow sm:text-base">{title}</p>
+          </div>
+          <span className="rounded-full border border-white/15 bg-black/25 px-2.5 py-1 text-[10px] font-semibold tracking-wide text-white/75 backdrop-blur-md">
+            {enforceRange && end > start ? 'LESSON CLIP' : 'VIDEO'}
           </span>
-          <button type="button" onClick={toggleMute} disabled={!isReady}
-            className="rounded px-1 py-1 hover:bg-white/10 disabled:opacity-50"
-            aria-label={isMuted ? 'Unmute video' : 'Mute video'}>
-            {isMuted ? 'Unmute' : 'Mute'}
+        </div>
+        {!isPlaying && isReady && (
+          <button
+            type="button"
+            onClick={togglePlayback}
+            className="absolute left-1/2 top-1/2 z-30 flex h-16 w-16 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border border-white/30 bg-emerald-500/90 text-white shadow-[0_8px_35px_rgba(16,185,129,0.35)] backdrop-blur-md transition duration-200 hover:scale-105 hover:bg-emerald-400 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-emerald-300/50 sm:h-[76px] sm:w-[76px]"
+            aria-label="Play video"
+          >
+            <Play size={29} fill="currentColor" className="ml-1" />
           </button>
-          <input
-            type="range"
-            min="0"
-            max="100"
-            step="1"
-            value={isMuted ? 0 : volume}
-            onChange={event => changeVolume(event.target.value)}
-            disabled={!isReady}
-            aria-label="Video volume"
-            className="hidden w-16 cursor-pointer accent-emerald-500 sm:block"
-          />
-          <button type="button" onClick={toggleFullscreen} disabled={!isReady}
-            className="rounded px-1 py-1 hover:bg-white/10 disabled:opacity-50"
-            aria-label="Toggle fullscreen">
-            Fullscreen
-          </button>
+        )}
+        <div className={\`absolute inset-x-0 bottom-0 z-20 bg-gradient-to-t from-black/95 via-black/75 to-transparent px-3 pb-3 pt-14 transition-all duration-300 sm:px-5 sm:pb-4 \${controlsVisible || !isPlaying ? 'translate-y-0 opacity-100' : 'pointer-events-none translate-y-2 opacity-0'}\`}>
+          <div className="group/timeline relative mb-3 flex h-5 items-center">
+            <div className="absolute inset-x-0 h-1 overflow-hidden rounded-full bg-white/25 transition-all group-hover/timeline:h-1.5">
+              <div className="h-full rounded-full bg-emerald-400 shadow-[0_0_12px_rgba(52,211,153,0.65)]" style={{ width: \`\${progressPercent}%\` }} />
+            </div>
+            <input
+              type="range"
+              min="0"
+              max={timelineDuration || 1}
+              step="0.1"
+              value={Math.min(timelineDuration || 0, timelinePosition)}
+              onChange={event => seekWithinTimeline(event.target.value)}
+              disabled={!isReady || timelineDuration <= 0}
+              aria-label="Lesson video timeline"
+              aria-valuetext={\`\${formatTime(timelinePosition)} of \${formatTime(timelineDuration)}\`}
+              className="absolute inset-0 h-full w-full cursor-pointer appearance-none bg-transparent disabled:cursor-not-allowed [&::-moz-range-thumb]:h-3 [&::-moz-range-thumb]:w-3 [&::-moz-range-thumb]:rounded-full [&::-moz-range-thumb]:border-0 [&::-moz-range-thumb]:bg-emerald-300 [&::-webkit-slider-runnable-track]:h-1 [&::-webkit-slider-thumb]:-mt-1 [&::-webkit-slider-thumb]:h-3 [&::-webkit-slider-thumb]:w-3 [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:bg-emerald-300"
+            />
+          </div>
+          <div className="flex min-w-0 items-center gap-1.5 sm:gap-3">
+            <button type="button" onClick={togglePlayback} disabled={!isReady}
+              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-emerald-500 text-white shadow-lg shadow-emerald-950/30 transition hover:bg-emerald-400 disabled:opacity-40"
+              aria-label={isPlaying ? 'Pause video' : 'Play video'}>
+              {isPlaying ? <Pause size={18} fill="currentColor" /> : <Play size={18} fill="currentColor" className="ml-0.5" />}
+            </button>
+            <button type="button" onClick={() => skipBy(-10)} disabled={!isReady}
+              className="hidden h-9 w-9 shrink-0 items-center justify-center rounded-full text-white/80 transition hover:bg-white/10 hover:text-white disabled:opacity-40 sm:flex"
+              aria-label="Back 10 seconds" title="Back 10 seconds">
+              <RotateCcw size={18} />
+            </button>
+            <button type="button" onClick={() => skipBy(10)} disabled={!isReady}
+              className="hidden h-9 w-9 shrink-0 items-center justify-center rounded-full text-white/80 transition hover:bg-white/10 hover:text-white disabled:opacity-40 sm:flex"
+              aria-label="Forward 10 seconds" title="Forward 10 seconds">
+              <RotateCw size={18} />
+            </button>
+            <span className="min-w-0 flex-1 whitespace-nowrap pl-1 text-[11px] font-medium tabular-nums text-white/85 sm:text-xs">
+              {formatTime(timelinePosition)} <span className="text-white/35">/</span> <span className="text-white/55">{formatTime(timelineDuration)}</span>
+            </span>
+            <div className="relative flex shrink-0 items-center gap-1">
+              <button type="button" onClick={toggleMute} disabled={!isReady}
+                className="flex h-9 w-9 items-center justify-center rounded-full text-white/80 transition hover:bg-white/10 hover:text-white disabled:opacity-40"
+                aria-label={isMuted ? 'Unmute video' : 'Mute video'}>
+                {isMuted || volume === 0 ? <VolumeX size={18} /> : <Volume2 size={18} />}
+              </button>
+              <input
+                type="range"
+                min="0"
+                max="100"
+                step="1"
+                value={isMuted ? 0 : volume}
+                onChange={event => changeVolume(event.target.value)}
+                disabled={!isReady}
+                aria-label="Video volume"
+                className="hidden w-16 cursor-pointer accent-emerald-400 sm:block"
+              />
+            </div>
+            <div className="relative shrink-0">
+              <button type="button" onClick={() => setShowSpeedMenu(value => !value)} disabled={!isReady}
+                className="flex h-9 items-center gap-1 rounded-full px-2 text-[11px] font-semibold text-white/80 transition hover:bg-white/10 hover:text-white disabled:opacity-40 sm:px-3 sm:text-xs"
+                aria-label={\`Playback speed \${playbackRate} times\`} aria-expanded={showSpeedMenu}>
+                <Settings2 size={16} />
+                <span>{playbackRate}×</span>
+              </button>
+              {showSpeedMenu && (
+                <div className="absolute bottom-12 right-0 z-50 w-36 overflow-hidden rounded-xl border border-white/10 bg-[#101a16]/95 p-1.5 shadow-2xl backdrop-blur-xl" role="menu" aria-label="Playback speed">
+                  <p className="px-2.5 pb-1.5 pt-1 text-[9px] font-bold uppercase tracking-[0.16em] text-white/40">Playback speed</p>
+                  {playbackRates.map(rate => (
+                    <button key={rate} type="button" role="menuitem" onClick={() => changePlaybackRate(rate)}
+                      className="flex w-full items-center justify-between rounded-lg px-2.5 py-2 text-xs text-white/80 transition hover:bg-white/10 hover:text-white">
+                      <span>{rate === 1 ? 'Normal' : \`\${rate}×\`}</span>
+                      {playbackRate === rate && <Check size={14} className="text-emerald-400" />}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+            <button type="button" onClick={toggleFullscreen} disabled={!isReady}
+              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-white/80 transition hover:bg-white/10 hover:text-white disabled:opacity-40"
+              aria-label={isFullscreen ? 'Exit fullscreen' : 'Enter fullscreen'} title={isFullscreen ? 'Exit fullscreen' : 'Fullscreen'}>
+              {isFullscreen ? <Minimize2 size={18} /> : <Maximize2 size={18} />}
+            </button>
+          </div>
         </div>
       </div>
     </div>
