@@ -9,7 +9,7 @@ import Logo from '../common/Logo';
 import LogoutButton from '../common/LogoutButton';
 import { cn } from '../../lib/utils';
 import {
-  X, ChevronRight, LayoutDashboard, BookOpen, Home, Shield, Trophy, Compass,
+  X, ChevronRight, ArrowLeft, LayoutDashboard, BookOpen, Home, Shield, Trophy, Compass,
   GraduationCap, BarChart2, BookMarked, ShieldCheck, MessageSquare,
   Info, Menu, FileText
 } from 'lucide-react';
@@ -37,7 +37,7 @@ function useScrollTo() {
   }, [navigate, location.pathname]);
 }
 
-export default function Navbar() {
+export default function Navbar({ authMode = false } = {}) {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const { isAuthenticated, user, isLoading } = useAuth();
   const location = useLocation();
@@ -133,7 +133,7 @@ export default function Navbar() {
         <div className="container mx-auto flex h-16 w-full min-w-0 max-w-full items-center justify-between px-3 sm:px-4 gap-2 sm:gap-4">
           {/* Logo */}
           <Link
-            to={isAdmin ? '/admin' : isInstructor ? '/instructor' : isStudent ? '/dashboard' : '/'}
+            to={authMode ? '/' : isAdmin ? '/admin' : isInstructor ? '/instructor' : isStudent ? '/dashboard' : '/'}
             className="flex items-center gap-2 shrink-0 hover:opacity-80 transition-opacity"
           >
             <Logo size={44} className="shadow-lg shadow-primary/20" />
@@ -165,7 +165,14 @@ export default function Navbar() {
           <div className="hidden lg:flex items-center gap-3 shrink-0">
             <ThemeToggle />
             <div className="h-5 w-px bg-border/60" />
-            {isAuthenticated ? (
+            {authMode ? (
+              <Link to="/">
+                <Button variant="outline" size="sm" className="gap-2">
+                  <ArrowLeft className="h-4 w-4" />
+                  Back to LearnAfrica
+                </Button>
+              </Link>
+            ) : isAuthenticated ? (
               <div className="flex items-center gap-3">
                 <NotificationsDropdown />
                 <ProfileDropdown user={user} />
@@ -187,9 +194,14 @@ export default function Navbar() {
               user can always toggle the menu closed — the overlay starts below the
               header (top-16) and never covers this control. */}
           <div className="lg:hidden relative z-[70] isolate ml-auto flex shrink-0 items-center gap-1 min-w-0">
-            {isAuthenticated && <NotificationsDropdown compact />}
+            {!authMode && isAuthenticated && <NotificationsDropdown compact />}
             <ThemeToggle compact />
-            {isAuthenticated && <LogoutButton variant="icon" label="Logout" />}
+            {authMode ? (
+              <Link to="/" aria-label="Back to LearnAfrica" className="inline-flex h-11 shrink-0 items-center gap-1 rounded-lg border border-input bg-card px-2 text-xs font-semibold text-foreground transition-colors hover:border-primary/50 hover:bg-primary/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                <ArrowLeft className="h-4 w-4" />
+                <span>Back</span>
+              </Link>
+            ) : isAuthenticated && <LogoutButton variant="icon" label="Logout" />}
             <button
               onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
               aria-label="Toggle menu"
