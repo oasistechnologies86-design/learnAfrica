@@ -12157,31 +12157,3600 @@ def create_app() -> Flask:
         return name[:80]
 
     def _valid_signature_image(raw):
-        """A signature image must be a small inline raster (PNG/JPEG/WebP) data
-        URL. SVG is deliberately rejected: it can carry script. Returns the
-        normalized data URL or None."""
-        if not isinstance(raw, str) or not raw.startswith('data:image/'):
+        """Accept a validated inline raster data URL or this app's Supabase
+        public signature-object URL. SVG and arbitrary remote URLs are rejected."""
+        if not isinstance(raw, str) or not raw:
             return None
-        head, _, b64 = raw.partition(',')
-        if not b64 or ';base64' not in head:
-            return None
-        m = re.match(r'^data:image/(png|jpe?g|webp);base64$', head.strip().lower())
-        if not m:
-            return None
-        ext = 'jpg' if m.group(1) in ('jpeg', 'jpg') else m.group(1)
-        # ~300KB of base64 is a generous cap for a signature.
-        if len(b64) > 400_000:
-            return None
+
+        if raw.startswith('data:image/'):
+            head, _, b64 = raw.partition(',')
+            if not b64 or ';base64' not in head:
+                return None
+            match = re.match(r'^data:image/(png|jpe?g|webp);base64
+
+    @app.route('/api/admin/certificate-signature', methods=['GET'])
+    @admin_required
+    def get_certificate_signature():
+        return jsonify(_signatory_payload(_get_certificate_signatory()))
+
+    @app.route('/api/admin/certificate-signature', methods=['PUT'])
+    @admin_required
+    def set_certificate_signature():
+        d = request.get_json() or {}
+        name = _clean_signatory_name(d.get('name'))
+        if len(name) < 2:
+            return jsonify({'error': 'Please enter the signatory name (at least 2 characters).'}), 400
+        role = _clean_signatory_name(d.get('role')) or SIGNATORY_ROLE_DEFAULT
+        # Signature text is independent of the display name. Blank means "use the
+        # display name", which keeps certificates configured before this field
+        # existed rendering unchanged.
+        text = _clean_signatory_name(d.get('text'))
+        mode = (d.get('mode') or '').strip().lower()
+        if mode not in SIGNATORY_MODES:
+            return jsonify({'error': "Signature mode must be 'text' or 'image'."}), 400
+        image = d.get('image', '')
+        if image:
+            image = _valid_signature_image(image)
+            if not image:
+                return jsonify({'error': 'Signature image must be a PNG, JPEG or WebP under 300KB.'}), 400
+        if mode == 'image' and not image:
+            return jsonify({'error': 'Choose a signature image, or switch back to Text signature.'}), 400
         try:
-            import base64 as _b64
-            raw_bytes = _b64.b64decode(b64, validate=True)
+            uid = g.current_user.get('user_id')
+            _set_platform_setting(SIGNATORY_NAME_KEY, name, uid)
+            _set_platform_setting(SIGNATORY_ROLE_KEY, role, uid)
+            _set_platform_setting(SIGNATORY_TEXT_KEY, text, uid)
+            _set_platform_setting(SIGNATORY_MODE_KEY, mode, uid)
+            _set_platform_setting(SIGNATORY_IMAGE_KEY, image or '', uid)
+            payload = _signatory_payload(_get_certificate_signatory())
+            payload['message'] = 'Certificate settings saved'
+            return jsonify(payload)
+        except Exception as e:
+            app.logger.error(f'set_certificate_signature error: {e}')
+            return jsonify({'error': 'Failed to save certificate signature', 'detail': _err_detail(e)}), 500
+
+    @app.route('/api/admin/certificate-signature/image', methods=['POST'])
+    @admin_required
+    def upload_certificate_signature_image():
+        """Upload a handwritten signature image to the app's storage and return
+        its persistent public URL. Stored via the same Supabase path as avatars
+        and thumbnails, so the certificate loads it from a durable URL rather
+        than a base64 blob in the database or a browser-only temp URL."""
+        if 'file' not in request.files:
+            return jsonify({'error': 'No file provided'}), 400
+        file = request.files['file']
+        if not file or file.filename == '':
+            return jsonify({'error': 'No file selected'}), 400
+        ext = file.filename.rsplit('.', 1)[-1].lower() if '.' in file.filename else ''
+        if ext not in ('png', 'jpg', 'jpeg', 'webp'):
+            return jsonify({'error': 'Signature image must be a PNG, JPEG or WebP.'}), 400
+        file_bytes = file.read(300 * 1024 + 1)
+        if len(file_bytes) > 300 * 1024:
+            return jsonify({'error': 'Signature image must be under 300KB.'}), 400
+        if not matches_extension(file_bytes, ext) or contains_html_or_script(file_bytes):
+            return jsonify({'error': 'File contents are not a valid image.'}), 400
+        content_type = 'image/jpeg' if ext == 'jpg' else f'image/{ext}'
+        filename = f"signatures/{str(uuid.uuid4())}.{ext}"
+        public_url, sb_err = _upload_to_supabase(file_bytes, filename, content_type)
+        if public_url:
+            return jsonify({'url': public_url, 'storage': 'supabase'})
+        # Keep inline fallback for local setups with no Supabase configuration.
+        # If storage is configured but the upload fails, surface the real failure
+        # instead of silently storing a large Base64 value in platform settings.
+        if os.environ.get('SUPABASE_URL', '').strip() or os.environ.get('SUPABASE_SERVICE_KEY', '').strip():
+            app.logger.error(f'Certificate signature Supabase upload failed: {sb_err}')
+            return jsonify({'error': 'Could not upload certificate signature to storage.',
+                            'detail': sb_err or 'Unknown storage error'}), 502
+        import base64 as _b64
+        data_url = f"data:{content_type};base64,{_b64.b64encode(file_bytes).decode('ascii')}"
+        return jsonify({'url': data_url, 'storage': 'inline',
+                        'warning': 'Supabase storage is not configured; the image was saved inline in the database.'})
+
+    @app.route('/api/certificate-signature', methods=['GET'])
+    def public_certificate_signature():
+        """Public read of the signatory for the certificate preview. Deliberately
+        returns only the signatory fields — never the admin's identity or email."""
+        return jsonify(_signatory_payload(_get_certificate_signatory()))
+
+    # ═══════════════════════════════════════════════════════════════════════════════
+    # ── EMAIL SENDERS (Gmail 1 / Gmail 2 / SendPulse) ────────────────────────────
+    # ═══════════════════════════════════════════════════════════════════════════════
+    # The admin connects up to three senders and picks which one sends the
+    # application's transactional email. Secrets (OAuth refresh tokens, client
+    # secrets) live server-side only and are never returned by the API.
+
+    def _google_oauth_client():
+        return (os.environ.get('GOOGLE_OAUTH_CLIENT_ID', '').strip(),
+                os.environ.get('GOOGLE_OAUTH_CLIENT_SECRET', '').strip())
+
+    def _email_oauth_redirect_uri():
+        base = os.environ.get('BACKEND_URL', '').strip().rstrip('/')
+        if not base:
+            base = request.host_url.rstrip('/')
+        return f'{base}/api/admin/email/oauth/callback'
+
+    def _connect_result_page(ok, title, message, detail='', slot=''):
+        """Branded result page for the Gmail OAuth flow.
+
+        Shown after Google redirects back, instead of a bare white page. Opened
+        in a popup it messages the opener (so the card can refresh) and closes
+        itself; opened full-page it offers a clear button back to Email Senders.
+        """
+        base = _reset_link_base()
+        return_url = f'{base}/admin?tab=Settings'
+        accent = '#16a34a' if ok else '#dc2626'
+        icon = ('<path d="M20 6 9 17l-5-5"/>' if ok
+                else '<path d="M12 8v5"/><path d="M12 17h.01"/><circle cx="12" cy="12" r="9"/>')
+        status = 'email-connected' if ok else 'email-connect-failed'
+        detail_html = f'<p class="detail">{detail}</p>' if detail else ''
+        return f'''<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{title}</title>
+<style>
+ *{{box-sizing:border-box}}
+ body{{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;
+   font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;
+   background:linear-gradient(135deg,#0b3d2a 0%,#16a34a 100%);padding:24px;}}
+ .card{{width:100%;max-width:430px;background:#fff;border-radius:20px;padding:40px 32px;
+   text-align:center;box-shadow:0 24px 60px -20px rgba(0,0,0,.45)}}
+ .ic{{width:74px;height:74px;border-radius:50%;margin:0 auto 20px;display:flex;
+   align-items:center;justify-content:center;background:{accent}1a}}
+ h1{{margin:0 0 10px;font-size:22px;color:#111827}}
+ p{{margin:0 0 6px;font-size:14px;line-height:1.6;color:#4b5563}}
+ .detail{{font-size:12px;color:#9ca3af;word-break:break-word;margin-top:12px}}
+ a.btn{{display:inline-block;margin-top:24px;padding:13px 26px;border-radius:11px;
+   background:{accent};color:#fff;font-size:15px;font-weight:700;text-decoration:none}}
+ .brand{{margin:22px 0 0;font-size:12px;font-weight:800;letter-spacing:.3px;color:#16a34a}}
+</style></head>
+<body>
+ <div class="card">
+   <div class="ic"><svg width="34" height="34" viewBox="0 0 24 24" fill="none"
+     stroke="{accent}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">{icon}</svg></div>
+   <h1>{title}</h1>
+   <p>{message}</p>
+   {detail_html}
+   <a class="btn" href="{return_url}">Return to Email Senders</a>
+   <p class="brand">LearnAfrica</p>
+ </div>
+ <script>
+   (function(){{
+     try {{ if (window.opener && !window.opener.closed) {{
+       window.opener.postMessage({{ type: '{status}', slot: '{slot}' }}, '*');
+       setTimeout(function(){{ try{{ window.close(); }}catch(e){{}} }}, 900);
+     }} }} catch (e) {{}}
+   }})();
+ </script>
+</body></html>'''
+
+    @app.route('/api/admin/email/config', methods=['GET'])
+    @admin_required
+    def get_email_config():
+        db = get_db()
+        cfg = email_service.load_email_config(db)
+        return jsonify(email_service.public_config(cfg))
+
+    @app.route('/api/admin/email/config', methods=['PUT'])
+    @admin_required
+    def update_email_config():
+        d = request.get_json() or {}
+        db = get_db()
+        cfg = email_service.load_email_config(db)
+        if 'enabled' in d:
+            cfg['enabled'] = bool(d['enabled'])
+        if 'course_email' in d:
+            cfg['course_email'] = bool(d['course_email'])
+        # Provider settings only make sense once email sending is ON. Refuse to
+        # select or activate a provider while the master switch is off.
+        wants_provider_change = ('selected' in d and d.get('selected')) or bool(d.get('active'))
+        if wants_provider_change and not cfg.get('enabled'):
+            return jsonify({'error': 'Turn on email sending before configuring or '
+                                     'selecting a provider.'}), 400
+        if d.get('selected') in email_service.PROVIDERS:
+            cfg['selected'] = d['selected']
+        # Per-provider activation: {'gmail1': true, ...}. Only connected
+        # accounts can be switched on.
+        active_map = d.get('active') if isinstance(d.get('active'), dict) else {}
+        for slot in email_service.PROVIDERS:
+            if slot in active_map:
+                if active_map[slot] and not email_service._configured_for_activation(cfg, slot):
+                    return jsonify({'error': f'{slot} is not connected yet.'}), 400
+                cfg[slot]['active'] = bool(active_map[slot])
+        # SendPulse credentials are still editable (and act as the env fallback).
+        sp = cfg['sendpulse']
+        for src, dst in (('sendpulse_client_id', 'client_id'),
+                         ('sendpulse_client_secret', 'client_secret'),
+                         ('sendpulse_sender_email', 'sender_email'),
+                         ('sendpulse_sender_name', 'sender_name')):
+            if d.get(src) is not None and str(d.get(src)).strip():
+                sp[dst] = str(d[src]).strip()
+        sp['connected'] = bool(sp.get('client_id') and sp.get('client_secret') and sp.get('sender_email'))
+        try:
+            email_service.save_email_config(db, cfg, g.current_user.get('user_id'),
+                                            app.config.get('USE_POSTGRES'))
+        except Exception as e:
+            app.logger.error(f'update_email_config error: {e}')
+            return jsonify({'error': 'Failed to save email settings'}), 500
+        audit('email_config', 'platform', 'email', 'email settings',
+              {'enabled': cfg['enabled'], 'selected': cfg['selected']})
+        return jsonify(email_service.public_config(cfg))
+
+    @app.route('/api/admin/email/oauth/url', methods=['GET'])
+    @admin_required
+    def email_oauth_url():
+        """Return the Google consent URL for connecting a Gmail slot."""
+        slot = (request.args.get('slot') or '').strip()
+        if slot not in ('gmail1', 'gmail2'):
+            return jsonify({'error': 'slot must be gmail1 or gmail2'}), 400
+        cid, csecret = _google_oauth_client()
+        if not cid or not csecret:
+            return jsonify({'error': 'Google OAuth is not configured on the server. '
+                                     'Set GOOGLE_OAUTH_CLIENT_ID and GOOGLE_OAUTH_CLIENT_SECRET.'}), 400
+        # Signed short-lived state binds this consent to the slot and admin.
+        state = jwt.encode(
+            {'slot': slot, 'uid': g.current_user['user_id'],
+             'exp': datetime.utcnow() + timedelta(minutes=15)},
+            app.config['JWT_SECRET'], algorithm='HS256')
+        params = {
+            'client_id': cid,
+            'redirect_uri': _email_oauth_redirect_uri(),
+            'response_type': 'code',
+            'response_mode': 'form_post',
+            'scope': 'https://www.googleapis.com/auth/gmail.send https://www.googleapis.com/auth/userinfo.email',
+            'access_type': 'offline',
+            'prompt': 'consent',
+            'include_granted_scopes': 'true',
+            'state': state,
+        }
+        url = 'https://accounts.google.com/o/oauth2/v2/auth?' + urlencode(params)
+        return jsonify({'url': url, 'redirect_uri': _email_oauth_redirect_uri()})
+
+    @app.route('/api/admin/email/oauth/callback', methods=['POST'])
+    def email_oauth_callback():
+        """Google posts the OAuth response to this endpoint.
+
+        Using response_mode=form_post keeps the one-time authorization code and
+        signed state out of the callback URL and hosting request-access logs.
+        """
+        code = (request.form.get('code') or '').strip()
+        state = (request.form.get('state') or '').strip()
+        slot_guess = ''
+        try:
+            slot_guess = (jwt.decode(state, app.config['JWT_SECRET'], algorithms=['HS256'])
+                          or {}).get('slot', '') if state else ''
+        except Exception:
+            slot_guess = ''
+        if not code or not state:
+            return _connect_result_page(False, 'Connection incomplete',
+                'This page was opened without the details Google needs to finish.',
+                'Missing code or state.', slot_guess), 400
+        try:
+            payload = jwt.decode(state, app.config['JWT_SECRET'], algorithms=['HS256'])
+        except Exception:
+            return _connect_result_page(False, 'This link has expired',
+                'Please start the connection again from the Admin Dashboard.',
+                slot=slot_guess), 400
+        slot = payload.get('slot')
+        uid = payload.get('uid')
+        if slot not in ('gmail1', 'gmail2'):
+            return _connect_result_page(False, 'Invalid sender slot',
+                'The connection request did not name a valid Gmail slot.', slot=slot_guess), 400
+        cid, csecret = _google_oauth_client()
+        if not cid or not csecret:
+            return _connect_result_page(False, 'Google OAuth is not configured',
+                'Set GOOGLE_OAUTH_CLIENT_ID and GOOGLE_OAUTH_CLIENT_SECRET on the server, then try again.',
+                slot=slot), 400
+        try:
+            r = requests.post('https://oauth2.googleapis.com/token', data={
+                'code': code,
+                'client_id': cid,
+                'client_secret': csecret,
+                'redirect_uri': _email_oauth_redirect_uri(),
+                'grant_type': 'authorization_code',
+            }, timeout=15)
+            if r.status_code != 200:
+                return _connect_result_page(False, 'Google rejected the connection',
+                    'Google did not accept the sign-in. Please try connecting again.',
+                    escape(r.text[:200]), slot=slot), 400
+            data = r.json() or {}
+            refresh = data.get('refresh_token')
+            access = data.get('access_token')
+            if not refresh:
+                return _connect_result_page(False, 'No refresh token returned',
+                    'Remove LearnAfrica from your Google account permissions, then connect again.',
+                    slot=slot), 400
+            # Read the authorised address straight from Google.
+            addr = None
+            if access:
+                try:
+                    pr = requests.get('https://www.googleapis.com/oauth2/v2/userinfo',
+                                      headers={'Authorization': f'Bearer {access}'}, timeout=10)
+                    if pr.status_code == 200:
+                        addr = (pr.json() or {}).get('email')
+                except Exception:
+                    addr = None
+            db = get_db()
+            cfg = email_service.load_email_config(db)
+            acct = cfg[slot]
+            acct['client_id'] = cid
+            acct['client_secret'] = csecret
+            acct['refresh_token'] = refresh
+            acct['sender_email'] = addr or acct.get('sender_email') or ''
+            acct['connected'] = bool(addr)
+            acct['last_error'] = None
+            acct['connected_at'] = datetime.utcnow().isoformat()
+            email_service.save_email_config(db, cfg, uid, app.config.get('USE_POSTGRES'))
+            # Forget the old failure too, or the Usage panel keeps showing the
+            # 'invalid_grant' the admin has just fixed by reconnecting.
+            email_service.clear_provider_error(db, slot, app.config.get('USE_POSTGRES'))
+            try:
+                audit('email_connect', 'platform', slot, addr, {'slot': slot})
+            except Exception:
+                pass
+            label = 'Gmail account 1' if slot == 'gmail1' else 'Gmail account 2'
+            return _connect_result_page(True, f'{label} connected',
+                f'{label} is now connected as {addr or "your Google account"}.',
+                slot=slot), 200
+        except Exception as ex:
+            return _connect_result_page(False, 'Could not complete the connection',
+                'Something went wrong while connecting to Google. Please try again.',
+                escape(str(ex)[:200]), slot=slot), 500
+
+    @app.route('/api/admin/email/connect', methods=['POST'])
+    @admin_required
+    def email_connect_manual():
+        """Manual connect: store a Gmail refresh token the admin already has, or
+        an email-only SendPulse-style config. Secrets stay server-side."""
+        d = request.get_json() or {}
+        slot = (d.get('slot') or '').strip()
+        if slot not in ('gmail1', 'gmail2'):
+            return jsonify({'error': 'slot must be gmail1 or gmail2'}), 400
+        refresh = (d.get('refresh_token') or '').strip()
+        cid = (d.get('client_id') or '').strip()
+        csecret = (d.get('client_secret') or '').strip()
+        sender = (d.get('sender_email') or '').strip()
+        if not refresh:
+            return jsonify({'error': 'A refresh token is required'}), 400
+        db = get_db()
+        cfg = email_service.load_email_config(db)
+        acct = cfg[slot]
+        acct.update({'refresh_token': refresh,
+                     'client_id': cid or os.environ.get('GOOGLE_OAUTH_CLIENT_ID', '').strip(),
+                     'client_secret': csecret or os.environ.get('GOOGLE_OAUTH_CLIENT_SECRET', '').strip(),
+                     'sender_email': sender or acct.get('sender_email') or '',
+                     'sender_name': (d.get('sender_name') or acct.get('sender_name') or 'LearnAfrica').strip()})
+        addr, err = email_service.verify_gmail_account(acct)
+        if err:
+            acct['connected'] = False
+            acct['last_error'] = err
+            email_service.save_email_config(db, cfg, g.current_user.get('user_id'), app.config.get('USE_POSTGRES'))
+            return jsonify({'error': err}), 400
+        acct['sender_email'] = addr
+        acct['connected'] = True
+        acct['last_error'] = None
+        acct['connected_at'] = datetime.utcnow().isoformat()
+        email_service.save_email_config(db, cfg, g.current_user.get('user_id'), app.config.get('USE_POSTGRES'))
+        email_service.clear_provider_error(db, slot, app.config.get('USE_POSTGRES'))
+        audit('email_connect', 'platform', slot, addr, {'slot': slot, 'method': 'manual'})
+        return jsonify({'message': f'{slot} connected as {addr}', **email_service.public_config(cfg)})
+
+    @app.route('/api/admin/email/disconnect', methods=['POST'])
+    @admin_required
+    def email_disconnect():
+        d = request.get_json() or {}
+        slot = (d.get('slot') or '').strip()
+        if slot not in ('gmail1', 'gmail2'):
+            return jsonify({'error': 'slot must be gmail1 or gmail2'}), 400
+        db = get_db()
+        cfg = email_service.load_email_config(db)
+        cfg[slot] = email_service._empty_account()
+        if cfg.get('selected') == slot:
+            cfg['selected'] = 'sendpulse'
+        email_service.save_email_config(db, cfg, g.current_user.get('user_id'), app.config.get('USE_POSTGRES'))
+        audit('email_disconnect', 'platform', slot, None, {})
+        return jsonify(email_service.public_config(cfg))
+
+    @app.route('/api/admin/email/test', methods=['POST'])
+    @admin_required
+    def email_test():
+        d = request.get_json() or {}
+        slot = (d.get('slot') or '').strip()
+        to = (d.get('to') or '').strip() or (g.current_user.get('email') or '')
+        if slot not in email_service.PROVIDERS:
+            return jsonify({'error': 'slot must be gmail1, gmail2 or sendpulse'}), 400
+        if not to or '@' not in to:
+            return jsonify({'error': 'A valid test recipient is required'}), 400
+        db = get_db()
+        ok, err = email_service.send_email(
+            db, to, '', 'LearnAfrica test email',
+            "<div style='font-family:system-ui,sans-serif;padding:24px'>"
+            "<h2 style='color:#22c55e'>LearnAfrica</h2>"
+            f"<p>This is a test email sent from <strong>{slot}</strong>.</p>"
+            "<p>If you received this, that sender is working.</p></div>",
+            f'LearnAfrica test email sent from {slot}.', provider=slot,
+            use_postgres=app.config.get('USE_POSTGRES'))
+        if not ok:
+            return jsonify({'error': err or 'Send failed'}), 400
+        return jsonify({'message': f'Test email sent via {slot} to {to}'})
+
+    @app.route('/api/admin/email/usage', methods=['GET'])
+    @admin_required
+    def email_usage():
+        """Per-provider sending usage for the admin dashboard. Successful sends
+        only; failed attempts are never counted. Where a provider exposes a real
+        quota we show it, otherwise the figure is an application estimate."""
+        db = get_db()
+        try:
+            ensure_column(db, 'email_usage', 'last_alert_level', 'TEXT')
+        except Exception:
+            pass
+        try:
+            rows = email_service.usage_for(db, None, app.config.get('USE_POSTGRES'),
+                                           refresh=bool(request.args.get('refresh')))
+        except Exception as e:
+            app.logger.error(f'email_usage error: {e}')
+            rows = []
+        return jsonify({'usage': rows})
+
+    @app.route('/api/admin/email/usage/limit', methods=['PUT'])
+    @admin_required
+    def email_usage_limit():
+        """Set the configured daily limit for a provider (used for estimates)."""
+        d = request.get_json() or {}
+        slot = (d.get('provider') or '').strip()
+        if slot not in email_service.PROVIDERS:
+            return jsonify({'error': 'Unknown provider'}), 400
+        try:
+            limit = int(d.get('limit') or 0)
+        except Exception:
+            return jsonify({'error': 'limit must be a number'}), 400
+        if limit < 0:
+            return jsonify({'error': 'limit cannot be negative'}), 400
+        db = get_db()
+        email_service.set_configured_limit(db, slot, limit, 'estimate',
+                                           app.config.get('USE_POSTGRES'))
+        audit('email_usage_limit', 'platform', slot, str(limit), {'limit': limit})
+        return jsonify({'message': f'Limit updated for {slot}', 'provider': slot, 'limit': limit})
+
+
+    # ═══════════════════════════════════════════════════════════════════════════════
+    # ── FORGOT PASSWORD (user request -> admin-generated one-time reset link) ────
+    # ═══════════════════════════════════════════════════════════════════════════════
+    # A user submits a request; an administrator reviews it and generates a
+    # single-use, time-limited link to hand to the user. Nothing is emailed from
+    # the request itself, so the flow works even when outgoing email is off.
+
+    def _hash_reset_token(raw):
+        import hashlib
+        return hashlib.sha256(raw.encode('utf-8')).hexdigest()
+
+    def _dt_expired(exp):
+        """True if a stored expiry timestamp is in the past (handles str/datetime)."""
+        if exp is None:
+            return True
+        try:
+            if isinstance(exp, str):
+                s2 = exp.replace('Z', '').split('.')[0]
+                for fmt in ('%Y-%m-%d %H:%M:%S', '%Y-%m-%dT%H:%M:%S'):
+                    try:
+                        exp = datetime.strptime(s2, fmt)
+                        break
+                    except ValueError:
+                        continue
+            if isinstance(exp, datetime):
+                return exp < datetime.utcnow()
+        except Exception:
+            pass
+        return True
+
+    def _reset_link_base():
+        """Base URL for user-facing links (no trailing slash).
+
+        The deployment environment owns this value. public_site_url() resolves
+        SITE_URL -> FRONTEND_URL -> APP_URL -> a non-local ALLOWED_ORIGINS
+        entry, so a deployment that already sets ALLOWED_ORIGINS needs nothing
+        new. A `frontend_url` row in platform_settings is only consulted when
+        none of those is set — it may have been written under an earlier
+        domain, and letting it win would send reset links to a host the
+        operator has already moved away from.
+        """
+        base = public_site_url()
+        if base:
+            return base
+        try:
+            row = get_db().execute(
+                "SELECT value FROM platform_settings WHERE key='frontend_url'").fetchone()
+            if row and row['value']:
+                return str(row['value']).strip().rstrip('/')
+        except Exception:
+            pass
+        return 'http://localhost:5173'
+
+    # Reset links are single-use and time-limited. One hour keeps a leaked link
+    # useful for only a short window while still leaving room to click through.
+    RESET_LINK_HOURS = int(os.environ.get('RESET_LINK_HOURS', '1'))
+
+    # Minimum gap between reset-link sends for the same account, so the UI can
+    # show an honest "you can request another in N seconds" timer. The hourly
+    # caps above remain the hard guard.
+    RESET_RESEND_COOLDOWN_SECONDS = int(os.environ.get('RESET_RESEND_COOLDOWN_SECONDS', '60'))
+
+    def _create_reset_token(db, user_id, request_id=None, created_by=None):
+        """Mint a fresh reset token for one account. Supersedes older unused
+        tokens so only the newest link works. Returns (raw_token, expires_at);
+        only the hash is written to the database."""
+        try:
+            db.execute('UPDATE password_reset_tokens SET used=1 WHERE user_id=? AND used=0',
+                       (user_id,))
+        except Exception:
+            pass
+        raw = secrets.token_urlsafe(32)
+        expires = datetime.utcnow() + timedelta(hours=RESET_LINK_HOURS)
+        db.execute('INSERT INTO password_reset_tokens '
+                   '(id,request_id,user_id,token_hash,expires_at,created_by) VALUES (?,?,?,?,?,?)',
+                   (str(uuid.uuid4()), request_id, user_id, _hash_reset_token(raw), expires,
+                    created_by))
+        return raw, expires
+
+    def _support_email():
+        """The single support address shown to users. Read from the admin-editable
+        footer config so it always matches the site footer; falls back to the
+        built-in default if the config cannot be read."""
+        try:
+            addr = (_load_footer_config().get('email') or '').strip()
+            if addr:
+                return addr
+        except Exception:
+            pass
+        return _FOOTER_DEFAULTS.get('email') or 'support@learnafrica.com'
+
+    def _reset_expiry_phrase():
+        h = RESET_LINK_HOURS
+        return f'{h} hour' if h == 1 else f'{h} hours'
+
+    def _send_reset_email(db, to_email, link):
+        """Email a reset link using the active sender. Returns (ok, err)."""
+        support = _support_email()
+        expiry = _reset_expiry_phrase()
+        html_body = email_service.render_password_reset_email(
+            link=link,
+            expiry=expiry,
+            support_email=support,
+        )
+        text_body = (
+            'Reset your LearnAfrica password\n\n'
+            f'Open this link to choose a new password:\n{link}\n\n'
+            f'This link expires in {expiry} and can be used once.\n'
+            f'If you did not request this, you can ignore this email.\n'
+            f'Need help? Contact support at {support}.\n'
+        )
+        return email_service.send_email(
+            db, to_email, '', 'Reset your LearnAfrica password',
+            html_body, text_body,
+            use_postgres=app.config.get('USE_POSTGRES'))
+
+    def _notify_admins_reset_request(db, email, reason, rid, delivery_error=None):
+        """Notify admins about a queued reset, including an automatic-send failure.
+
+        Notifications never contain a reset token or link. Failure details are
+        operational diagnostics only and are shown in the admin-only request card.
+        """
+        try:
+            admins = db.execute(
+                "SELECT id FROM users WHERE role IN ('admin','superadmin')").fetchall()
+            fallback = bool(delivery_error)
+            title = 'Password reset email failed — manual action needed' if fallback else 'New password reset request'
+            message = (f'{email} requested a password reset ({reason}). Gmail/automatic '
+                       f'delivery failed: {delivery_error}. Open the Forgot Password Requests '
+                       'tab to generate a fresh link and send or share it.' if fallback else
+                       f'{email} asked for help ({reason}). Open the Forgot Password '
+                       'Requests tab to generate a link.')
+            for a in admins:
+                create_notification(
+                    db, a['id'], 'system', title, message,
+                    f'pwd_reset_{rid}_fallback' if fallback else f'pwd_reset_{rid}',
+                    app.config.get('USE_POSTGRES'))
+        except Exception as e:
+            app.logger.warning(f'reset request admin notification failed: {e}')
+
+    @app.route('/api/auth/password-reset-mode', methods=['GET'])
+    def password_reset_mode():
+        # Public: tells the forgot-password UI how reset works so it can show the
+        # right screen and the right wording. Reveals nothing sensitive.
+        #   mode 'email'  -> a reset link is emailed straight away.
+        #   mode 'manual' -> the request is queued for an admin (SLA below).
+        try:
+            db = get_db()
+            effective = _effective_password_reset_mode(db)
+            email_enabled = bool(email_service.load_email_config(db).get('enabled'))
+        except Exception:
+            effective, email_enabled = 'manual', False
+        return jsonify({'mode': effective, 'email_enabled': email_enabled,
+                        'sla_hours': RESET_SLA_HOURS})
+
+    @app.route('/api/auth/forgot-password', methods=['POST'])
+    def forgot_password():
+        """Process a password-reset request for an existing account only.
+
+        Unknown email addresses receive an explicit not-found response and are
+        never queued for administrator review or sent a reset link.
+        """
+        if not request.is_json:
+            return jsonify({'error': 'JSON required'}), 400
+        d = request.get_json() or {}
+        email = (d.get('email') or '').strip().lower()
+        reason = (d.get('reason') or 'Forgot Password').strip()[:120]
+        generic = ('If an account exists for that address, your request has been '
+                   'recorded and an administrator will send your reset link '
+                   'within 24 hours.')
+        if not email or '@' not in email or len(email) > 254:
+            return jsonify({'error': 'Enter a valid email address'}), 400
+        ip = _client_ip()
+        rl_ip_key, rl_ip_win = f'forgot:ip:{ip}', 900
+        rl_acct_key, rl_acct_win = f'forgot:acct:{email}', 3600
+        if not _rate_limit(rl_ip_key, 5, rl_ip_win) or \
+                not _rate_limit(rl_acct_key, 3, rl_acct_win):
+            retry = _rate_retry_after((rl_ip_key, rl_ip_win), (rl_acct_key, rl_acct_win))
+            return jsonify({
+                'error': 'Too many requests. Please try again later.',
+                'retry_after': retry,
+            }), 429
+        db = get_db()
+        _ensure_password_reset_request_columns(db)
+        try:
+            u = db.execute(
+                'SELECT id FROM users WHERE LOWER(email)=? AND deleted_at IS NULL',
+                (email,)
+            ).fetchone()
+        except Exception as e:
+            app.logger.error(f'forgot_password account lookup failed: {e}')
+            return jsonify({'error': 'We could not verify that account right now. Please try again later.',
+                            'code': 'account_lookup_failed'}), 500
+
+        # Unknown addresses must never enter the reset-request queue or reach
+        # the admin workflow. The frontend displays this explicit message.
+        if not u:
+            return jsonify({
+                'error': "We couldn't find an account with that email address. Please check the email and try again.",
+                'code': 'account_not_found',
+            }), 404
+        uid = u['id']
+        try:
+            existing = db.execute(
+                "SELECT id FROM password_reset_requests WHERE LOWER(email)=? AND user_id=? "
+                "AND status IN ('pending','link_generated','link_sent','email_sent','manual_fallback') "
+                "ORDER BY created_at DESC LIMIT 1",
+                (email, uid)).fetchone()
+        except Exception:
+            existing = None
+
+        # The admin's Password reset mode decides what happens next:
+        #   'email'  -> email the one-time link straight away (self-service).
+        #   'manual' -> stop here and let an administrator generate and share it.
+        # The effective mode already falls back to 'manual' when the email
+        # system is off, so a failed config can never silently drop a request.
+        try:
+            reset_mode = _effective_password_reset_mode(db)
+        except Exception:
+            reset_mode = 'manual'
+        auto_sent = False
+        newly_created = False
+        rid = None
+
+        # Short cooldown between self-service sends for the same account. The
+        # hard hourly caps above still apply; this only gives the UI a precise
+        # "wait N seconds" to show instead of hammering the mail server.
+        if reset_mode == 'email' and uid:
+            cd_key, cd_win = f'forgot:cooldown:{email}', RESET_RESEND_COOLDOWN_SECONDS
+            if not _rate_limit(cd_key, 1, cd_win):
+                retry = _rate_retry_after((cd_key, cd_win))
+                return jsonify({
+                    'error': 'Please wait a moment before requesting another link.',
+                    'retry_after': retry,
+                }), 429
+
+        if reset_mode == 'email' and uid:
+            # Self-service: (re)send a fresh link on EVERY request. The newest
+            # link supersedes any earlier one, so asking again always yields a
+            # working link. The per-email/per-IP limits above cap abuse.
+            rid = existing['id'] if existing else None
+            if not rid:
+                rid = str(uuid.uuid4())
+                try:
+                    db.execute(
+                        'INSERT INTO password_reset_requests (id,email,user_id,reason,status) '
+                        'VALUES (?,?,?,?,?)', (rid, email, uid, reason, 'pending'))
+                    db.commit()
+                    newly_created = True
+                    audit('password_reset_request', 'user', uid or email, email,
+                          {'reason': reason, 'request_id': rid})
+                except Exception as e:
+                    app.logger.error(f'forgot_password insert failed: {e}')
+            try:
+                raw, _ = _create_reset_token(db, uid, request_id=rid, created_by='auto')
+                link = f'{_reset_link_base()}/reset-password?token={raw}'
+                ok, err = _send_reset_email(db, email, link)
+                if ok:
+                    db.execute("UPDATE password_reset_requests SET status='email_sent', delivery_error=NULL WHERE id=?",
+                               (rid,))
+                    db.commit()
+                    audit('password_reset_link_emailed', 'user', uid, email,
+                          {'request_id': rid, 'auto': True})
+                    auto_sent = True
+                else:
+                    delivery_error = (err or 'Automatic email delivery failed')[:1000]
+                    # The raw link was never delivered or exposed to an admin.
+                    # Revoke that token; the admin will mint a fresh link.
+                    db.execute('UPDATE password_reset_tokens SET used=1 WHERE request_id=? AND used=0', (rid,))
+                    db.execute("UPDATE password_reset_requests SET status='manual_fallback', delivery_error=? WHERE id=?",
+                               (delivery_error, rid))
+                    db.commit()
+                    app.logger.warning(f'auto reset email failed for {email}: {delivery_error}')
+            except Exception as e:
+                delivery_error = f'Automatic reset email exception: {e}'[:1000]
+                app.logger.error(f'forgot_password auto-send failed: {delivery_error}')
+                if rid:
+                    try:
+                        db.execute('UPDATE password_reset_tokens SET used=1 WHERE request_id=? AND used=0', (rid,))
+                        db.execute("UPDATE password_reset_requests SET status='manual_fallback', delivery_error=? WHERE id=?",
+                                   (delivery_error, rid))
+                        db.commit()
+                    except Exception:
+                        app.logger.exception('could not record password-reset fallback status')
+            # A failed send is explicitly queued for admin action; a clean send is not.
+            if not auto_sent and rid:
+                _notify_admins_reset_request(db, email, reason, rid, delivery_error)
+        else:
+            # Manual mode, or an unknown address in email mode: queue the request
+            # once for a human, and notify the admins only on that first request
+            # so repeat submissions never spam the admin inbox.
+            if existing:
+                rid = existing['id']
+            else:
+                rid = str(uuid.uuid4())
+                try:
+                    db.execute(
+                        'INSERT INTO password_reset_requests (id,email,user_id,reason,status) '
+                        'VALUES (?,?,?,?,?)', (rid, email, uid, reason, 'pending'))
+                    db.commit()
+                    newly_created = True
+                    audit('password_reset_request', 'user', uid or email, email,
+                          {'reason': reason, 'request_id': rid})
+                except Exception as e:
+                    app.logger.error(f'forgot_password insert failed: {e}')
+            if newly_created and rid:
+                _notify_admins_reset_request(db, email, reason, rid)
+
+        # Report the confirmed delivery outcome. If automatic delivery failed,
+        # the response switches the UI to its manual-review state. Unknown
+        # accounts have already been rejected above.
+        if reset_mode == 'email' and auto_sent:
+            msg = ('Your password reset email has been sent. Check your inbox and spam folder.')
+            response_mode = 'email'
+        elif reset_mode == 'email':
+            msg = ('Automatic email delivery could not be completed. Your request has '
+                   'been forwarded to the admin team, who can prepare and send a reset link.')
+            response_mode = 'manual'
+        else:
+            msg = generic
+            response_mode = 'manual'
+        return jsonify({'message': msg, 'email_sent': auto_sent, 'mode': response_mode,
+                        'delivery_status': 'email_sent' if auto_sent else ('manual_fallback' if reset_mode == 'email' else 'pending'),
+                        'sla_hours': RESET_SLA_HOURS,
+                        'expires_hours': RESET_LINK_HOURS,
+                        'resend_cooldown': RESET_RESEND_COOLDOWN_SECONDS})
+
+    @app.route('/api/auth/reset-password/validate', methods=['GET'])
+    def validate_reset_token():
+        """Public check so the reset page can show a clear message up front."""
+        raw = (request.args.get('token') or '').strip()
+        if not raw:
+            return jsonify({'valid': False, 'error': 'Missing token'}), 400
+        db = get_db()
+        _ensure_password_reset_request_columns(db)
+        row = db.execute('SELECT * FROM password_reset_tokens WHERE token_hash=?',
+                         (_hash_reset_token(raw),)).fetchone()
+        if not row or int(row['used'] or 0) or _dt_expired(row['expires_at']):
+            return jsonify({'valid': False,
+                            'error': 'This reset link is invalid or has expired.'}), 400
+        u = db.execute(
+            'SELECT email FROM users WHERE id=? AND deleted_at IS NULL',
+            (row['user_id'],)
+        ).fetchone()
+        if not u:
+            return jsonify({'valid': False, 'error': 'This reset link is invalid or has expired.'}), 400
+        return jsonify({'valid': True, 'email': u['email']})
+
+    @app.route('/api/auth/reset-password', methods=['POST'])
+    def reset_password_with_token():
+        """Set a new password using a valid one-time token, then invalidate it."""
+        if not request.is_json:
+            return jsonify({'error': 'JSON required'}), 400
+        d = request.get_json() or {}
+        raw = (d.get('token') or '').strip()
+        pw = d.get('password') or ''
+        pw2 = d.get('confirm_password') or ''
+        if not raw:
+            return jsonify({'error': 'Missing reset token'}), 400
+        minlen = int(app.config.get('PASS_MIN_LENGTH', 8))
+        if len(pw) < minlen:
+            return jsonify({'error': f'Password must be at least {minlen} characters'}), 400
+        if pw != pw2:
+            return jsonify({'error': 'Passwords do not match'}), 400
+        ip = _client_ip()
+        if not _rate_limit(f'reset:ip:{ip}', 10, 900):
+            return jsonify({'error': 'Too many attempts. Please try again later.'}), 429
+        db = get_db()
+        _ensure_password_reset_request_columns(db)
+        row = db.execute('SELECT * FROM password_reset_tokens WHERE token_hash=?',
+                         (_hash_reset_token(raw),)).fetchone()
+        if not row or int(row['used'] or 0) or _dt_expired(row['expires_at']):
+            return jsonify({'error': 'This reset link is invalid or has expired.'}), 400
+        u = db.execute(
+            'SELECT id, token_version FROM users WHERE id=? AND deleted_at IS NULL',
+            (row['user_id'],)
+        ).fetchone()
+        if not u:
+            return jsonify({'error': 'Account not found'}), 404
+        try:
+            tv = int(u['token_version'] or 0)
+        except Exception:
+            tv = 0
+        # Consume the token conditionally before changing the password. This
+        # prevents two concurrent submissions from reusing the same one-time link.
+        consumed = db.execute(
+            'UPDATE password_reset_tokens SET used=1 WHERE id=? AND used=0',
+            (row['id'],)
+        )
+        if consumed.rowcount != 1:
+            db.rollback()
+            return jsonify({'error': 'This reset link has already been used or is no longer valid.'}), 400
+        completed_at = datetime.utcnow()
+        try:
+            db.execute('UPDATE users SET password_hash=?, token_version=?, '
+                       'updated_at=CURRENT_TIMESTAMP WHERE id=?',
+                       (generate_password_hash(pw), tv + 1, u['id']))
+            request_id = row['request_id'] if 'request_id' in row.keys() else None
+            if request_id:
+                db.execute(
+                    "UPDATE password_reset_requests SET status='completed', delivery_error=NULL, "
+                    "completed_at=?, resolved_at=?, last_action_at=? "
+                    "WHERE id=? AND user_id=? AND status IN "
+                    "('pending','link_generated','link_sent','email_sent','manual_fallback')",
+                    (completed_at, completed_at, completed_at, request_id, u['id'])
+                )
+            else:
+                # Legacy tokens without a request reference resolve only the
+                # newest active request for this account, never every request.
+                latest = db.execute(
+                    "SELECT id FROM password_reset_requests WHERE user_id=? AND status IN "
+                    "('pending','link_generated','link_sent','email_sent','manual_fallback') "
+                    "ORDER BY created_at DESC LIMIT 1", (u['id'],)
+                ).fetchone()
+                if latest:
+                    db.execute(
+                        "UPDATE password_reset_requests SET status='completed', delivery_error=NULL, "
+                        "completed_at=?, resolved_at=?, last_action_at=? WHERE id=?",
+                        (completed_at, completed_at, completed_at, latest['id'])
+                    )
+            db.commit()
+        except Exception:
+            db.rollback()
+            raise
+        audit('password_reset_completed', 'user', u['id'], None, {})
+        try:
+            create_notification(
+                db, u['id'], 'system', 'Your password was changed',
+                'Your LearnAfrica password was reset. If this was not you, contact '
+                'support immediately.', None, app.config.get('USE_POSTGRES'))
+        except Exception as e:
+            app.logger.warning(f'reset completed user notification failed: {e}')
+        return jsonify({'message': 'Password updated. You can now sign in.'})
+
+    @app.route('/api/admin/password-reset-requests', methods=['GET'])
+    @admin_required
+    def list_password_reset_requests():
+        db = get_db()
+        _ensure_password_reset_request_columns(db)
+        status = (request.args.get('status') or '').strip()
+        try:
+            # Only show requests whose email currently belongs to a registered
+            # account. Historical orphaned requests remain in the database but
+            # are not actionable and must not appear in the admin queue.
+            base_sql = ('SELECT pr.* FROM password_reset_requests pr '
+                        'INNER JOIN users u ON u.id=pr.user_id '
+                        'AND LOWER(u.email)=LOWER(pr.email) AND u.deleted_at IS NULL')
+            if status and status != 'all':
+                rows = db.execute(base_sql + ' WHERE pr.status=? '
+                                  'ORDER BY pr.created_at DESC', (status,)).fetchall()
+            else:
+                rows = db.execute(base_sql + ' ORDER BY pr.created_at DESC').fetchall()
+        except Exception as e:
+            app.logger.error(f'list_password_reset_requests: {e}')
+            return jsonify({'requests': []})
+        out = []
+        for r in rows:
+            item = dict(r)
+            item['has_active_link'] = False
+            try:
+                toks = db.execute('SELECT expires_at, used FROM password_reset_tokens '
+                                  'WHERE request_id=?', (item['id'],)).fetchall()
+                for t in toks:
+                    if not int(t['used'] or 0) and not _dt_expired(t['expires_at']):
+                        item['has_active_link'] = True
+                        break
+            except Exception:
+                pass
+            out.append(item)
+        return jsonify({'requests': out})
+
+    @app.route('/api/admin/password-reset-requests/<rid>/generate-link', methods=['POST'])
+    @admin_required
+    def generate_password_reset_link(rid):
+        """Create a one-time, time-limited link for the account behind a request."""
+        db = get_db()
+        _ensure_password_reset_request_columns(db)
+        req = db.execute('SELECT * FROM password_reset_requests WHERE id=?', (rid,)).fetchone()
+        if not req:
+            return jsonify({'error': 'Request not found'}), 404
+        if req['status'] in ('completed', 'dismissed'):
+            return jsonify({'error': 'This request is already resolved and cannot generate another link.'}), 409
+        email = (req['email'] or '').strip().lower()
+        u = db.execute(
+            'SELECT id,email FROM users WHERE LOWER(email)=? AND id=? AND deleted_at IS NULL',
+            (email, req['user_id'])
+        ).fetchone()
+        if not u:
+            return jsonify({'error': 'No active account exists for this reset request.'}), 404
+        raw, expires = _create_reset_token(db, u['id'], request_id=rid,
+                                           created_by=g.current_user.get('user_id'))
+        if req['status'] != 'manual_fallback':
+            db.execute("UPDATE password_reset_requests SET status='link_generated' WHERE id=?", (rid,))
+        db.commit()
+        link = f'{_reset_link_base()}/reset-password?token={raw}'
+        audit('password_reset_link_generated', 'user', u['id'], email,
+              {'request_id': rid})
+        # Tell the account holder a link is ready, without ever including it.
+        try:
+            create_notification(
+                db, u['id'], 'system', 'Password reset link ready',
+                'An administrator prepared a password reset link for your account. '
+                f'Ask them to send it to you, then use it within {_reset_expiry_phrase()}.',
+                f'pwd_reset_{rid}', app.config.get('USE_POSTGRES'))
+        except Exception as e:
+            app.logger.warning(f'reset link user notification failed: {e}')
+        return jsonify({'link': link, 'email': email,
+                        'expires_at': expires.isoformat() + 'Z',
+                        'expires_hours': RESET_LINK_HOURS})
+
+    @app.route('/api/admin/password-reset-requests/<rid>/email-link', methods=['POST'])
+    @admin_required
+    def email_password_reset_link(rid):
+        """Email the generated link. Refused when outgoing email is switched off."""
+        d = request.get_json() or {}
+        link = (d.get('link') or '').strip()
+        if not link:
+            return jsonify({'error': 'Generate a link first'}), 400
+        db = get_db()
+        _ensure_password_reset_request_columns(db)
+        cfg = email_service.load_email_config(db)
+        if not cfg.get('enabled'):
+            return jsonify({'error': 'Email sending is turned off. Copy the link and share it manually.'}), 400
+        req = db.execute('SELECT * FROM password_reset_requests WHERE id=?', (rid,)).fetchone()
+        if not req:
+            return jsonify({'error': 'Request not found'}), 404
+        if req['status'] in ('completed', 'dismissed'):
+            return jsonify({'error': 'This request is already resolved.'}), 409
+        if req['status'] == 'email_sent':
+            return jsonify({'error': 'This reset link has already been emailed. Generate a fresh link before sending another email.'}), 409
+        account = db.execute('SELECT id FROM users WHERE LOWER(email)=?',
+                             ((req['email'] or '').strip().lower(),)).fetchone()
+        if not account:
+            return jsonify({'error': 'No account exists for this password-reset request.'}), 404
+        # Only email a currently valid, unused token that belongs to this exact
+        # request and account. Never trust an arbitrary URL supplied by a client.
+        token_match = re.search(r'(?:[?&])token=([^&#]+)', link)
+        raw_token = token_match.group(1) if token_match else ''
+        token_row = db.execute(
+            'SELECT id, expires_at FROM password_reset_tokens WHERE token_hash=? AND request_id=? '
+            'AND user_id=? AND used=0 LIMIT 1',
+            (_hash_reset_token(raw_token), rid, account['id'])
+        ).fetchone() if raw_token else None
+        if not token_row or _dt_expired(token_row['expires_at']):
+            return jsonify({'error': 'This reset link is invalid, expired, already used, or belongs to another request. Generate a fresh link.'}), 400
+        canonical_link = f'{_reset_link_base()}/reset-password?token={raw_token}'
+        to = (req['email'] or '').strip()
+        ok, err = _send_reset_email(db, to, canonical_link)
+        if not ok:
+            delivery_error = (err or 'Could not send email')[:1000]
+            db.execute('UPDATE password_reset_requests SET delivery_error=? WHERE id=?',
+                       (delivery_error, rid))
+            db.commit()
+            audit('password_reset_link_email_failed', 'user', req['user_id'], to,
+                  {'request_id': rid, 'error': delivery_error})
+            return jsonify({'error': delivery_error, 'delivery_error': delivery_error}), 400
+        db.execute("UPDATE password_reset_requests SET status='email_sent', delivery_error=NULL WHERE id=?",
+                   (rid,))
+        db.commit()
+        audit('password_reset_link_emailed', 'user', req['user_id'], to, {'request_id': rid})
+        return jsonify({'message': f'Reset link emailed to {to}', 'status': 'email_sent'})
+
+    @app.route('/api/admin/password-reset-requests/<rid>/dismiss', methods=['POST'])
+    @admin_required
+    def dismiss_password_reset_request(rid):
+        db = get_db()
+        _ensure_password_reset_request_columns(db)
+        req = db.execute('SELECT id FROM password_reset_requests WHERE id=?', (rid,)).fetchone()
+        if not req:
+            return jsonify({'error': 'Request not found'}), 404
+        db.execute("UPDATE password_reset_requests SET status='dismissed', resolved_at=?, "
+                   "resolved_by=? WHERE id=?",
+                   (datetime.utcnow(), g.current_user.get('user_id'), rid))
+        db.commit()
+        audit('password_reset_dismissed', 'request', rid, None, {})
+        return jsonify({'message': 'Request dismissed'})
+
+
+    # ═══════════════════════════════════════════════════════════════════════════════
+    # ── FOOTER / SITE CONTACT CONFIG (admin-editable, public read) ───────────────
+    # ═══════════════════════════════════════════════════════════════════════════════
+    # One JSON blob stored under a single platform_settings key. The footer loads
+    # it on the public site (no auth) and the admin Footer tab edits it.
+
+    _FOOTER_DEFAULTS = {
+        'email':    'support@learnafrica.com',
+        'phone':    '+233 256 411 155',
+        'location': 'Western Region, Ghana',
+        'tagline':  ('Practical, affordable learning for Africans, built in Ghana. '
+                     'Learn at your own pace, earn a certificate you can verify, and '
+                     'grow with people who understand your journey.'),
+        'socials': {
+            'facebook':  {'enabled': False, 'url': '', 'icon_url': ''},
+            'twitter':   {'enabled': False, 'url': '', 'icon_url': ''},
+            'linkedin':  {'enabled': False, 'url': '', 'icon_url': ''},
+            'instagram': {'enabled': False, 'url': '', 'icon_url': ''},
+        },
+        # audience: 'all' | 'guest' | 'student' | 'instructor' | 'admin'
+        'platform_links': [
+            {'label': 'Browse Courses',      'url': '/courses',   'enabled': True, 'audience': 'all'},
+            {'label': 'Become an Instructor','url': '/signup',    'enabled': True, 'audience': 'guest'},
+            {'label': 'Sign In',             'url': '/login',     'enabled': True, 'audience': 'guest'},
+            {'label': 'My Dashboard',        'url': '/dashboard', 'enabled': True, 'audience': 'student'},
+            {'label': 'My Receipts',         'url': '/receipts',  'enabled': True, 'audience': 'student'},
+            {'label': 'Admin Panel',         'url': '/admin',     'enabled': True, 'audience': 'admin'},
+            {'label': 'Manage Courses',      'url': '/instructor/courses', 'enabled': True, 'audience': 'admin'},
+            {'label': 'Receipts',            'url': '/receipts',  'enabled': True, 'audience': 'admin'},
+            {'label': 'Instructor Dashboard','url': '/instructor','enabled': True, 'audience': 'instructor'},
+            {'label': 'My Courses',          'url': '/instructor/courses', 'enabled': True, 'audience': 'instructor'},
+            {'label': 'Receipts',            'url': '/instructor/receipts','enabled': True, 'audience': 'instructor'},
+        ],
+        'support_links': [
+            {'label': 'Email support',        'url': 'mailto:support@learnafrica.com', 'enabled': True},
+            {'label': 'Call or WhatsApp',     'url': 'tel:+233256411155',              'enabled': True},
+            {'label': 'Verify a certificate', 'url': '/#verify-section',               'enabled': True},
+        ],
+    }
+
+    _FOOTER_AUDIENCES = ('all', 'guest', 'student', 'instructor', 'admin')
+
+    def _footer_url_ok(url, allow_mailto=False, allow_tel=False):
+        """Accept http(s), site-relative paths, and optionally mailto:/tel:."""
+        if not url:
+            return True
+        u = url.strip()
+        low = u.lower()
+        if low.startswith(('javascript:', 'data:', 'vbscript:')):
+            return False
+        if allow_mailto and low.startswith('mailto:'):
+            return True
+        if allow_tel and low.startswith('tel:'):
+            return True
+        return u.startswith(('http://', 'https://', '/'))
+
+    def _footer_email_ok(email):
+        import re
+        return bool(re.match(r'^[^@\s]+@[^@\s]+\.[^@\s]+$', (email or '').strip()))
+
+    def _footer_clean_links(raw, with_audience):
+        out = []
+        if not isinstance(raw, list):
+            return out
+        for item in raw[:40]:
+            if not isinstance(item, dict):
+                continue
+            label = str(item.get('label', '')).strip()[:80]
+            url   = str(item.get('url', '')).strip()[:500]
+            if not label:
+                continue
+            if not _footer_url_ok(url, allow_mailto=True, allow_tel=True):
+                raise ValueError(f'Invalid URL for link "{label}"')
+            row = {'label': label, 'url': url, 'enabled': bool(item.get('enabled', True))}
+            if with_audience:
+                aud = str(item.get('audience', 'all')).strip().lower()
+                row['audience'] = aud if aud in _FOOTER_AUDIENCES else 'all'
+            out.append(row)
+        return out
+
+    def _footer_repair_support_links(cfg):
+        """Re-point Support links that still carry the built-in defaults.
+
+        The Support column is derived from the contact details. Admins who
+        change the email/phone but leave the Support rows untouched used to keep
+        the old `support@learnafrica.com` / `+233 256 411 155` links live. Only
+        rows still holding the exact defaults are rewritten, so a deliberately
+        custom Support link is never clobbered.
+        """
+        email = (cfg.get('email') or '').strip()
+        phone = (cfg.get('phone') or '').strip()
+        phone_digits = re.sub(r'\D', '', phone)
+        for link in cfg.get('support_links') or []:
+            if not isinstance(link, dict):
+                continue
+            url = (link.get('url') or '').strip()
+            low = url.lower()
+            if low.startswith('mailto:') or ('@' in url and ':' not in url.split('@')[0]):
+                if email and low in ('mailto:support@learnafrica.com', 'support@learnafrica.com'):
+                    link['url'] = 'mailto:' + email
+            elif low.startswith('tel:'):
+                if phone_digits and re.sub(r'\D', '', url) == '233256411155':
+                    link['url'] = 'tel:' + ('+' if phone.startswith('+') else '') + phone_digits
+        return cfg
+
+    def _load_footer_config():
+        """Read stored config, merged over defaults (shallow-merge lists)."""
+        import json as _json, copy
+        cfg = copy.deepcopy(_FOOTER_DEFAULTS)
+        raw = _get_platform_setting('footer_config', None)
+        if raw:
+            try:
+                stored = _json.loads(raw)
+            except Exception:
+                stored = None
+            if isinstance(stored, dict):
+                for k in ('email', 'phone', 'location', 'tagline'):
+                    if isinstance(stored.get(k), str) and stored[k].strip():
+                        cfg[k] = stored[k].strip()
+                if isinstance(stored.get('socials'), dict):
+                    for name, row in cfg['socials'].items():
+                        s = stored['socials'].get(name)
+                        if isinstance(s, dict):
+                            row['enabled']  = bool(s.get('enabled', row['enabled']))
+                            row['url']      = str(s.get('url', ''))[:500]
+                            row['icon_url'] = str(s.get('icon_url', ''))[:500]
+                for key in ('platform_links', 'support_links'):
+                    if isinstance(stored.get(key), list):
+                        cfg[key] = stored[key]
+        _footer_repair_support_links(cfg)
+        # Tell the admin UI whether the Support links are hand-written (so it can
+        # offer to keep them) or merely derived from the contact details. It is
+        # "derived" only when the rows are exactly the built-in set, in order,
+        # with urls matching the contact details — any renamed/reordered/extra
+        # row counts as customized and is preserved verbatim.
+        email = (cfg.get('email') or '').strip().lower()
+        phone_digits = re.sub(r'\D', '', cfg.get('phone') or '')
+        links = cfg.get('support_links') or []
+        defaults = _FOOTER_DEFAULTS['support_links']
+        derived = len(links) == len(defaults)
+        if derived:
+            for link, dflt in zip(links, defaults):
+                if (link.get('label') or '').strip() != dflt['label']:
+                    derived = False
+                    break
+                url = (link.get('url') or '').strip().lower()
+                if url.startswith('mailto:'):
+                    if not email or url != 'mailto:' + email:
+                        derived = False
+                        break
+                elif url.startswith('tel:'):
+                    if not phone_digits or re.sub(r'\D', '', url) != phone_digits:
+                        derived = False
+                        break
+                elif url != dflt['url']:
+                    derived = False
+                    break
+        cfg['_support_links_customized'] = not derived
+        return cfg
+
+    @app.route('/api/site/footer', methods=['GET'])
+    def public_footer_config():
+        """Public footer config — safe for guests, no auth required."""
+        return jsonify(_load_footer_config())
+
+    @app.route('/api/admin/footer', methods=['GET'])
+    @admin_required
+    def get_admin_footer_config():
+        return jsonify(_load_footer_config())
+
+    @app.route('/api/admin/footer', methods=['PUT'])
+    @admin_required
+    def update_admin_footer_config():
+        import json as _json
+        d = request.get_json() or {}
+        try:
+            email = str(d.get('email', '')).strip()[:200]
+            if email and not _footer_email_ok(email):
+                return jsonify({'error': 'Invalid support email address'}), 400
+
+            # The admin UI sends `_keep_support_links` when the Support rows are
+            # only the auto-derived email/phone (untouched by the admin). In that
+            # case we leave them out so _load_footer_config keeps them in sync
+            # with the contact details instead of re-saving the stale defaults.
+            keep_support = bool(d.get('_keep_support_links'))
+            cfg = {
+                'email':    email,
+                'phone':    str(d.get('phone', '')).strip()[:60],
+                'location': str(d.get('location', '')).strip()[:120],
+                'tagline':  str(d.get('tagline', '')).strip()[:500],
+                'socials':  {},
+                'platform_links': _footer_clean_links(d.get('platform_links'), with_audience=True),
+            }
+            if not keep_support:
+                cfg['support_links'] = _footer_clean_links(d.get('support_links'), with_audience=False)
+
+            socials_in = d.get('socials') or {}
+            if not isinstance(socials_in, dict):
+                socials_in = {}
+            for name in ('facebook', 'twitter', 'linkedin', 'instagram'):
+                s = socials_in.get(name) or {}
+                if not isinstance(s, dict):
+                    s = {}
+                url      = str(s.get('url', '')).strip()[:500]
+                icon_url = str(s.get('icon_url', '')).strip()[:500]
+                if url and not _footer_url_ok(url):
+                    return jsonify({'error': f'Invalid {name} link URL'}), 400
+                if icon_url and not _footer_url_ok(icon_url):
+                    return jsonify({'error': f'Invalid {name} icon URL'}), 400
+                cfg['socials'][name] = {
+                    'enabled': bool(s.get('enabled', False)),
+                    'url': url, 'icon_url': icon_url,
+                }
+
+            _set_platform_setting('footer_config', _json.dumps(cfg),
+                                  g.current_user.get('user_id'))
+            return jsonify({'message': 'Footer updated', 'config': cfg})
+        except ValueError as ve:
+            return jsonify({'error': str(ve)}), 400
+        except Exception as e:
+            app.logger.error(f'update_admin_footer_config error: {e}')
+            return jsonify({'error': 'Failed to update footer', 'detail': _err_detail(e)}), 500
+
+
+    # ═══════════════════════════════════════════════════════════════════════════════
+    # ── EMAIL OTP VERIFICATION (SendPulse integration) ──────────────────────────
+    # ═══════════════════════════════════════════════════════════════════════════════
+    def _send_via_sendpulse(to_email, to_name, subject, html_body, text_body):
+        """Back-compat shim. Sending now goes through email_service, which
+        honours the admin-selected sender (Gmail 1, Gmail 2 or SendPulse) and
+        the Email System ON/OFF switch. Returns (ok, error_message)."""
+        try:
+            db = get_db()
+            return email_service.send_email(db, to_email, to_name, subject, html_body, text_body,
+                                            use_postgres=app.config.get('USE_POSTGRES'))
+        except Exception as ex:
+            return False, f'email send exception: {ex}'
+
+    def _hash_code(code):
+        import hashlib
+        return hashlib.sha256(str(code).encode('utf-8')).hexdigest()
+
+    # A 6-digit code is short, so keep its life brief. These values are surfaced
+    # to the UI (page copy + resend timer) so the labels always match reality.
+    OTP_EXPIRY_MINUTES = int(os.environ.get('OTP_EXPIRY_MINUTES', '15'))
+    OTP_RESEND_COOLDOWN_SECONDS = int(os.environ.get('OTP_RESEND_COOLDOWN_SECONDS', '60'))
+
+    def _generate_and_send_code(email, name=''):
+        """Generate a 6-digit code, save it hashed, email it via SendPulse.
+        Returns (ok, message)."""
+        import secrets
+        from datetime import datetime, timedelta
+        db = get_db()
+        # Invalidate previous unused codes for this email
+        try:
+            db.execute("UPDATE email_verification_codes SET used=1 WHERE email=? AND used=0", (email.lower(),))
+        except Exception:
+            try:
+                if hasattr(db, '_conn'): db._conn.rollback()
+            except Exception: pass
+
+        # Cryptographically secure code — `random` is seeded from the clock and
+        # is not suitable for an account-security token.
+        code = f'{secrets.randbelow(1000000):06d}'
+        code_id = str(uuid.uuid4())
+        expires = datetime.utcnow() + timedelta(minutes=OTP_EXPIRY_MINUTES)
+        db.execute("""INSERT INTO email_verification_codes
+                      (id, email, code_hash, expires_at)
+                      VALUES (?, ?, ?, ?)""",
+                   (code_id, email.lower(), _hash_code(code), expires.isoformat()))
+        db.commit()
+
+        html_body = email_service.render_email(
+            'Verify your email address',
+            f'<p style="margin:0 0 12px;">Hi {name or "there"},</p>'
+            '<p style="margin:0 0 12px;">Use the code below to finish setting up your '
+            'LearnAfrica account.</p>'
+            f'<p style="margin:0;">This code is valid for {OTP_EXPIRY_MINUTES} minutes. '
+            'If you did not create a LearnAfrica account, you can ignore this email.</p>',
+            preheader=f'Your LearnAfrica verification code is {code}',
+            code=code,
+            footer_note='Never share this code with anyone — LearnAfrica will never ask '
+                        f'you for it. Need help? Contact support at {_support_email()}.',
+        )
+        text_body = (
+            f'LearnAfrica verification code: {code}\n\n'
+            f'This code expires in {OTP_EXPIRY_MINUTES} minutes.\n'
+            f'If you did not request this, ignore this email.\n'
+            f'Need help? Contact support at {_support_email()}.\n'
+        )
+        ok, err = _send_via_sendpulse(email, name, 'Your LearnAfrica verification code', html_body, text_body)
+        if not ok:
+            app.logger.error(f'SendPulse OTP send failed for {email}: {err}')
+            return False, err
+        return True, None
+
+    @app.route('/api/auth/send-verification-code', methods=['POST'])
+    def send_verification_code():
+        """Send a 6-digit OTP to the given email. Used during signup + resend flows."""
+        d = request.get_json() or {}
+        email = (d.get('email') or '').strip().lower()
+        name  = (d.get('name') or '').strip()
+        if not email or '@' not in email:
+            return jsonify({'error': 'A valid email is required'}), 400
+        # Throttle so this endpoint cannot be used to spam an address (and burn
+        # through SendPulse credits): per IP and per recipient email.
+        ip_key, ip_win = f'otp:ip:{_client_ip()}', 3600
+        em_key, em_win = f'otp:email:{email}', 3600
+        cd_key, cd_win = f'otp:cooldown:{email}', OTP_RESEND_COOLDOWN_SECONDS
+        if not _rate_limit(ip_key, 10, ip_win) or \
+                not _rate_limit(em_key, 5, em_win) or \
+                not _rate_limit(cd_key, 1, cd_win):
+            retry = _rate_retry_after((ip_key, ip_win), (em_key, em_win), (cd_key, cd_win))
+            return jsonify({
+                'error': 'Too many verification requests. Please try again later.',
+                'retry_after': retry,
+            }), 429
+        # Verification codes are part of outgoing email, so they obey the master
+        # switch. Refuse cleanly rather than attempting a send that will fail.
+        try:
+            if not email_service.load_email_config(get_db()).get('enabled'):
+                return jsonify({'error': 'Email sending is currently turned off.'}), 403
+        except Exception:
+            pass
+        ok, err = _generate_and_send_code(email, name)
+        if ok:
+            return jsonify({'message': 'Verification code sent',
+                            'expires_minutes': OTP_EXPIRY_MINUTES,
+                            'resend_cooldown': OTP_RESEND_COOLDOWN_SECONDS})
+        app.logger.error(f'send_verification_code failed for {email}: {err}')
+        return jsonify({'error': 'Failed to send verification code. Please try again later or contact support.'}), 500
+
+    @app.route('/api/auth/verify-code', methods=['POST'])
+    def verify_code():
+        """Verify the OTP for a given email. On success, marks email as verified
+        and creates the user account if signup data was passed."""
+        d = request.get_json() or {}
+        email = (d.get('email') or '').strip().lower()
+        code  = (d.get('code') or '').strip()
+        if not email or not code:
+            return jsonify({'error': 'Email and code are required'}), 400
+
+        # Throttle guessing: codes are short, so limit attempts per IP too.
+        if not _rate_limit(f'otpverify:ip:{_client_ip()}', 30, 900) or \
+                not _rate_limit(f'otpverify:email:{email}', 10, 900):
+            return jsonify({'error': 'Too many attempts. Please request a new code later.'}), 429
+
+        try:
+            db = get_db()
+            from datetime import datetime
+            row = db.execute("""SELECT id, code_hash, expires_at, attempts, used
+                                FROM email_verification_codes
+                                WHERE email=? AND used=0
+                                ORDER BY created_at DESC LIMIT 1""", (email,)).fetchone()
+            if not row:
+                return jsonify({'error': 'No pending verification found. Request a new code.'}), 400
+
+            # Rate limit: max 5 attempts per code
+            attempts = int(row['attempts'] or 0)
+            if attempts >= 5:
+                db.execute("UPDATE email_verification_codes SET used=1 WHERE id=?", (row['id'],))
+                db.commit()
+                return jsonify({'error': 'Too many failed attempts. Request a new code.'}), 429
+
+            # Check expiry
+            try:
+                exp_val = row['expires_at']
+                if hasattr(exp_val, 'isoformat'): expires = exp_val
+                else: expires = datetime.fromisoformat(str(exp_val).replace('Z',''))
+                if datetime.utcnow() > expires:
+                    return jsonify({'error': 'Code has expired. Request a new one.'}), 400
+            except Exception:
+                pass
+
+            if _hash_code(code) != row['code_hash']:
+                db.execute("UPDATE email_verification_codes SET attempts=attempts+1 WHERE id=?", (row['id'],))
+                db.commit()
+                return jsonify({'error': 'Incorrect code. Please try again.'}), 400
+
+            # Success: mark used
+            db.execute("UPDATE email_verification_codes SET used=1 WHERE id=?", (row['id'],))
+            # Mark user's email as verified (if the user exists)
+            db.execute("UPDATE users SET email_verified=1 WHERE LOWER(email)=?", (email,))
+            db.commit()
+            # If a user account exists for this email, issue a login token so the
+            # frontend can go straight into the dashboard after verification.
+            u = db.execute("SELECT id, email, role, instructor_status, token_version FROM users WHERE LOWER(email)=?", (email,)).fetchone()
+            if u:
+                try:
+                    _tv = int(u['token_version'] or 0)
+                except Exception:
+                    _tv = 0
+                token = generate_token(u['id'], u['email'], u['role'], _tv)
+                _vc_resp = {
+                    'message': 'Email verified successfully',
+                    'verified': True,
+                    'token': token,
+                    'user': full_user(db, u['id'], app.config.get('USE_POSTGRES')),
+                }
+                # Route a pending instructor who still owes the fee to checkout
+                # straight after they verify their email.
+                _add_registration_payment_flag(db, _vc_resp, u['role'], u['id'], u['instructor_status'])
+                return jsonify(_vc_resp)
+            return jsonify({'message': 'Email verified successfully', 'verified': True})
+        except Exception as e:
+            app.logger.error(f'verify_code error: {e}')
+            return jsonify({'error': 'Verification failed', 'detail': _err_detail(e)}), 500
+
+    # ═══════════════════════════════════════════════════════════════════════════════
+    # ── DATABASE BACKUP + RESTORE (admin only) ────────────────────────────────────
+    # ═══════════════════════════════════════════════════════════════════════════════
+    # Signature written into every export so imports can validate they're
+    # importing a real LearnAfrica backup, not some arbitrary JSON file.
+    BACKUP_SIGNATURE = 'LEARNAFRICA_BACKUP_V1'
+
+    # Tables to include in backup — order matters for restore (dependencies first)
+    BACKUP_TABLES = [
+        # Identity and account data
+        'users', 'user_stats', 'user_badges', 'issued_badges',
+        'user_notifications', 'user_settings', 'email_verification_codes',
+        'password_reset_requests', 'password_reset_tokens',
+        'instructor_applications',
+        # Courses and learning content
+        'courses', 'course_tags', 'course_outcomes', 'course_perks',
+        'course_resources', 'curriculum_sections', 'section_lessons',
+        'lessons', 'lesson_resources', 'quizzes', 'quiz_questions',
+        'quiz_attempt_sessions', 'quiz_attempts', 'quiz_attempt_credits',
+        'course_quiz_attempt_resets', 'user_enrollments', 'user_progress',
+        'time_tracking', 'issued_certificates',
+        # Payments, payouts and financial statements
+        'transactions', 'payments', 'statement', 'payout_requests',
+        'instructor_revenue_splits',
+        # Messages, community and engagement
+        'community_messages', 'lesson_discussions', 'discussion_upvotes',
+        'homepage_comments', 'homepage_comment_likes', 'notifications',
+        'course_reviews', 'reviews', 'live_sessions', 'live_session_rsvps',
+        # Platform content, settings, email and audit
+        'instructor_guide', 'instructor_guide_steps', 'coupons',
+        'platform_settings', 'platform_config', 'email_usage', 'audit_log',
+        'blog_posts',
+    ]
+
+    # Columns that must never be written by a restore. The superadmin is the
+    # account that owns the platform; a backup file (or a tampered one) must not
+    # be able to demote it, suspend it, or replace its password. Only the
+    # env-configured ADMIN_EMAIL/ADMIN_PASSWORD run the account.
+    RESTORE_PROTECTED_USER_COLS = {'role', 'is_active', 'password_hash'}
+
+    def _safe_ident(name):
+        """Return `name` only if it is a plain SQL identifier, else raise.
+
+        Identifiers cannot be parameterised, so they are interpolated into SQL
+        directly. This rejects anything that is not `[A-Za-z_][A-Za-z0-9_]*`,
+        which is every table/column this app defines."""
+        if not isinstance(name, str) or not re.match(r'^[A-Za-z_][A-Za-z0-9_]*$', name):
+            raise ValueError(f'unsafe SQL identifier: {name!r}')
+        return name
+
+    def _q_ident(name):
+        """Double-quote a validated identifier for interpolation."""
+        return '"' + _safe_ident(name) + '"'
+
+    def _discover_backup_tables(db):
+        """Return every real application table in the active database."""
+        if app.config.get('USE_POSTGRES'):
+            rows = db.execute(
+                "SELECT table_name FROM information_schema.tables "
+                "WHERE table_schema='public' AND table_type='BASE TABLE' ORDER BY table_name"
+            ).fetchall()
+            return [dict(row)['table_name'] for row in rows]
+        rows = db.execute(
+            "SELECT name FROM sqlite_master WHERE type='table' "
+            "AND name NOT LIKE 'sqlite_%' ORDER BY name"
+        ).fetchall()
+        return [dict(row)['name'] for row in rows]
+
+    def _ordered_backup_tables(db):
+        available = set(_discover_backup_tables(db))
+        preferred = [name for name in BACKUP_TABLES if name in available]
+        extras = sorted(available.difference(preferred))
+        return preferred + extras
+
+    @app.route('/api/admin/database/export', methods=['GET'])
+    @admin_required
+    def admin_database_export():
+        """Export the entire database as a JSON file. Admin only."""
+        try:
+            db = get_db()
+            from datetime import datetime as _dt
+            table_order = _ordered_backup_tables(db)
+            export = {
+                'signature': BACKUP_SIGNATURE,
+                'format_version': 2,
+                'exported_at': _dt.utcnow().isoformat() + 'Z',
+                'exported_by': g.current_user.get('user_id'),
+                'table_order': table_order,
+                'missing_expected_tables': [name for name in BACKUP_TABLES if name not in table_order],
+                'tables': {},
+            }
+            errors = []
+            for table in table_order:
+                try:
+                    rows = db.execute(f'SELECT * FROM {_q_ident(table)}').fetchall()
+                    export['tables'][table] = [dict(r) for r in rows]
+                except Exception as ex:
+                    errors.append({'table': table, 'error': str(ex)})
+                    try:
+                        if hasattr(db, '_conn'): db._conn.rollback()
+                    except Exception: pass
+            # Never return a seemingly successful partial backup. The admin
+            # must fix the reported table failure and retry the export.
+            if errors:
+                app.logger.error('database_export incomplete: ' + str(errors))
+                return jsonify({
+                    'error': 'Backup incomplete. No download was created.',
+                    'failed_tables': errors,
+                }), 500
+            export['errors'] = []
+
+            # Convert Python datetime/etc to JSON-serializable strings
+            def _json_safe(obj):
+                if isinstance(obj, dict):
+                    return {k: _json_safe(v) for k, v in obj.items()}
+                if isinstance(obj, list):
+                    return [_json_safe(v) for v in obj]
+                if hasattr(obj, 'isoformat'):
+                    return obj.isoformat()
+                return obj
+            safe_export = _json_safe(export)
+
+            from flask import Response
+            import json as _json
+            filename = f"learnafrica-backup-{_dt.utcnow().strftime('%Y%m%d-%H%M%S')}.json"
+            return Response(
+                _json.dumps(safe_export, indent=2, default=str),
+                mimetype='application/json',
+                headers={'Content-Disposition': f'attachment; filename="{filename}"'},
+            )
+        except Exception as e:
+            import traceback
+            app.logger.error('database_export error: ' + traceback.format_exc())
+            return jsonify({'error': 'Backup failed', 'detail': _err_detail(e)}), 500
+
+    @app.route('/api/admin/database/import', methods=['POST'])
+    @admin_required
+    def admin_database_import():
+        """Restore the database from a JSON backup file. Admin only.
+        Requires: admin password re-confirmation + confirm='CONFIRM' string.
+        Automatically exports a fresh backup before proceeding."""
+        try:
+            # Password re-confirmation (JSON body)
+            d = request.get_json() or {}
+            password = d.get('password') or ''
+            confirm  = (d.get('confirm') or '').strip()
+            backup   = d.get('backup')
+
+            if confirm != 'CONFIRM':
+                return jsonify({'error': 'You must send confirm="CONFIRM" to proceed with restore'}), 400
+            if not password:
+                return jsonify({'error': 'Admin password re-confirmation is required'}), 400
+            if not backup or not isinstance(backup, dict):
+                return jsonify({'error': 'Backup JSON must be provided in the "backup" field'}), 400
+            if backup.get('signature') != BACKUP_SIGNATURE:
+                return jsonify({'error': 'This file is not a valid LearnAfrica backup (signature missing/wrong)'}), 400
+
+            db = get_db()
+            # Verify admin password
+            user_row = db.execute('SELECT password_hash FROM users WHERE id=?',
+                                  (g.current_user['user_id'],)).fetchone()
+            if not user_row:
+                return jsonify({'error': 'Admin user not found'}), 403
+            if not check_password_hash(user_row['password_hash'], password):
+                return jsonify({'error': 'Password does not match. Restore cancelled.'}), 403
+
+            # 1. Snapshot a fresh pre-restore backup into a file (rollback safety)
+            from datetime import datetime as _dt
+            import json as _json, tempfile, os as _os
+            pre_restore = {}
+            current_tables = _ordered_backup_tables(db)
+            for table in current_tables:
+                rows = db.execute(f'SELECT * FROM {_q_ident(table)}').fetchall()
+                pre_restore[table] = [dict(r) for r in rows]
+            snapshot_path = _os.path.join(
+                tempfile.gettempdir(),
+                f'learnafrica-pre-restore-{_dt.utcnow().strftime("%Y%m%d-%H%M%S")}.json'
+            )
+            try:
+                with open(snapshot_path, 'w') as f:
+                    _json.dump(pre_restore, f, indent=2, default=str)
+                app.logger.info(f'Pre-restore snapshot saved to {snapshot_path}')
+            except Exception as ex:
+                app.logger.error(f'Failed to save pre-restore snapshot; restore cancelled: {ex}')
+                return jsonify({'error': 'Restore cancelled because a fresh pre-restore snapshot could not be created.',
+                                'detail': str(ex)}), 500
+
+            # 2. Delete existing data (in reverse dependency order).
+            #    The live superadmin row is never deleted — the env-configured
+            #    admin account must survive any restore. Capture its identity
+            #    first so the insert pass can also refuse to overwrite it.
+            protected_user_ids = set()
+            protected_user_emails = set()
+            admin_email_env = (os.environ.get('ADMIN_EMAIL') or '').strip().lower()
+            try:
+                for prow in db.execute(
+                    "SELECT id, email FROM users WHERE role='superadmin' OR LOWER(email)=?",
+                    (admin_email_env,)
+                ).fetchall():
+                    protected_user_ids.add(prow['id'])
+                    if prow['email']:
+                        protected_user_emails.add(str(prow['email']).lower())
+            except Exception as ex:
+                app.logger.warning(f'Restore: could not read protected users: {ex}')
+                try:
+                    if hasattr(db, '_conn'): db._conn.rollback()
+                except Exception: pass
+            if admin_email_env:
+                protected_user_emails.add(admin_email_env)
+
+            tables_data = backup.get('tables', {})
+            if not isinstance(tables_data, dict):
+                return jsonify({'error': 'Backup tables section is invalid.'}), 400
+            if any(not isinstance(rows, list) for rows in tables_data.values()):
+                return jsonify({'error': 'Backup table rows must be JSON arrays.'}), 400
+            try:
+                backup_version = int(backup.get('format_version') or 1)
+            except (TypeError, ValueError):
+                return jsonify({'error': 'Backup format_version must be a supported whole number.'}), 400
+            if backup_version not in (1, 2):
+                return jsonify({'error': f'Unsupported backup format version: {backup_version}.'}), 400
+            if backup_version >= 2 and backup.get('errors'):
+                return jsonify({'error': 'This backup reports failed exports and cannot be restored safely.'}), 400
+            if not isinstance(tables_data.get('users'), list) or not tables_data.get('users'):
+                return jsonify({'error': 'This backup does not contain user records and cannot be restored safely.'}), 400
+            available_tables = set(current_tables)
+            requested_order = backup.get('table_order') or (
+                BACKUP_TABLES if backup_version >= 2 else list(tables_data.keys())
+            )
+            restore_tables = []
+            unavailable_tables = []
+            skipped_invalid_rows = []
+            safe_tables_data = {}
+            for table, rows in tables_data.items():
+                try:
+                    _safe_ident(table)
+                except ValueError as ex:
+                    skipped_invalid_rows.append({'table': str(table)[:80], 'reason': str(ex)})
+                    continue
+                if table not in available_tables:
+                    unavailable_tables.append(table)
+                    continue
+                safe_rows = []
+                for row in rows if isinstance(rows, list) else []:
+                    if not isinstance(row, dict):
+                        skipped_invalid_rows.append({'table': table, 'reason': 'Row is not a JSON object.'})
+                        continue
+                    try:
+                        for column in row.keys():
+                            _safe_ident(column)
+                    except ValueError as ex:
+                        skipped_invalid_rows.append({'table': table, 'reason': str(ex)})
+                        continue
+                    safe_rows.append(row)
+                safe_tables_data[table] = safe_rows
+
+            # A restore is a full database replacement: tables present in
+            # the current schema but absent from an older backup are cleared too,
+            # rather than silently retaining newer records.
+            restore_sequence = list(requested_order) + list(safe_tables_data.keys())
+            # Version 2 backups are complete database snapshots. If a newer
+            # schema has tables that did not exist at export time, clear those
+            # tables too. Legacy V1 files only restore tables they actually
+            # contain, preserving compatibility with older/manual test files.
+            if backup_version >= 2:
+                restore_sequence += list(current_tables)
+            for table in restore_sequence:
+                if table in restore_tables or table not in available_tables:
+                    continue
+                restore_tables.append(table)
+                safe_tables_data.setdefault(table, [])
+
+            errors_delete = []
+            for table in reversed(restore_tables):
+                try:
+                    if table == 'users':
+                        db.execute("DELETE FROM users WHERE role <> 'superadmin' AND LOWER(email) <> ?",
+                                   (admin_email_env,))
+                    else:
+                        db.execute(f'DELETE FROM {_q_ident(table)}')
+                except Exception as ex:
+                    errors_delete.append(f'{table}: {ex}')
+                    break
+            if errors_delete:
+                db.rollback()
+                return jsonify({'error': 'Restore cancelled because one or more tables could not be cleared.',
+                                'errors_delete': errors_delete, 'rows_inserted': 0}), 500
+
+            # 3. Insert backup data in the recorded dependency order. Commit only
+            # once, so any insert failure rolls the entire restore back.
+            errors_insert = []
+            rows_inserted = 0
+            skipped_protected = []
+            for table in restore_tables:
+                rows = safe_tables_data.get(table, []) or []
+                if not rows: continue
+                for row in rows:
+                    if not isinstance(row, dict): continue
+                    cols = list(row.keys())
+                    if not cols: continue
+                    # Never let a backup recreate, demote, suspend or re-key the
+                    # superadmin, nor shadow the env admin email. This is the
+                    # "env admin supersedes everything" guarantee — a restore can
+                    # never remove your access to the top account.
+                    if table == 'users':
+                        row_id    = str(row.get('id') or '')
+                        row_email = str(row.get('email') or '').strip().lower()
+                        if row_id in protected_user_ids or row_email in protected_user_emails:
+                            skipped_protected.append(row_id or row_email or '?')
+                            continue
+                    placeholders = ','.join(['?'] * len(cols))
+                    try:
+                        col_list = ','.join(_q_ident(c) for c in cols)
+                        db.execute(f'INSERT INTO {_q_ident(table)} ({col_list}) VALUES ({placeholders})',
+                                   tuple(row[c] for c in cols))
+                        rows_inserted += 1
+                    except Exception as ex:
+                        errors_insert.append(f'{table}: {ex}')
+                        break
+            if errors_insert:
+                db.rollback()
+                return jsonify({'error': 'Restore rolled back because one or more records could not be restored.',
+                                'rows_inserted': 0, 'errors_insert': errors_insert[:20]}), 500
+            db.commit()
+
+            return jsonify({
+                'message': 'Database restore complete',
+                'rows_inserted': rows_inserted,
+                'pre_restore_snapshot_path': snapshot_path,
+                'skipped_protected_users': skipped_protected[:20],
+                'unavailable_tables': unavailable_tables,
+                'skipped_invalid_rows': skipped_invalid_rows[:50],
+                'errors_delete': [],
+                'errors_insert': [f"{item['table']}: {item['reason']}" for item in skipped_invalid_rows[:20]],
+            })
+        except Exception as e:
+            import traceback
+            app.logger.error('database_import error: ' + traceback.format_exc())
+            return jsonify({'error': 'Restore failed', 'detail': _err_detail(e)}), 500
+
+    return app
+, head.strip().lower())
+            if not match:
+                return None
+            ext = 'jpg' if match.group(1) in ('jpeg', 'jpg') else match.group(1)
+            # 300 KiB of binary data expands to at most 409,600 Base64 characters.
+            if len(b64) > 409_600:
+                return None
+            try:
+                import base64 as _b64
+                raw_bytes = _b64.b64decode(b64, validate=True)
+            except Exception:
+                return None
+            if len(raw_bytes) > 300 * 1024:
+                return None
+            if not matches_extension(raw_bytes, ext) or contains_html_or_script(raw_bytes):
+                return None
+            return raw
+
+        # Persist only the exact public-object URL shape emitted by
+        # _upload_to_supabase for this configured Supabase project/bucket.
+        try:
+            from urllib.parse import urlsplit, unquote
+            configured = urlsplit(os.environ.get('SUPABASE_URL', '').strip())
+            candidate = urlsplit(raw.strip())
+            bucket = os.environ.get('SUPABASE_STORAGE_BUCKET', 'learnafrica-uploads').strip()
+            prefix = f'/storage/v1/object/public/{bucket}/signatures/'
+            object_name = unquote(candidate.path[len(prefix):]) if candidate.path.startswith(prefix) else ''
+            if (
+                configured.scheme not in ('http', 'https')
+                or candidate.scheme != configured.scheme
+                or candidate.netloc.lower() != configured.netloc.lower()
+                or candidate.username or candidate.password
+                or candidate.query or candidate.fragment
+                or not object_name
+                or '/' in object_name
+                or object_name in ('.', '..')
+                or not re.search(r'\.(?:png|jpe?g|webp)
+
+    @app.route('/api/admin/certificate-signature', methods=['GET'])
+    @admin_required
+    def get_certificate_signature():
+        return jsonify(_signatory_payload(_get_certificate_signatory()))
+
+    @app.route('/api/admin/certificate-signature', methods=['PUT'])
+    @admin_required
+    def set_certificate_signature():
+        d = request.get_json() or {}
+        name = _clean_signatory_name(d.get('name'))
+        if len(name) < 2:
+            return jsonify({'error': 'Please enter the signatory name (at least 2 characters).'}), 400
+        role = _clean_signatory_name(d.get('role')) or SIGNATORY_ROLE_DEFAULT
+        # Signature text is independent of the display name. Blank means "use the
+        # display name", which keeps certificates configured before this field
+        # existed rendering unchanged.
+        text = _clean_signatory_name(d.get('text'))
+        mode = (d.get('mode') or '').strip().lower()
+        if mode not in SIGNATORY_MODES:
+            return jsonify({'error': "Signature mode must be 'text' or 'image'."}), 400
+        image = d.get('image', '')
+        if image:
+            image = _valid_signature_image(image)
+            if not image:
+                return jsonify({'error': 'Signature image must be a PNG, JPEG or WebP under 300KB.'}), 400
+        if mode == 'image' and not image:
+            return jsonify({'error': 'Choose a signature image, or switch back to Text signature.'}), 400
+        try:
+            uid = g.current_user.get('user_id')
+            _set_platform_setting(SIGNATORY_NAME_KEY, name, uid)
+            _set_platform_setting(SIGNATORY_ROLE_KEY, role, uid)
+            _set_platform_setting(SIGNATORY_TEXT_KEY, text, uid)
+            _set_platform_setting(SIGNATORY_MODE_KEY, mode, uid)
+            _set_platform_setting(SIGNATORY_IMAGE_KEY, image or '', uid)
+            payload = _signatory_payload(_get_certificate_signatory())
+            payload['message'] = 'Certificate settings saved'
+            return jsonify(payload)
+        except Exception as e:
+            app.logger.error(f'set_certificate_signature error: {e}')
+            return jsonify({'error': 'Failed to save certificate signature', 'detail': _err_detail(e)}), 500
+
+    @app.route('/api/admin/certificate-signature/image', methods=['POST'])
+    @admin_required
+    def upload_certificate_signature_image():
+        """Upload a handwritten signature image to the app's storage and return
+        its persistent public URL. Stored via the same Supabase path as avatars
+        and thumbnails, so the certificate loads it from a durable URL rather
+        than a base64 blob in the database or a browser-only temp URL."""
+        if 'file' not in request.files:
+            return jsonify({'error': 'No file provided'}), 400
+        file = request.files['file']
+        if not file or file.filename == '':
+            return jsonify({'error': 'No file selected'}), 400
+        ext = file.filename.rsplit('.', 1)[-1].lower() if '.' in file.filename else ''
+        if ext not in ('png', 'jpg', 'jpeg', 'webp'):
+            return jsonify({'error': 'Signature image must be a PNG, JPEG or WebP.'}), 400
+        file_bytes = file.read(300 * 1024 + 1)
+        if len(file_bytes) > 300 * 1024:
+            return jsonify({'error': 'Signature image must be under 300KB.'}), 400
+        if not matches_extension(file_bytes, ext) or contains_html_or_script(file_bytes):
+            return jsonify({'error': 'File contents are not a valid image.'}), 400
+        content_type = 'image/jpeg' if ext == 'jpg' else f'image/{ext}'
+        filename = f"signatures/{str(uuid.uuid4())}.{ext}"
+        public_url, sb_err = _upload_to_supabase(file_bytes, filename, content_type)
+        if public_url:
+            return jsonify({'url': public_url, 'storage': 'supabase'})
+        # Supabase not configured (local development): return an inline data URL
+        # so the admin can still save and preview. Never a temp local file path.
+        import base64 as _b64
+        data_url = f"data:{content_type};base64,{_b64.b64encode(file_bytes).decode('ascii')}"
+        return jsonify({'url': data_url, 'storage': 'inline',
+                        'warning': 'Supabase storage is not configured; the image was saved inline in the database.'})
+
+    @app.route('/api/certificate-signature', methods=['GET'])
+    def public_certificate_signature():
+        """Public read of the signatory for the certificate preview. Deliberately
+        returns only the signatory fields — never the admin's identity or email."""
+        return jsonify(_signatory_payload(_get_certificate_signatory()))
+
+    # ═══════════════════════════════════════════════════════════════════════════════
+    # ── EMAIL SENDERS (Gmail 1 / Gmail 2 / SendPulse) ────────────────────────────
+    # ═══════════════════════════════════════════════════════════════════════════════
+    # The admin connects up to three senders and picks which one sends the
+    # application's transactional email. Secrets (OAuth refresh tokens, client
+    # secrets) live server-side only and are never returned by the API.
+
+    def _google_oauth_client():
+        return (os.environ.get('GOOGLE_OAUTH_CLIENT_ID', '').strip(),
+                os.environ.get('GOOGLE_OAUTH_CLIENT_SECRET', '').strip())
+
+    def _email_oauth_redirect_uri():
+        base = os.environ.get('BACKEND_URL', '').strip().rstrip('/')
+        if not base:
+            base = request.host_url.rstrip('/')
+        return f'{base}/api/admin/email/oauth/callback'
+
+    def _connect_result_page(ok, title, message, detail='', slot=''):
+        """Branded result page for the Gmail OAuth flow.
+
+        Shown after Google redirects back, instead of a bare white page. Opened
+        in a popup it messages the opener (so the card can refresh) and closes
+        itself; opened full-page it offers a clear button back to Email Senders.
+        """
+        base = _reset_link_base()
+        return_url = f'{base}/admin?tab=Settings'
+        accent = '#16a34a' if ok else '#dc2626'
+        icon = ('<path d="M20 6 9 17l-5-5"/>' if ok
+                else '<path d="M12 8v5"/><path d="M12 17h.01"/><circle cx="12" cy="12" r="9"/>')
+        status = 'email-connected' if ok else 'email-connect-failed'
+        detail_html = f'<p class="detail">{detail}</p>' if detail else ''
+        return f'''<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{title}</title>
+<style>
+ *{{box-sizing:border-box}}
+ body{{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;
+   font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;
+   background:linear-gradient(135deg,#0b3d2a 0%,#16a34a 100%);padding:24px;}}
+ .card{{width:100%;max-width:430px;background:#fff;border-radius:20px;padding:40px 32px;
+   text-align:center;box-shadow:0 24px 60px -20px rgba(0,0,0,.45)}}
+ .ic{{width:74px;height:74px;border-radius:50%;margin:0 auto 20px;display:flex;
+   align-items:center;justify-content:center;background:{accent}1a}}
+ h1{{margin:0 0 10px;font-size:22px;color:#111827}}
+ p{{margin:0 0 6px;font-size:14px;line-height:1.6;color:#4b5563}}
+ .detail{{font-size:12px;color:#9ca3af;word-break:break-word;margin-top:12px}}
+ a.btn{{display:inline-block;margin-top:24px;padding:13px 26px;border-radius:11px;
+   background:{accent};color:#fff;font-size:15px;font-weight:700;text-decoration:none}}
+ .brand{{margin:22px 0 0;font-size:12px;font-weight:800;letter-spacing:.3px;color:#16a34a}}
+</style></head>
+<body>
+ <div class="card">
+   <div class="ic"><svg width="34" height="34" viewBox="0 0 24 24" fill="none"
+     stroke="{accent}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">{icon}</svg></div>
+   <h1>{title}</h1>
+   <p>{message}</p>
+   {detail_html}
+   <a class="btn" href="{return_url}">Return to Email Senders</a>
+   <p class="brand">LearnAfrica</p>
+ </div>
+ <script>
+   (function(){{
+     try {{ if (window.opener && !window.opener.closed) {{
+       window.opener.postMessage({{ type: '{status}', slot: '{slot}' }}, '*');
+       setTimeout(function(){{ try{{ window.close(); }}catch(e){{}} }}, 900);
+     }} }} catch (e) {{}}
+   }})();
+ </script>
+</body></html>'''
+
+    @app.route('/api/admin/email/config', methods=['GET'])
+    @admin_required
+    def get_email_config():
+        db = get_db()
+        cfg = email_service.load_email_config(db)
+        return jsonify(email_service.public_config(cfg))
+
+    @app.route('/api/admin/email/config', methods=['PUT'])
+    @admin_required
+    def update_email_config():
+        d = request.get_json() or {}
+        db = get_db()
+        cfg = email_service.load_email_config(db)
+        if 'enabled' in d:
+            cfg['enabled'] = bool(d['enabled'])
+        if 'course_email' in d:
+            cfg['course_email'] = bool(d['course_email'])
+        # Provider settings only make sense once email sending is ON. Refuse to
+        # select or activate a provider while the master switch is off.
+        wants_provider_change = ('selected' in d and d.get('selected')) or bool(d.get('active'))
+        if wants_provider_change and not cfg.get('enabled'):
+            return jsonify({'error': 'Turn on email sending before configuring or '
+                                     'selecting a provider.'}), 400
+        if d.get('selected') in email_service.PROVIDERS:
+            cfg['selected'] = d['selected']
+        # Per-provider activation: {'gmail1': true, ...}. Only connected
+        # accounts can be switched on.
+        active_map = d.get('active') if isinstance(d.get('active'), dict) else {}
+        for slot in email_service.PROVIDERS:
+            if slot in active_map:
+                if active_map[slot] and not email_service._configured_for_activation(cfg, slot):
+                    return jsonify({'error': f'{slot} is not connected yet.'}), 400
+                cfg[slot]['active'] = bool(active_map[slot])
+        # SendPulse credentials are still editable (and act as the env fallback).
+        sp = cfg['sendpulse']
+        for src, dst in (('sendpulse_client_id', 'client_id'),
+                         ('sendpulse_client_secret', 'client_secret'),
+                         ('sendpulse_sender_email', 'sender_email'),
+                         ('sendpulse_sender_name', 'sender_name')):
+            if d.get(src) is not None and str(d.get(src)).strip():
+                sp[dst] = str(d[src]).strip()
+        sp['connected'] = bool(sp.get('client_id') and sp.get('client_secret') and sp.get('sender_email'))
+        try:
+            email_service.save_email_config(db, cfg, g.current_user.get('user_id'),
+                                            app.config.get('USE_POSTGRES'))
+        except Exception as e:
+            app.logger.error(f'update_email_config error: {e}')
+            return jsonify({'error': 'Failed to save email settings'}), 500
+        audit('email_config', 'platform', 'email', 'email settings',
+              {'enabled': cfg['enabled'], 'selected': cfg['selected']})
+        return jsonify(email_service.public_config(cfg))
+
+    @app.route('/api/admin/email/oauth/url', methods=['GET'])
+    @admin_required
+    def email_oauth_url():
+        """Return the Google consent URL for connecting a Gmail slot."""
+        slot = (request.args.get('slot') or '').strip()
+        if slot not in ('gmail1', 'gmail2'):
+            return jsonify({'error': 'slot must be gmail1 or gmail2'}), 400
+        cid, csecret = _google_oauth_client()
+        if not cid or not csecret:
+            return jsonify({'error': 'Google OAuth is not configured on the server. '
+                                     'Set GOOGLE_OAUTH_CLIENT_ID and GOOGLE_OAUTH_CLIENT_SECRET.'}), 400
+        # Signed short-lived state binds this consent to the slot and admin.
+        state = jwt.encode(
+            {'slot': slot, 'uid': g.current_user['user_id'],
+             'exp': datetime.utcnow() + timedelta(minutes=15)},
+            app.config['JWT_SECRET'], algorithm='HS256')
+        params = {
+            'client_id': cid,
+            'redirect_uri': _email_oauth_redirect_uri(),
+            'response_type': 'code',
+            'response_mode': 'form_post',
+            'scope': 'https://www.googleapis.com/auth/gmail.send https://www.googleapis.com/auth/userinfo.email',
+            'access_type': 'offline',
+            'prompt': 'consent',
+            'include_granted_scopes': 'true',
+            'state': state,
+        }
+        url = 'https://accounts.google.com/o/oauth2/v2/auth?' + urlencode(params)
+        return jsonify({'url': url, 'redirect_uri': _email_oauth_redirect_uri()})
+
+    @app.route('/api/admin/email/oauth/callback', methods=['POST'])
+    def email_oauth_callback():
+        """Google posts the OAuth response to this endpoint.
+
+        Using response_mode=form_post keeps the one-time authorization code and
+        signed state out of the callback URL and hosting request-access logs.
+        """
+        code = (request.form.get('code') or '').strip()
+        state = (request.form.get('state') or '').strip()
+        slot_guess = ''
+        try:
+            slot_guess = (jwt.decode(state, app.config['JWT_SECRET'], algorithms=['HS256'])
+                          or {}).get('slot', '') if state else ''
+        except Exception:
+            slot_guess = ''
+        if not code or not state:
+            return _connect_result_page(False, 'Connection incomplete',
+                'This page was opened without the details Google needs to finish.',
+                'Missing code or state.', slot_guess), 400
+        try:
+            payload = jwt.decode(state, app.config['JWT_SECRET'], algorithms=['HS256'])
+        except Exception:
+            return _connect_result_page(False, 'This link has expired',
+                'Please start the connection again from the Admin Dashboard.',
+                slot=slot_guess), 400
+        slot = payload.get('slot')
+        uid = payload.get('uid')
+        if slot not in ('gmail1', 'gmail2'):
+            return _connect_result_page(False, 'Invalid sender slot',
+                'The connection request did not name a valid Gmail slot.', slot=slot_guess), 400
+        cid, csecret = _google_oauth_client()
+        if not cid or not csecret:
+            return _connect_result_page(False, 'Google OAuth is not configured',
+                'Set GOOGLE_OAUTH_CLIENT_ID and GOOGLE_OAUTH_CLIENT_SECRET on the server, then try again.',
+                slot=slot), 400
+        try:
+            r = requests.post('https://oauth2.googleapis.com/token', data={
+                'code': code,
+                'client_id': cid,
+                'client_secret': csecret,
+                'redirect_uri': _email_oauth_redirect_uri(),
+                'grant_type': 'authorization_code',
+            }, timeout=15)
+            if r.status_code != 200:
+                return _connect_result_page(False, 'Google rejected the connection',
+                    'Google did not accept the sign-in. Please try connecting again.',
+                    escape(r.text[:200]), slot=slot), 400
+            data = r.json() or {}
+            refresh = data.get('refresh_token')
+            access = data.get('access_token')
+            if not refresh:
+                return _connect_result_page(False, 'No refresh token returned',
+                    'Remove LearnAfrica from your Google account permissions, then connect again.',
+                    slot=slot), 400
+            # Read the authorised address straight from Google.
+            addr = None
+            if access:
+                try:
+                    pr = requests.get('https://www.googleapis.com/oauth2/v2/userinfo',
+                                      headers={'Authorization': f'Bearer {access}'}, timeout=10)
+                    if pr.status_code == 200:
+                        addr = (pr.json() or {}).get('email')
+                except Exception:
+                    addr = None
+            db = get_db()
+            cfg = email_service.load_email_config(db)
+            acct = cfg[slot]
+            acct['client_id'] = cid
+            acct['client_secret'] = csecret
+            acct['refresh_token'] = refresh
+            acct['sender_email'] = addr or acct.get('sender_email') or ''
+            acct['connected'] = bool(addr)
+            acct['last_error'] = None
+            acct['connected_at'] = datetime.utcnow().isoformat()
+            email_service.save_email_config(db, cfg, uid, app.config.get('USE_POSTGRES'))
+            # Forget the old failure too, or the Usage panel keeps showing the
+            # 'invalid_grant' the admin has just fixed by reconnecting.
+            email_service.clear_provider_error(db, slot, app.config.get('USE_POSTGRES'))
+            try:
+                audit('email_connect', 'platform', slot, addr, {'slot': slot})
+            except Exception:
+                pass
+            label = 'Gmail account 1' if slot == 'gmail1' else 'Gmail account 2'
+            return _connect_result_page(True, f'{label} connected',
+                f'{label} is now connected as {addr or "your Google account"}.',
+                slot=slot), 200
+        except Exception as ex:
+            return _connect_result_page(False, 'Could not complete the connection',
+                'Something went wrong while connecting to Google. Please try again.',
+                escape(str(ex)[:200]), slot=slot), 500
+
+    @app.route('/api/admin/email/connect', methods=['POST'])
+    @admin_required
+    def email_connect_manual():
+        """Manual connect: store a Gmail refresh token the admin already has, or
+        an email-only SendPulse-style config. Secrets stay server-side."""
+        d = request.get_json() or {}
+        slot = (d.get('slot') or '').strip()
+        if slot not in ('gmail1', 'gmail2'):
+            return jsonify({'error': 'slot must be gmail1 or gmail2'}), 400
+        refresh = (d.get('refresh_token') or '').strip()
+        cid = (d.get('client_id') or '').strip()
+        csecret = (d.get('client_secret') or '').strip()
+        sender = (d.get('sender_email') or '').strip()
+        if not refresh:
+            return jsonify({'error': 'A refresh token is required'}), 400
+        db = get_db()
+        cfg = email_service.load_email_config(db)
+        acct = cfg[slot]
+        acct.update({'refresh_token': refresh,
+                     'client_id': cid or os.environ.get('GOOGLE_OAUTH_CLIENT_ID', '').strip(),
+                     'client_secret': csecret or os.environ.get('GOOGLE_OAUTH_CLIENT_SECRET', '').strip(),
+                     'sender_email': sender or acct.get('sender_email') or '',
+                     'sender_name': (d.get('sender_name') or acct.get('sender_name') or 'LearnAfrica').strip()})
+        addr, err = email_service.verify_gmail_account(acct)
+        if err:
+            acct['connected'] = False
+            acct['last_error'] = err
+            email_service.save_email_config(db, cfg, g.current_user.get('user_id'), app.config.get('USE_POSTGRES'))
+            return jsonify({'error': err}), 400
+        acct['sender_email'] = addr
+        acct['connected'] = True
+        acct['last_error'] = None
+        acct['connected_at'] = datetime.utcnow().isoformat()
+        email_service.save_email_config(db, cfg, g.current_user.get('user_id'), app.config.get('USE_POSTGRES'))
+        email_service.clear_provider_error(db, slot, app.config.get('USE_POSTGRES'))
+        audit('email_connect', 'platform', slot, addr, {'slot': slot, 'method': 'manual'})
+        return jsonify({'message': f'{slot} connected as {addr}', **email_service.public_config(cfg)})
+
+    @app.route('/api/admin/email/disconnect', methods=['POST'])
+    @admin_required
+    def email_disconnect():
+        d = request.get_json() or {}
+        slot = (d.get('slot') or '').strip()
+        if slot not in ('gmail1', 'gmail2'):
+            return jsonify({'error': 'slot must be gmail1 or gmail2'}), 400
+        db = get_db()
+        cfg = email_service.load_email_config(db)
+        cfg[slot] = email_service._empty_account()
+        if cfg.get('selected') == slot:
+            cfg['selected'] = 'sendpulse'
+        email_service.save_email_config(db, cfg, g.current_user.get('user_id'), app.config.get('USE_POSTGRES'))
+        audit('email_disconnect', 'platform', slot, None, {})
+        return jsonify(email_service.public_config(cfg))
+
+    @app.route('/api/admin/email/test', methods=['POST'])
+    @admin_required
+    def email_test():
+        d = request.get_json() or {}
+        slot = (d.get('slot') or '').strip()
+        to = (d.get('to') or '').strip() or (g.current_user.get('email') or '')
+        if slot not in email_service.PROVIDERS:
+            return jsonify({'error': 'slot must be gmail1, gmail2 or sendpulse'}), 400
+        if not to or '@' not in to:
+            return jsonify({'error': 'A valid test recipient is required'}), 400
+        db = get_db()
+        ok, err = email_service.send_email(
+            db, to, '', 'LearnAfrica test email',
+            "<div style='font-family:system-ui,sans-serif;padding:24px'>"
+            "<h2 style='color:#22c55e'>LearnAfrica</h2>"
+            f"<p>This is a test email sent from <strong>{slot}</strong>.</p>"
+            "<p>If you received this, that sender is working.</p></div>",
+            f'LearnAfrica test email sent from {slot}.', provider=slot,
+            use_postgres=app.config.get('USE_POSTGRES'))
+        if not ok:
+            return jsonify({'error': err or 'Send failed'}), 400
+        return jsonify({'message': f'Test email sent via {slot} to {to}'})
+
+    @app.route('/api/admin/email/usage', methods=['GET'])
+    @admin_required
+    def email_usage():
+        """Per-provider sending usage for the admin dashboard. Successful sends
+        only; failed attempts are never counted. Where a provider exposes a real
+        quota we show it, otherwise the figure is an application estimate."""
+        db = get_db()
+        try:
+            ensure_column(db, 'email_usage', 'last_alert_level', 'TEXT')
+        except Exception:
+            pass
+        try:
+            rows = email_service.usage_for(db, None, app.config.get('USE_POSTGRES'),
+                                           refresh=bool(request.args.get('refresh')))
+        except Exception as e:
+            app.logger.error(f'email_usage error: {e}')
+            rows = []
+        return jsonify({'usage': rows})
+
+    @app.route('/api/admin/email/usage/limit', methods=['PUT'])
+    @admin_required
+    def email_usage_limit():
+        """Set the configured daily limit for a provider (used for estimates)."""
+        d = request.get_json() or {}
+        slot = (d.get('provider') or '').strip()
+        if slot not in email_service.PROVIDERS:
+            return jsonify({'error': 'Unknown provider'}), 400
+        try:
+            limit = int(d.get('limit') or 0)
+        except Exception:
+            return jsonify({'error': 'limit must be a number'}), 400
+        if limit < 0:
+            return jsonify({'error': 'limit cannot be negative'}), 400
+        db = get_db()
+        email_service.set_configured_limit(db, slot, limit, 'estimate',
+                                           app.config.get('USE_POSTGRES'))
+        audit('email_usage_limit', 'platform', slot, str(limit), {'limit': limit})
+        return jsonify({'message': f'Limit updated for {slot}', 'provider': slot, 'limit': limit})
+
+
+    # ═══════════════════════════════════════════════════════════════════════════════
+    # ── FORGOT PASSWORD (user request -> admin-generated one-time reset link) ────
+    # ═══════════════════════════════════════════════════════════════════════════════
+    # A user submits a request; an administrator reviews it and generates a
+    # single-use, time-limited link to hand to the user. Nothing is emailed from
+    # the request itself, so the flow works even when outgoing email is off.
+
+    def _hash_reset_token(raw):
+        import hashlib
+        return hashlib.sha256(raw.encode('utf-8')).hexdigest()
+
+    def _dt_expired(exp):
+        """True if a stored expiry timestamp is in the past (handles str/datetime)."""
+        if exp is None:
+            return True
+        try:
+            if isinstance(exp, str):
+                s2 = exp.replace('Z', '').split('.')[0]
+                for fmt in ('%Y-%m-%d %H:%M:%S', '%Y-%m-%dT%H:%M:%S'):
+                    try:
+                        exp = datetime.strptime(s2, fmt)
+                        break
+                    except ValueError:
+                        continue
+            if isinstance(exp, datetime):
+                return exp < datetime.utcnow()
+        except Exception:
+            pass
+        return True
+
+    def _reset_link_base():
+        """Base URL for user-facing links (no trailing slash).
+
+        The deployment environment owns this value. public_site_url() resolves
+        SITE_URL -> FRONTEND_URL -> APP_URL -> a non-local ALLOWED_ORIGINS
+        entry, so a deployment that already sets ALLOWED_ORIGINS needs nothing
+        new. A `frontend_url` row in platform_settings is only consulted when
+        none of those is set — it may have been written under an earlier
+        domain, and letting it win would send reset links to a host the
+        operator has already moved away from.
+        """
+        base = public_site_url()
+        if base:
+            return base
+        try:
+            row = get_db().execute(
+                "SELECT value FROM platform_settings WHERE key='frontend_url'").fetchone()
+            if row and row['value']:
+                return str(row['value']).strip().rstrip('/')
+        except Exception:
+            pass
+        return 'http://localhost:5173'
+
+    # Reset links are single-use and time-limited. One hour keeps a leaked link
+    # useful for only a short window while still leaving room to click through.
+    RESET_LINK_HOURS = int(os.environ.get('RESET_LINK_HOURS', '1'))
+
+    # Minimum gap between reset-link sends for the same account, so the UI can
+    # show an honest "you can request another in N seconds" timer. The hourly
+    # caps above remain the hard guard.
+    RESET_RESEND_COOLDOWN_SECONDS = int(os.environ.get('RESET_RESEND_COOLDOWN_SECONDS', '60'))
+
+    def _create_reset_token(db, user_id, request_id=None, created_by=None):
+        """Mint a fresh reset token for one account. Supersedes older unused
+        tokens so only the newest link works. Returns (raw_token, expires_at);
+        only the hash is written to the database."""
+        try:
+            db.execute('UPDATE password_reset_tokens SET used=1 WHERE user_id=? AND used=0',
+                       (user_id,))
+        except Exception:
+            pass
+        raw = secrets.token_urlsafe(32)
+        expires = datetime.utcnow() + timedelta(hours=RESET_LINK_HOURS)
+        db.execute('INSERT INTO password_reset_tokens '
+                   '(id,request_id,user_id,token_hash,expires_at,created_by) VALUES (?,?,?,?,?,?)',
+                   (str(uuid.uuid4()), request_id, user_id, _hash_reset_token(raw), expires,
+                    created_by))
+        return raw, expires
+
+    def _support_email():
+        """The single support address shown to users. Read from the admin-editable
+        footer config so it always matches the site footer; falls back to the
+        built-in default if the config cannot be read."""
+        try:
+            addr = (_load_footer_config().get('email') or '').strip()
+            if addr:
+                return addr
+        except Exception:
+            pass
+        return _FOOTER_DEFAULTS.get('email') or 'support@learnafrica.com'
+
+    def _reset_expiry_phrase():
+        h = RESET_LINK_HOURS
+        return f'{h} hour' if h == 1 else f'{h} hours'
+
+    def _send_reset_email(db, to_email, link):
+        """Email a reset link using the active sender. Returns (ok, err)."""
+        support = _support_email()
+        expiry = _reset_expiry_phrase()
+        html_body = email_service.render_password_reset_email(
+            link=link,
+            expiry=expiry,
+            support_email=support,
+        )
+        text_body = (
+            'Reset your LearnAfrica password\n\n'
+            f'Open this link to choose a new password:\n{link}\n\n'
+            f'This link expires in {expiry} and can be used once.\n'
+            f'If you did not request this, you can ignore this email.\n'
+            f'Need help? Contact support at {support}.\n'
+        )
+        return email_service.send_email(
+            db, to_email, '', 'Reset your LearnAfrica password',
+            html_body, text_body,
+            use_postgres=app.config.get('USE_POSTGRES'))
+
+    def _notify_admins_reset_request(db, email, reason, rid, delivery_error=None):
+        """Notify admins about a queued reset, including an automatic-send failure.
+
+        Notifications never contain a reset token or link. Failure details are
+        operational diagnostics only and are shown in the admin-only request card.
+        """
+        try:
+            admins = db.execute(
+                "SELECT id FROM users WHERE role IN ('admin','superadmin')").fetchall()
+            fallback = bool(delivery_error)
+            title = 'Password reset email failed — manual action needed' if fallback else 'New password reset request'
+            message = (f'{email} requested a password reset ({reason}). Gmail/automatic '
+                       f'delivery failed: {delivery_error}. Open the Forgot Password Requests '
+                       'tab to generate a fresh link and send or share it.' if fallback else
+                       f'{email} asked for help ({reason}). Open the Forgot Password '
+                       'Requests tab to generate a link.')
+            for a in admins:
+                create_notification(
+                    db, a['id'], 'system', title, message,
+                    f'pwd_reset_{rid}_fallback' if fallback else f'pwd_reset_{rid}',
+                    app.config.get('USE_POSTGRES'))
+        except Exception as e:
+            app.logger.warning(f'reset request admin notification failed: {e}')
+
+    @app.route('/api/auth/password-reset-mode', methods=['GET'])
+    def password_reset_mode():
+        # Public: tells the forgot-password UI how reset works so it can show the
+        # right screen and the right wording. Reveals nothing sensitive.
+        #   mode 'email'  -> a reset link is emailed straight away.
+        #   mode 'manual' -> the request is queued for an admin (SLA below).
+        try:
+            db = get_db()
+            effective = _effective_password_reset_mode(db)
+            email_enabled = bool(email_service.load_email_config(db).get('enabled'))
+        except Exception:
+            effective, email_enabled = 'manual', False
+        return jsonify({'mode': effective, 'email_enabled': email_enabled,
+                        'sla_hours': RESET_SLA_HOURS})
+
+    @app.route('/api/auth/forgot-password', methods=['POST'])
+    def forgot_password():
+        """Process a password-reset request for an existing account only.
+
+        Unknown email addresses receive an explicit not-found response and are
+        never queued for administrator review or sent a reset link.
+        """
+        if not request.is_json:
+            return jsonify({'error': 'JSON required'}), 400
+        d = request.get_json() or {}
+        email = (d.get('email') or '').strip().lower()
+        reason = (d.get('reason') or 'Forgot Password').strip()[:120]
+        generic = ('If an account exists for that address, your request has been '
+                   'recorded and an administrator will send your reset link '
+                   'within 24 hours.')
+        if not email or '@' not in email or len(email) > 254:
+            return jsonify({'error': 'Enter a valid email address'}), 400
+        ip = _client_ip()
+        rl_ip_key, rl_ip_win = f'forgot:ip:{ip}', 900
+        rl_acct_key, rl_acct_win = f'forgot:acct:{email}', 3600
+        if not _rate_limit(rl_ip_key, 5, rl_ip_win) or \
+                not _rate_limit(rl_acct_key, 3, rl_acct_win):
+            retry = _rate_retry_after((rl_ip_key, rl_ip_win), (rl_acct_key, rl_acct_win))
+            return jsonify({
+                'error': 'Too many requests. Please try again later.',
+                'retry_after': retry,
+            }), 429
+        db = get_db()
+        _ensure_password_reset_request_columns(db)
+        try:
+            u = db.execute(
+                'SELECT id FROM users WHERE LOWER(email)=? AND deleted_at IS NULL',
+                (email,)
+            ).fetchone()
+        except Exception as e:
+            app.logger.error(f'forgot_password account lookup failed: {e}')
+            return jsonify({'error': 'We could not verify that account right now. Please try again later.',
+                            'code': 'account_lookup_failed'}), 500
+
+        # Unknown addresses must never enter the reset-request queue or reach
+        # the admin workflow. The frontend displays this explicit message.
+        if not u:
+            return jsonify({
+                'error': "We couldn't find an account with that email address. Please check the email and try again.",
+                'code': 'account_not_found',
+            }), 404
+        uid = u['id']
+        try:
+            existing = db.execute(
+                "SELECT id FROM password_reset_requests WHERE LOWER(email)=? AND user_id=? "
+                "AND status IN ('pending','link_generated','link_sent','email_sent','manual_fallback') "
+                "ORDER BY created_at DESC LIMIT 1",
+                (email, uid)).fetchone()
+        except Exception:
+            existing = None
+
+        # The admin's Password reset mode decides what happens next:
+        #   'email'  -> email the one-time link straight away (self-service).
+        #   'manual' -> stop here and let an administrator generate and share it.
+        # The effective mode already falls back to 'manual' when the email
+        # system is off, so a failed config can never silently drop a request.
+        try:
+            reset_mode = _effective_password_reset_mode(db)
+        except Exception:
+            reset_mode = 'manual'
+        auto_sent = False
+        newly_created = False
+        rid = None
+
+        # Short cooldown between self-service sends for the same account. The
+        # hard hourly caps above still apply; this only gives the UI a precise
+        # "wait N seconds" to show instead of hammering the mail server.
+        if reset_mode == 'email' and uid:
+            cd_key, cd_win = f'forgot:cooldown:{email}', RESET_RESEND_COOLDOWN_SECONDS
+            if not _rate_limit(cd_key, 1, cd_win):
+                retry = _rate_retry_after((cd_key, cd_win))
+                return jsonify({
+                    'error': 'Please wait a moment before requesting another link.',
+                    'retry_after': retry,
+                }), 429
+
+        if reset_mode == 'email' and uid:
+            # Self-service: (re)send a fresh link on EVERY request. The newest
+            # link supersedes any earlier one, so asking again always yields a
+            # working link. The per-email/per-IP limits above cap abuse.
+            rid = existing['id'] if existing else None
+            if not rid:
+                rid = str(uuid.uuid4())
+                try:
+                    db.execute(
+                        'INSERT INTO password_reset_requests (id,email,user_id,reason,status) '
+                        'VALUES (?,?,?,?,?)', (rid, email, uid, reason, 'pending'))
+                    db.commit()
+                    newly_created = True
+                    audit('password_reset_request', 'user', uid or email, email,
+                          {'reason': reason, 'request_id': rid})
+                except Exception as e:
+                    app.logger.error(f'forgot_password insert failed: {e}')
+            try:
+                raw, _ = _create_reset_token(db, uid, request_id=rid, created_by='auto')
+                link = f'{_reset_link_base()}/reset-password?token={raw}'
+                ok, err = _send_reset_email(db, email, link)
+                if ok:
+                    db.execute("UPDATE password_reset_requests SET status='email_sent', delivery_error=NULL WHERE id=?",
+                               (rid,))
+                    db.commit()
+                    audit('password_reset_link_emailed', 'user', uid, email,
+                          {'request_id': rid, 'auto': True})
+                    auto_sent = True
+                else:
+                    delivery_error = (err or 'Automatic email delivery failed')[:1000]
+                    # The raw link was never delivered or exposed to an admin.
+                    # Revoke that token; the admin will mint a fresh link.
+                    db.execute('UPDATE password_reset_tokens SET used=1 WHERE request_id=? AND used=0', (rid,))
+                    db.execute("UPDATE password_reset_requests SET status='manual_fallback', delivery_error=? WHERE id=?",
+                               (delivery_error, rid))
+                    db.commit()
+                    app.logger.warning(f'auto reset email failed for {email}: {delivery_error}')
+            except Exception as e:
+                delivery_error = f'Automatic reset email exception: {e}'[:1000]
+                app.logger.error(f'forgot_password auto-send failed: {delivery_error}')
+                if rid:
+                    try:
+                        db.execute('UPDATE password_reset_tokens SET used=1 WHERE request_id=? AND used=0', (rid,))
+                        db.execute("UPDATE password_reset_requests SET status='manual_fallback', delivery_error=? WHERE id=?",
+                                   (delivery_error, rid))
+                        db.commit()
+                    except Exception:
+                        app.logger.exception('could not record password-reset fallback status')
+            # A failed send is explicitly queued for admin action; a clean send is not.
+            if not auto_sent and rid:
+                _notify_admins_reset_request(db, email, reason, rid, delivery_error)
+        else:
+            # Manual mode, or an unknown address in email mode: queue the request
+            # once for a human, and notify the admins only on that first request
+            # so repeat submissions never spam the admin inbox.
+            if existing:
+                rid = existing['id']
+            else:
+                rid = str(uuid.uuid4())
+                try:
+                    db.execute(
+                        'INSERT INTO password_reset_requests (id,email,user_id,reason,status) '
+                        'VALUES (?,?,?,?,?)', (rid, email, uid, reason, 'pending'))
+                    db.commit()
+                    newly_created = True
+                    audit('password_reset_request', 'user', uid or email, email,
+                          {'reason': reason, 'request_id': rid})
+                except Exception as e:
+                    app.logger.error(f'forgot_password insert failed: {e}')
+            if newly_created and rid:
+                _notify_admins_reset_request(db, email, reason, rid)
+
+        # Report the confirmed delivery outcome. If automatic delivery failed,
+        # the response switches the UI to its manual-review state. Unknown
+        # accounts have already been rejected above.
+        if reset_mode == 'email' and auto_sent:
+            msg = ('Your password reset email has been sent. Check your inbox and spam folder.')
+            response_mode = 'email'
+        elif reset_mode == 'email':
+            msg = ('Automatic email delivery could not be completed. Your request has '
+                   'been forwarded to the admin team, who can prepare and send a reset link.')
+            response_mode = 'manual'
+        else:
+            msg = generic
+            response_mode = 'manual'
+        return jsonify({'message': msg, 'email_sent': auto_sent, 'mode': response_mode,
+                        'delivery_status': 'email_sent' if auto_sent else ('manual_fallback' if reset_mode == 'email' else 'pending'),
+                        'sla_hours': RESET_SLA_HOURS,
+                        'expires_hours': RESET_LINK_HOURS,
+                        'resend_cooldown': RESET_RESEND_COOLDOWN_SECONDS})
+
+    @app.route('/api/auth/reset-password/validate', methods=['GET'])
+    def validate_reset_token():
+        """Public check so the reset page can show a clear message up front."""
+        raw = (request.args.get('token') or '').strip()
+        if not raw:
+            return jsonify({'valid': False, 'error': 'Missing token'}), 400
+        db = get_db()
+        _ensure_password_reset_request_columns(db)
+        row = db.execute('SELECT * FROM password_reset_tokens WHERE token_hash=?',
+                         (_hash_reset_token(raw),)).fetchone()
+        if not row or int(row['used'] or 0) or _dt_expired(row['expires_at']):
+            return jsonify({'valid': False,
+                            'error': 'This reset link is invalid or has expired.'}), 400
+        u = db.execute(
+            'SELECT email FROM users WHERE id=? AND deleted_at IS NULL',
+            (row['user_id'],)
+        ).fetchone()
+        if not u:
+            return jsonify({'valid': False, 'error': 'This reset link is invalid or has expired.'}), 400
+        return jsonify({'valid': True, 'email': u['email']})
+
+    @app.route('/api/auth/reset-password', methods=['POST'])
+    def reset_password_with_token():
+        """Set a new password using a valid one-time token, then invalidate it."""
+        if not request.is_json:
+            return jsonify({'error': 'JSON required'}), 400
+        d = request.get_json() or {}
+        raw = (d.get('token') or '').strip()
+        pw = d.get('password') or ''
+        pw2 = d.get('confirm_password') or ''
+        if not raw:
+            return jsonify({'error': 'Missing reset token'}), 400
+        minlen = int(app.config.get('PASS_MIN_LENGTH', 8))
+        if len(pw) < minlen:
+            return jsonify({'error': f'Password must be at least {minlen} characters'}), 400
+        if pw != pw2:
+            return jsonify({'error': 'Passwords do not match'}), 400
+        ip = _client_ip()
+        if not _rate_limit(f'reset:ip:{ip}', 10, 900):
+            return jsonify({'error': 'Too many attempts. Please try again later.'}), 429
+        db = get_db()
+        _ensure_password_reset_request_columns(db)
+        row = db.execute('SELECT * FROM password_reset_tokens WHERE token_hash=?',
+                         (_hash_reset_token(raw),)).fetchone()
+        if not row or int(row['used'] or 0) or _dt_expired(row['expires_at']):
+            return jsonify({'error': 'This reset link is invalid or has expired.'}), 400
+        u = db.execute(
+            'SELECT id, token_version FROM users WHERE id=? AND deleted_at IS NULL',
+            (row['user_id'],)
+        ).fetchone()
+        if not u:
+            return jsonify({'error': 'Account not found'}), 404
+        try:
+            tv = int(u['token_version'] or 0)
+        except Exception:
+            tv = 0
+        # Consume the token conditionally before changing the password. This
+        # prevents two concurrent submissions from reusing the same one-time link.
+        consumed = db.execute(
+            'UPDATE password_reset_tokens SET used=1 WHERE id=? AND used=0',
+            (row['id'],)
+        )
+        if consumed.rowcount != 1:
+            db.rollback()
+            return jsonify({'error': 'This reset link has already been used or is no longer valid.'}), 400
+        completed_at = datetime.utcnow()
+        try:
+            db.execute('UPDATE users SET password_hash=?, token_version=?, '
+                       'updated_at=CURRENT_TIMESTAMP WHERE id=?',
+                       (generate_password_hash(pw), tv + 1, u['id']))
+            request_id = row['request_id'] if 'request_id' in row.keys() else None
+            if request_id:
+                db.execute(
+                    "UPDATE password_reset_requests SET status='completed', delivery_error=NULL, "
+                    "completed_at=?, resolved_at=?, last_action_at=? "
+                    "WHERE id=? AND user_id=? AND status IN "
+                    "('pending','link_generated','link_sent','email_sent','manual_fallback')",
+                    (completed_at, completed_at, completed_at, request_id, u['id'])
+                )
+            else:
+                # Legacy tokens without a request reference resolve only the
+                # newest active request for this account, never every request.
+                latest = db.execute(
+                    "SELECT id FROM password_reset_requests WHERE user_id=? AND status IN "
+                    "('pending','link_generated','link_sent','email_sent','manual_fallback') "
+                    "ORDER BY created_at DESC LIMIT 1", (u['id'],)
+                ).fetchone()
+                if latest:
+                    db.execute(
+                        "UPDATE password_reset_requests SET status='completed', delivery_error=NULL, "
+                        "completed_at=?, resolved_at=?, last_action_at=? WHERE id=?",
+                        (completed_at, completed_at, completed_at, latest['id'])
+                    )
+            db.commit()
+        except Exception:
+            db.rollback()
+            raise
+        audit('password_reset_completed', 'user', u['id'], None, {})
+        try:
+            create_notification(
+                db, u['id'], 'system', 'Your password was changed',
+                'Your LearnAfrica password was reset. If this was not you, contact '
+                'support immediately.', None, app.config.get('USE_POSTGRES'))
+        except Exception as e:
+            app.logger.warning(f'reset completed user notification failed: {e}')
+        return jsonify({'message': 'Password updated. You can now sign in.'})
+
+    @app.route('/api/admin/password-reset-requests', methods=['GET'])
+    @admin_required
+    def list_password_reset_requests():
+        db = get_db()
+        _ensure_password_reset_request_columns(db)
+        status = (request.args.get('status') or '').strip()
+        try:
+            # Only show requests whose email currently belongs to a registered
+            # account. Historical orphaned requests remain in the database but
+            # are not actionable and must not appear in the admin queue.
+            base_sql = ('SELECT pr.* FROM password_reset_requests pr '
+                        'INNER JOIN users u ON u.id=pr.user_id '
+                        'AND LOWER(u.email)=LOWER(pr.email) AND u.deleted_at IS NULL')
+            if status and status != 'all':
+                rows = db.execute(base_sql + ' WHERE pr.status=? '
+                                  'ORDER BY pr.created_at DESC', (status,)).fetchall()
+            else:
+                rows = db.execute(base_sql + ' ORDER BY pr.created_at DESC').fetchall()
+        except Exception as e:
+            app.logger.error(f'list_password_reset_requests: {e}')
+            return jsonify({'requests': []})
+        out = []
+        for r in rows:
+            item = dict(r)
+            item['has_active_link'] = False
+            try:
+                toks = db.execute('SELECT expires_at, used FROM password_reset_tokens '
+                                  'WHERE request_id=?', (item['id'],)).fetchall()
+                for t in toks:
+                    if not int(t['used'] or 0) and not _dt_expired(t['expires_at']):
+                        item['has_active_link'] = True
+                        break
+            except Exception:
+                pass
+            out.append(item)
+        return jsonify({'requests': out})
+
+    @app.route('/api/admin/password-reset-requests/<rid>/generate-link', methods=['POST'])
+    @admin_required
+    def generate_password_reset_link(rid):
+        """Create a one-time, time-limited link for the account behind a request."""
+        db = get_db()
+        _ensure_password_reset_request_columns(db)
+        req = db.execute('SELECT * FROM password_reset_requests WHERE id=?', (rid,)).fetchone()
+        if not req:
+            return jsonify({'error': 'Request not found'}), 404
+        if req['status'] in ('completed', 'dismissed'):
+            return jsonify({'error': 'This request is already resolved and cannot generate another link.'}), 409
+        email = (req['email'] or '').strip().lower()
+        u = db.execute(
+            'SELECT id,email FROM users WHERE LOWER(email)=? AND id=? AND deleted_at IS NULL',
+            (email, req['user_id'])
+        ).fetchone()
+        if not u:
+            return jsonify({'error': 'No active account exists for this reset request.'}), 404
+        raw, expires = _create_reset_token(db, u['id'], request_id=rid,
+                                           created_by=g.current_user.get('user_id'))
+        if req['status'] != 'manual_fallback':
+            db.execute("UPDATE password_reset_requests SET status='link_generated' WHERE id=?", (rid,))
+        db.commit()
+        link = f'{_reset_link_base()}/reset-password?token={raw}'
+        audit('password_reset_link_generated', 'user', u['id'], email,
+              {'request_id': rid})
+        # Tell the account holder a link is ready, without ever including it.
+        try:
+            create_notification(
+                db, u['id'], 'system', 'Password reset link ready',
+                'An administrator prepared a password reset link for your account. '
+                f'Ask them to send it to you, then use it within {_reset_expiry_phrase()}.',
+                f'pwd_reset_{rid}', app.config.get('USE_POSTGRES'))
+        except Exception as e:
+            app.logger.warning(f'reset link user notification failed: {e}')
+        return jsonify({'link': link, 'email': email,
+                        'expires_at': expires.isoformat() + 'Z',
+                        'expires_hours': RESET_LINK_HOURS})
+
+    @app.route('/api/admin/password-reset-requests/<rid>/email-link', methods=['POST'])
+    @admin_required
+    def email_password_reset_link(rid):
+        """Email the generated link. Refused when outgoing email is switched off."""
+        d = request.get_json() or {}
+        link = (d.get('link') or '').strip()
+        if not link:
+            return jsonify({'error': 'Generate a link first'}), 400
+        db = get_db()
+        _ensure_password_reset_request_columns(db)
+        cfg = email_service.load_email_config(db)
+        if not cfg.get('enabled'):
+            return jsonify({'error': 'Email sending is turned off. Copy the link and share it manually.'}), 400
+        req = db.execute('SELECT * FROM password_reset_requests WHERE id=?', (rid,)).fetchone()
+        if not req:
+            return jsonify({'error': 'Request not found'}), 404
+        if req['status'] in ('completed', 'dismissed'):
+            return jsonify({'error': 'This request is already resolved.'}), 409
+        if req['status'] == 'email_sent':
+            return jsonify({'error': 'This reset link has already been emailed. Generate a fresh link before sending another email.'}), 409
+        account = db.execute('SELECT id FROM users WHERE LOWER(email)=?',
+                             ((req['email'] or '').strip().lower(),)).fetchone()
+        if not account:
+            return jsonify({'error': 'No account exists for this password-reset request.'}), 404
+        # Only email a currently valid, unused token that belongs to this exact
+        # request and account. Never trust an arbitrary URL supplied by a client.
+        token_match = re.search(r'(?:[?&])token=([^&#]+)', link)
+        raw_token = token_match.group(1) if token_match else ''
+        token_row = db.execute(
+            'SELECT id, expires_at FROM password_reset_tokens WHERE token_hash=? AND request_id=? '
+            'AND user_id=? AND used=0 LIMIT 1',
+            (_hash_reset_token(raw_token), rid, account['id'])
+        ).fetchone() if raw_token else None
+        if not token_row or _dt_expired(token_row['expires_at']):
+            return jsonify({'error': 'This reset link is invalid, expired, already used, or belongs to another request. Generate a fresh link.'}), 400
+        canonical_link = f'{_reset_link_base()}/reset-password?token={raw_token}'
+        to = (req['email'] or '').strip()
+        ok, err = _send_reset_email(db, to, canonical_link)
+        if not ok:
+            delivery_error = (err or 'Could not send email')[:1000]
+            db.execute('UPDATE password_reset_requests SET delivery_error=? WHERE id=?',
+                       (delivery_error, rid))
+            db.commit()
+            audit('password_reset_link_email_failed', 'user', req['user_id'], to,
+                  {'request_id': rid, 'error': delivery_error})
+            return jsonify({'error': delivery_error, 'delivery_error': delivery_error}), 400
+        db.execute("UPDATE password_reset_requests SET status='email_sent', delivery_error=NULL WHERE id=?",
+                   (rid,))
+        db.commit()
+        audit('password_reset_link_emailed', 'user', req['user_id'], to, {'request_id': rid})
+        return jsonify({'message': f'Reset link emailed to {to}', 'status': 'email_sent'})
+
+    @app.route('/api/admin/password-reset-requests/<rid>/dismiss', methods=['POST'])
+    @admin_required
+    def dismiss_password_reset_request(rid):
+        db = get_db()
+        _ensure_password_reset_request_columns(db)
+        req = db.execute('SELECT id FROM password_reset_requests WHERE id=?', (rid,)).fetchone()
+        if not req:
+            return jsonify({'error': 'Request not found'}), 404
+        db.execute("UPDATE password_reset_requests SET status='dismissed', resolved_at=?, "
+                   "resolved_by=? WHERE id=?",
+                   (datetime.utcnow(), g.current_user.get('user_id'), rid))
+        db.commit()
+        audit('password_reset_dismissed', 'request', rid, None, {})
+        return jsonify({'message': 'Request dismissed'})
+
+
+    # ═══════════════════════════════════════════════════════════════════════════════
+    # ── FOOTER / SITE CONTACT CONFIG (admin-editable, public read) ───────────────
+    # ═══════════════════════════════════════════════════════════════════════════════
+    # One JSON blob stored under a single platform_settings key. The footer loads
+    # it on the public site (no auth) and the admin Footer tab edits it.
+
+    _FOOTER_DEFAULTS = {
+        'email':    'support@learnafrica.com',
+        'phone':    '+233 256 411 155',
+        'location': 'Western Region, Ghana',
+        'tagline':  ('Practical, affordable learning for Africans, built in Ghana. '
+                     'Learn at your own pace, earn a certificate you can verify, and '
+                     'grow with people who understand your journey.'),
+        'socials': {
+            'facebook':  {'enabled': False, 'url': '', 'icon_url': ''},
+            'twitter':   {'enabled': False, 'url': '', 'icon_url': ''},
+            'linkedin':  {'enabled': False, 'url': '', 'icon_url': ''},
+            'instagram': {'enabled': False, 'url': '', 'icon_url': ''},
+        },
+        # audience: 'all' | 'guest' | 'student' | 'instructor' | 'admin'
+        'platform_links': [
+            {'label': 'Browse Courses',      'url': '/courses',   'enabled': True, 'audience': 'all'},
+            {'label': 'Become an Instructor','url': '/signup',    'enabled': True, 'audience': 'guest'},
+            {'label': 'Sign In',             'url': '/login',     'enabled': True, 'audience': 'guest'},
+            {'label': 'My Dashboard',        'url': '/dashboard', 'enabled': True, 'audience': 'student'},
+            {'label': 'My Receipts',         'url': '/receipts',  'enabled': True, 'audience': 'student'},
+            {'label': 'Admin Panel',         'url': '/admin',     'enabled': True, 'audience': 'admin'},
+            {'label': 'Manage Courses',      'url': '/instructor/courses', 'enabled': True, 'audience': 'admin'},
+            {'label': 'Receipts',            'url': '/receipts',  'enabled': True, 'audience': 'admin'},
+            {'label': 'Instructor Dashboard','url': '/instructor','enabled': True, 'audience': 'instructor'},
+            {'label': 'My Courses',          'url': '/instructor/courses', 'enabled': True, 'audience': 'instructor'},
+            {'label': 'Receipts',            'url': '/instructor/receipts','enabled': True, 'audience': 'instructor'},
+        ],
+        'support_links': [
+            {'label': 'Email support',        'url': 'mailto:support@learnafrica.com', 'enabled': True},
+            {'label': 'Call or WhatsApp',     'url': 'tel:+233256411155',              'enabled': True},
+            {'label': 'Verify a certificate', 'url': '/#verify-section',               'enabled': True},
+        ],
+    }
+
+    _FOOTER_AUDIENCES = ('all', 'guest', 'student', 'instructor', 'admin')
+
+    def _footer_url_ok(url, allow_mailto=False, allow_tel=False):
+        """Accept http(s), site-relative paths, and optionally mailto:/tel:."""
+        if not url:
+            return True
+        u = url.strip()
+        low = u.lower()
+        if low.startswith(('javascript:', 'data:', 'vbscript:')):
+            return False
+        if allow_mailto and low.startswith('mailto:'):
+            return True
+        if allow_tel and low.startswith('tel:'):
+            return True
+        return u.startswith(('http://', 'https://', '/'))
+
+    def _footer_email_ok(email):
+        import re
+        return bool(re.match(r'^[^@\s]+@[^@\s]+\.[^@\s]+$', (email or '').strip()))
+
+    def _footer_clean_links(raw, with_audience):
+        out = []
+        if not isinstance(raw, list):
+            return out
+        for item in raw[:40]:
+            if not isinstance(item, dict):
+                continue
+            label = str(item.get('label', '')).strip()[:80]
+            url   = str(item.get('url', '')).strip()[:500]
+            if not label:
+                continue
+            if not _footer_url_ok(url, allow_mailto=True, allow_tel=True):
+                raise ValueError(f'Invalid URL for link "{label}"')
+            row = {'label': label, 'url': url, 'enabled': bool(item.get('enabled', True))}
+            if with_audience:
+                aud = str(item.get('audience', 'all')).strip().lower()
+                row['audience'] = aud if aud in _FOOTER_AUDIENCES else 'all'
+            out.append(row)
+        return out
+
+    def _footer_repair_support_links(cfg):
+        """Re-point Support links that still carry the built-in defaults.
+
+        The Support column is derived from the contact details. Admins who
+        change the email/phone but leave the Support rows untouched used to keep
+        the old `support@learnafrica.com` / `+233 256 411 155` links live. Only
+        rows still holding the exact defaults are rewritten, so a deliberately
+        custom Support link is never clobbered.
+        """
+        email = (cfg.get('email') or '').strip()
+        phone = (cfg.get('phone') or '').strip()
+        phone_digits = re.sub(r'\D', '', phone)
+        for link in cfg.get('support_links') or []:
+            if not isinstance(link, dict):
+                continue
+            url = (link.get('url') or '').strip()
+            low = url.lower()
+            if low.startswith('mailto:') or ('@' in url and ':' not in url.split('@')[0]):
+                if email and low in ('mailto:support@learnafrica.com', 'support@learnafrica.com'):
+                    link['url'] = 'mailto:' + email
+            elif low.startswith('tel:'):
+                if phone_digits and re.sub(r'\D', '', url) == '233256411155':
+                    link['url'] = 'tel:' + ('+' if phone.startswith('+') else '') + phone_digits
+        return cfg
+
+    def _load_footer_config():
+        """Read stored config, merged over defaults (shallow-merge lists)."""
+        import json as _json, copy
+        cfg = copy.deepcopy(_FOOTER_DEFAULTS)
+        raw = _get_platform_setting('footer_config', None)
+        if raw:
+            try:
+                stored = _json.loads(raw)
+            except Exception:
+                stored = None
+            if isinstance(stored, dict):
+                for k in ('email', 'phone', 'location', 'tagline'):
+                    if isinstance(stored.get(k), str) and stored[k].strip():
+                        cfg[k] = stored[k].strip()
+                if isinstance(stored.get('socials'), dict):
+                    for name, row in cfg['socials'].items():
+                        s = stored['socials'].get(name)
+                        if isinstance(s, dict):
+                            row['enabled']  = bool(s.get('enabled', row['enabled']))
+                            row['url']      = str(s.get('url', ''))[:500]
+                            row['icon_url'] = str(s.get('icon_url', ''))[:500]
+                for key in ('platform_links', 'support_links'):
+                    if isinstance(stored.get(key), list):
+                        cfg[key] = stored[key]
+        _footer_repair_support_links(cfg)
+        # Tell the admin UI whether the Support links are hand-written (so it can
+        # offer to keep them) or merely derived from the contact details. It is
+        # "derived" only when the rows are exactly the built-in set, in order,
+        # with urls matching the contact details — any renamed/reordered/extra
+        # row counts as customized and is preserved verbatim.
+        email = (cfg.get('email') or '').strip().lower()
+        phone_digits = re.sub(r'\D', '', cfg.get('phone') or '')
+        links = cfg.get('support_links') or []
+        defaults = _FOOTER_DEFAULTS['support_links']
+        derived = len(links) == len(defaults)
+        if derived:
+            for link, dflt in zip(links, defaults):
+                if (link.get('label') or '').strip() != dflt['label']:
+                    derived = False
+                    break
+                url = (link.get('url') or '').strip().lower()
+                if url.startswith('mailto:'):
+                    if not email or url != 'mailto:' + email:
+                        derived = False
+                        break
+                elif url.startswith('tel:'):
+                    if not phone_digits or re.sub(r'\D', '', url) != phone_digits:
+                        derived = False
+                        break
+                elif url != dflt['url']:
+                    derived = False
+                    break
+        cfg['_support_links_customized'] = not derived
+        return cfg
+
+    @app.route('/api/site/footer', methods=['GET'])
+    def public_footer_config():
+        """Public footer config — safe for guests, no auth required."""
+        return jsonify(_load_footer_config())
+
+    @app.route('/api/admin/footer', methods=['GET'])
+    @admin_required
+    def get_admin_footer_config():
+        return jsonify(_load_footer_config())
+
+    @app.route('/api/admin/footer', methods=['PUT'])
+    @admin_required
+    def update_admin_footer_config():
+        import json as _json
+        d = request.get_json() or {}
+        try:
+            email = str(d.get('email', '')).strip()[:200]
+            if email and not _footer_email_ok(email):
+                return jsonify({'error': 'Invalid support email address'}), 400
+
+            # The admin UI sends `_keep_support_links` when the Support rows are
+            # only the auto-derived email/phone (untouched by the admin). In that
+            # case we leave them out so _load_footer_config keeps them in sync
+            # with the contact details instead of re-saving the stale defaults.
+            keep_support = bool(d.get('_keep_support_links'))
+            cfg = {
+                'email':    email,
+                'phone':    str(d.get('phone', '')).strip()[:60],
+                'location': str(d.get('location', '')).strip()[:120],
+                'tagline':  str(d.get('tagline', '')).strip()[:500],
+                'socials':  {},
+                'platform_links': _footer_clean_links(d.get('platform_links'), with_audience=True),
+            }
+            if not keep_support:
+                cfg['support_links'] = _footer_clean_links(d.get('support_links'), with_audience=False)
+
+            socials_in = d.get('socials') or {}
+            if not isinstance(socials_in, dict):
+                socials_in = {}
+            for name in ('facebook', 'twitter', 'linkedin', 'instagram'):
+                s = socials_in.get(name) or {}
+                if not isinstance(s, dict):
+                    s = {}
+                url      = str(s.get('url', '')).strip()[:500]
+                icon_url = str(s.get('icon_url', '')).strip()[:500]
+                if url and not _footer_url_ok(url):
+                    return jsonify({'error': f'Invalid {name} link URL'}), 400
+                if icon_url and not _footer_url_ok(icon_url):
+                    return jsonify({'error': f'Invalid {name} icon URL'}), 400
+                cfg['socials'][name] = {
+                    'enabled': bool(s.get('enabled', False)),
+                    'url': url, 'icon_url': icon_url,
+                }
+
+            _set_platform_setting('footer_config', _json.dumps(cfg),
+                                  g.current_user.get('user_id'))
+            return jsonify({'message': 'Footer updated', 'config': cfg})
+        except ValueError as ve:
+            return jsonify({'error': str(ve)}), 400
+        except Exception as e:
+            app.logger.error(f'update_admin_footer_config error: {e}')
+            return jsonify({'error': 'Failed to update footer', 'detail': _err_detail(e)}), 500
+
+
+    # ═══════════════════════════════════════════════════════════════════════════════
+    # ── EMAIL OTP VERIFICATION (SendPulse integration) ──────────────────────────
+    # ═══════════════════════════════════════════════════════════════════════════════
+    def _send_via_sendpulse(to_email, to_name, subject, html_body, text_body):
+        """Back-compat shim. Sending now goes through email_service, which
+        honours the admin-selected sender (Gmail 1, Gmail 2 or SendPulse) and
+        the Email System ON/OFF switch. Returns (ok, error_message)."""
+        try:
+            db = get_db()
+            return email_service.send_email(db, to_email, to_name, subject, html_body, text_body,
+                                            use_postgres=app.config.get('USE_POSTGRES'))
+        except Exception as ex:
+            return False, f'email send exception: {ex}'
+
+    def _hash_code(code):
+        import hashlib
+        return hashlib.sha256(str(code).encode('utf-8')).hexdigest()
+
+    # A 6-digit code is short, so keep its life brief. These values are surfaced
+    # to the UI (page copy + resend timer) so the labels always match reality.
+    OTP_EXPIRY_MINUTES = int(os.environ.get('OTP_EXPIRY_MINUTES', '15'))
+    OTP_RESEND_COOLDOWN_SECONDS = int(os.environ.get('OTP_RESEND_COOLDOWN_SECONDS', '60'))
+
+    def _generate_and_send_code(email, name=''):
+        """Generate a 6-digit code, save it hashed, email it via SendPulse.
+        Returns (ok, message)."""
+        import secrets
+        from datetime import datetime, timedelta
+        db = get_db()
+        # Invalidate previous unused codes for this email
+        try:
+            db.execute("UPDATE email_verification_codes SET used=1 WHERE email=? AND used=0", (email.lower(),))
+        except Exception:
+            try:
+                if hasattr(db, '_conn'): db._conn.rollback()
+            except Exception: pass
+
+        # Cryptographically secure code — `random` is seeded from the clock and
+        # is not suitable for an account-security token.
+        code = f'{secrets.randbelow(1000000):06d}'
+        code_id = str(uuid.uuid4())
+        expires = datetime.utcnow() + timedelta(minutes=OTP_EXPIRY_MINUTES)
+        db.execute("""INSERT INTO email_verification_codes
+                      (id, email, code_hash, expires_at)
+                      VALUES (?, ?, ?, ?)""",
+                   (code_id, email.lower(), _hash_code(code), expires.isoformat()))
+        db.commit()
+
+        html_body = email_service.render_email(
+            'Verify your email address',
+            f'<p style="margin:0 0 12px;">Hi {name or "there"},</p>'
+            '<p style="margin:0 0 12px;">Use the code below to finish setting up your '
+            'LearnAfrica account.</p>'
+            f'<p style="margin:0;">This code is valid for {OTP_EXPIRY_MINUTES} minutes. '
+            'If you did not create a LearnAfrica account, you can ignore this email.</p>',
+            preheader=f'Your LearnAfrica verification code is {code}',
+            code=code,
+            footer_note='Never share this code with anyone — LearnAfrica will never ask '
+                        f'you for it. Need help? Contact support at {_support_email()}.',
+        )
+        text_body = (
+            f'LearnAfrica verification code: {code}\n\n'
+            f'This code expires in {OTP_EXPIRY_MINUTES} minutes.\n'
+            f'If you did not request this, ignore this email.\n'
+            f'Need help? Contact support at {_support_email()}.\n'
+        )
+        ok, err = _send_via_sendpulse(email, name, 'Your LearnAfrica verification code', html_body, text_body)
+        if not ok:
+            app.logger.error(f'SendPulse OTP send failed for {email}: {err}')
+            return False, err
+        return True, None
+
+    @app.route('/api/auth/send-verification-code', methods=['POST'])
+    def send_verification_code():
+        """Send a 6-digit OTP to the given email. Used during signup + resend flows."""
+        d = request.get_json() or {}
+        email = (d.get('email') or '').strip().lower()
+        name  = (d.get('name') or '').strip()
+        if not email or '@' not in email:
+            return jsonify({'error': 'A valid email is required'}), 400
+        # Throttle so this endpoint cannot be used to spam an address (and burn
+        # through SendPulse credits): per IP and per recipient email.
+        ip_key, ip_win = f'otp:ip:{_client_ip()}', 3600
+        em_key, em_win = f'otp:email:{email}', 3600
+        cd_key, cd_win = f'otp:cooldown:{email}', OTP_RESEND_COOLDOWN_SECONDS
+        if not _rate_limit(ip_key, 10, ip_win) or \
+                not _rate_limit(em_key, 5, em_win) or \
+                not _rate_limit(cd_key, 1, cd_win):
+            retry = _rate_retry_after((ip_key, ip_win), (em_key, em_win), (cd_key, cd_win))
+            return jsonify({
+                'error': 'Too many verification requests. Please try again later.',
+                'retry_after': retry,
+            }), 429
+        # Verification codes are part of outgoing email, so they obey the master
+        # switch. Refuse cleanly rather than attempting a send that will fail.
+        try:
+            if not email_service.load_email_config(get_db()).get('enabled'):
+                return jsonify({'error': 'Email sending is currently turned off.'}), 403
+        except Exception:
+            pass
+        ok, err = _generate_and_send_code(email, name)
+        if ok:
+            return jsonify({'message': 'Verification code sent',
+                            'expires_minutes': OTP_EXPIRY_MINUTES,
+                            'resend_cooldown': OTP_RESEND_COOLDOWN_SECONDS})
+        app.logger.error(f'send_verification_code failed for {email}: {err}')
+        return jsonify({'error': 'Failed to send verification code. Please try again later or contact support.'}), 500
+
+    @app.route('/api/auth/verify-code', methods=['POST'])
+    def verify_code():
+        """Verify the OTP for a given email. On success, marks email as verified
+        and creates the user account if signup data was passed."""
+        d = request.get_json() or {}
+        email = (d.get('email') or '').strip().lower()
+        code  = (d.get('code') or '').strip()
+        if not email or not code:
+            return jsonify({'error': 'Email and code are required'}), 400
+
+        # Throttle guessing: codes are short, so limit attempts per IP too.
+        if not _rate_limit(f'otpverify:ip:{_client_ip()}', 30, 900) or \
+                not _rate_limit(f'otpverify:email:{email}', 10, 900):
+            return jsonify({'error': 'Too many attempts. Please request a new code later.'}), 429
+
+        try:
+            db = get_db()
+            from datetime import datetime
+            row = db.execute("""SELECT id, code_hash, expires_at, attempts, used
+                                FROM email_verification_codes
+                                WHERE email=? AND used=0
+                                ORDER BY created_at DESC LIMIT 1""", (email,)).fetchone()
+            if not row:
+                return jsonify({'error': 'No pending verification found. Request a new code.'}), 400
+
+            # Rate limit: max 5 attempts per code
+            attempts = int(row['attempts'] or 0)
+            if attempts >= 5:
+                db.execute("UPDATE email_verification_codes SET used=1 WHERE id=?", (row['id'],))
+                db.commit()
+                return jsonify({'error': 'Too many failed attempts. Request a new code.'}), 429
+
+            # Check expiry
+            try:
+                exp_val = row['expires_at']
+                if hasattr(exp_val, 'isoformat'): expires = exp_val
+                else: expires = datetime.fromisoformat(str(exp_val).replace('Z',''))
+                if datetime.utcnow() > expires:
+                    return jsonify({'error': 'Code has expired. Request a new one.'}), 400
+            except Exception:
+                pass
+
+            if _hash_code(code) != row['code_hash']:
+                db.execute("UPDATE email_verification_codes SET attempts=attempts+1 WHERE id=?", (row['id'],))
+                db.commit()
+                return jsonify({'error': 'Incorrect code. Please try again.'}), 400
+
+            # Success: mark used
+            db.execute("UPDATE email_verification_codes SET used=1 WHERE id=?", (row['id'],))
+            # Mark user's email as verified (if the user exists)
+            db.execute("UPDATE users SET email_verified=1 WHERE LOWER(email)=?", (email,))
+            db.commit()
+            # If a user account exists for this email, issue a login token so the
+            # frontend can go straight into the dashboard after verification.
+            u = db.execute("SELECT id, email, role, instructor_status, token_version FROM users WHERE LOWER(email)=?", (email,)).fetchone()
+            if u:
+                try:
+                    _tv = int(u['token_version'] or 0)
+                except Exception:
+                    _tv = 0
+                token = generate_token(u['id'], u['email'], u['role'], _tv)
+                _vc_resp = {
+                    'message': 'Email verified successfully',
+                    'verified': True,
+                    'token': token,
+                    'user': full_user(db, u['id'], app.config.get('USE_POSTGRES')),
+                }
+                # Route a pending instructor who still owes the fee to checkout
+                # straight after they verify their email.
+                _add_registration_payment_flag(db, _vc_resp, u['role'], u['id'], u['instructor_status'])
+                return jsonify(_vc_resp)
+            return jsonify({'message': 'Email verified successfully', 'verified': True})
+        except Exception as e:
+            app.logger.error(f'verify_code error: {e}')
+            return jsonify({'error': 'Verification failed', 'detail': _err_detail(e)}), 500
+
+    # ═══════════════════════════════════════════════════════════════════════════════
+    # ── DATABASE BACKUP + RESTORE (admin only) ────────────────────────────────────
+    # ═══════════════════════════════════════════════════════════════════════════════
+    # Signature written into every export so imports can validate they're
+    # importing a real LearnAfrica backup, not some arbitrary JSON file.
+    BACKUP_SIGNATURE = 'LEARNAFRICA_BACKUP_V1'
+
+    # Tables to include in backup — order matters for restore (dependencies first)
+    BACKUP_TABLES = [
+        # Identity and account data
+        'users', 'user_stats', 'user_badges', 'issued_badges',
+        'user_notifications', 'user_settings', 'email_verification_codes',
+        'password_reset_requests', 'password_reset_tokens',
+        'instructor_applications',
+        # Courses and learning content
+        'courses', 'course_tags', 'course_outcomes', 'course_perks',
+        'course_resources', 'curriculum_sections', 'section_lessons',
+        'lessons', 'lesson_resources', 'quizzes', 'quiz_questions',
+        'quiz_attempt_sessions', 'quiz_attempts', 'quiz_attempt_credits',
+        'course_quiz_attempt_resets', 'user_enrollments', 'user_progress',
+        'time_tracking', 'issued_certificates',
+        # Payments, payouts and financial statements
+        'transactions', 'payments', 'statement', 'payout_requests',
+        'instructor_revenue_splits',
+        # Messages, community and engagement
+        'community_messages', 'lesson_discussions', 'discussion_upvotes',
+        'homepage_comments', 'homepage_comment_likes', 'notifications',
+        'course_reviews', 'reviews', 'live_sessions', 'live_session_rsvps',
+        # Platform content, settings, email and audit
+        'instructor_guide', 'instructor_guide_steps', 'coupons',
+        'platform_settings', 'platform_config', 'email_usage', 'audit_log',
+        'blog_posts',
+    ]
+
+    # Columns that must never be written by a restore. The superadmin is the
+    # account that owns the platform; a backup file (or a tampered one) must not
+    # be able to demote it, suspend it, or replace its password. Only the
+    # env-configured ADMIN_EMAIL/ADMIN_PASSWORD run the account.
+    RESTORE_PROTECTED_USER_COLS = {'role', 'is_active', 'password_hash'}
+
+    def _safe_ident(name):
+        """Return `name` only if it is a plain SQL identifier, else raise.
+
+        Identifiers cannot be parameterised, so they are interpolated into SQL
+        directly. This rejects anything that is not `[A-Za-z_][A-Za-z0-9_]*`,
+        which is every table/column this app defines."""
+        if not isinstance(name, str) or not re.match(r'^[A-Za-z_][A-Za-z0-9_]*$', name):
+            raise ValueError(f'unsafe SQL identifier: {name!r}')
+        return name
+
+    def _q_ident(name):
+        """Double-quote a validated identifier for interpolation."""
+        return '"' + _safe_ident(name) + '"'
+
+    def _discover_backup_tables(db):
+        """Return every real application table in the active database."""
+        if app.config.get('USE_POSTGRES'):
+            rows = db.execute(
+                "SELECT table_name FROM information_schema.tables "
+                "WHERE table_schema='public' AND table_type='BASE TABLE' ORDER BY table_name"
+            ).fetchall()
+            return [dict(row)['table_name'] for row in rows]
+        rows = db.execute(
+            "SELECT name FROM sqlite_master WHERE type='table' "
+            "AND name NOT LIKE 'sqlite_%' ORDER BY name"
+        ).fetchall()
+        return [dict(row)['name'] for row in rows]
+
+    def _ordered_backup_tables(db):
+        available = set(_discover_backup_tables(db))
+        preferred = [name for name in BACKUP_TABLES if name in available]
+        extras = sorted(available.difference(preferred))
+        return preferred + extras
+
+    @app.route('/api/admin/database/export', methods=['GET'])
+    @admin_required
+    def admin_database_export():
+        """Export the entire database as a JSON file. Admin only."""
+        try:
+            db = get_db()
+            from datetime import datetime as _dt
+            table_order = _ordered_backup_tables(db)
+            export = {
+                'signature': BACKUP_SIGNATURE,
+                'format_version': 2,
+                'exported_at': _dt.utcnow().isoformat() + 'Z',
+                'exported_by': g.current_user.get('user_id'),
+                'table_order': table_order,
+                'missing_expected_tables': [name for name in BACKUP_TABLES if name not in table_order],
+                'tables': {},
+            }
+            errors = []
+            for table in table_order:
+                try:
+                    rows = db.execute(f'SELECT * FROM {_q_ident(table)}').fetchall()
+                    export['tables'][table] = [dict(r) for r in rows]
+                except Exception as ex:
+                    errors.append({'table': table, 'error': str(ex)})
+                    try:
+                        if hasattr(db, '_conn'): db._conn.rollback()
+                    except Exception: pass
+            # Never return a seemingly successful partial backup. The admin
+            # must fix the reported table failure and retry the export.
+            if errors:
+                app.logger.error('database_export incomplete: ' + str(errors))
+                return jsonify({
+                    'error': 'Backup incomplete. No download was created.',
+                    'failed_tables': errors,
+                }), 500
+            export['errors'] = []
+
+            # Convert Python datetime/etc to JSON-serializable strings
+            def _json_safe(obj):
+                if isinstance(obj, dict):
+                    return {k: _json_safe(v) for k, v in obj.items()}
+                if isinstance(obj, list):
+                    return [_json_safe(v) for v in obj]
+                if hasattr(obj, 'isoformat'):
+                    return obj.isoformat()
+                return obj
+            safe_export = _json_safe(export)
+
+            from flask import Response
+            import json as _json
+            filename = f"learnafrica-backup-{_dt.utcnow().strftime('%Y%m%d-%H%M%S')}.json"
+            return Response(
+                _json.dumps(safe_export, indent=2, default=str),
+                mimetype='application/json',
+                headers={'Content-Disposition': f'attachment; filename="{filename}"'},
+            )
+        except Exception as e:
+            import traceback
+            app.logger.error('database_export error: ' + traceback.format_exc())
+            return jsonify({'error': 'Backup failed', 'detail': _err_detail(e)}), 500
+
+    @app.route('/api/admin/database/import', methods=['POST'])
+    @admin_required
+    def admin_database_import():
+        """Restore the database from a JSON backup file. Admin only.
+        Requires: admin password re-confirmation + confirm='CONFIRM' string.
+        Automatically exports a fresh backup before proceeding."""
+        try:
+            # Password re-confirmation (JSON body)
+            d = request.get_json() or {}
+            password = d.get('password') or ''
+            confirm  = (d.get('confirm') or '').strip()
+            backup   = d.get('backup')
+
+            if confirm != 'CONFIRM':
+                return jsonify({'error': 'You must send confirm="CONFIRM" to proceed with restore'}), 400
+            if not password:
+                return jsonify({'error': 'Admin password re-confirmation is required'}), 400
+            if not backup or not isinstance(backup, dict):
+                return jsonify({'error': 'Backup JSON must be provided in the "backup" field'}), 400
+            if backup.get('signature') != BACKUP_SIGNATURE:
+                return jsonify({'error': 'This file is not a valid LearnAfrica backup (signature missing/wrong)'}), 400
+
+            db = get_db()
+            # Verify admin password
+            user_row = db.execute('SELECT password_hash FROM users WHERE id=?',
+                                  (g.current_user['user_id'],)).fetchone()
+            if not user_row:
+                return jsonify({'error': 'Admin user not found'}), 403
+            if not check_password_hash(user_row['password_hash'], password):
+                return jsonify({'error': 'Password does not match. Restore cancelled.'}), 403
+
+            # 1. Snapshot a fresh pre-restore backup into a file (rollback safety)
+            from datetime import datetime as _dt
+            import json as _json, tempfile, os as _os
+            pre_restore = {}
+            current_tables = _ordered_backup_tables(db)
+            for table in current_tables:
+                rows = db.execute(f'SELECT * FROM {_q_ident(table)}').fetchall()
+                pre_restore[table] = [dict(r) for r in rows]
+            snapshot_path = _os.path.join(
+                tempfile.gettempdir(),
+                f'learnafrica-pre-restore-{_dt.utcnow().strftime("%Y%m%d-%H%M%S")}.json'
+            )
+            try:
+                with open(snapshot_path, 'w') as f:
+                    _json.dump(pre_restore, f, indent=2, default=str)
+                app.logger.info(f'Pre-restore snapshot saved to {snapshot_path}')
+            except Exception as ex:
+                app.logger.error(f'Failed to save pre-restore snapshot; restore cancelled: {ex}')
+                return jsonify({'error': 'Restore cancelled because a fresh pre-restore snapshot could not be created.',
+                                'detail': str(ex)}), 500
+
+            # 2. Delete existing data (in reverse dependency order).
+            #    The live superadmin row is never deleted — the env-configured
+            #    admin account must survive any restore. Capture its identity
+            #    first so the insert pass can also refuse to overwrite it.
+            protected_user_ids = set()
+            protected_user_emails = set()
+            admin_email_env = (os.environ.get('ADMIN_EMAIL') or '').strip().lower()
+            try:
+                for prow in db.execute(
+                    "SELECT id, email FROM users WHERE role='superadmin' OR LOWER(email)=?",
+                    (admin_email_env,)
+                ).fetchall():
+                    protected_user_ids.add(prow['id'])
+                    if prow['email']:
+                        protected_user_emails.add(str(prow['email']).lower())
+            except Exception as ex:
+                app.logger.warning(f'Restore: could not read protected users: {ex}')
+                try:
+                    if hasattr(db, '_conn'): db._conn.rollback()
+                except Exception: pass
+            if admin_email_env:
+                protected_user_emails.add(admin_email_env)
+
+            tables_data = backup.get('tables', {})
+            if not isinstance(tables_data, dict):
+                return jsonify({'error': 'Backup tables section is invalid.'}), 400
+            if any(not isinstance(rows, list) for rows in tables_data.values()):
+                return jsonify({'error': 'Backup table rows must be JSON arrays.'}), 400
+            try:
+                backup_version = int(backup.get('format_version') or 1)
+            except (TypeError, ValueError):
+                return jsonify({'error': 'Backup format_version must be a supported whole number.'}), 400
+            if backup_version not in (1, 2):
+                return jsonify({'error': f'Unsupported backup format version: {backup_version}.'}), 400
+            if backup_version >= 2 and backup.get('errors'):
+                return jsonify({'error': 'This backup reports failed exports and cannot be restored safely.'}), 400
+            if not isinstance(tables_data.get('users'), list) or not tables_data.get('users'):
+                return jsonify({'error': 'This backup does not contain user records and cannot be restored safely.'}), 400
+            available_tables = set(current_tables)
+            requested_order = backup.get('table_order') or (
+                BACKUP_TABLES if backup_version >= 2 else list(tables_data.keys())
+            )
+            restore_tables = []
+            unavailable_tables = []
+            skipped_invalid_rows = []
+            safe_tables_data = {}
+            for table, rows in tables_data.items():
+                try:
+                    _safe_ident(table)
+                except ValueError as ex:
+                    skipped_invalid_rows.append({'table': str(table)[:80], 'reason': str(ex)})
+                    continue
+                if table not in available_tables:
+                    unavailable_tables.append(table)
+                    continue
+                safe_rows = []
+                for row in rows if isinstance(rows, list) else []:
+                    if not isinstance(row, dict):
+                        skipped_invalid_rows.append({'table': table, 'reason': 'Row is not a JSON object.'})
+                        continue
+                    try:
+                        for column in row.keys():
+                            _safe_ident(column)
+                    except ValueError as ex:
+                        skipped_invalid_rows.append({'table': table, 'reason': str(ex)})
+                        continue
+                    safe_rows.append(row)
+                safe_tables_data[table] = safe_rows
+
+            # A restore is a full database replacement: tables present in
+            # the current schema but absent from an older backup are cleared too,
+            # rather than silently retaining newer records.
+            restore_sequence = list(requested_order) + list(safe_tables_data.keys())
+            # Version 2 backups are complete database snapshots. If a newer
+            # schema has tables that did not exist at export time, clear those
+            # tables too. Legacy V1 files only restore tables they actually
+            # contain, preserving compatibility with older/manual test files.
+            if backup_version >= 2:
+                restore_sequence += list(current_tables)
+            for table in restore_sequence:
+                if table in restore_tables or table not in available_tables:
+                    continue
+                restore_tables.append(table)
+                safe_tables_data.setdefault(table, [])
+
+            errors_delete = []
+            for table in reversed(restore_tables):
+                try:
+                    if table == 'users':
+                        db.execute("DELETE FROM users WHERE role <> 'superadmin' AND LOWER(email) <> ?",
+                                   (admin_email_env,))
+                    else:
+                        db.execute(f'DELETE FROM {_q_ident(table)}')
+                except Exception as ex:
+                    errors_delete.append(f'{table}: {ex}')
+                    break
+            if errors_delete:
+                db.rollback()
+                return jsonify({'error': 'Restore cancelled because one or more tables could not be cleared.',
+                                'errors_delete': errors_delete, 'rows_inserted': 0}), 500
+
+            # 3. Insert backup data in the recorded dependency order. Commit only
+            # once, so any insert failure rolls the entire restore back.
+            errors_insert = []
+            rows_inserted = 0
+            skipped_protected = []
+            for table in restore_tables:
+                rows = safe_tables_data.get(table, []) or []
+                if not rows: continue
+                for row in rows:
+                    if not isinstance(row, dict): continue
+                    cols = list(row.keys())
+                    if not cols: continue
+                    # Never let a backup recreate, demote, suspend or re-key the
+                    # superadmin, nor shadow the env admin email. This is the
+                    # "env admin supersedes everything" guarantee — a restore can
+                    # never remove your access to the top account.
+                    if table == 'users':
+                        row_id    = str(row.get('id') or '')
+                        row_email = str(row.get('email') or '').strip().lower()
+                        if row_id in protected_user_ids or row_email in protected_user_emails:
+                            skipped_protected.append(row_id or row_email or '?')
+                            continue
+                    placeholders = ','.join(['?'] * len(cols))
+                    try:
+                        col_list = ','.join(_q_ident(c) for c in cols)
+                        db.execute(f'INSERT INTO {_q_ident(table)} ({col_list}) VALUES ({placeholders})',
+                                   tuple(row[c] for c in cols))
+                        rows_inserted += 1
+                    except Exception as ex:
+                        errors_insert.append(f'{table}: {ex}')
+                        break
+            if errors_insert:
+                db.rollback()
+                return jsonify({'error': 'Restore rolled back because one or more records could not be restored.',
+                                'rows_inserted': 0, 'errors_insert': errors_insert[:20]}), 500
+            db.commit()
+
+            return jsonify({
+                'message': 'Database restore complete',
+                'rows_inserted': rows_inserted,
+                'pre_restore_snapshot_path': snapshot_path,
+                'skipped_protected_users': skipped_protected[:20],
+                'unavailable_tables': unavailable_tables,
+                'skipped_invalid_rows': skipped_invalid_rows[:50],
+                'errors_delete': [],
+                'errors_insert': [f"{item['table']}: {item['reason']}" for item in skipped_invalid_rows[:20]],
+            })
+        except Exception as e:
+            import traceback
+            app.logger.error('database_import error: ' + traceback.format_exc())
+            return jsonify({'error': 'Restore failed', 'detail': _err_detail(e)}), 500
+
+    return app
+, object_name, re.IGNORECASE)
+            ):
+                return None
+            return raw.strip()
         except Exception:
             return None
-        if not matches_extension(raw_bytes, ext):
-            return None
-        if contains_html_or_script(raw_bytes):
-            return None
-        return raw
 
     @app.route('/api/admin/certificate-signature', methods=['GET'])
     @admin_required
