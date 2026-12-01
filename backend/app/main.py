@@ -12157,31 +12157,57 @@ def create_app() -> Flask:
         return name[:80]
 
     def _valid_signature_image(raw):
-        """A signature image must be a small inline raster (PNG/JPEG/WebP) data
-        URL. SVG is deliberately rejected: it can carry script. Returns the
-        normalized data URL or None."""
-        if not isinstance(raw, str) or not raw.startswith('data:image/'):
+        """Accept a validated inline raster data URL or this app's Supabase
+        public signature-object URL. SVG and arbitrary remote URLs are rejected."""
+        if not isinstance(raw, str) or not raw:
             return None
-        head, _, b64 = raw.partition(',')
-        if not b64 or ';base64' not in head:
-            return None
-        m = re.match(r'^data:image/(png|jpe?g|webp);base64$', head.strip().lower())
-        if not m:
-            return None
-        ext = 'jpg' if m.group(1) in ('jpeg', 'jpg') else m.group(1)
-        # ~300KB of base64 is a generous cap for a signature.
-        if len(b64) > 400_000:
-            return None
+
+        if raw.startswith('data:image/'):
+            head, _, b64 = raw.partition(',')
+            if not b64 or ';base64' not in head:
+                return None
+            match = re.match(r'^data:image/(png|jpe?g|webp);base64$', head.strip().lower())
+            if not match:
+                return None
+            ext = 'jpg' if match.group(1) in ('jpeg', 'jpg') else match.group(1)
+            # 300 KiB of binary data expands to at most 409,600 Base64 characters.
+            if len(b64) > 409_600:
+                return None
+            try:
+                import base64 as _b64
+                raw_bytes = _b64.b64decode(b64, validate=True)
+            except Exception:
+                return None
+            if len(raw_bytes) > 300 * 1024:
+                return None
+            if not matches_extension(raw_bytes, ext) or contains_html_or_script(raw_bytes):
+                return None
+            return raw
+
+        # Persist only the exact public-object URL shape emitted by
+        # _upload_to_supabase for this configured Supabase project/bucket.
         try:
-            import base64 as _b64
-            raw_bytes = _b64.b64decode(b64, validate=True)
+            from urllib.parse import urlsplit, unquote
+            configured = urlsplit(os.environ.get('SUPABASE_URL', '').strip())
+            candidate = urlsplit(raw.strip())
+            bucket = os.environ.get('SUPABASE_STORAGE_BUCKET', 'learnafrica-uploads').strip()
+            prefix = f'/storage/v1/object/public/{bucket}/signatures/'
+            object_name = unquote(candidate.path[len(prefix):]) if candidate.path.startswith(prefix) else ''
+            if (
+                configured.scheme not in ('http', 'https')
+                or candidate.scheme != configured.scheme
+                or candidate.netloc.lower() != configured.netloc.lower()
+                or candidate.username or candidate.password
+                or candidate.query or candidate.fragment
+                or not object_name
+                or '/' in object_name
+                or object_name in ('.', '..')
+                or not re.search(r'\.(?:png|jpe?g|webp)$', object_name, re.IGNORECASE)
+            ):
+                return None
+            return raw.strip()
         except Exception:
             return None
-        if not matches_extension(raw_bytes, ext):
-            return None
-        if contains_html_or_script(raw_bytes):
-            return None
-        return raw
 
     @app.route('/api/admin/certificate-signature', methods=['GET'])
     @admin_required
@@ -12249,8 +12275,13 @@ def create_app() -> Flask:
         public_url, sb_err = _upload_to_supabase(file_bytes, filename, content_type)
         if public_url:
             return jsonify({'url': public_url, 'storage': 'supabase'})
-        # Supabase not configured (local development): return an inline data URL
-        # so the admin can still save and preview. Never a temp local file path.
+        # Keep inline fallback for local setups with no Supabase configuration.
+        # If storage is configured but the upload fails, surface the real failure
+        # instead of silently storing a large Base64 value in platform settings.
+        if os.environ.get('SUPABASE_URL', '').strip() or os.environ.get('SUPABASE_SERVICE_KEY', '').strip():
+            app.logger.error(f'Certificate signature Supabase upload failed: {sb_err}')
+            return jsonify({'error': 'Could not upload certificate signature to storage.',
+                            'detail': sb_err or 'Unknown storage error'}), 502
         import base64 as _b64
         data_url = f"data:{content_type};base64,{_b64.b64encode(file_bytes).decode('ascii')}"
         return jsonify({'url': data_url, 'storage': 'inline',
