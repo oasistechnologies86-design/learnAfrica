@@ -12239,12 +12239,23 @@ def create_app() -> Flask:
         public_url, sb_err = _upload_to_supabase(file_bytes, filename, content_type)
         if public_url:
             return jsonify({'url': public_url, 'storage': 'supabase'})
-        # Supabase not configured (local development): return an inline data URL
-        # so the admin can still save and preview. Never a temp local file path.
+        # Inline storage is only a deliberate local-development fallback.
+        # If Supabase is configured but rejects/fails the upload, report that
+        # failure instead of silently switching a production image to DB data.
+        supabase_configured = all((
+            os.environ.get('SUPABASE_URL', '').strip(),
+            os.environ.get('SUPABASE_SERVICE_KEY', '').strip(),
+            os.environ.get('SUPABASE_STORAGE_BUCKET', 'learnafrica-uploads').strip(),
+        ))
+        if supabase_configured:
+            app.logger.error(f'Certificate signature storage upload failed: {sb_err or "unknown storage error"}')
+            return jsonify({'error': 'The signature image could not be saved to storage. Please try again.'}), 502
+        # Supabase is not configured (local development): return an inline data
+        # URL so the admin can still save and preview. Never a temp local path.
         import base64 as _b64
         data_url = f"data:{content_type};base64,{_b64.b64encode(file_bytes).decode('ascii')}"
         return jsonify({'url': data_url, 'storage': 'inline',
-                        'warning': 'Supabase storage is not configured; the image was saved inline in the database.'})
+                        'warning': 'Supabase storage is not configured; the image will be saved inline in the database.'})
 
     @app.route('/api/certificate-signature', methods=['GET'])
     def public_certificate_signature():
