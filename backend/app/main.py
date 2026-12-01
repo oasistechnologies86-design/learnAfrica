@@ -12175,12 +12175,15 @@ def create_app() -> Flask:
             if not match:
                 return None
             ext = 'jpg' if match.group(1) in ('jpeg', 'jpg') else match.group(1)
-            if len(b64) > 400_000:
+            # Base64 expands 300 KiB to at most 409,600 characters.
+            if len(b64) > 409_600:
                 return None
             try:
                 import base64 as _b64
                 raw_bytes = _b64.b64decode(b64, validate=True)
             except Exception:
+                return None
+            if len(raw_bytes) > 300 * 1024:
                 return None
             if not matches_extension(raw_bytes, ext) or contains_html_or_script(raw_bytes):
                 return None
