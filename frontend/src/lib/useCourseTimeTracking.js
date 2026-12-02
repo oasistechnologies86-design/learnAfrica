@@ -72,6 +72,7 @@ export function useCourseTimeTracking(courseId, { ready = true } = {}) {
         setTimeSpent(Number(d.spent_seconds || 0));
         setTimeRequired(Number(d.required_seconds || 0));
         setTimeMet(Boolean(d.met));
+        setTimeEnforce(Boolean(d.enforce));
         const shouldTrack = Boolean(d.enforce) && initialRequired > 0 && initialSpent < initialRequired;
         if (shouldTrack) {
           // Establish a fresh server-side active session before the live timer
