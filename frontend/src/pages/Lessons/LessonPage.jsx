@@ -242,6 +242,7 @@ export function LessonPage() {
   const [quizMeta, setQuizMeta] = useState(null);
   const [quizMetaLoading, setQuizMetaLoading] = useState(false);
   const [showStartConfirm, setShowStartConfirm] = useState(false);
+  const [showStudyTimeWarning, setShowStudyTimeWarning] = useState(false);
   const [buyingExtraAttempt, setBuyingExtraAttempt] = useState(false);
   const [extraAttemptError, setExtraAttemptError] = useState('');
 
@@ -249,7 +250,7 @@ export function LessonPage() {
   // Now the single shared implementation (see useCourseTimeTracking), used
   // identically here and in QuizPage, with a visible bar and a 30-minute
   // engagement check-in that this page previously had neither of.
-  const { timeSpent, timeRequired, timeEnforce, showCheckin, confirmContinue } =
+  const { timeSpent, timeRequired, timeEnforce, showCheckin, confirmContinue, timeReady, timeLoadError } =
     useCourseTimeTracking(courseId, { ready: !loading });
 
   const purchaseExtraAttempt = async () => {
@@ -943,12 +944,38 @@ export function LessonPage() {
                   <div className="flex items-center justify-between gap-2 sm:gap-3">
                     <div className="hidden min-w-0 flex-1 justify-start lg:flex">{prevLesson && <Link to={`/learn/course/${courseId}/lesson/${prevLesson.id}`}><Button type="button" variant="outline" className="h-11 px-3 text-xs"><ChevronLeft className="h-4 w-4" />Previous</Button></Link>}</div>
                     <div className="flex min-w-0 flex-1 justify-center">
-                      <Button size="lg" className="w-full sm:w-auto gap-2 px-3 sm:px-10 text-xs sm:text-sm" disabled={quizMetaLoading || !quizMeta} onClick={() => setShowStartConfirm(true)}>
+                      <Button size="lg" className="w-full sm:w-auto gap-2 px-3 sm:px-10 text-xs sm:text-sm" disabled={quizMetaLoading || !quizMeta || (lesson.is_final && !timeReady)} onClick={() => {
+                        if (lesson.is_final && timeLoadError) { setShowStudyTimeWarning(true); return; }
+                        if (lesson.is_final && timeEnforce && timeRequired > 0 && timeSpent < timeRequired) { setShowStudyTimeWarning(true); return; }
+                        setShowStartConfirm(true);
+                      }}>
                         <HelpCircle className="h-5 w-5 shrink-0" />
                         <span>{lesson.quizScore !== null && lesson.quizScore !== undefined && !currentLessonFinished ? 'Try Again' : currentLessonFinished ? (lesson.is_final ? 'Retake Final Examination' : 'Retake Lesson Test') : (lesson.is_final ? 'Start Final Examination' : 'Start Lesson Test')}</span>
                       </Button>
                     </div>
                     <div className="hidden min-w-0 flex-1 justify-end lg:flex"><Button type="button" variant="outline" className="h-11 px-3 text-xs" onClick={() => nextLesson && navigate(`/learn/course/${courseId}/lesson/${nextLesson.id}`)} disabled={!currentLessonFinished || !nextLesson}>Next<ChevronRight className="h-4 w-4" /></Button></div>
+                  </div>
+                )}
+
+                {showStudyTimeWarning && (
+                  <div className="fixed inset-0 z-[10000] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4" role="dialog" aria-modal="true" aria-labelledby="study-time-warning-title">
+                    <Card className="w-full max-w-md p-6 shadow-2xl">
+                      <div className="h-12 w-12 rounded-xl bg-destructive/10 text-destructive flex items-center justify-center mb-4">
+                        <Clock className="h-6 w-6" />
+                      </div>
+                      <h3 id="study-time-warning-title" className="text-lg font-bold mb-2">Required Study Time not completed</h3>
+                      <p className="text-sm text-muted-foreground leading-relaxed mb-4">
+                        {timeLoadError
+                          ? 'We could not verify your study time. Please refresh the course page and try again.'
+                          : `You need ${formatDuration(Math.max(0, timeRequired - timeSpent))} more study time before you can start or retake the Final Examination.`}
+                      </p>
+                      {!timeLoadError && (
+                        <p className="text-sm font-semibold text-destructive mb-5 tabular-nums">
+                          {Math.floor(timeSpent / 60)}m completed of {formatDuration(timeRequired)} required.
+                        </p>
+                      )}
+                      <Button className="w-full" onClick={() => setShowStudyTimeWarning(false)}>Back to course</Button>
+                    </Card>
                   </div>
                 )}
 
