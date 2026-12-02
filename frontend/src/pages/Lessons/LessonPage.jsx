@@ -286,7 +286,7 @@ export function LessonPage() {
       setError('Invalid lesson'); setLoading(false); return;
     }
     let cancelled = false;
-    setLoading(true); setError(null); setActiveTab('content');
+    setLoading(true); setError(null);
     authedFetch(`/api/courses/${courseId}/lessons/${lessonId}`)
       .then(async r => {
         const data = await r.json();
@@ -298,7 +298,7 @@ export function LessonPage() {
         if (!r.ok) throw new Error(data.error || data.message || 'Lesson not found');
         return data;
       })
-      .then(d => { if (!cancelled && d) { setLesson(d.lesson); setIsCompleted(!!d.lesson?.isCompleted); } })
+      .then(d => { if (!cancelled && d) { setLesson(d.lesson); setIsCompleted(!!d.lesson?.isCompleted); setActiveTab(d.lesson?.type === 'custom' ? 'notes' : 'content'); } })
       .catch(e => { if (!cancelled) setError(e.message); })
       .finally(() => { if (!cancelled) setLoading(false); });
     return () => { cancelled = true; };
@@ -406,15 +406,6 @@ export function LessonPage() {
     setSaveStatus('success');
     setTimeout(() => setSaveStatus('idle'), 3000);
   };
-
-  // For custom lessons, the 'content' and 'resources' tabs don't apply.
-  // If activeTab is one of those on a custom lesson, switch to 'notes'.
-  useEffect(() => {
-    if (!lesson) return;
-    if (lesson.type === 'custom' && (activeTab === 'content' || activeTab === 'resources')) {
-      setActiveTab('notes');
-    }
-  }, [lesson?.id, lesson?.type, activeTab]);
 
   // ── Guards ────────────────────────────────────────────────────────────
   if (loading) return (
