@@ -127,6 +127,16 @@ def run_checks():
           response.status_code == 200 and data.get('added') == 0 and data.get('total_seconds') == 0,
           data)
 
+    # A new visit resets the server clock without crediting the inactive
+    # period between sessions.
+    age_last_seen(3600)
+    response = client.post('/api/courses/course-1/time', headers=headers_1,
+                           json={'seconds': 1, 'session_start': True})
+    data = response.get_json() or {}
+    check('resuming a course does not credit time away from the course',
+          response.status_code == 200 and data.get('total_seconds') == 0 and data.get('added') == 0,
+          data)
+
     # Simulate elapsed server time. Each heartbeat credits only the server-
     # measured gap, capped by the configured remaining requirement.
     age_last_seen(60)
