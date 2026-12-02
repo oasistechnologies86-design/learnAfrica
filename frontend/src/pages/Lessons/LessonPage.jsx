@@ -1,12 +1,11 @@
 import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { useCourseTimeTracking } from '@/lib/useCourseTimeTracking';
 import { sanitizeHtml } from '@/lib/sanitizeHtml';
-import { CourseTimeBar } from '@/components/common/CourseTimeBar';
 import { EngagementCheckinModal } from '@/components/common/EngagementCheckinModal';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import {
   ChevronLeft, ChevronRight, CheckCircle, Play, FileText,
-  MessageSquare, BookOpen, Clock, Menu, X, Save, Lock,
+  MessageSquare, BookOpen, Clock, Menu, List, X, Save, Lock,
   FolderOpen, ExternalLink, Download, Image as ImageIcon,
   File, ArrowUpRight, HelpCircle, Loader2, AlertTriangle, Flag, Sparkles, ClipboardList
 } from 'lucide-react';
@@ -213,6 +212,8 @@ export function LessonPage() {
   const [courseHasCertificate, setCourseHasCertificate] = useState(null);
   const [isCompleted,  setIsCompleted]  = useState(false);
   const [showSidebar,  setShowSidebar]  = useState(false);
+  const [desktopContentsOpen, setDesktopContentsOpen] = useState(true);
+  const [videoPlayback, setVideoPlayback] = useState({ currentTime: 0, duration: 0 });
   const [activeTab,    setActiveTab]    = useState('content');
   const [userNotes,    setUserNotes]    = useState('');
   const [saveStatus,   setSaveStatus]   = useState('idle');
@@ -437,52 +438,45 @@ export function LessonPage() {
 
   return (
     <div className="flex min-h-screen flex-col bg-background font-sans antialiased text-foreground lg:h-[calc(100dvh-4rem)] lg:min-h-0 lg:overflow-hidden">
-      <CourseTimeBar timeSpent={timeSpent} timeRequired={timeRequired} timeEnforce={timeEnforce} />
       <EngagementCheckinModal show={showCheckin} onContinue={confirmContinue} />
 
-      {/* ── HEADER (teammate's exact header) ── */}
-      <header className="sticky top-16 z-[55] shrink-0 border-b border-border bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/90 shadow-sm lg:relative lg:top-auto">
-        <div className="flex h-14 items-center justify-between px-4 sm:px-6">
-          <div className="flex items-center gap-4">
-            {showSidebar ? (
-              <button type="button"
-                onClick={() => {
-                  setShowSidebar(false);
-                  navigate(`/learn/course/${courseId}/lesson/${lessonId}`);
-                }}
-                className="flex items-center gap-2 text-sm font-medium text-muted-foreground hover:text-primary transition-colors">
-                <ChevronLeft className="h-4 w-4 shrink-0" />
-                <span>Back to Lesson</span>
-              </button>
-            ) : (
-              <Link to={`/courses/${courseId}`}
-                className="flex items-center gap-2 text-sm font-medium text-muted-foreground hover:text-primary transition-colors">
-                <ChevronLeft className="h-4 w-4 shrink-0" />
-                <span>Back to Course</span>
-              </Link>
-            )}
-            <div className="hidden md:block h-4 w-px bg-border" />
-            <div className="hidden md:block">
-              <p className="text-sm font-semibold truncate max-w-xs">{lesson.courseTitle || ''}</p>
+      {/* Reference-inspired course and lesson toolbar. */}
+      <header className="sticky top-16 z-[55] shrink-0 border-b border-border bg-background/95 shadow-sm backdrop-blur lg:relative lg:top-auto">
+        <div className="mx-auto w-full max-w-[1600px] px-3 sm:px-5 lg:px-7">
+          <div className="flex min-h-14 items-center gap-3 py-2">
+            <Link to={`/courses/${courseId}`} className="inline-flex shrink-0 items-center gap-1.5 text-xs font-semibold text-muted-foreground hover:text-primary sm:text-sm">
+              <ChevronLeft className="h-4 w-4" /><span>Back</span><span className="hidden sm:inline"> to course</span>
+            </Link>
+            <span className="hidden h-5 w-px bg-border sm:block" />
+            <div className="min-w-0 flex-1">
+              <p className="truncate text-xs font-bold text-foreground sm:text-sm">{lesson.courseTitle || 'Course lessons'}</p>
+              <div className="mt-1.5 flex items-center gap-2">
+                <div className="h-1.5 min-w-0 flex-1 overflow-hidden rounded-full bg-muted">
+                  <div className="h-full rounded-full bg-primary transition-all duration-500" style={{ width: `${allLessons.length ? Math.round(((currentIndex + (currentLessonFinished ? 1 : 0)) / allLessons.length) * 100) : 0}%` }} />
+                </div>
+                <span className="shrink-0 text-[10px] font-bold tabular-nums text-muted-foreground sm:text-xs">Lesson {currentIndex + 1} of {allLessons.length || 1}</span>
+              </div>
             </div>
-          </div>
-          <div className="flex items-center gap-3">
-            {allLessons.length > 0 && (
-              <span className="text-xs font-bold tabular-nums text-muted-foreground bg-muted px-2 py-1 rounded">
-                {currentIndex + 1} / {allLessons.length}
-              </span>
-            )}
+            <div className="hidden shrink-0 flex-col items-end leading-tight md:flex">
+              {timeEnforce && timeRequired > 0 ? <>
+                <span className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">Study time</span>
+                <span className="text-xs font-bold tabular-nums">{formatHMS(timeSpent)} / {formatDuration(timeRequired)}</span>
+                <span className={cn("text-[10px] font-semibold", timeSpent >= timeRequired ? "text-success" : "text-warning")}>{timeSpent >= timeRequired ? "Minimum met" : "Minimum required"}</span>
+              </> : <span className="text-[10px] text-muted-foreground">Study time not required</span>}
+            </div>
             <Button type="button" variant="outline" size="sm"
-              onClick={() => setShowSidebar(open => !open)}
-              aria-label={showSidebar ? "Close course content" : "Open course content"}
-              aria-expanded={showSidebar}
-              title={showSidebar ? "Close course content" : "Open course content"}
-              className="lg:hidden h-9 w-9 p-0">
-              {showSidebar
-                ? <X className="h-4 w-4 text-red-600" />
-                : <Menu className="h-4 w-4" />}
+              onClick={() => { setShowSidebar(open => !open); setDesktopContentsOpen(open => !open); }}
+              aria-label="Toggle course contents" className="h-9 shrink-0 gap-1.5 px-2.5 text-xs font-semibold">
+              <List className="h-4 w-4" /><span className="hidden sm:inline">Contents</span>
             </Button>
           </div>
+          {timeEnforce && timeRequired > 0 && <div className="pb-2 md:hidden">
+            <div className="mb-1 flex items-center justify-between gap-2 text-[10px]">
+              <span className="font-semibold text-muted-foreground">{timeSpent >= timeRequired ? "Minimum study time met" : "Required course study time"}</span>
+              <span className="font-bold tabular-nums">{formatHMS(timeSpent)} / {formatDuration(timeRequired)}</span>
+            </div>
+            <div className="h-1.5 overflow-hidden rounded-full bg-muted"><div className={cn("h-full rounded-full", timeSpent >= timeRequired ? "bg-success" : "bg-primary")} style={{ width: `${Math.min(100, Math.round(timeSpent / timeRequired * 100))}%` }} /></div>
+          </div>}
         </div>
       </header>
 
@@ -491,93 +485,6 @@ export function LessonPage() {
 
         {/* ── MAIN (scrollable) ── */}
         <main className="min-w-0 flex-1 overflow-visible px-4 sm:px-6 lg:px-8 py-6 lg:overflow-y-auto lg:overscroll-contain lg:min-h-0">
-
-          {/* ── PERSISTENT LEARNING-TIME BANNER ── */}
-          {/* Shown on every lesson page when the instructor has enforced a minimum time. */}
-          {/* Option A: when met, banner stays visible in green forever - "Minimum time met" + final-quiz hint */}
-          {timeEnforce && timeRequired > 0 && (() => {
-            const met = timeSpent >= timeRequired;
-            const pct = Math.min(100, Math.round((timeSpent / timeRequired) * 100));
-            return (
-              <div className={cn(
-                'mb-5 rounded-2xl border-2 p-4 sm:p-5 transition-colors',
-                met
-                  ? 'border-success/40 bg-success/10'
-                  : 'border-warning/40 bg-warning/10'
-              )}>
-                <div className="flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-5">
-                  <div className={cn(
-                    'flex h-11 w-11 items-center justify-center rounded-full shrink-0',
-                    met ? 'bg-success/20' : 'bg-warning/20'
-                  )}>
-                    {met
-                      ? <CheckCircle className="h-5 w-5 text-success" />
-                      : <Clock className="h-5 w-5 text-warning" />}
-                  </div>
-                  <div className="flex-1 min-w-0">
-                    <p className={cn(
-                      'text-sm sm:text-base font-bold',
-                      met ? 'text-success' : 'text-foreground'
-                    )}>
-                      {met
-                        ? 'Minimum time met. You can now take the final quiz.'
-                        : 'Minimum learning time required'}
-                    </p>
-                    <div className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5 mt-0.5">
-                      <span className="text-xs sm:text-sm text-muted-foreground">
-                        {met
-                          ? `You've spent ${formatHMS(timeSpent)} on this course.`
-                          : <>You've spent <strong className="text-foreground tabular-nums">{formatHMS(timeSpent)}</strong> of <strong className="text-foreground tabular-nums">{formatDuration(timeRequired)}</strong> required.</>}
-                      </span>
-                      {!met && (
-                        <span className="text-xs text-warning font-bold tabular-nums">{pct}%</span>
-                      )}
-                    </div>
-                    {/* Progress bar */}
-                    <div className={cn(
-                      'mt-2 h-1.5 rounded-full overflow-hidden',
-                      met ? 'bg-success/20' : 'bg-warning/20'
-                    )}>
-                      <div
-                        className={cn('h-full transition-all duration-500',
-                          met ? 'bg-success' : 'bg-warning')}
-                        style={{ width: `${pct}%` }}
-                      />
-                    </div>
-                  </div>
-                </div>
-              </div>
-            );
-          })()}
-
-          {/* Video/text lesson title and details appear before the learning content. Custom
-              pages provide their own heading, and quizzes have a separate information screen. */}
-          {lesson.type !== 'custom' && !isQuizLesson && (
-            <div className="w-full max-w-4xl mx-auto mb-8">
-              <div className="flex flex-wrap items-center gap-3 text-xs font-bold uppercase tracking-widest text-muted-foreground mb-3">
-                {lesson.duration && (
-                  <div className="flex items-center gap-1.5">
-                    <Clock className="h-3.5 w-3.5" />
-                    <span>{lesson.duration}</span>
-                  </div>
-                )}
-                {lesson.is_final && (
-                  <span className="flex items-center gap-1.5 text-warning">
-                    <Flag className="h-3.5 w-3.5" /> Final Examination
-                  </span>
-                )}
-                {currentLessonFinished && (
-                  <span className="flex items-center gap-1.5 text-success">
-                    <CheckCircle className="h-3.5 w-3.5" /> Completed
-                  </span>
-                )}
-              </div>
-              <h1 className="text-xl sm:text-4xl font-extrabold tracking-tight mb-3 sm:mb-4">{lesson.title}</h1>
-              {lesson.description && (
-                <p className="text-muted-foreground text-base sm:text-lg leading-relaxed max-w-3xl">{lesson.description}</p>
-              )}
-            </div>
-          )}
 
           {/* CUSTOM PAGE lesson - plug in a pre-built React component.
               For custom pages, we render the lesson meta (title + duration + completed
@@ -633,6 +540,10 @@ export function LessonPage() {
                       startSeconds={videoStartSeconds}
                       endSeconds={videoEndSeconds}
                       title={lesson.title}
+                      onPlaybackInfoChange={(current, duration) => setVideoPlayback(previous => {
+                        const next = { currentTime: Math.floor(current || 0), duration: Math.floor(duration || 0) };
+                        return previous.currentTime === next.currentTime && previous.duration === next.duration ? previous : next;
+                      })}
                     />
                   ) : isIframe ? (
                     <iframe src={embedUrl} className="w-full h-full" allowFullScreen
@@ -670,6 +581,53 @@ export function LessonPage() {
                 </div>
               </div>
             </>
+          )}
+
+
+          {/* Video/text lesson title and details appear before the learning content. Custom
+                        pages provide their own heading, and quizzes have a separate information screen. */}
+                    {lesson.type !== 'custom' && !isQuizLesson && (
+                      <div className="w-full max-w-4xl mx-auto mb-8">
+                        <div className="flex flex-wrap items-center gap-3 text-xs font-bold uppercase tracking-widest text-muted-foreground mb-3">
+                          {lesson.duration && (
+                            <div className="flex items-center gap-1.5">
+                              <Clock className="h-3.5 w-3.5" />
+                              <span>{lesson.duration}</span>
+                            </div>
+                          )}
+                          {lesson.is_final && (
+                            <span className="flex items-center gap-1.5 text-warning">
+                              <Flag className="h-3.5 w-3.5" /> Final Examination
+                            </span>
+                          )}
+                          {currentLessonFinished && (
+                            <span className="flex items-center gap-1.5 text-success">
+                              <CheckCircle className="h-3.5 w-3.5" /> Completed
+                            </span>
+                          )}
+                        </div>
+                        <h1 className="text-xl sm:text-4xl font-extrabold tracking-tight mb-3 sm:mb-4">{lesson.title}</h1>
+                        {lesson.description && (
+                          <p className="text-muted-foreground text-base sm:text-lg leading-relaxed max-w-3xl">{lesson.description}</p>
+                        )}
+                      </div>
+                    )}
+
+          {lesson.type !== 'custom' && !isQuizLesson && embedUrl && (
+            <div className="mx-auto mt-3 w-full max-w-4xl rounded-xl border border-border bg-card/70 px-3 py-2.5 sm:px-4">
+              <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 text-xs">
+                <div className="flex items-center gap-2 text-muted-foreground">
+                  <Play className="h-3.5 w-3.5 text-primary" />
+                  <span className="font-semibold text-foreground">Video time</span>
+                  <span className="font-mono tabular-nums">{formatHMS(Math.max(0, videoPlayback.currentTime - videoStartSeconds))}</span>
+                  <span>/</span>
+                  <span className="font-mono tabular-nums">{videoPlayback.duration > 0
+                    ? formatHMS(Math.max(0, (videoEndSeconds > videoStartSeconds ? Math.min(videoEndSeconds, videoPlayback.duration) : videoPlayback.duration) - videoStartSeconds))
+                    : (lesson.duration || 'Loading duration…')}</span>
+                </div>
+                {timeEnforce && timeRequired > 0 && <span className={cn("font-semibold", timeSpent >= timeRequired ? "text-success" : "text-muted-foreground")}><Clock className="mr-1 inline h-3.5 w-3.5" />Course study: {formatHMS(timeSpent)} / {formatDuration(timeRequired)}</span>}
+              </div>
+            </div>
           )}
 
           {/* Safety fallback: if none of the above rendered anything,
@@ -1048,8 +1006,9 @@ export function LessonPage() {
             header (top-16) so its own close (X) button is always visible, and
             z-50 keeps it under the nav header (z-60) so the hamburger stays usable. */}
         <aside className={cn(
-          'fixed right-0 bottom-0 top-16 z-50 w-full sm:w-80 border-l border-border bg-card transition-transform duration-300 lg:relative lg:inset-auto lg:z-30 lg:h-full lg:w-80 lg:shrink-0 lg:translate-x-0',
-          showSidebar ? 'translate-x-0' : 'translate-x-full'
+          'fixed right-0 bottom-0 top-16 z-50 w-full sm:w-80 border-l border-border bg-card transition-transform duration-300 lg:relative lg:inset-auto lg:z-30 lg:h-full lg:shrink-0',
+          showSidebar ? 'translate-x-0' : 'translate-x-full',
+          desktopContentsOpen ? 'lg:w-80 lg:translate-x-0' : 'lg:w-0 lg:translate-x-full lg:overflow-hidden lg:border-0'
         )}>
           <div className="flex flex-col h-full shadow-2xl lg:shadow-none">
             <div className="p-5 border-b lg:hidden">
