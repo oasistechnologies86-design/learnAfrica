@@ -747,7 +747,7 @@ export function LessonPage() {
                       <FileText className="mx-auto mb-3 h-8 w-8 text-muted-foreground/40" />
                       <p className="text-sm font-semibold text-muted-foreground">No written content for this lesson.</p>
                     </div>
-                  )}}
+                  )}
                   {isQuizLesson && !currentLessonFinished && (
                     <div className="mt-6">
                       <Link to={`/learn/course/${courseId}/quiz/${lessonId}`}>
