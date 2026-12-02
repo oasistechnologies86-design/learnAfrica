@@ -24,7 +24,6 @@ import { formatPrice } from '@/lib/money';
 import { formatDuration } from '@/components/common/TimePicker';
 import { QuizQuestion } from '@/components/quiz/QuizQuestion';
 import { DiscussionBoard } from '@/components/lesson/DiscussionBoard';
-import { CourseTimeBar } from '@/components/common/CourseTimeBar';
 import BoundedYouTubePlayer, { getYouTubeVideoId } from '@/components/common/BoundedYouTubePlayer';
 
 // ── helpers ───────────────────────────────────────────────────────────────
@@ -563,13 +562,6 @@ export function PreviewCoursePage() {
 
       {/* Preview banner */}
       <PreviewBanner courseTitle={course?.title} isPaid={isPaid} price={course?.price} />
-      {/* Show the student's minimum-time indicator without starting a timer or sending heartbeats. */}
-      <CourseTimeBar
-        timeSpent={0}
-        timeRequired={Number(course?.min_time_seconds || 0)}
-        timeEnforce={!!course?.enforce_min_time}
-      />
-
       {/* Course header is replaced while the dedicated quiz-taking preview is open. */}
       {!(activeLesson?.type === 'quiz' && quizPreviewActive) && <header className="sticky top-8 z-30 shrink-0 border-b border-border bg-background/95 backdrop-blur lg:relative lg:top-auto">
         <div className="flex h-14 items-center justify-between px-4 sm:px-6">
@@ -603,6 +595,14 @@ export function PreviewCoursePage() {
           </div>
         </div>
       </header>}
+      {!!course?.enforce_min_time && Number(course?.min_time_seconds || 0) > 0 && !(activeLesson?.type === 'quiz' && quizPreviewActive) && (
+        <div className="flex items-center gap-2 border-b border-border bg-muted/40 px-4 py-2 text-xs text-muted-foreground" aria-label="Required Study Time preview policy">
+          <Clock className="h-3.5 w-3.5 shrink-0" />
+          <span className="font-semibold text-foreground">Required Study Time</span>
+          <span>· {formatDuration(Number(course.min_time_seconds))} required</span>
+          <span className="ml-auto text-[10px] font-semibold uppercase tracking-wide text-amber-600">Preview only</span>
+        </div>
+      )}
 
       {/* Body */}
       <div className="flex flex-1 lg:overflow-hidden lg:min-h-0">
@@ -656,8 +656,8 @@ export function PreviewCoursePage() {
             );
           })() : embedSrc && (
             <>
-              <div className="mx-auto w-full lg:max-w-[720px]">
-                <div className="aspect-video w-full bg-slate-950 relative shadow-inner rounded-2xl overflow-hidden">
+              <div className="w-full mx-auto max-w-[900px] lg:max-w-[760px]">
+                <div className="aspect-video w-full bg-slate-950 relative shadow-inner rounded-none overflow-hidden">
                 {isYouTube ? (
                   <BoundedYouTubePlayer
                     url={activeLesson?.videoUrl || activeLesson?.video_url || ''}
