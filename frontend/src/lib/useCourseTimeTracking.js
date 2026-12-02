@@ -30,8 +30,10 @@ export function useCourseTimeTracking(courseId, { ready = true } = {}) {
   const [timeMet, setTimeMet] = useState(false);
   const timeSpentRef = useRef(0);
   const timeRequiredRef = useRef(0);
-  timeSpentRef.current = timeSpent;
-  timeRequiredRef.current = timeRequired;
+  useEffect(() => {
+    timeSpentRef.current = timeSpent;
+    timeRequiredRef.current = timeRequired;
+  }, [timeSpent, timeRequired]);
 
   const timeTickRef      = useRef(0);
   const sinceCheckinRef  = useRef(0);
