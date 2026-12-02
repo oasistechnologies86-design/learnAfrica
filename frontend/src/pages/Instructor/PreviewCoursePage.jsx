@@ -605,8 +605,8 @@ export function PreviewCoursePage() {
       </header>}
 
       {/* Body */}
-      <div className="flex flex-1 overflow-hidden lg:min-h-0">
-        <main className="min-w-0 flex-1 overflow-y-auto overscroll-contain outline-none px-4 sm:px-6 lg:px-8 py-6 lg:min-h-0">
+      <div className="flex flex-1 lg:overflow-hidden lg:min-h-0">
+        <main className="min-w-0 flex-1 overflow-visible px-4 sm:px-6 lg:px-8 py-6 lg:overflow-y-auto lg:overscroll-contain lg:min-h-0">
 
           {/* Lesson heading appears before media, matching the student lesson layout. */}
           {activeLesson && activeLesson.type !== 'custom' && !lessonLoading && (
