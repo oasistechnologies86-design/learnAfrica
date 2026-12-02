@@ -7497,9 +7497,9 @@ def create_app() -> Flask:
             headers = {
                 'Authorization': f'Bearer {service_key}',
                 'Content-Type': content_type,
-                # Uploaded media uses unique object names (UUID/timestamp based).
-                # Cache it at the browser/CDN for one year instead of the Storage
-                # API default of no-cache, which forces revalidation on every visit.
+                # Cache uploaded media in browsers/CDNs for 24 hours to reduce
+                # repeated transfers. Avoid "immutable": a few upload paths can
+                # reuse object names, so clients must eventually revalidate.
                 'Cache-Control': 'public, max-age=86400',
                 'x-upsert': 'true',
             }
