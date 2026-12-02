@@ -500,7 +500,7 @@ export default function BoundedYouTubePlayer({
         )}
         <div className={`pointer-events-none absolute inset-x-0 top-0 z-30 flex items-start justify-between bg-gradient-to-b from-black/65 to-transparent px-4 pb-10 pt-4 transition-opacity duration-300 sm:px-6 sm:pt-5 ${controlsVisible || !isPlaying ? 'opacity-100' : 'opacity-0'}`}>
           <div className="min-w-0">
-            <div className="mb-1 flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.2em] text-white/80/95">
+            <div className="mb-1 flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.2em] text-white/65">
               <span className="h-1.5 w-1.5 rounded-full bg-red-600 shadow-[0_0_10px_rgba(220,38,38,0.65)]" />
               LearnAfrica lesson
             </div>
