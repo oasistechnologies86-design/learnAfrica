@@ -146,7 +146,23 @@ const chapters = {
       ['Choosing switch or if-else','Switch is suitable when one expression is compared against a set of discrete values. If-else is more flexible for ranges, multiple variables and compound Boolean conditions. Select the structure that makes the rule easiest to read.'],
       ['Designing a calculator menu','Display the available operations, read the choice and operands, then execute the selected operation. Validate input before calculation, check division by zero, and report unsupported choices. As the application grows, place each calculation in a separate function.']
     ],
-    worked:{prompt:'Use a switch statement to perform one of four arithmetic operations.',code:'#include <iostream>\n\nint main() {\n    double a = 12.0, b = 4.0;\n    char operation = \'/\';\n\n    switch (operation) {\n        case \'+': std::cout << a + b; break;\n        case \'-': std::cout << a - b; break;\n        case \'*\': std::cout << a * b; break;\n        case \'/':\n            if (b == 0.0) std::cout << "Cannot divide by zero";\n            else std::cout << a / b;\n            break;\n        default: std::cout << "Unsupported operation";\n    }\n}',analysis:'The selected operation is /. The matching branch checks the divisor before calculating. Since b is 4.0, the result is 3. The break prevents execution from continuing into default.'},
+    worked:{prompt:'Use a switch statement to perform one of four arithmetic operations.',code:String.raw`#include <iostream>
+
+int main() {
+    double a = 12.0, b = 4.0;
+    char operation = '/';
+
+    switch (operation) {
+        case '+': std::cout << a + b; break;
+        case '-': std::cout << a - b; break;
+        case '*': std::cout << a * b; break;
+        case '/':
+            if (b == 0.0) std::cout << "Cannot divide by zero";
+            else std::cout << a / b;
+            break;
+        default: std::cout << "Unsupported operation";
+    }
+}`,analysis:'The selected operation is /. The matching branch checks the divisor before calculating. Since b is 4.0, the result is 3. The break prevents execution from continuing into default.'},
     mistakes:[['Omitting break unintentionally','Execution may continue into later case labels. Add break unless fall-through is deliberate.'],['Expecting switch to evaluate ranges','Case labels represent discrete constant values, not arbitrary conditions such as mark >= 50. Use if-else for ranges.'],['Ignoring invalid choices','Provide a default branch and explain which options are accepted.']],
     summary:'Switch provides readable multi-way selection for discrete values. Correct use of case, break and default prevents accidental fall-through and gives menu-driven programs predictable behaviour.',
     questions:['What happens when a matching case has no break?','Why is switch unsuitable for a grade range such as 70 to 79?','What responsibility does default serve?','Identify two validation checks required in a calculator.'],
