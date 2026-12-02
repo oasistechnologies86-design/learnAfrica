@@ -9244,45 +9244,36 @@ def create_app() -> Flask:
     def get_course_time(cid):
         try:
             db = get_db()
-            # Safety net
             ensure_column(db, 'courses', 'min_time_seconds', 'INTEGER DEFAULT 0')
             ensure_column(db, 'courses', 'enforce_min_time', 'INTEGER DEFAULT 0')
-            ensure_transactions_table(db)  # also creates time_tracking
+            ensure_transactions_table(db)
+            course = db.execute(
+                'SELECT min_time_seconds, enforce_min_time FROM courses WHERE id=?', (cid,)
+            ).fetchone()
+            if not course:
+                return jsonify({'error': 'Course not found'}), 404
+            required = max(0, int(course['min_time_seconds'] or 0))
+            enforce = bool(course['enforce_min_time']) and required > 0
             tt = db.execute(
                 'SELECT total_seconds FROM time_tracking WHERE user_id=? AND course_id=?',
                 (g.current_user['user_id'], cid)
             ).fetchone()
-            spent = int(tt['total_seconds'] or 0) if tt else 0
-            course = db.execute(
-                'SELECT min_time_seconds, enforce_min_time FROM courses WHERE id=?', (cid,)
-            ).fetchone()
-            required = int(course['min_time_seconds'] or 0) if course else 0
-            enforce = bool(course['enforce_min_time']) if course else False
+            stored = max(0, int(tt['total_seconds'] or 0)) if tt else 0
+            spent = min(stored, required) if enforce else 0
             return jsonify({
                 'spent_seconds': spent,
                 'required_seconds': required if enforce else 0,
                 'enforce': enforce,
-                'met': (not enforce) or (spent >= required),
+                'met': (not enforce) or spent >= required,
             })
         except Exception as e:
             app.logger.error(f'get_course_time: {e}')
-            return jsonify({'spent_seconds': 0, 'required_seconds': 0, 'enforce': False, 'met': True})
+            return jsonify({'error': 'Failed to load course study time'}), 500
 
     @app.route('/api/courses/<cid>/time', methods=['POST'])
     @token_required
     def add_course_time(cid):
-        """Increment time spent on this course.
-
-        SECURITY NOTE (fixed): this endpoint used to trust the client-sent
-        `seconds` value directly (clamped to 0..120), which meant a student
-        could script repeated calls to this endpoint and inflate their
-        tracked time arbitrarily fast, completely bypassing the minimum
-        time-to-complete gate on the final quiz. It is now server-authoritative:
-        the credited amount is computed from the real wall-clock gap between
-        this request and the last recorded heartbeat (`last_seen`), not from
-        anything the client claims. The client's `seconds` value is only used
-        as a "the student is still here" signal, never as the amount credited.
-        """
+        """Record server-timed course study activity, capped at the configured requirement."""
         try:
             d = request.get_json() or {}
             claimed_seconds = int(d.get('seconds') or 0)
@@ -9296,25 +9287,21 @@ def create_app() -> Flask:
             ).fetchone()
             if not course_policy:
                 return jsonify({'error': 'Course not found'}), 404
-            # Time tracking exists only to enforce an instructor-configured
-            # minimum course duration. Do not collect or increment it when off.
-            if not bool(course_policy['enforce_min_time']) or int(course_policy['min_time_seconds'] or 0) <= 0:
-                return jsonify({'message': 'Course minimum-time tracking is disabled', 'added': 0})
+            required = max(0, int(course_policy['min_time_seconds'] or 0))
+            if not bool(course_policy['enforce_min_time']) or required <= 0:
+                return jsonify({'message': 'Course minimum-time tracking is disabled', 'added': 0,
+                                'total_seconds': 0, 'met': False})
 
             uid = g.current_user['user_id']
             existing = db.execute(
                 'SELECT total_seconds, last_seen FROM time_tracking WHERE user_id=? AND course_id=?',
                 (uid, cid)
             ).fetchone()
-
             now = datetime.utcnow()
-            MAX_CREDIT_PER_HEARTBEAT = 120  # hard ceiling regardless of anything else
-
+            MAX_CREDIT_PER_HEARTBEAT = 120
             if not existing:
-                # First heartbeat ever for this user+course: no prior timestamp to
-                # diff against, so credit a small conservative bootstrap amount
-                # rather than trusting the client's number outright.
-                credited = min(claimed_seconds, 30)
+                current_total = 0
+                credited = min(claimed_seconds, 30, required)
                 try:
                     db.execute(
                         'INSERT INTO time_tracking (user_id, course_id, total_seconds, last_seen) VALUES (?,?,?,CURRENT_TIMESTAMP)',
@@ -9324,11 +9311,16 @@ def create_app() -> Flask:
                     try:
                         if hasattr(db, '_conn'): db._conn.rollback()
                     except Exception: pass
+                    credited = min(credited, required)
                     db.execute(
-                        'UPDATE time_tracking SET total_seconds=total_seconds+?, last_seen=CURRENT_TIMESTAMP WHERE user_id=? AND course_id=?',
-                        (credited, uid, cid)
+                        '''UPDATE time_tracking
+                           SET total_seconds=CASE WHEN total_seconds + ? > ? THEN ? ELSE total_seconds + ? END,
+                               last_seen=CURRENT_TIMESTAMP
+                           WHERE user_id=? AND course_id=?''',
+                        (credited, required, required, credited, uid, cid)
                     )
             else:
+                current_total = max(0, int(existing['total_seconds'] or 0))
                 last_seen_raw = existing['last_seen']
                 elapsed_real = 0
                 if last_seen_raw:
@@ -9338,21 +9330,24 @@ def create_app() -> Flask:
                         elapsed_real = (now - last_seen_dt).total_seconds()
                     except Exception:
                         elapsed_real = 0
-                # Credit whichever is smaller: real elapsed time, or the hard
-                # per-heartbeat ceiling. Never the client-claimed value.
-                credited = int(max(0, min(elapsed_real, MAX_CREDIT_PER_HEARTBEAT)))
+                credited = min(max(0, int(min(elapsed_real, MAX_CREDIT_PER_HEARTBEAT))),
+                                max(0, required - current_total))
                 db.execute(
-                    'UPDATE time_tracking SET total_seconds=total_seconds+?, last_seen=CURRENT_TIMESTAMP WHERE user_id=? AND course_id=?',
-                    (credited, uid, cid)
+                    '''UPDATE time_tracking
+                       SET total_seconds=CASE WHEN total_seconds + ? > ? THEN ? ELSE total_seconds + ? END,
+                           last_seen=CURRENT_TIMESTAMP
+                       WHERE user_id=? AND course_id=?''',
+                    (credited, required, required, credited, uid, cid)
                 )
 
             db.commit()
-
             tt = db.execute(
                 'SELECT total_seconds FROM time_tracking WHERE user_id=? AND course_id=?',
                 (uid, cid)
             ).fetchone()
-            return jsonify({'added': credited, 'total_seconds': int(tt['total_seconds'] or 0) if tt else 0})
+            total = min(required, max(0, int(tt['total_seconds'] or 0))) if tt else 0
+            return jsonify({'added': min(credited, total), 'total_seconds': total,
+                            'required_seconds': required, 'met': total >= required})
         except Exception as e:
             app.logger.error(f'add_course_time: {e}')
             try:
