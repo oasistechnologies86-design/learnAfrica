@@ -260,7 +260,7 @@ Object.entries(additionalSections).forEach(([key, additions]) => {
 export default function CppTextbookLesson({ student, lesson }) {
   const componentKey = lesson?.component_key || lesson?.componentKey;
   const chapter = chapters[componentKey] || null;
-  const firstName = (student?.name || '').trim().split(/\\s+/)[0];
+  const firstName = (student?.name || '').trim().split(/\s+/)[0];
   if (!chapter) {
     return (
       <article className="w-full rounded-xl border border-amber-500/30 bg-amber-500/5 p-5" role="alert">
