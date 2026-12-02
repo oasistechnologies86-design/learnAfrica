@@ -511,31 +511,34 @@ export default function BoundedYouTubePlayer({
           </span>
         </div>
         {isReady && (
-          <button
-            type="button"
-            onPointerUp={event => {
-              if (event.pointerType === 'mouse') return;
-              event.preventDefault();
-              event.stopPropagation();
-              lastCenterPointerActivationRef.current = Date.now();
-              togglePlayback();
-              revealControls();
-            }}
-            onClick={event => {
-              event.preventDefault();
-              event.stopPropagation();
-              // Touch browsers may synthesize a click after pointerup. The
-              // pointerup handler already activated playback, so ignore that
-              // follow-up click while preserving mouse and keyboard clicks.
-              if (Date.now() - lastCenterPointerActivationRef.current < 800) return;
-              togglePlayback();
-              revealControls();
-            }}
-            className={`pointer-events-auto absolute left-1/2 top-1/2 z-[60] flex h-16 w-16 -translate-x-1/2 -translate-y-1/2 touch-manipulation items-center justify-center rounded-full border border-white/30 bg-red-600/95 text-white shadow-[0_8px_35px_rgba(0,0,0,0.45)] backdrop-blur-md transition-[opacity,transform] duration-200 ease-out hover:bg-red-500 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-red-400/50 sm:h-[76px] sm:w-[76px] ${controlsVisible || !isPlaying ? 'scale-100 opacity-100' : 'scale-90 opacity-0'}`}
-            aria-label={isPlaying ? 'Pause video' : 'Play video'}
-          >
-            {isPlaying ? <Pause size={29} fill="currentColor" /> : <Play size={29} fill="currentColor" className="ml-1" />}
-          </button>
+          <>
+            <button type="button" onClick={() => { skipBy(-12); revealControls(); }} disabled={!isReady}
+              className={`pointer-events-auto absolute left-[calc(50%-5.25rem)] top-1/2 z-[60] flex h-11 w-11 -translate-x-1/2 -translate-y-1/2 touch-manipulation flex-col items-center justify-center rounded-full border border-white/25 bg-black/65 text-white shadow-lg backdrop-blur-md transition hover:bg-black/85 disabled:opacity-40 sm:left-[calc(50%-6rem)] sm:h-14 sm:w-14 ${controlsVisible || !isPlaying ? 'scale-100 opacity-100' : 'scale-90 opacity-0'}`}
+              aria-label="Back 12 seconds" title="Back 12 seconds">
+              <RotateCcw size={17} /><span className="text-[8px] font-bold leading-none">12</span>
+            </button>
+            <button type="button"
+              onPointerUp={event => {
+                if (event.pointerType === 'mouse') return;
+                event.preventDefault(); event.stopPropagation();
+                lastCenterPointerActivationRef.current = Date.now();
+                togglePlayback(); revealControls();
+              }}
+              onClick={event => {
+                event.preventDefault(); event.stopPropagation();
+                if (Date.now() - lastCenterPointerActivationRef.current < 800) return;
+                togglePlayback(); revealControls();
+              }}
+              className={`pointer-events-auto absolute left-1/2 top-1/2 z-[60] flex h-16 w-16 -translate-x-1/2 -translate-y-1/2 touch-manipulation items-center justify-center rounded-full border border-white/30 bg-red-600/95 text-white shadow-[0_8px_35px_rgba(0,0,0,0.45)] backdrop-blur-md transition-[opacity,transform] duration-200 ease-out hover:bg-red-500 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-red-400/50 sm:h-[76px] sm:w-[76px] ${controlsVisible || !isPlaying ? 'scale-100 opacity-100' : 'scale-90 opacity-0'}`}
+              aria-label={isPlaying ? 'Pause video' : 'Play video'}>
+              {isPlaying ? <Pause size={29} fill="currentColor" /> : <Play size={29} fill="currentColor" className="ml-1" />}
+            </button>
+            <button type="button" onClick={() => { skipBy(12); revealControls(); }} disabled={!isReady}
+              className={`pointer-events-auto absolute left-[calc(50%+5.25rem)] top-1/2 z-[60] flex h-11 w-11 -translate-x-1/2 -translate-y-1/2 touch-manipulation flex-col items-center justify-center rounded-full border border-white/25 bg-black/65 text-white shadow-lg backdrop-blur-md transition hover:bg-black/85 disabled:opacity-40 sm:left-[calc(50%+6rem)] sm:h-14 sm:w-14 ${controlsVisible || !isPlaying ? 'scale-100 opacity-100' : 'scale-90 opacity-0'}`}
+              aria-label="Forward 12 seconds" title="Forward 12 seconds">
+              <RotateCw size={17} /><span className="text-[8px] font-bold leading-none">12</span>
+            </button>
+          </>
         )}
         <div className={`pointer-events-none absolute inset-x-0 bottom-0 z-30 bg-gradient-to-t from-black/95 via-black/75 to-transparent px-3 pb-3 pt-14 transition-all duration-300 sm:px-5 sm:pb-4 ${controlsVisible || !isPlaying ? 'translate-y-0 opacity-100' : 'translate-y-2 opacity-0'}`}>
           <div className="group/timeline pointer-events-auto relative mb-3 flex h-5 items-center">
@@ -576,14 +579,14 @@ export default function BoundedYouTubePlayer({
               aria-label={isPlaying ? 'Pause video' : 'Play video'}>
               {isPlaying ? <Pause size={18} fill="currentColor" /> : <Play size={18} fill="currentColor" className="ml-0.5" />}
             </button>
-            <button type="button" onClick={() => skipBy(-10)} disabled={!isReady}
+            <button type="button" onClick={() => skipBy(-12)} disabled={!isReady}
               className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-white/80 transition hover:bg-white/10 hover:text-white disabled:opacity-40 sm:h-9 sm:w-9"
-              aria-label="Back 10 seconds" title="Back 10 seconds">
+              aria-label="Back 12 seconds" title="Back 12 seconds">
               <RotateCcw size={18} />
             </button>
-            <button type="button" onClick={() => skipBy(10)} disabled={!isReady}
+            <button type="button" onClick={() => skipBy(12)} disabled={!isReady}
               className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-white/80 transition hover:bg-white/10 hover:text-white disabled:opacity-40 sm:h-9 sm:w-9"
-              aria-label="Forward 10 seconds" title="Forward 10 seconds">
+              aria-label="Forward 12 seconds" title="Forward 12 seconds">
               <RotateCw size={18} />
             </button>
             <span className="min-w-0 flex-1 whitespace-nowrap pl-1 text-[11px] font-medium tabular-nums text-white/85 sm:text-xs">
@@ -617,21 +620,21 @@ export default function BoundedYouTubePlayer({
                 <span className="hidden text-[11px] font-semibold sm:inline">Rotate</span>
               </button>
               {showOrientationMenu && (
-                <div className="absolute bottom-[calc(100%+0.75rem)] right-0 z-[100] max-h-[min(70dvh,24rem)] w-[min(18rem,calc(100vw-1.5rem))] overflow-y-auto rounded-xl border border-white/10 bg-[#181818]/[.98] p-1.5 shadow-2xl backdrop-blur-xl" role="menu" aria-label="Screen orientation">
-                  <p className="px-2.5 pb-1.5 pt-1 text-[9px] font-bold uppercase tracking-[0.16em] text-white/40">Screen orientation</p>
+                <div className="absolute bottom-[calc(100%+0.4rem)] right-0 z-[100] max-h-[min(55dvh,18rem)] w-[min(13rem,calc(100vw-1.25rem))] overflow-y-auto rounded-xl border border-white/10 bg-[#181818]/[.98] p-1 shadow-2xl sm:w-64 shadow-2xl backdrop-blur-xl" role="menu" aria-label="Screen orientation">
+                  <p className="px-2 pb-1 pt-1 text-[8px] font-bold uppercase tracking-[0.16em] text-white/40">Screen orientation</p>
                   {[
                     { value: 'landscape', label: 'Landscape', Icon: Monitor },
                     { value: 'portrait', label: 'Portrait', Icon: Smartphone },
                     { value: 'auto', label: 'Automatic', Icon: Smartphone },
                   ].map(option => (
                     <button key={option.value} type="button" role="menuitem" onClick={() => changeScreenOrientation(option.value)}
-                      className="flex w-full items-center justify-between rounded-lg px-2.5 py-2.5 text-xs text-white/85 transition hover:bg-white/10 hover:text-white">
+                      className="flex w-full items-center justify-between rounded-lg px-2 py-2 text-[11px] sm:px-2.5 sm:py-2.5 sm:text-xs text-white/85 transition hover:bg-white/10 hover:text-white">
                       <span className="flex items-center gap-2"><option.Icon size={15} />{option.label}</span>
                       {screenOrientation === option.value && <Check size={14} className="text-red-500" />}
                     </button>
                   ))}
-                  {orientationMessage && <p className="px-2.5 py-2 text-[10px] leading-relaxed text-amber-200" role="status">{orientationMessage}</p>}
-                  <p className="px-2.5 pb-1.5 text-[9px] leading-relaxed text-white/40">Orientation locking depends on your browser and may require fullscreen.</p>
+                  {orientationMessage && <p className="px-2 py-1.5 text-[9px] leading-relaxed text-amber-200" role="status">{orientationMessage}</p>}
+                  <p className="px-2 pb-1 text-[8px] leading-relaxed text-white/40">Orientation locking depends on your browser and may require fullscreen.</p>
                 </div>
               )}
             </div>

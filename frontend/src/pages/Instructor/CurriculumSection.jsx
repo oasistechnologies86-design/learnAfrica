@@ -798,13 +798,13 @@ function CurriculumItemEditor({ item, index, onUpdate, onRemove, onMoveUp, onMov
               </div>
               <div className="space-y-1.5">
                 <label className="text-3xs font-bold uppercase text-muted-foreground flex items-center gap-1.5">
-                  <FileText className="h-3 w-3" /> Lesson Notes / Additional Content
-                  <span className="font-normal normal-case text-muted-foreground/60">(rich text — formatting allowed)</span>
+                  <FileText className="h-3 w-3" /> Lesson Content
+                  <span className="font-normal normal-case text-muted-foreground/60">(shown in the student's Content tab)</span>
                 </label>
                 <RichTextEditor
                   value={item.text_content || item.textContent || item.content || ''}
                   onChange={html => onUpdate({ text_content: html })}
-                  placeholder="Add supplementary notes, transcripts, code samples, or hyperlinks below the video. Use the toolbar for bold, italic, headings, lists, links…"
+                  placeholder="Teach the lesson here with explanations, examples, code samples, headings, lists, and helpful links. Students see this in the Content tab."
                 />
               </div>
               <div className="space-y-1.5">

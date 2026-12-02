@@ -620,19 +620,7 @@ export function LessonPage() {
                 )}
               </div>
             );
-          })() : /* VIDEO or TEXT-ONLY content */
-          lesson.type === 'text' || (!embedUrl && lesson.text_content) ? (
-            <Card className="w-full bg-gradient-to-br from-card to-muted/20 rounded-2xl overflow-hidden">
-              <div className="flex items-center gap-2 px-5 py-3 border-b border-border bg-muted/30">
-                <FileText className="h-4 w-4 text-primary" />
-                <span className="text-sm font-semibold">Lesson Content</span>
-              </div>
-              <RichTextViewer
-                html={lesson.text_content || lesson.textContent || ''}
-                className="max-h-[600px]"
-              />
-            </Card>
-          ) : embedUrl && (
+          })() : embedUrl && (
             <>
               {/* Video is constrained to the same column as the rest of the lesson
                   (max-w-4xl) and centred, so it no longer dominates wide desktops.
@@ -681,18 +669,6 @@ export function LessonPage() {
                   )}
                 </div>
               </div>
-              {/* Rich text notes / supplementary content below the video */}
-              {(lesson.text_content || lesson.textContent) && (
-                <Card className="w-full mt-6 bg-gradient-to-br from-card to-muted/20 rounded-2xl overflow-hidden">
-                  <div className="flex items-center gap-2 px-5 py-3 border-b border-border bg-muted/30">
-                    <FileText className="h-4 w-4 text-primary" />
-                    <span className="text-sm font-semibold">Lesson Notes</span>
-                  </div>
-                  <RichTextViewer
-                    html={lesson.text_content || lesson.textContent || ''}
-                  />
-                </Card>
-              )}
             </>
           )}
 
@@ -758,11 +734,19 @@ export function LessonPage() {
               {/* Content */}
               {activeTab === 'content' && (
                 <div>
-                  {lesson.content ? (
-                    <div className="prose prose-slate dark:prose-invert max-w-none prose-headings:font-bold prose-headings:tracking-tight prose-p:text-muted-foreground prose-p:leading-7"
-                      dangerouslySetInnerHTML={{ __html: sanitizeHtml(lesson.content) }} />
+                  {(lesson.text_content || lesson.textContent || lesson.content) ? (
+                    <div className="rounded-2xl border border-border bg-card/60 p-4 shadow-sm sm:p-6">
+                      <div className="mb-5 flex items-center gap-2 border-b border-border pb-3">
+                        <BookOpen className="h-5 w-5 text-primary" />
+                        <h2 className="text-base font-bold tracking-tight text-foreground sm:text-lg">Lesson Content</h2>
+                      </div>
+                      <RichTextViewer html={lesson.text_content || lesson.textContent || lesson.content || ''} className="max-w-none" />
+                    </div>
                   ) : (
-                    <p className="text-muted-foreground italic text-sm">No written content for this lesson.</p>
+                    <div className="rounded-xl border border-dashed border-border px-5 py-10 text-center">
+                      <FileText className="mx-auto mb-3 h-8 w-8 text-muted-foreground/40" />
+                      <p className="text-sm font-semibold text-muted-foreground">No written content for this lesson.</p>
+                    </div>
                   )}
                   {isQuizLesson && !currentLessonFinished && (
                     <div className="mt-6">
