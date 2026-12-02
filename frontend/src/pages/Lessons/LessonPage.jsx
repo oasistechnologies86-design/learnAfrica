@@ -184,11 +184,12 @@ function SidebarContent({ sections, allLessons, lessonId, courseId, onClose }) {
                   </div>
                   <div className="flex-1 min-w-0">
                     <p className="truncate font-bold tracking-tight leading-tight">{l.title}</p>
-                    <p className={cn('text-2xs mt-0.5 font-medium opacity-70',
-                      isCurrent ? 'text-primary-foreground' : 'text-muted-foreground')}>
-                      {isQuiz ? (l.is_final ? 'Final Examination' : 'Lesson Test') : l.duration || ''}
-                      {l.is_final ? ' · Final' : ''}
-                    </p>
+                    {isQuiz && (
+                      <p className={cn('text-2xs mt-0.5 font-medium opacity-70',
+                        isCurrent ? 'text-primary-foreground' : 'text-muted-foreground')}>
+                        {l.is_final ? 'Final Examination' : 'Lesson Test'}
+                      </p>
+                    )}
                   </div>
                 </Link>
               );
@@ -467,8 +468,10 @@ export function LessonPage() {
             <Link to={`/courses/${courseId}`} className="inline-flex shrink-0 items-center gap-2 text-xs font-semibold text-muted-foreground hover:text-primary">
               <ChevronLeft className="h-4 w-4" /><span>Course</span>
             </Link>
-            <span className="h-5 w-px bg-border" />
-            <p className="max-w-[220px] shrink-0 truncate text-xs font-bold text-foreground">{lesson.courseTitle || 'Course lessons'}</p>
+            {lesson.courseTitle && <>
+              <span className="h-5 w-px bg-border" />
+              <p className="max-w-[220px] shrink-0 truncate text-xs font-bold text-foreground">{lesson.courseTitle}</p>
+            </>}
             <div className="h-1.5 min-w-[100px] max-w-[220px] flex-1 overflow-hidden rounded-full bg-muted">
               <div className="h-full rounded-full bg-primary transition-all duration-500"
                 style={{ width: `${allLessons.length ? Math.round((allLessons.filter(l => l.is_completed || l.isCompleted).length / allLessons.length) * 100) : 0}%` }} />
@@ -614,6 +617,45 @@ export function LessonPage() {
                       </div>
                     )}
 
+                    {/* Desktop lesson actions sit directly below the lesson title,
+                        matching the supplied desktop reference. Mobile keeps its
+                        fixed bottom navigation. */}
+                    {lesson.type !== 'custom' && !isQuizLesson && (
+                      <div className="hidden lg:flex w-full max-w-4xl mx-auto items-center justify-between gap-4 border-b border-border pb-5 mb-5">
+                        <div className="flex flex-1 justify-start">
+                          {prevLesson && (
+                            <Link to={`/learn/course/${courseId}/lesson/${prevLesson.id}`}>
+                              <Button variant="outline" className={navBtnClass}>
+                                <ChevronLeft className="h-5 w-5" />
+                                <span>Previous</span>
+                              </Button>
+                            </Link>
+                          )}
+                        </div>
+                        <div className="flex flex-1 justify-center">
+                          {!currentLessonFinished ? (
+                            <Button onClick={handleMarkComplete} disabled={isSaving}
+                              className="w-full max-w-[148px] h-9 px-2 font-bold uppercase tracking-wide text-[10px] sm:text-xs shadow-md active:scale-95 transition-all flex items-center justify-center gap-1.5">
+                              <CheckCircle className="h-4 w-4 shrink-0" />
+                              <span>{isSaving ? 'Saving...' : 'Mark Complete'}</span>
+                            </Button>
+                          ) : (
+                            <div className="px-4 py-2 rounded-full bg-success/10 border border-success/20 flex items-center gap-2">
+                              <CheckCircle className="h-3.5 w-3.5 text-success" />
+                              <span className="text-3xs font-black uppercase tracking-tighter text-success">Finished</span>
+                            </div>
+                          )}
+                        </div>
+                        <div className="flex flex-1 justify-end">
+                          <Button variant="outline" className={navBtnClass}
+                            onClick={() => nextLesson && navigate(`/learn/course/${courseId}/lesson/${nextLesson.id}`)}
+                            disabled={!currentLessonFinished || !nextLesson}>
+                            <span>Next</span>
+                            <ChevronRight className="h-5 w-5" />
+                          </Button>
+                        </div>
+                      </div>
+                    )}
 
           {/* Safety fallback: if none of the above rendered anything,
               show a helpful placeholder instead of a blank white page. */}
@@ -934,8 +976,8 @@ export function LessonPage() {
             )}
 
             {/* ── Sticky bottom nav bar ── */}
-            <div className="h-24" aria-hidden="true" />
-            <div className={cn("fixed bottom-0 left-0 right-0 z-40 border-t border-border bg-background/95 backdrop-blur-md shadow-[0_-2px_12px_rgba(0,0,0,0.08)]", desktopContentsOpen ? "lg:right-80" : "lg:right-0")}>
+            <div className="h-24 lg:hidden" aria-hidden="true" />
+            <div className={cn("fixed bottom-0 left-0 right-0 z-40 border-t border-border bg-background/95 backdrop-blur-md shadow-[0_-2px_12px_rgba(0,0,0,0.08)] lg:hidden", desktopContentsOpen ? "lg:right-80" : "lg:right-0")}>
               <div className="max-w-4xl mx-auto px-4 py-3">
                 <div className="flex items-center justify-between gap-4">
 
