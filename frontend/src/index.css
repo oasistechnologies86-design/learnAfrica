@@ -510,6 +510,11 @@ button:disabled,
 .custom-lesson-content-end { height:1px; }
 .custom-lesson-system { padding-bottom:24px; }
 .custom-lesson-sticky-action {
+  /* The cue is portalled to document.body, outside the page-scoped palette. */
+  --lesson-green: var(--primary);
+  --lesson-green-dark: color-mix(in oklab, var(--primary) 78%, var(--foreground));
+  --lesson-line: var(--border);
+  --lesson-surface: var(--background);
   position:fixed;z-index:60;left:50%;bottom:calc(1.25rem + env(safe-area-inset-bottom));
   transform:translateX(-50%);width:max-content;max-width:calc(100vw - 2rem);
   margin:0;display:flex;justify-content:center;pointer-events:none;
@@ -518,8 +523,8 @@ button:disabled,
   pointer-events:auto;position:relative;display:inline-flex;align-items:center;justify-content:center;
   gap:8px;min-height:36px;padding:7px 12px;border:1px solid color-mix(in oklab,var(--lesson-green) 38%,var(--lesson-line));
   border-radius:999px;color:var(--lesson-green-dark);
-  background:color-mix(in oklab,var(--lesson-surface) 96%,var(--lesson-green));
-  box-shadow:0 3px 12px rgba(0,0,0,.09);
+  background:color-mix(in oklab,var(--lesson-surface) 88%,var(--lesson-green));
+  box-shadow:0 4px 15px rgba(0,0,0,.12);
   font-size:11px;font-weight:600;letter-spacing:.005em;text-shadow:none;
   transition:transform .2s ease,box-shadow .2s ease,background .2s ease,border-color .2s ease;
 }
