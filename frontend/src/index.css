@@ -510,6 +510,11 @@ button:disabled,
 .custom-lesson-content-end { height:1px; }
 .custom-lesson-system { padding-bottom:24px; }
 .custom-lesson-sticky-action {
+  /* The cue is portalled to document.body, outside the page-scoped palette. */
+  --lesson-green: var(--primary);
+  --lesson-green-dark: color-mix(in oklab, var(--primary) 78%, var(--foreground));
+  --lesson-line: var(--border);
+  --lesson-surface: var(--background);
   position:fixed;z-index:60;left:50%;bottom:calc(1.25rem + env(safe-area-inset-bottom));
   transform:translateX(-50%);width:max-content;max-width:calc(100vw - 2rem);
   margin:0;display:flex;justify-content:center;pointer-events:none;
