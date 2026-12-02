@@ -714,11 +714,11 @@ export function PreviewCoursePage() {
                 <>
               {/* Tabs */}
               <div className="border-b border-border mb-8">
-                <div className="flex items-center gap-4 sm:gap-10 overflow-x-auto pb-px">
+                <div className="flex items-center gap-3 sm:gap-10 overflow-x-auto pb-px">
                   {['content','resources','notes','discussion'].map(id => (
                     <button key={id} onClick={() => setActiveTab(id)}
                       className={cn(
-                        'flex items-center gap-2 pb-4 text-sm font-bold transition-all whitespace-nowrap capitalize border-b-2 tracking-wide shrink-0',
+                        'flex items-center gap-1.5 sm:gap-2 pb-4 text-xs sm:text-sm font-bold transition-all whitespace-nowrap capitalize border-b-2 tracking-wide shrink-0',
                         activeTab === id
                           ? 'border-primary text-primary translate-y-[1px]'
                           : 'border-transparent text-muted-foreground hover:text-foreground'
@@ -744,8 +744,8 @@ export function PreviewCoursePage() {
                 {activeTab === 'content' && (
                   <div>
                     {(activeLesson.text_content || activeLesson.textContent || activeLesson.content) ? (
-                      <div className="rounded-2xl border border-border bg-card/60 p-4 shadow-sm sm:p-6">
-                        <RichTextViewer html={activeLesson.text_content || activeLesson.textContent || activeLesson.content || ''} className="max-w-none" />
+                      <div className="rounded-2xl border border-border bg-card/60 p-3 sm:p-6 shadow-sm">
+                        <RichTextViewer html={activeLesson.text_content || activeLesson.textContent || activeLesson.content || ''} className="max-w-none px-3 py-4 sm:p-6 text-sm sm:text-base" />
                       </div>
                     ) : (
                       <div className="rounded-xl border border-dashed border-border px-5 py-10 text-center">
