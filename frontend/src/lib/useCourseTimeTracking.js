@@ -153,12 +153,12 @@ export function useCourseTimeTracking(courseId, { ready = true } = {}) {
         fetch(`${API_BASE}/api/courses/${courseId}/time`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-          body: JSON.stringify({ seconds: Math.min(delta, Math.max(0, timeRequired - timeSpent)) }),
+          body: JSON.stringify({ seconds: delta }),
           keepalive: true,
         }).catch(() => {});
       } catch (_) {}
     };
-  }, [courseId, trackingEnabled, timeRequired, timeSpent]);
+  }, [courseId, trackingEnabled]);
 
   const confirmContinue = useCallback(() => setShowCheckin(false), []);
 
