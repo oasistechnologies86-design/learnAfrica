@@ -656,7 +656,7 @@ export function PreviewCoursePage() {
             );
           })() : embedSrc && (
             <>
-              <div className="aspect-video w-full bg-slate-950 relative shadow-inner rounded-2xl overflow-hidden">
+              <div className="mx-auto w-full lg:max-w-[720px]"><div className="aspect-video w-full bg-slate-950 relative shadow-inner rounded-2xl overflow-hidden">
                 {isYouTube ? (
                   <BoundedYouTubePlayer
                     url={activeLesson?.videoUrl || activeLesson?.video_url || ''}
@@ -696,6 +696,7 @@ export function PreviewCoursePage() {
                     <source src={embedSrc} type="video/mp4" />
                   </video>
                 )}
+              </div>
               </div>
 
             </>
