@@ -122,7 +122,8 @@ export function useCourseTimeTracking(courseId, { ready = true } = {}) {
       .then(r => r.ok ? r.json() : null)
       .then(d => {
         if (d && typeof d.total_seconds === 'number') {
-          const total = Math.min(Number(timeRequired || 0), d.total_seconds);
+          const total = Math.min(timeRequiredRef.current, Math.max(0, Number(d.total_seconds) || 0));
+          timeSpentRef.current = total;
           setTimeSpent(total);
           setTimeMet(Boolean(d.met));
           if (d.met === true) setTrackingEnabled(false);
@@ -130,7 +131,7 @@ export function useCourseTimeTracking(courseId, { ready = true } = {}) {
         return d;
       })
       .catch(() => null);
-  }, [courseId, authedFetch, trackingEnabled, timeRequired]);
+  }, [courseId, authedFetch, trackingEnabled]);
 
   // Local ticker: increments the displayed time every second while visible,
   // sends a heartbeat every 30s, and pauses for an engagement check-in every
@@ -154,9 +155,12 @@ export function useCourseTimeTracking(courseId, { ready = true } = {}) {
       }
       timeTickRef.current += 1;
       sinceCheckinRef.current += 1;
-      setTimeSpent(t => Math.min(timeRequiredRef.current, t + 1));
+      // Advance the ref and UI together; do not wait for a React effect to sync.
+      const nextSpent = Math.min(timeRequiredRef.current, timeSpentRef.current + 1);
+      timeSpentRef.current = nextSpent;
+      setTimeSpent(nextSpent);
 
-      if (timeSpentRef.current + 1 >= timeRequiredRef.current) {
+      if (nextSpent >= timeRequiredRef.current) {
         const delta = timeTickRef.current;
         timeTickRef.current = 0;
         sinceCheckinRef.current = 0;
