@@ -87,7 +87,6 @@ export default function CustomLessonFrame({
   isCompleted = false, isSaving = false, navigationOpen = false
 }) {
   const readingRef = React.useRef(null);
-  const completionButtonRef = React.useRef(null);
   const contentRef = React.useRef(null);
   const sentenceNodesRef = React.useRef([]);
   const sentencesRef = React.useRef([]);
@@ -355,7 +354,6 @@ export default function CustomLessonFrame({
     scrollTarget.addEventListener('pointerdown', markManualScroll, { passive: true });
 
     const completionButton = readingRef.current?.querySelector('.custom-lesson-completion button');
-    completionButtonRef.current = completionButton || null;
     const updateCueVisibility = () => {
       if (navigationOpen || !canComplete || !completionButton) {
         setShowReadingCue(false);
@@ -385,7 +383,6 @@ export default function CustomLessonFrame({
 
     return () => {
       observer?.disconnect();
-      completionButtonRef.current = null;
       scrollTarget.removeEventListener('scroll', updateCueVisibility);
       window.removeEventListener('resize', updateCueVisibility);
       scrollTarget.removeEventListener('wheel', markManualScroll);
