@@ -119,21 +119,21 @@ def run_checks():
           response.status_code == 200 and (response.get_json() or {}).get('enforce') is False,
           response.get_json())
 
-    # The first heartbeat is conservatively limited to 30 seconds even if the
-    # browser claims a much larger amount.
+    # The first heartbeat establishes a server timestamp but credits no time,
+    # regardless of the amount claimed by the browser.
     response = client.post('/api/courses/course-1/time', headers=headers_1, json={'seconds': 9999})
     data = response.get_json() or {}
-    check('first heartbeat cannot inflate time from a client claim',
-          response.status_code == 200 and data.get('added') == 30 and data.get('total_seconds') == 30,
+    check('first heartbeat establishes a baseline without crediting claimed time',
+          response.status_code == 200 and data.get('added') == 0 and data.get('total_seconds') == 0,
           data)
 
-    # Simulate elapsed server time. The second heartbeat is limited by the
-    # actual 60-second gap and the final heartbeat can only add the remainder.
+    # Simulate elapsed server time. Each heartbeat credits only the server-
+    # measured gap, capped by the configured remaining requirement.
     age_last_seen(60)
     response = client.post('/api/courses/course-1/time', headers=headers_1, json={'seconds': 9999})
     data = response.get_json() or {}
     check('heartbeat credits server elapsed time, not claimed seconds',
-          response.status_code == 200 and data.get('total_seconds') == 90 and data.get('added') == 60,
+          response.status_code == 200 and data.get('total_seconds') == 60 and data.get('added') == 60,
           data)
 
     age_last_seen(60)
