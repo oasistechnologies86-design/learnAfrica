@@ -404,7 +404,7 @@ export function LessonPage() {
   );
 
   if (error || !lesson) return (
-    <div className="flex min-h-screen flex-col bg-background font-sans antialiased text-foreground lg:h-[calc(100dvh-4rem)] lg:min-h-0 lg:overflow-hidden">
+    <div className="flex flex-col bg-background font-sans antialiased text-foreground">
       <header className="border-b border-border bg-background/95 backdrop-blur p-4">
         <Link to={`/courses/${courseId}`}
           className="flex items-center gap-2 text-sm font-medium text-muted-foreground hover:text-primary transition-colors">
@@ -436,7 +436,7 @@ export function LessonPage() {
   const navBtnClass = "h-9 min-w-[82px] px-2 sm:px-3 border-primary text-primary hover:bg-primary hover:text-primary-foreground transition-all duration-200 flex items-center justify-center gap-1.5 shrink-0 text-[11px] sm:text-xs";
 
   return (
-    <div className="flex flex-col bg-background font-sans antialiased text-foreground">
+    <div className="flex min-h-screen flex-col bg-background font-sans antialiased text-foreground lg:h-[calc(100dvh-4rem)] lg:min-h-0 lg:overflow-hidden">
       <CourseTimeBar timeSpent={timeSpent} timeRequired={timeRequired} timeEnforce={timeEnforce} />
       <EngagementCheckinModal show={showCheckin} onContinue={confirmContinue} />
 
