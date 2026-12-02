@@ -73,7 +73,7 @@ export const customLessonRegistry = {
     component: CppTextbookLesson,
   },
   'cpp-lesson-08-switch-calculator': {
-    label: 'C++ Textbook · 08 · Switch Statements and Calculator',
+    label: 'C++ Textbook · 08 · Switch Statements and an Improved Calculator',
     component: CppTextbookLesson,
   },
   'cpp-lesson-09-while-loops': {

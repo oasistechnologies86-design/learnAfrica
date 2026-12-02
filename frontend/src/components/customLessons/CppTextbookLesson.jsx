@@ -3,7 +3,7 @@ import React from 'react';
 // Sixteen standalone C++ textbook lessons. The lesson key selects the chapter;
 const chapters = {
   'cpp-lesson-01-introduction-setup': {
-    title: 'Introduction to C++ and Development Setup',
+    title: 'Introduction and Development Setup',
     intro: 'C++ is a general-purpose programming language used to build applications, games, operating systems and performance-critical software. A C++ program is written as source code, compiled into an executable program, and then run.',
     sections: [
       ['How a C++ program works', 'You write instructions in a source file, commonly named main.cpp. A compiler checks the instructions and translates them into machine code. If the compiler reports an error, correct the source and compile again.'],
@@ -14,7 +14,7 @@ const chapters = {
     practice: 'Create a program that prints your name, your course and one reason you want to learn C++. Put each item on a separate output line.'
   },
   'cpp-lesson-02-variables-data-types': {
-    title: 'Variables and Fundamental Data Types',
+    title: 'Variables and Data Types',
     intro: 'A variable is a named storage location whose value a program can use or change. Every variable has a type, and its type determines what kind of value it can hold and which operations are appropriate.',
     sections: [
       ['Declaring and initializing', 'A declaration gives a variable a name and type. Initialization supplies its first value. Prefer initializing a variable when you declare it so that you do not accidentally use an unknown value.', 'int age = 23;\ndouble price = 19.95;\nchar grade = \'A\';\nbool isEnrolled = true;'],
@@ -91,7 +91,7 @@ const chapters = {
     practice: 'Create a menu-driven calculator for +, -, * and /. Reject unknown operations and prevent division by zero.'
   },
   'cpp-lesson-09-while-loops': {
-    title: 'While Loops and a Guessing Game',
+    title: 'While Loops and Guessing Game',
     intro: 'A loop repeats a block of code. A while loop checks its condition before each repetition, so its body may run zero times if the condition is initially false.',
     sections: [
       ['While loop structure', 'The loop continues while its condition remains true. Make sure something inside the loop changes the condition, otherwise the program may never stop.', 'int count = 1;\nwhile (count <= 5) {\n    std::cout << count << " ";\n    ++count;\n}'],
@@ -180,14 +180,100 @@ const chapters = {
   }
 };
 
+
+
+// Expanded textbook material follows the same 16-part sequence as the companion
+// video course. These additions deepen the reading without creating extra lessons.
+const additionalSections = {
+  'cpp-lesson-01-introduction-setup': [
+    ['Install and prepare a C++ environment', 'On Windows, install a C++ toolchain such as the MinGW-w64 GCC compiler or use an IDE that bundles a compiler. On macOS, install the Xcode Command Line Tools or another supported compiler. On Linux, install GCC or Clang through your distribution package manager. After installation, confirm that the compiler is available from your terminal and check its version. The exact menu names differ by operating system, so follow the instructions for the toolchain you choose.'],
+    ['Create, compile and run a project', 'Create a folder for your project and save the source file with a .cpp extension. Open the folder in your editor, compile the source, read any diagnostics, and run the executable. Keep source files separate from generated build files so that you can find and maintain your work.'],
+    ['Draw a simple shape with console output', 'Console output can be arranged into rows to create a simple text shape. Each line is a separate string, and spaces help position the characters. This is a useful first exercise in controlling output before learning loops.', '#include <iostream>\\nint main() {\\n    std::cout << \"  *  \\\\n\";\\n    std::cout << \" *** \\\\n\";\\n    std::cout << \"*****\\\\n\";\\n    return 0;\\n}']
+  ],
+  'cpp-lesson-02-variables-data-types': [
+    ['Constants and choosing a suitable type', 'Use const when a value should not change after initialization. For example, a tax rate or the number of days in a week is usually better represented as a constant. Use double for calculations that need a fractional part, and remember that floating-point values can have small representation inaccuracies.'],
+    ['Type conversion and safe calculations', 'C++ may convert values between types during an expression or assignment. Be deliberate about conversions: assigning a decimal to an integer discards the fractional part. Convert explicitly when the intended change is clear, and avoid narrowing values unexpectedly.']
+  ],
+  'cpp-lesson-03-strings-math': [
+    ['Useful string operations', 'The length or size of a string tells you how many characters it contains. You can access individual characters with an index, but valid character indexes run from zero to size() minus one. Check that a string is not empty before accessing its first character.'],
+    ['Operator precedence and remainder', 'Multiplication, division and remainder are evaluated before addition and subtraction unless parentheses change the order. The remainder operator is useful for checking whether a number is even: a number is even when number % 2 equals zero.']
+  ],
+  'cpp-lesson-04-user-input-projects': [
+    ['Build a two-number calculator', 'Ask the user for two numbers and an operation. Read the values, perform the selected calculation, and print a clearly labelled result. Check for division by zero before dividing. Keep input, calculation and output as separate steps so each part is easy to test.'],
+    ['Build a Mad Libs word game', 'A Mad Libs program asks the player for words such as a name, place, adjective and verb, then inserts those answers into a prepared story. Use std::getline when an answer may contain spaces. Give each prompt a clear label and print the completed story after all answers have been collected.'],
+    ['Test interactive programs', 'Try ordinary input, values at the boundaries, and unexpected input. A beginner program can first assume valid numeric input, but a more reliable program should check whether extraction succeeded and recover or report an error when it did not.']
+  ],
+  'cpp-lesson-05-arrays': [
+    ['Initialize and inspect every element', 'An array can be initialized with a brace-enclosed list. If fewer values are supplied than the array size, remaining elements are value-initialized when the list initialization form is used. Use loops to inspect or update the elements consistently.'],
+    ['Find a value and calculate statistics', 'A common array task is to search for a target value. Visit each element, compare it with the target, and record whether a match was found. Similar loops can calculate a total, average, minimum or maximum.']
+  ],
+  'cpp-lesson-06-functions': [
+    ['Pass values and avoid unnecessary repetition', 'A function parameter receives an argument when the function is called. Passing by value gives the function its own copy. For larger objects, passing by const reference can avoid a copy while preventing the function from modifying the original object.'],
+    ['Keep functions focused', 'A function should usually perform one clearly described task. Give it a name that explains its purpose, use parameters for the information it needs, and return a result when the caller needs one. Small focused functions are easier to test and reuse.']
+  ],
+  'cpp-lesson-07-if-else': [
+    ['Combine conditions carefully', 'Use && when every condition must be true and || when at least one condition must be true. C++ uses short-circuit evaluation: the second part of an && expression is skipped when the first part is false, and the second part of an || expression is skipped when the first part is true.'],
+    ['Avoid common condition mistakes', 'Use == to compare values and = to assign a value. Check the order of else-if branches because the first true branch wins. Test values just below, exactly on, and just above each boundary in a grading or eligibility rule.']
+  ],
+  'cpp-lesson-08-switch-calculator': [
+    ['Handle invalid operations and edge cases', 'A calculator should tell the user when an operation is not supported instead of silently returning a misleading answer. For division, check the divisor before performing the operation. Consider whether decimal division is required and choose numeric types accordingly.'],
+    ['Organize a menu-driven program', 'Display the available operations, read the user selection, and handle that selection in one switch statement. Keep each case short; move more complex calculations into functions when the program grows.']
+  ],
+  'cpp-lesson-09-while-loops': [
+    ['Validate a repeated input', 'A while loop can keep asking until a value meets a rule, such as a mark between zero and one hundred. Explain the valid range in the prompt and ensure every unsuccessful attempt leads to another input.'],
+    ['Trace loop execution', 'Before running a loop, write down the initial value, condition, body update and stopping value. Trace a few iterations by hand. This helps identify off-by-one errors and loops that never terminate.']
+  ],
+  'cpp-lesson-10-for-loops': [
+    ['Understand loop boundaries', 'A loop using i < limit stops before limit, while i <= limit includes limit. Choose the condition to match the number of repetitions required. Be careful when counting array elements: an array of length n uses indexes from zero through n - 1.'],
+    ['Use loops to build patterns', 'Nested for loops can print rows of characters, multiplication tables and rectangular patterns. The outer loop controls the rows; the inner loop controls the items printed in each row.']
+  ],
+  'cpp-lesson-11-two-dimensional-arrays': [
+    ['Calculate row and column totals', 'A nested loop can calculate a total for each row or column. Reset the running total at the correct point: reset it once per row for row totals, or once per column for column totals.'],
+    ['Check dimensions and indexes', 'For an array declared as values[rows][columns], the first index must be smaller than rows and the second smaller than columns. Keep the loop limits tied to the correct dimension to avoid accessing memory outside the array.']
+  ],
+  'cpp-lesson-12-comments-pointers': [
+    ['Pointer types and nullptr', 'An int pointer is intended to point to an int, while a char pointer is intended to point to a char. nullptr represents a pointer that currently points to no object. A pointer must be valid and point to a live object before it is dereferenced.'],
+    ['Understand why pointers matter', 'Pointers are used when working with dynamically allocated objects, efficient function interfaces and data structures such as linked lists. They are powerful, but ownership and object lifetime must be considered carefully. Prefer safer standard-library tools when they meet the requirement.']
+  ],
+  'cpp-lesson-13-classes-objects': [
+    ['Construct objects and access members', 'Create an object by declaring a variable with the class name as its type. Use the dot operator to call a public member function or access a public data member. Each object maintains its own non-static data.'],
+    ['Design a class around responsibility', 'Choose members that describe the object and functions that express what it can do. Keep data private when it needs protection, and expose a small public interface that makes valid use straightforward.']
+  ],
+  'cpp-lesson-14-constructors': [
+    ['Default and parameterized construction', 'A default constructor creates an object without caller-supplied values. A parameterized constructor accepts information needed for initialization. If you declare your own constructor, the compiler does not automatically provide every form of default construction.'],
+    ['Initialize objects into a valid state', 'A constructor should establish the conditions that make an object safe to use. Validate incoming values where necessary and initialize every data member. Member initializer lists are especially important for const members and reference members.']
+  ],
+  'cpp-lesson-15-getters-setters': [
+    ['Control updates with validation', 'A setter is not required for every private member. Provide one only when callers need to change that value. A setter can reject an invalid value, preserve an invariant, or return a status to tell the caller whether the update succeeded.'],
+    ['Use const-correct getters', 'A getter that only reads an object should normally be marked const. This documents its behaviour and allows it to be called on const objects. Return values or references deliberately so callers cannot accidentally bypass the class design.']
+  ],
+  'cpp-lesson-16-inheritance': [
+    ['Understand inherited access', 'Public inheritance preserves the public interface of the base class for users of the derived class. Private base members are not directly accessible from the derived class. Protected members are accessible to derived classes but are not part of the ordinary public interface.'],
+    ['Override virtual functions', 'A base class can declare a function virtual so a derived class can provide a specialised implementation. Use the override keyword on the derived function to ask the compiler to verify that it really overrides a base virtual function.'],
+    ['Review the full course before the final examination', 'This is the final teaching section in the 16-section sequence. Before attempting the C++ Final Examination, review the complete progression: setup and output; variables and types; strings and calculations; input and projects; arrays; functions; if/else; switch; while and for loops; two-dimensional arrays; comments and pointers; classes and objects; constructors; getters and setters; and inheritance. The examination belongs after this inheritance lesson in Section 16, not in a new Section 17.']
+  ]
+};
+Object.entries(additionalSections).forEach(([key, additions]) => {
+  if (chapters[key]) chapters[key].sections.push(...additions);
+});
+
 export default function CppTextbookLesson({ student, lesson }) {
-  const chapter = chapters[lesson?.component_key || lesson?.componentKey] || chapters['cpp-lesson-01-introduction-setup'];
-  const firstName = (student?.name || '').trim().split(/\\s+/)[0];
+  const componentKey = lesson?.component_key || lesson?.componentKey;
+  const chapter = chapters[componentKey] || null;
+  const firstName = (student?.name || '').trim().split(/\s+/)[0];
+  if (!chapter) {
+    return (
+      <article className="w-full rounded-xl border border-amber-500/30 bg-amber-500/5 p-5" role="alert">
+        <h1 className="text-xl font-bold">Textbook lesson unavailable</h1>
+        <p className="mt-2 text-sm text-muted-foreground">This lesson is linked to an unknown C++ textbook chapter. Please ask the course instructor to check its custom lesson selection.</p>
+      </article>
+    );
+  }
   return (
     <article className="w-full space-y-8 py-5">
       <header className="space-y-3 border-b border-border pb-6">
         <p className="text-sm font-semibold tracking-wide text-primary">C++ PROGRAMMING FOR BEGINNERS · TEXTBOOK LESSON</p>
-        <h1 className="text-3xl sm:text-4xl font-extrabold leading-tight">{lesson?.title || chapter.title}</h1>
+        <h1 className="text-3xl sm:text-4xl font-extrabold leading-tight">{chapter.title}</h1>
         <p className="text-base sm:text-lg leading-relaxed text-muted-foreground">{firstName ? firstName + ', ' : ''}{chapter.intro}</p>
       </header>
       {chapter.sections.map(([heading, explanation, code], index) => (
