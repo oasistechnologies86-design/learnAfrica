@@ -404,7 +404,7 @@ export function LessonPage() {
   );
 
   if (error || !lesson) return (
-    <div className="flex h-[calc(100dvh-4rem)] min-h-0 flex-col overflow-hidden bg-background font-sans antialiased text-foreground">
+    <div className="flex min-h-screen flex-col bg-background font-sans antialiased text-foreground lg:h-[calc(100dvh-4rem)] lg:min-h-0 lg:overflow-hidden">
       <header className="border-b border-border bg-background/95 backdrop-blur p-4">
         <Link to={`/courses/${courseId}`}
           className="flex items-center gap-2 text-sm font-medium text-muted-foreground hover:text-primary transition-colors">
@@ -441,7 +441,7 @@ export function LessonPage() {
       <EngagementCheckinModal show={showCheckin} onContinue={confirmContinue} />
 
       {/* ── HEADER (teammate's exact header) ── */}
-      <header className="relative z-[55] shrink-0 border-b border-border bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/90 shadow-sm">
+      <header className="sticky top-16 z-[55] shrink-0 border-b border-border bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/90 shadow-sm lg:relative lg:top-auto">
         <div className="flex h-14 items-center justify-between px-4 sm:px-6">
           <div className="flex items-center gap-4">
             {showSidebar ? (
@@ -487,10 +487,10 @@ export function LessonPage() {
       </header>
 
       {/* ── BODY ── */}
-      <div className="flex min-h-0 flex-1 overflow-hidden">
+      <div className="flex flex-1 overflow-hidden lg:min-h-0">
 
         {/* ── MAIN (scrollable) ── */}
-        <main className="min-h-0 min-w-0 flex-1 overflow-y-auto overscroll-contain outline-none px-4 sm:px-6 lg:px-8 py-6">
+        <main className="min-w-0 flex-1 overflow-y-auto overscroll-contain outline-none px-4 sm:px-6 lg:px-8 py-6 lg:min-h-0">
 
           {/* ── PERSISTENT LEARNING-TIME BANNER ── */}
           {/* Shown on every lesson page when the instructor has enforced a minimum time. */}
