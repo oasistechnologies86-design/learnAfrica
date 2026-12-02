@@ -620,21 +620,21 @@ export default function BoundedYouTubePlayer({
                 <span className="hidden text-[11px] font-semibold sm:inline">Rotate</span>
               </button>
               {showOrientationMenu && (
-                <div className="absolute bottom-[calc(100%+0.75rem)] right-0 z-[100] max-h-[min(70dvh,24rem)] w-[min(18rem,calc(100vw-1.5rem))] overflow-y-auto rounded-xl border border-white/10 bg-[#181818]/[.98] p-1.5 shadow-2xl backdrop-blur-xl" role="menu" aria-label="Screen orientation">
-                  <p className="px-2.5 pb-1.5 pt-1 text-[9px] font-bold uppercase tracking-[0.16em] text-white/40">Screen orientation</p>
+                <div className="absolute bottom-[calc(100%+0.4rem)] right-0 z-[100] max-h-[min(55dvh,18rem)] w-[min(13rem,calc(100vw-1.25rem))] overflow-y-auto rounded-xl border border-white/10 bg-[#181818]/[.98] p-1 shadow-2xl sm:w-64 shadow-2xl backdrop-blur-xl" role="menu" aria-label="Screen orientation">
+                  <p className="px-2 pb-1 pt-1 text-[8px] font-bold uppercase tracking-[0.16em] text-white/40">Screen orientation</p>
                   {[
                     { value: 'landscape', label: 'Landscape', Icon: Monitor },
                     { value: 'portrait', label: 'Portrait', Icon: Smartphone },
                     { value: 'auto', label: 'Automatic', Icon: Smartphone },
                   ].map(option => (
                     <button key={option.value} type="button" role="menuitem" onClick={() => changeScreenOrientation(option.value)}
-                      className="flex w-full items-center justify-between rounded-lg px-2.5 py-2.5 text-xs text-white/85 transition hover:bg-white/10 hover:text-white">
+                      className="flex w-full items-center justify-between rounded-lg px-2 py-2 text-[11px] sm:px-2.5 sm:py-2.5 sm:text-xs text-white/85 transition hover:bg-white/10 hover:text-white">
                       <span className="flex items-center gap-2"><option.Icon size={15} />{option.label}</span>
                       {screenOrientation === option.value && <Check size={14} className="text-red-500" />}
                     </button>
                   ))}
-                  {orientationMessage && <p className="px-2.5 py-2 text-[10px] leading-relaxed text-amber-200" role="status">{orientationMessage}</p>}
-                  <p className="px-2.5 pb-1.5 text-[9px] leading-relaxed text-white/40">Orientation locking depends on your browser and may require fullscreen.</p>
+                  {orientationMessage && <p className="px-2 py-1.5 text-[9px] leading-relaxed text-amber-200" role="status">{orientationMessage}</p>}
+                  <p className="px-2 pb-1 text-[8px] leading-relaxed text-white/40">Orientation locking depends on your browser and may require fullscreen.</p>
                 </div>
               )}
             </div>
