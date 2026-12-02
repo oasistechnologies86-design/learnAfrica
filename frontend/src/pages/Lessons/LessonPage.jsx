@@ -545,7 +545,7 @@ export function LessonPage() {
                   (max-width of 720px on desktop) and centred, so it no longer dominates wide desktops.
                   aspect-video keeps a responsive 16:9 frame. */}
               <div className="w-full mx-auto max-w-[900px]">
-                <div className="aspect-video w-full bg-slate-950 relative shadow-inner rounded-2xl overflow-hidden">
+                <div className="aspect-video w-full bg-slate-950 relative shadow-inner rounded-none overflow-hidden">
                   {isYouTube ? (
                     <BoundedYouTubePlayer
                       url={youtubeUrl}
@@ -627,7 +627,7 @@ export function LessonPage() {
                           ) : (
                             <div className="px-4 py-2 rounded-full bg-success/10 border border-success/20 flex items-center gap-2">
                               <CheckCircle className="h-3.5 w-3.5 text-success" />
-                              <span className="text-3xs font-black uppercase tracking-tighter text-success">Finished</span>
+                              <span className="text-3xs font-black uppercase tracking-tighter text-success">Completed</span>
                             </div>
                           )}
                         </div>
@@ -997,7 +997,7 @@ export function LessonPage() {
                       isLastLesson && 'hidden sm:flex'
                     )}>
                       <CheckCircle className="h-3.5 w-3.5 text-success" />
-                      <span className="text-3xs font-black uppercase tracking-tighter text-success">Finished</span>
+                      <span className="text-3xs font-black uppercase tracking-tighter text-success">Completed</span>
                     </div>
                   )}
                 </div>
