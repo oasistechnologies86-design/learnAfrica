@@ -439,43 +439,53 @@ export function LessonPage() {
     <div className="flex min-h-screen flex-col bg-background font-sans antialiased text-foreground lg:h-[calc(100dvh-4rem)] lg:min-h-0 lg:overflow-hidden">
       <EngagementCheckinModal show={showCheckin} onContinue={confirmContinue} />
 
-      {/* Reference-inspired course and lesson toolbar. */}
+      {/* Lesson toolbar follows the mobile and desktop reference screenshots. */}
       <header className="sticky top-16 z-[55] shrink-0 border-b border-border bg-background/95 shadow-sm backdrop-blur lg:relative lg:top-auto">
         <div className="mx-auto w-full max-w-[1600px] px-3 sm:px-5 lg:px-7">
-          <div className="flex min-h-14 items-center gap-3 py-2">
-            <Link to={`/courses/${courseId}`} className="inline-flex shrink-0 items-center gap-1.5 text-xs font-semibold text-muted-foreground hover:text-primary sm:text-sm">
-              <ChevronLeft className="h-4 w-4" /><span>Back</span><span className="hidden sm:inline"> to course</span>
+          {/* Mobile: back arrow, centred lesson count/progress, contents icon. */}
+          <div className="grid min-h-14 grid-cols-[40px_minmax(0,1fr)_40px] items-center gap-3 py-2 lg:hidden">
+            <Link to={`/courses/${courseId}`} aria-label="Back to course"
+              className="inline-flex h-10 w-10 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-primary">
+              <ChevronLeft className="h-5 w-5" />
             </Link>
-            <span className="hidden h-5 w-px bg-border sm:block" />
-            <div className="min-w-0 flex-1">
-              <p className="truncate text-xs font-bold text-foreground sm:text-sm">{lesson.courseTitle || 'Course lessons'}</p>
-              <div className="mt-1.5 flex items-center gap-2">
-                <div className="h-1.5 min-w-0 flex-1 overflow-hidden rounded-full bg-muted">
-                  <div className="h-full rounded-full bg-primary transition-all duration-500" style={{ width: `${allLessons.length ? Math.round((allLessons.filter(l => l.is_completed || l.isCompleted).length / allLessons.length) * 100) : 0}%` }} />
-                </div>
-                <span className="shrink-0 text-[10px] font-bold tabular-nums text-muted-foreground sm:text-xs">Lesson {currentIndex + 1} of {allLessons.length || 1}</span>
+            <div className="mx-auto w-full max-w-[220px] text-center">
+              <p className="text-sm font-bold leading-tight text-foreground">Lesson {currentIndex + 1} of {allLessons.length || 1}</p>
+              <div className="mx-auto mt-2 h-1.5 w-full max-w-[210px] overflow-hidden rounded-full bg-muted">
+                <div className="h-full rounded-full bg-primary transition-all duration-500"
+                  style={{ width: `${allLessons.length ? Math.round((allLessons.filter(l => l.is_completed || l.isCompleted).length / allLessons.length) * 100) : 0}%` }} />
               </div>
             </div>
-            <div className="hidden shrink-0 flex-col items-end leading-tight md:flex">
+            <Button type="button" variant="ghost" size="icon"
+              onClick={() => { setShowSidebar(open => !open); setDesktopContentsOpen(open => !open); }}
+              aria-label="Open course contents" className="h-10 w-10 justify-self-end">
+              <List className="h-5 w-5" />
+            </Button>
+          </div>
+
+          {/* Desktop: course breadcrumb, progress, study time and contents. */}
+          <div className="hidden min-h-14 items-center gap-4 py-2 lg:flex">
+            <Link to={`/courses/${courseId}`} className="inline-flex shrink-0 items-center gap-2 text-xs font-semibold text-muted-foreground hover:text-primary">
+              <ChevronLeft className="h-4 w-4" /><span>Course</span>
+            </Link>
+            <span className="h-5 w-px bg-border" />
+            <p className="max-w-[220px] shrink-0 truncate text-xs font-bold text-foreground">{lesson.courseTitle || 'Course lessons'}</p>
+            <div className="h-1.5 min-w-[100px] max-w-[220px] flex-1 overflow-hidden rounded-full bg-muted">
+              <div className="h-full rounded-full bg-primary transition-all duration-500"
+                style={{ width: `${allLessons.length ? Math.round((allLessons.filter(l => l.is_completed || l.isCompleted).length / allLessons.length) * 100) : 0}%` }} />
+            </div>
+            <span className="shrink-0 text-[10px] font-bold tabular-nums text-muted-foreground"> {currentIndex + 1} of {allLessons.length || 1}</span>
+            <div className="ml-auto flex shrink-0 flex-col items-end leading-tight">
               {timeEnforce && timeRequired > 0 ? <>
                 <span className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">Study time</span>
                 <span className="text-xs font-bold tabular-nums">{formatHMS(timeSpent)} / {formatHMS(timeRequired)}</span>
-                <span className={cn("text-[10px] font-semibold", timeSpent >= timeRequired ? "text-success" : "text-warning")}>{timeSpent >= timeRequired ? "Minimum met" : "Minimum required"}</span>
               </> : <span className="text-[10px] text-muted-foreground">Study time not required</span>}
             </div>
             <Button type="button" variant="outline" size="sm"
               onClick={() => { setShowSidebar(open => !open); setDesktopContentsOpen(open => !open); }}
               aria-label="Toggle course contents" className="h-9 shrink-0 gap-1.5 px-2.5 text-xs font-semibold">
-              <List className="h-4 w-4" /><span className="hidden sm:inline">Contents</span>
+              <List className="h-4 w-4" /><span>Contents</span>
             </Button>
           </div>
-          {timeEnforce && timeRequired > 0 && <div className="pb-2 md:hidden">
-            <div className="mb-1 flex items-center justify-between gap-2 text-[10px]">
-              <span className="font-semibold text-muted-foreground">{timeSpent >= timeRequired ? "Minimum study time met" : "Required course study time"}</span>
-              <span className="font-bold tabular-nums">{formatHMS(timeSpent)} / {formatDuration(timeRequired)}</span>
-            </div>
-            <div className="h-1.5 overflow-hidden rounded-full bg-muted"><div className={cn("h-full rounded-full", timeSpent >= timeRequired ? "bg-success" : "bg-primary")} style={{ width: `${Math.min(100, Math.round(timeSpent / timeRequired * 100))}%` }} /></div>
-          </div>}
         </div>
       </header>
 
