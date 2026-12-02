@@ -374,18 +374,30 @@ export default function BoundedYouTubePlayer({
   const toggleFullscreen = async () => {
     const wrapper = wrapperRef.current;
     if (!wrapper) return;
+    setOrientationMessage('');
     try {
       if (document.fullscreenElement === wrapper) {
         await document.exitFullscreen();
         try { window.screen?.orientation?.unlock?.(); } catch {}
         setScreenOrientation('auto');
       } else if (wrapper.requestFullscreen) {
-        // Do not force landscape: let the device keep its current orientation.
-        // Users can explicitly choose portrait or landscape when supported.
         await wrapper.requestFullscreen();
+        // Orientation locking is supported on many Android browsers once
+        // fullscreen has been entered. Unsupported browsers keep fullscreen
+        // working and let the learner rotate the device manually.
+        try {
+          if (window.screen?.orientation?.lock) {
+            await window.screen.orientation.lock('landscape');
+            setScreenOrientation('landscape');
+          } else {
+            setOrientationMessage('Landscape lock is unavailable in this browser. Rotate your device to watch in landscape.');
+          }
+        } catch {
+          setOrientationMessage('Fullscreen is active, but this browser cannot lock landscape. Rotate your device to watch in landscape.');
+        }
       }
     } catch {
-      // Fullscreen can be unavailable or denied by the browser.
+      setOrientationMessage('Fullscreen is unavailable or was blocked by this browser.');
     }
     revealControls();
   };
