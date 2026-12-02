@@ -59,7 +59,8 @@ export function useCourseTimeTracking(courseId, { ready = true } = {}) {
     authedFetch(`/api/courses/${courseId}/time`)
       .then(r => r.ok ? r.json() : null)
       .then(d => {
-        if (cancelled || !d) return;
+        if (cancelled) return;
+        if (!d) { setTimeLoadError(true); setTimeReady(true); return; }
         setTimeSpent(Number(d.spent_seconds || 0));
         setTimeRequired(Number(d.required_seconds || 0));
         setTimeEnforce(Boolean(d.enforce));
