@@ -388,6 +388,12 @@ export default function CppTextbookLesson({ student, lesson }) {
   const componentKey = lesson?.component_key || lesson?.componentKey;
   const chapter = chapters[componentKey] || null;
   const firstName = (student?.name || '').trim().split(/\s+/)[0];
+  const [understood, setUnderstood] = useState({});
+  const [walkthrough, setWalkthrough] = useState(false);
+  const lessonIndex = Math.max(0, Object.keys(chapters).indexOf(componentKey));
+  const tutorialStart = tutorialStarts[lessonIndex];
+  const tutorialTitle = tutorialTitles[lessonIndex];
+  const understoodCount = Object.values(understood).filter(Boolean).length;
 
   if (!chapter) {
     return (
@@ -420,7 +426,9 @@ export default function CppTextbookLesson({ student, lesson }) {
         <p className="leading-7">Study each topic in order. Pause after reading, explain the idea in your own words, and complete the learning activity before moving on.</p>
         <p className="text-sm font-semibold text-primary">{understoodCount} of {chapter.sections.length} topics marked as understood</p>
         <div className="h-2 overflow-hidden rounded-full bg-muted"><div className="h-full bg-primary" style={{width:(chapter.sections.length ? understoodCount/chapter.sections.length*100 : 0)+'%'}} /></div>
-        {chapter.sections.map(([heading, explanation, code], index) => {\n          const exampleCode = code || getSectionExample(componentKey);\n          return (
+        {chapter.sections.map(([heading, explanation, code], index) => {
+          const exampleCode = code || getSectionExample(componentKey);
+          return (
           <div key={heading} className="space-y-3 rounded-xl border border-border p-4 sm:p-5">
             <h3 className="text-lg sm:text-xl font-semibold">{index+1}. {heading}</h3>
             <p className="leading-8 text-foreground/90 whitespace-pre-line">{explanation}</p>
@@ -466,4 +474,4 @@ export default function CppTextbookLesson({ student, lesson }) {
       <footer className="border-t border-border pt-5 text-sm leading-7 text-muted-foreground">Study the definitions and explanations, trace the worked example, compile and modify the code, and complete the review questions before moving to the practical video lesson.</footer>
     </article>
   );
-}\n  const [understood,setUnderstood] = useState({});\n  const [walkthrough,setWalkthrough] = useState(false);\n  const lessonIndex = Math.max(0, Object.keys(chapters).indexOf(componentKey));\n  const tutorialStart = tutorialStarts[lessonIndex];\n  const tutorialTitle = tutorialTitles[lessonIndex];\n  const understoodCount = Object.values(understood).filter(Boolean).length;
+}
