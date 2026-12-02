@@ -37,6 +37,7 @@ export default function CourseCard({ course, enrolled = false }) {
           src={thumbnail}
           alt={title}
           loading="lazy"
+          decoding="async"
           className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.04]"
         />
         <div className="absolute inset-0 bg-gradient-to-t from-black/25 via-transparent to-black/10" />

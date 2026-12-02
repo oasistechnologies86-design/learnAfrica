@@ -7497,6 +7497,10 @@ def create_app() -> Flask:
             headers = {
                 'Authorization': f'Bearer {service_key}',
                 'Content-Type': content_type,
+                # Cache uploaded media in browsers/CDNs for 24 hours to reduce
+                # repeated transfers. Avoid "immutable": a few upload paths can
+                # reuse object names, so clients must eventually revalidate.
+                'Cache-Control': 'public, max-age=86400',
                 'x-upsert': 'true',
             }
             upload_url = f"{supabase_url.rstrip('/')}/storage/v1/object/{bucket}/{filename}"

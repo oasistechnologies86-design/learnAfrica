@@ -2,8 +2,46 @@ import { useState, useRef } from 'react';
 import { Upload, X, CheckCircle2, Loader2, Image as ImageIcon } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
-// Uploads to backend which either saves locally (dev) or to Supabase Storage (prod)
+// Uploads to backend which either saves locally (dev) or to Supabase Storage (prod).
+// Course thumbnails are delivery assets, so normalize large still images before upload.
+// Animated GIFs are intentionally left untouched to preserve their animation.
 const API_BASE = import.meta.env.VITE_API_URL || '';
+
+async function optimizeThumbnail(file) {
+  if (!file || !/^image\/(jpeg|png|webp)$/i.test(file.type) || file.size <= 180 * 1024) {
+    return file;
+  }
+
+  if (typeof createImageBitmap !== 'function') return file;
+
+  let bitmap;
+  try {
+    bitmap = await createImageBitmap(file);
+    const scale = Math.min(1, 1280 / Math.max(bitmap.width, bitmap.height));
+    const width = Math.max(1, Math.round(bitmap.width * scale));
+    const height = Math.max(1, Math.round(bitmap.height * scale));
+    const canvas = document.createElement('canvas');
+    canvas.width = width;
+    canvas.height = height;
+    const context = canvas.getContext('2d');
+    if (!context) return file;
+    context.drawImage(bitmap, 0, 0, width, height);
+
+    const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/webp', 0.82));
+    if (!blob || blob.size >= file.size) return file;
+
+    const baseName = file.name.replace(/\.[^.]+$/, '') || 'course-thumbnail';
+    return new File([blob], `${baseName}.webp`, {
+      type: 'image/webp',
+      lastModified: Date.now(),
+    });
+  } catch {
+    // Keep the original upload if the browser cannot decode/encode this image.
+    return file;
+  } finally {
+    bitmap?.close?.();
+  }
+}
 
 export function ImageUpload({ value, onChange, accept = 'image/*', maxSizeMB = 5 }) {
   const [uploading, setUploading] = useState(false);
@@ -18,9 +56,10 @@ export function ImageUpload({ value, onChange, accept = 'image/*', maxSizeMB = 5
     }
     setUploading(true);
     try {
+      const uploadFile = await optimizeThumbnail(file);
       const token = sessionStorage.getItem('auth_token');
       const form  = new FormData();
-      form.append('file', file);
+      form.append('file', uploadFile);
       const res = await fetch(`${API_BASE}/api/upload/thumbnail`, {
         method: 'POST',
         headers: token ? { Authorization: `Bearer ${token}` } : {},
@@ -57,7 +96,7 @@ export function ImageUpload({ value, onChange, accept = 'image/*', maxSizeMB = 5
         />
         {value ? (
           <div className="relative w-full">
-            <img src={value} alt="Uploaded" className="w-full max-h-40 object-cover rounded-lg" />
+            <img src={value} alt="Uploaded" decoding="async" className="w-full max-h-40 object-cover rounded-lg" />
             <button
               type="button"
               onClick={e => { e.stopPropagation(); onChange(''); }}

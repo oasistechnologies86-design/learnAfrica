@@ -673,7 +673,7 @@ export function PreviewCoursePage() {
                   <video
                     controls
                     className="w-full h-full object-cover"
-                    preload="metadata"
+                    preload="none"
                     onLoadedMetadata={e => {
                       if (videoStartSeconds > 0) e.currentTarget.currentTime = videoStartSeconds;
                     }}
