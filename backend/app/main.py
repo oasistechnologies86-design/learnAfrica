@@ -7500,7 +7500,7 @@ def create_app() -> Flask:
                 # Uploaded media uses unique object names (UUID/timestamp based).
                 # Cache it at the browser/CDN for one year instead of the Storage
                 # API default of no-cache, which forces revalidation on every visit.
-                'Cache-Control': 'public, max-age=31536000, immutable',
+                'Cache-Control': 'public, max-age=86400',
                 'x-upsert': 'true',
             }
             upload_url = f"{supabase_url.rstrip('/')}/storage/v1/object/{bucket}/{filename}"
