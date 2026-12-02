@@ -620,7 +620,7 @@ export function LessonPage() {
                 )}
               </div>
             );
-          })() : embedUrl ? (
+          })() : embedUrl && (
             <>
               {/* Video is constrained to the same column as the rest of the lesson
                   (max-w-4xl) and centred, so it no longer dominates wide desktops.
