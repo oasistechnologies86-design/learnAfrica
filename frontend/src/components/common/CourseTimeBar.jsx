@@ -16,13 +16,13 @@ function formatTime(totalSeconds, showSeconds = false) {
   return `${s}s`;
 }
 
-export function CourseTimeBar({ timeSpent, timeRequired, timeEnforce }) {
+export function CourseTimeBar({ timeSpent, timeRequired, timeEnforce, timeMet = false }) {
   if (!timeEnforce || timeRequired <= 0) return null;
 
   const safeRequired = Math.max(0, Number(timeRequired) || 0);
   const safeSpent = Math.min(safeRequired, Math.max(0, Number(timeSpent) || 0));
   const pct = safeRequired > 0 ? Math.min(100, Math.round((safeSpent / safeRequired) * 100)) : 0;
-  const met = safeSpent >= safeRequired;
+  const met = Boolean(timeMet) && safeSpent >= safeRequired;
 
   return (
     <div className="sticky top-0 z-30 border-b border-border bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/80">
