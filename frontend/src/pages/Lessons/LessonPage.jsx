@@ -492,7 +492,7 @@ export function LessonPage() {
             <div className="ml-auto flex shrink-0 flex-col items-end leading-tight" aria-live="polite">
               {timeEnforce && timeRequired > 0 ? (() => {
                 const requiredTimeMet = timeMet && timeSpent >= timeRequired;
-                const statusClass = requiredTimeMet ? 'text-success' : 'text-primary';
+                const statusClass = requiredTimeMet ? 'text-green-700 dark:text-green-400' : 'text-red-700 dark:text-red-400';
                 return <>
                   <span className={cn('text-[10px] font-semibold uppercase tracking-wider', statusClass)}>Required Study Time{requiredTimeMet ? ' · Completed' : ''}</span>
                   <span className={cn('text-xs font-bold tabular-nums', statusClass)}>{formatHMS(timeSpent)} / {formatHMS(timeRequired)}</span>
@@ -513,7 +513,7 @@ export function LessonPage() {
           hamburger/navigation layer unobstructed. */}
       {timeEnforce && timeRequired > 0 && (() => {
         const requiredTimeMet = timeMet && timeSpent >= timeRequired;
-        const statusClass = requiredTimeMet ? 'text-success' : 'text-primary';
+        const statusClass = requiredTimeMet ? 'text-green-700 dark:text-green-400' : 'text-red-700 dark:text-red-400';
         return (
           <div className={cn('flex items-center justify-center gap-2 border-b border-border bg-background px-3 py-1.5 text-[10px] leading-tight lg:hidden', statusClass)} aria-live="polite">
             {requiredTimeMet ? <CheckCircle className="h-3 w-3 shrink-0" /> : <Clock className="h-3 w-3 shrink-0" />}
