@@ -633,7 +633,6 @@ export function LessonPage() {
                     ? formatHMS(Math.max(0, (videoEndSeconds > videoStartSeconds ? Math.min(videoEndSeconds, videoPlayback.duration) : videoPlayback.duration) - videoStartSeconds))
                     : (lesson.duration || 'Loading duration…')}</span>
                 </div>
-                {timeEnforce && timeRequired > 0 && <span className={cn("font-semibold", timeSpent >= timeRequired ? "text-success" : "text-muted-foreground")}><Clock className="mr-1 inline h-3.5 w-3.5" />Course study: {formatHMS(timeSpent)} / {formatDuration(timeRequired)}</span>}
               </div>
             </div>
           )}
