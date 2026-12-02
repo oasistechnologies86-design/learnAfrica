@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 
 const chapters = {
   'cpp-lesson-01-introduction-setup': {
@@ -324,6 +324,62 @@ int main() {
   }
 };
 
+
+const tutorialStarts = [0,1195,2355,3581,4425,4803,5722,6958,7847,8958,9921,10495,11606,12340,13303,14044];
+const tutorialTitles = ['Getting Started with C++','Working with Variables and Data Types','Working with Text and Calculations','Accepting User Input and Building Projects','Storing and Accessing Multiple Values','Creating Reusable Functions','Making Decisions with Conditions','Building Decisions with Switch Statements','Repeating Instructions with While Loops','Using For Loops for Repeated Tasks','Working with Two-Dimensional Arrays','Understanding Comments and Pointers','Introduction to Classes and Objects','Initialising Objects and Using Object Functions','Controlling Access with Getters and Setters','Reusing Code Through Inheritance'];
+
+function getSectionExample(key) {
+  const examples = {
+    'cpp-lesson-01-introduction-setup': '#include <iostream>\\nint main() {\\n    std::cout << "Hello, C++!" << std::endl;\\n    return 0;\\n}',
+    'cpp-lesson-02-variables-data-types': '#include <iostream>\\n#include <string>\\nint main() {\\n    int age = 20;\\n    double gpa = 3.75;\\n    std::string name = "Ama";\\n    bool enrolled = true;\\n    std::cout << name << " " << age << " " << gpa << " " << enrolled;\\n}',
+    'cpp-lesson-03-strings-math': '#include <iostream>\\n#include <string>\\nint main() {\\n    std::string first = "Kojo";\\n    std::string last = "Mensah";\\n    double total = 15.5 + 4.5;\\n    std::cout << first + " " + last << "\\n";\\n    std::cout << total / 2.0;\\n}',
+    'cpp-lesson-04-user-input-projects': '#include <iostream>\\n#include <string>\\nint main() {\\n    std::string name;\\n    int age;\\n    std::cout << "Enter your name: ";\\n    std::getline(std::cin, name);\\n    std::cout << "Enter your age: ";\\n    std::cin >> age;\\n    std::cout << name << " is " << age;\\n}',
+    'cpp-lesson-05-arrays': '#include <iostream>\\nint main() {\\n    int marks[3] = {70, 82, 91};\\n    for (int i = 0; i < 3; ++i) {\\n        std::cout << marks[i] << "\\n";\\n    }\\n}',
+    'cpp-lesson-06-functions': '#include <iostream>\\nint add(int first, int second) {\\n    return first + second;\\n}\\nint main() {\\n    int result = add(4, 6);\\n    std::cout << result;\\n}',
+    'cpp-lesson-07-if-else': '#include <iostream>\\nint main() {\\n    int mark = 75;\\n    if (mark >= 50) {\\n        std::cout << "Pass";\\n    } else {\\n        std::cout << "Needs improvement";\\n    }\\n}',
+    'cpp-lesson-08-switch-calculator': '#include <iostream>\\nint main() {\\n    char operation = \'+\';\\n    int first = 8, second = 3;\\n    switch (operation) {\\n        case \'+\': std::cout << first + second; break;\\n        case \'-\': std::cout << first - second; break;\\n        default: std::cout << "Unknown operation";\\n    }\\n}',
+    'cpp-lesson-09-while-loops': '#include <iostream>\\nint main() {\\n    int count = 1;\\n    while (count <= 3) {\\n        std::cout << count << "\\n";\\n        ++count;\\n    }\\n}',
+    'cpp-lesson-10-for-loops': '#include <iostream>\\nint main() {\\n    for (int count = 1; count <= 5; ++count) {\\n        std::cout << count << "\\n";\\n    }\\n}',
+    'cpp-lesson-11-two-dimensional-arrays': '#include <iostream>\\nint main() {\\n    int scores[2][2] = {{70, 80}, {85, 90}};\\n    for (int row = 0; row < 2; ++row) {\\n        for (int col = 0; col < 2; ++col) {\\n            std::cout << scores[row][col] << " ";\\n        }\\n        std::cout << "\\n";\\n    }\\n}',
+    'cpp-lesson-12-comments-pointers': '#include <iostream>\\nint main() {\\n    int score = 90; // a normal integer variable\\n    int* scoreAddress = &score;\\n    std::cout << score << "\\n";\\n    std::cout << *scoreAddress;\\n}',
+    'cpp-lesson-13-classes-objects': '#include <iostream>\\n#include <string>\\nclass Student {\\npublic: \\n    std::string name;\\n    void introduce() { std::cout << "I am " << name; }\\n};\\nint main() {\\n    Student learner;\\n    learner.name = "Esi";\\n    learner.introduce();\\n}',
+    'cpp-lesson-14-constructors': '#include <iostream>\\n#include <string>\\nclass Student {\\npublic: \\n    std::string name;\\n    Student(std::string studentName) : name(studentName) {}\\n};\\nint main() {\\n    Student learner("Esi");\\n    std::cout << learner.name;\\n}',
+    'cpp-lesson-15-getters-setters': '#include <iostream>\\nclass Result {\\nprivate: int mark = 0;\\npublic: \\n    bool setMark(int value) { if (value < 0 || value > 100) return false; mark = value; return true; }\\n    int getMark() const { return mark; }\\n};\\nint main() { Result r; r.setMark(85); std::cout << r.getMark(); }',
+    'cpp-lesson-16-inheritance': '#include <iostream>\\nclass Person { public: void greet() { std::cout << "Hello"; } };\\nclass Student : public Person { public: void study() { std::cout << "Studying"; } };\\nint main() { Student learner; learner.greet(); learner.study(); }'
+  };
+  return examples[key] || examples['cpp-lesson-01-introduction-setup'];
+}
+
+function explainCppLine(line) {
+  const value = line.trim();
+  if (!value) return 'This blank line separates related statements and improves readability.';
+  if (value.startsWith('#include')) return 'This makes declarations from a library header available to the source file.';
+  if (value.startsWith('//')) return 'This is a comment for human readers; it is not executed by the program.';
+  if (value.startsWith('int main')) return 'This declares main, the entry-point function where this console program begins execution.';
+  if (value.startsWith('class ')) return 'This begins a class definition, a programmer-defined type that groups data and operations.';
+  if (value.startsWith('return ')) return 'This ends the current function and returns the stated value.';
+  if (value.includes('cout <<')) return 'This sends text or values to the console. The << operator inserts values into the output stream.';
+  if (value.includes('cin >>')) return 'This reads a value from standard input and stores it in the variable after >>.';
+  if (value.startsWith('if')) return 'This begins a conditional branch that runs when its condition is true.';
+  if (value.startsWith('for')) return 'This begins a for loop, usually defining initialization, a continuation condition and an update step.';
+  if (value.startsWith('while')) return 'This begins a while loop that repeats while its condition remains true.';
+  if (value.startsWith('switch')) return 'This begins a multi-way selection statement. The expression is compared with case labels.';
+  if (value.endsWith(';')) return 'This is a C++ statement. Identify its values, type, operators and purpose; the semicolon marks the end of the statement.';
+  if (value === '{') return 'This opening brace begins a block of code.';
+  if (value === '}') return 'This closing brace ends the current block of code.';
+  return 'This line contributes to the program structure. Identify its keywords, names, operators and punctuation, then relate it to the surrounding statements.';
+}
+function downloadChapterWorksheet(chapter, tutorialTitle, start) {
+  const questions = chapter.questions.map((question, index) => (index + 1) + '. ' + question).join('\n');
+  const content = ['LEARNAFRICA — C++ CHAPTER WORKSHEET',chapter.title,'','STUDENT NAME: __________________________','DATE: _________________________________','','PRACTICAL TUTORIAL: ' + tutorialTitle,'https://www.youtube.com/watch?v=vLnPwxZdW4Y&t=' + start + 's','','REVIEW QUESTIONS',questions,'','PROGRAMMING ASSIGNMENT',chapter.assignment,'','FURTHER RESEARCH',chapter.research,'','REFLECTION','1. What did you understand best?','2. What needs more practice?','3. What did you change when testing the example?'].join('\n');
+  const blob = new Blob([content], {type:'text/plain;charset=utf-8'});
+  const url = URL.createObjectURL(blob);
+  const anchor = document.createElement('a');
+  anchor.href = url;
+  anchor.download = chapter.title.toLowerCase().replace(/[^a-z0-9]+/g,'-') + '-worksheet.txt';
+  document.body.appendChild(anchor); anchor.click(); anchor.remove(); URL.revokeObjectURL(url);
+}
+
 function Section({ title, children }) {
   return <section className="space-y-3"><h2 className="text-xl sm:text-2xl font-bold">{title}</h2>{children}</section>;
 }
@@ -332,6 +388,12 @@ export default function CppTextbookLesson({ student, lesson }) {
   const componentKey = lesson?.component_key || lesson?.componentKey;
   const chapter = chapters[componentKey] || null;
   const firstName = (student?.name || '').trim().split(/\s+/)[0];
+  const [understood, setUnderstood] = useState({});
+  const [walkthrough, setWalkthrough] = useState(false);
+  const lessonIndex = Math.max(0, Object.keys(chapters).indexOf(componentKey));
+  const tutorialStart = tutorialStarts[lessonIndex];
+  const tutorialTitle = tutorialTitles[lessonIndex];
+  const understoodCount = Object.values(understood).filter(Boolean).length;
 
   if (!chapter) {
     return (
@@ -360,20 +422,30 @@ export default function CppTextbookLesson({ student, lesson }) {
         <dl className="space-y-3">{chapter.terms.map(([term, definition], i) => <div key={i} className="rounded-lg border border-border p-3"><dt className="font-semibold">{term}</dt><dd className="mt-1 leading-7 text-foreground/85">{definition}</dd></div>)}</dl>
       </Section>
 
-      <Section title="Detailed Study Material">
-        {chapter.sections.map(([heading, explanation, code], index) => (
-          <div key={heading} className="space-y-3">
-            <h3 className="text-lg sm:text-xl font-semibold">{index + 1}. {heading}</h3>
+      <Section title="Detailed Study Material — Learn, Apply and Check">
+        <p className="leading-7">Study each topic in order. Pause after reading, explain the idea in your own words, and complete the learning activity before moving on.</p>
+        <p className="text-sm font-semibold text-primary">{understoodCount} of {chapter.sections.length} topics marked as understood</p>
+        <div className="h-2 overflow-hidden rounded-full bg-muted"><div className="h-full bg-primary" style={{width:(chapter.sections.length ? understoodCount/chapter.sections.length*100 : 0)+'%'}} /></div>
+        {chapter.sections.map(([heading, explanation, code], index) => {
+          const exampleCode = code || getSectionExample(componentKey);
+          return (
+          <div key={heading} className="space-y-3 rounded-xl border border-border p-4 sm:p-5">
+            <h3 className="text-lg sm:text-xl font-semibold">{index+1}. {heading}</h3>
             <p className="leading-8 text-foreground/90 whitespace-pre-line">{explanation}</p>
-            {code && <pre className="overflow-x-auto rounded-xl border border-border bg-slate-950 p-4 text-sm leading-7 text-slate-100"><code>{code.trim()}</code></pre>}
+            {exampleCode && <div className="space-y-2"><p className="text-sm font-semibold text-primary">Worked code example — read, predict, then run</p><pre className="overflow-x-auto rounded-xl border border-border bg-slate-950 p-4 text-sm leading-7 text-slate-100"><code>{exampleCode.trim()}</code></pre><details className="rounded-md border border-border p-3"><summary className="cursor-pointer font-medium">Explain this example line by line</summary><ol className="mt-2 space-y-2">{exampleCode.split('\n').map((line,lineIndex)=><li key={lineIndex} className="text-sm"><code className="font-mono break-all">{line || ' '}</code><p className="mt-1 leading-6 text-muted-foreground">{explainCppLine(line)}</p></li>)}</ol></details><p className="text-sm text-muted-foreground">Predict the result before running the code. Compare the actual result with your prediction and explain any difference.</p></div>}
+            <div className="rounded-lg bg-muted/40 p-3 space-y-2"><strong>Pause and teach it back</strong><p className="text-sm leading-7">Explain what “{heading}” means, what problem it solves, and one situation where you would use it in a C++ program.</p><details className="rounded-md border border-border p-3"><summary className="cursor-pointer font-medium">Reveal the study guide</summary><p className="mt-2 text-sm leading-7">{explanation}</p><p className="mt-2 text-sm leading-7">A strong answer explains the purpose, how it works, and a practical use. Try to explain it without copying the paragraph.</p></details><label className="flex cursor-pointer items-start gap-2 text-sm"><input type="checkbox" className="mt-1 h-4 w-4" checked={Boolean(understood[index])} onChange={event=>setUnderstood(current=>({...current,[index]:event.target.checked}))}/><span>I can explain this topic and apply it in a small program.</span></label></div>
           </div>
-        ))}
+          );
+        })}
       </Section>
 
-      <Section title="Worked Example and Code Analysis">
-        <p className="font-medium leading-7">{chapter.worked.prompt}</p>
+      <Section title="Worked Example — Follow the Code Step by Step">
+        <p className="font-medium leading-7">{chapter.worked.prompt}</p><p className="leading-7">Read the complete program first. Then open the walkthrough and study what each line contributes. Try to predict its purpose before reading the explanation.</p>
         <pre className="overflow-x-auto rounded-xl border border-border bg-slate-950 p-4 text-sm leading-7 text-slate-100"><code>{chapter.worked.code}</code></pre>
-        <div className="rounded-lg border border-border p-4"><h3 className="font-semibold">Explanation</h3><p className="mt-2 leading-8 text-foreground/90">{chapter.worked.analysis}</p></div>
+        <button type="button" className="rounded-lg border border-primary px-4 py-2 text-sm font-semibold text-primary" onClick={()=>setWalkthrough(value=>!value)}>{walkthrough?'Hide line-by-line walkthrough':'Explain every line of this code'}</button>
+        {walkthrough && <ol className="space-y-2">{chapter.worked.code.split('\n').map((line,index)=><li key={index} className="rounded-lg border border-border p-3"><p className="font-mono text-sm break-all">{line || ' '}</p><p className="mt-2 text-sm leading-7">{explainCppLine(line)}</p></li>)}</ol>}
+        <div className="rounded-lg border border-border p-4"><h3 className="font-semibold">How the complete example works</h3><p className="mt-2 leading-8 text-foreground/90">{chapter.worked.analysis}</p></div>
+        <div className="rounded-lg bg-muted/40 p-4"><h3 className="font-semibold">Now make the example your own</h3><p className="mt-2 text-sm leading-7">Change at least two values or names, run the program again, and record what changed. Then make one small change that causes an error or different behaviour. Fix it and explain what you learned.</p></div>
       </Section>
 
       <Section title="Common Errors and How to Avoid Them">
@@ -384,17 +456,19 @@ export default function CppTextbookLesson({ student, lesson }) {
         <p className="leading-8 text-foreground/90">{chapter.summary}</p>
       </Section>
 
-      <Section title="Review Questions">
-        <p className="leading-7">Answer these questions in your own words. Support explanations with examples where appropriate.</p>
-        <ol className="list-decimal space-y-2 pl-6">{chapter.questions.map((question, i) => <li key={i} className="leading-7">{question}</li>)}</ol>
+      <Section title="Review Questions — Check Your Understanding">
+        <p className="leading-7">Attempt every question before reopening the video. Write complete answers and include code examples where appropriate.</p>
+        <ol className="space-y-4">{chapter.questions.map((question,index)=><li key={index} className="rounded-lg border border-border p-4"><p className="font-medium leading-7">{index+1}. {question}</p><p className="mt-2 text-sm leading-6 text-muted-foreground">Need another explanation? Revisit <a className="font-semibold text-primary underline" href={'https://www.youtube.com/watch?v=vLnPwxZdW4Y&t='+tutorialStart+'s'} target="_blank" rel="noreferrer">{tutorialTitle}</a>, then attempt the question again.</p><p className="mt-1 text-xs text-muted-foreground">Write your answer in your notes or in the downloadable worksheet.</p></li>)}</ol>
+        <button type="button" onClick={()=>downloadChapterWorksheet(chapter,tutorialTitle,tutorialStart)} className="mt-3 rounded-lg bg-primary px-4 py-3 font-semibold text-primary-foreground">↓ Download chapter questions and practice worksheet</button>
+        <p className="text-xs leading-6 text-muted-foreground">Save, print or edit this worksheet offline. It includes review questions, the programming assignment, further research and reflection prompts.</p>
       </Section>
 
       <Section title="Independent Programming Assignment">
         <div className="rounded-xl border border-primary/25 bg-primary/5 p-5 space-y-2"><p className="leading-8">{chapter.assignment}</p></div>
       </Section>
 
-      <Section title="Further Reading and Research">
-        <p className="leading-8 text-foreground/90">{chapter.research}</p>
+      <Section title="Practical Tutorial Session and Further Study">
+        <div className="rounded-xl border border-primary/25 p-4 space-y-2"><h3 className="font-semibold">Continue with the matching practical video</h3><p className="leading-7">Pause when code is introduced, type the example yourself, and resume only after you understand what each line does.</p><a className="font-semibold text-primary underline" href={'https://www.youtube.com/watch?v=vLnPwxZdW4Y&t='+tutorialStart+'s'} target="_blank" rel="noreferrer">Watch: {tutorialTitle} ↗</a></div><p className="leading-8 text-foreground/90">{chapter.research}</p>
         <p className="text-sm leading-7 text-muted-foreground">Use authoritative C++ documentation and your institution’s prescribed textbook. Record the sources you consult and distinguish researched facts from your own implementation decisions.</p>
       </Section>
 
