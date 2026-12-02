@@ -9297,6 +9297,29 @@ def create_app() -> Flask:
                 'SELECT total_seconds, last_seen FROM time_tracking WHERE user_id=? AND course_id=?',
                 (uid, cid)
             ).fetchone()
+
+            # A page/session start resets the server clock without crediting
+            # idle time since the student's previous visit.
+            if bool(d.get('session_start')):
+                if existing:
+                    db.execute(
+                        'UPDATE time_tracking SET last_seen=CURRENT_TIMESTAMP WHERE user_id=? AND course_id=?',
+                        (uid, cid)
+                    )
+                else:
+                    db.execute(
+                        'INSERT INTO time_tracking (user_id, course_id, total_seconds, last_seen) VALUES (?,?,0,CURRENT_TIMESTAMP)',
+                        (uid, cid)
+                    )
+                db.commit()
+                current = db.execute(
+                    'SELECT total_seconds FROM time_tracking WHERE user_id=? AND course_id=?',
+                    (uid, cid)
+                ).fetchone()
+                total = min(required, max(0, int(current['total_seconds'] or 0))) if current else 0
+                return jsonify({'added': 0, 'total_seconds': total,
+                                'required_seconds': required, 'met': total >= required})
+
             now = datetime.utcnow()
             MAX_CREDIT_PER_HEARTBEAT = 120
             if not existing:
