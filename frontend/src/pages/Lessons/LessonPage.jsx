@@ -948,7 +948,7 @@ export function LessonPage() {
                     <div className="flex min-w-0 flex-1 justify-center">
                       <Button size="lg" className="w-full sm:w-auto gap-2 px-3 sm:px-10 text-xs sm:text-sm" disabled={quizMetaLoading || !quizMeta || (lesson.is_final && !timeReady)} onClick={() => {
                         if (lesson.is_final && timeLoadError) { setShowStudyTimeWarning(true); return; }
-                        if (lesson.is_final && timeEnforce && timeRequired > 0 && timeSpent < timeRequired) { setShowStudyTimeWarning(true); return; }
+                        if (lesson.is_final && timeEnforce && timeRequired > 0 && !timeMet) { setShowStudyTimeWarning(true); return; }
                         setShowStartConfirm(true);
                       }}>
                         <HelpCircle className="h-5 w-5 shrink-0" />
@@ -969,7 +969,9 @@ export function LessonPage() {
                       <p className="text-sm text-muted-foreground leading-relaxed mb-4">
                         {timeLoadError
                           ? 'We could not verify your study time. Please refresh the course page and try again.'
-                          : `You need ${formatDuration(Math.max(0, timeRequired - timeSpent))} more study time before you can start or retake the Final Examination.`}
+                          : timeSpent >= timeRequired
+                            ? 'Your study time has reached the required duration. We are confirming it now; please try again in a few seconds.'
+                            : `You need ${formatDuration(Math.max(0, timeRequired - timeSpent))} more study time before you can start or retake the Final Examination.`}
                       </p>
                       {!timeLoadError && (
                         <p className="text-sm font-semibold text-destructive mb-5 tabular-nums">
