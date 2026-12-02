@@ -23,7 +23,7 @@ export function QuizPage() {
   // quizzes too, not just lessons. This pauses only the minimum-time
   // ticker during a check-in, the quiz's own countdown (timeLeft below)
   // is a separate concern and keeps running regardless.
-  const { timeSpent, timeRequired, timeEnforce, showCheckin, confirmContinue } =
+  const { timeSpent, timeRequired, timeEnforce, timeMet, showCheckin, confirmContinue } =
     useCourseTimeTracking(courseId, { ready: true });
 
   const [currentQuestion, setCurrentQuestion] = useState(0);
@@ -413,7 +413,7 @@ export function QuizPage() {
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-50 via-background to-primary/10 flex flex-col">
-      <CourseTimeBar timeSpent={timeSpent} timeRequired={timeRequired} timeEnforce={timeEnforce} />
+      <CourseTimeBar timeSpent={timeSpent} timeRequired={timeRequired} timeEnforce={timeEnforce} timeMet={timeMet} />
       <EngagementCheckinModal show={showCheckin} onContinue={confirmContinue} />
       <header className="sticky top-0 z-30 border-b border-border/70 bg-background/90 backdrop-blur-xl shadow-sm">
         <div className="flex min-h-16 items-center justify-between gap-3 px-4 sm:px-6">
