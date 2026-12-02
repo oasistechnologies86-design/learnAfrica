@@ -60,6 +60,8 @@ export function useCourseTimeTracking(courseId, { ready = true } = {}) {
     setTimeMet(false);
     setTimeSpent(0);
     setTimeRequired(0);
+    timeSpentRef.current = 0;
+    timeRequiredRef.current = 0;
     setTimeEnforce(false);
     setShowCheckin(false);
     timeTickRef.current = 0;
