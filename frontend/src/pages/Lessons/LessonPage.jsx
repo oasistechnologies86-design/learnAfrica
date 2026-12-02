@@ -958,7 +958,7 @@ export function LessonPage() {
 
             {/* ── Sticky bottom nav bar ── */}
             <div className="h-24" aria-hidden="true" />
-            <div className="fixed bottom-0 left-0 right-0 z-40 border-t border-border bg-background/95 backdrop-blur-md shadow-[0_-2px_12px_rgba(0,0,0,0.08)] lg:right-80">
+            <div className={cn("fixed bottom-0 left-0 right-0 z-40 border-t border-border bg-background/95 backdrop-blur-md shadow-[0_-2px_12px_rgba(0,0,0,0.08)]", desktopContentsOpen ? "lg:right-80" : "lg:right-0")}>
               <div className="max-w-4xl mx-auto px-4 py-3">
                 <div className="flex items-center justify-between gap-4">
 
@@ -1037,7 +1037,7 @@ export function LessonPage() {
                 </div>
               </div>
               <h3 className="font-black text-3xs uppercase tracking-[0.2em] px-2 hidden lg:block text-muted-foreground">
-                Lessons Plan
+                Course content
               </h3>
             </div>
             <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pb-4 pt-2">
