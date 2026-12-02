@@ -88,6 +88,34 @@ export function QuizPage() {
         if (!quizRes.ok) throw new Error((await parseErr(quizRes, 'Failed to load quiz')) || 'Quiz not found');
         const quizData = await quizRes.json();
         let q = quizData.quiz;
+        let courseData = null;
+        let finalQuiz = false;
+        if (courseRes.ok) {
+          courseData = (await courseRes.json()).course;
+          const allLessons = (courseData?.sections || []).flatMap(s => s.lessons || []);
+          const thisLesson = allLessons.find(l => String(l.id) === String(lessonId));
+          finalQuiz = !!thisLesson?.is_final;
+          setIsFinalQuiz(finalQuiz);
+          setCourse(courseData);
+        }
+        // Re-check the live course policy before restoring a saved attempt.
+        // A stale sessionStorage attempt must not bypass a newly enabled gate.
+        if (finalQuiz) {
+          const timeRes = await fetch(`${API_BASE}/api/courses/${courseId}/time`, { headers });
+          if (!timeRes.ok) throw new Error('Could not verify the required study time. Please return to the course and refresh.');
+          const timeData = await timeRes.json();
+          const required = Number(timeData.required_seconds || 0);
+          const spent = Math.min(required || Number(timeData.spent_seconds || 0), Number(timeData.spent_seconds || 0));
+          if (timeData.enforce && required > 0 && spent < required) {
+            setTimeGate({
+              required_seconds: required,
+              spent_seconds: spent,
+              message: `You need ${Math.ceil((required - spent) / 60)} more minutes of study time before starting or resuming the Final Examination.`,
+            });
+            setQuiz(q);
+            return;
+          }
+        }
         // Check the effective limit (base attempts plus verified paid credits)
         // before starting any quiz, including plain untimed quizzes.
         const effectiveLimit = Number(q.effective_max_attempts ?? q.max_attempts ?? 0);
@@ -164,14 +192,7 @@ export function QuizPage() {
         };
         setAttemptId(startData.attempt_id || null);
         setQuiz(q);
-        if (courseRes.ok) {
-          const cd = (await courseRes.json()).course;
-          setCourse(cd);
-          // Find if this specific lesson is the final quiz
-          const allLessons = (cd.sections || []).flatMap(s => s.lessons || []);
-          const thisLesson = allLessons.find(l => String(l.id) === String(lessonId));
-          if (thisLesson) setIsFinalQuiz(!!thisLesson.is_final);
-        }
+
       } catch (err) {
         setError(err.message);
       } finally {
