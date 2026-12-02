@@ -121,7 +121,7 @@ def run_checks():
 
     # The first heartbeat establishes a server timestamp but credits no time,
     # regardless of the amount claimed by the browser.
-    response = client.post('/api/courses/course-1/time', headers=headers_1, json={'seconds': 9999})
+    response = client.post('/api/courses/course-1/time', headers=headers_1, json={'seconds': 9999, 'session_start': True})
     data = response.get_json() or {}
     check('first heartbeat establishes a baseline without crediting claimed time',
           response.status_code == 200 and data.get('added') == 0 and data.get('total_seconds') == 0,
