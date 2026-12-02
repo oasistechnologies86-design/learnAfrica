@@ -119,9 +119,15 @@
   }
 }
 
-/* Global green scrollbar: applies to the page and nested scrolling panels. */
+/* Scrollbars stay subtle at rest and use the LearnAfrica green only
+   while the learner is actively scrolling a page or nested panel. */
 * {
   scrollbar-width: thin;
+  scrollbar-color: color-mix(in oklab, var(--muted-foreground) 28%, var(--background)) var(--background);
+}
+
+html.is-scrolling,
+html.is-scrolling * {
   scrollbar-color: color-mix(in oklab, var(--primary) 76%, var(--muted-foreground)) var(--background);
 }
 
@@ -131,18 +137,20 @@
 }
 
 ::-webkit-scrollbar-track {
-  background: color-mix(in oklab, var(--primary) 7%, var(--background));
+  background: var(--background);
 }
 
 ::-webkit-scrollbar-thumb {
   border: 2px solid var(--background);
   border-radius: 999px;
-  background: color-mix(in oklab, var(--primary) 76%, var(--muted-foreground));
+  background: color-mix(in oklab, var(--muted-foreground) 28%, var(--background));
   background-clip: padding-box;
+  transition: background-color 180ms ease;
 }
 
-::-webkit-scrollbar-thumb:hover {
-  background: var(--primary);
+html.is-scrolling::-webkit-scrollbar-thumb,
+html.is-scrolling *::-webkit-scrollbar-thumb {
+  background: color-mix(in oklab, var(--primary) 76%, var(--muted-foreground));
   background-clip: padding-box;
 }
 
