@@ -3,7 +3,7 @@ import React from 'react';
 // Sixteen standalone C++ textbook lessons. The lesson key selects the chapter;
 const chapters = {
   'cpp-lesson-01-introduction-setup': {
-    title: 'Introduction to C++ and Development Setup',
+    title: 'Introduction and Development Setup',
     intro: 'C++ is a general-purpose programming language used to build applications, games, operating systems and performance-critical software. A C++ program is written as source code, compiled into an executable program, and then run.',
     sections: [
       ['How a C++ program works', 'You write instructions in a source file, commonly named main.cpp. A compiler checks the instructions and translates them into machine code. If the compiler reports an error, correct the source and compile again.'],
@@ -14,7 +14,7 @@ const chapters = {
     practice: 'Create a program that prints your name, your course and one reason you want to learn C++. Put each item on a separate output line.'
   },
   'cpp-lesson-02-variables-data-types': {
-    title: 'Variables and Fundamental Data Types',
+    title: 'Variables and Data Types',
     intro: 'A variable is a named storage location whose value a program can use or change. Every variable has a type, and its type determines what kind of value it can hold and which operations are appropriate.',
     sections: [
       ['Declaring and initializing', 'A declaration gives a variable a name and type. Initialization supplies its first value. Prefer initializing a variable when you declare it so that you do not accidentally use an unknown value.', 'int age = 23;\ndouble price = 19.95;\nchar grade = \'A\';\nbool isEnrolled = true;'],
@@ -91,7 +91,7 @@ const chapters = {
     practice: 'Create a menu-driven calculator for +, -, * and /. Reject unknown operations and prevent division by zero.'
   },
   'cpp-lesson-09-while-loops': {
-    title: 'While Loops and a Guessing Game',
+    title: 'While Loops and Guessing Game',
     intro: 'A loop repeats a block of code. A while loop checks its condition before each repetition, so its body may run zero times if the condition is initially false.',
     sections: [
       ['While loop structure', 'The loop continues while its condition remains true. Make sure something inside the loop changes the condition, otherwise the program may never stop.', 'int count = 1;\nwhile (count <= 5) {\n    std::cout << count << " ";\n    ++count;\n}'],
@@ -181,13 +181,22 @@ const chapters = {
 };
 
 export default function CppTextbookLesson({ student, lesson }) {
-  const chapter = chapters[lesson?.component_key || lesson?.componentKey] || chapters['cpp-lesson-01-introduction-setup'];
+  const componentKey = lesson?.component_key || lesson?.componentKey;
+  const chapter = chapters[componentKey] || null;
   const firstName = (student?.name || '').trim().split(/\\s+/)[0];
+  if (!chapter) {
+    return (
+      <article className="w-full rounded-xl border border-amber-500/30 bg-amber-500/5 p-5" role="alert">
+        <h1 className="text-xl font-bold">Textbook lesson unavailable</h1>
+        <p className="mt-2 text-sm text-muted-foreground">This lesson is linked to an unknown C++ textbook chapter. Please ask the course instructor to check its custom lesson selection.</p>
+      </article>
+    );
+  }
   return (
     <article className="w-full space-y-8 py-5">
       <header className="space-y-3 border-b border-border pb-6">
         <p className="text-sm font-semibold tracking-wide text-primary">C++ PROGRAMMING FOR BEGINNERS · TEXTBOOK LESSON</p>
-        <h1 className="text-3xl sm:text-4xl font-extrabold leading-tight">{lesson?.title || chapter.title}</h1>
+        <h1 className="text-3xl sm:text-4xl font-extrabold leading-tight">{chapter.title}</h1>
         <p className="text-base sm:text-lg leading-relaxed text-muted-foreground">{firstName ? firstName + ', ' : ''}{chapter.intro}</p>
       </header>
       {chapter.sections.map(([heading, explanation, code], index) => (
