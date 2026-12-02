@@ -119,6 +119,7 @@ export default function BoundedYouTubePlayer({
       controlsTimerRef.current = window.setTimeout(() => {
         setControlsVisible(false);
         setShowSpeedMenu(false);
+        setShowOrientationMenu(false);
       }, 3000);
     }
   }, [isPlaying]);
@@ -435,7 +436,7 @@ export default function BoundedYouTubePlayer({
   if (error) {
     return (
       <div className={className + ' flex flex-col items-center justify-center gap-4 rounded-2xl bg-slate-950 p-6 text-center text-sm text-white'} role="status">
-        <div className="flex h-12 w-12 items-center justify-center rounded-2xl border border-white/10 bg-white/10 text-emerald-300">
+        <div className="flex h-12 w-12 items-center justify-center rounded-2xl border border-white/10 bg-white/10 text-white/80">
           <Play size={22} />
         </div>
         <p className="max-w-sm text-white/80">{error}</p>
@@ -456,7 +457,7 @@ export default function BoundedYouTubePlayer({
   return (
     <div
       ref={wrapperRef}
-      className={className + ' group relative isolate flex flex-col overflow-hidden rounded-2xl bg-[#050807] text-white shadow-[0_18px_55px_rgba(0,0,0,0.28)] [&:fullscreen]:h-screen [&:fullscreen]:w-screen [&:fullscreen]:rounded-none'}
+      className={className + ' group relative isolate flex min-h-0 flex-col overflow-hidden rounded-2xl bg-[#0f0f0f] text-white shadow-[0_18px_55px_rgba(0,0,0,0.28)] [&:fullscreen]:h-[100dvh] [&:fullscreen]:min-h-0 [&:fullscreen]:w-screen [&:fullscreen]:rounded-none'}
       aria-label={title}
       onPointerMove={event => { if (event.pointerType === 'mouse') revealControls(); }}
       onPointerEnter={event => { if (event.pointerType === 'mouse') revealControls(); }}
@@ -492,15 +493,15 @@ export default function BoundedYouTubePlayer({
           className="absolute inset-0 z-10 cursor-pointer bg-transparent"
         />
         {!isReady && (
-          <div className="absolute inset-0 z-20 flex flex-col items-center justify-center gap-3 bg-[#050807] text-xs text-white/65" role="status">
-            <span className="h-9 w-9 animate-spin rounded-full border-2 border-white/15 border-t-emerald-400" />
+          <div className="absolute inset-0 z-20 flex flex-col items-center justify-center gap-3 bg-[#0f0f0f] text-xs text-white/65" role="status">
+            <span className="h-9 w-9 animate-spin rounded-full border-2 border-white/15 border-t-red-500" />
             Preparing your lesson…
           </div>
         )}
         <div className={`pointer-events-none absolute inset-x-0 top-0 z-30 flex items-start justify-between bg-gradient-to-b from-black/65 to-transparent px-4 pb-10 pt-4 transition-opacity duration-300 sm:px-6 sm:pt-5 ${controlsVisible || !isPlaying ? 'opacity-100' : 'opacity-0'}`}>
           <div className="min-w-0">
-            <div className="mb-1 flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.2em] text-emerald-300/95">
-              <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 shadow-[0_0_10px_rgba(52,211,153,0.8)]" />
+            <div className="mb-1 flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.2em] text-white/65">
+              <span className="h-1.5 w-1.5 rounded-full bg-red-600 shadow-[0_0_10px_rgba(220,38,38,0.65)]" />
               LearnAfrica lesson
             </div>
             <p className="max-w-[min(70vw,38rem)] truncate text-sm font-semibold text-white drop-shadow sm:text-base">{title}</p>
@@ -530,7 +531,7 @@ export default function BoundedYouTubePlayer({
               togglePlayback();
               revealControls();
             }}
-            className={`pointer-events-auto absolute left-1/2 top-1/2 z-[60] flex h-16 w-16 -translate-x-1/2 -translate-y-1/2 touch-manipulation items-center justify-center rounded-full border border-white/30 bg-emerald-500/90 text-white shadow-[0_8px_35px_rgba(16,185,129,0.35)] backdrop-blur-md transition-[opacity,transform] duration-200 ease-out hover:bg-emerald-400 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-emerald-300/50 sm:h-[76px] sm:w-[76px] ${controlsVisible || !isPlaying ? 'scale-100 opacity-100' : 'scale-90 opacity-0'}`}
+            className={`pointer-events-auto absolute left-1/2 top-1/2 z-[60] flex h-16 w-16 -translate-x-1/2 -translate-y-1/2 touch-manipulation items-center justify-center rounded-full border border-white/30 bg-red-600/95 text-white shadow-[0_8px_35px_rgba(0,0,0,0.45)] backdrop-blur-md transition-[opacity,transform] duration-200 ease-out hover:bg-red-500 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-red-400/50 sm:h-[76px] sm:w-[76px] ${controlsVisible || !isPlaying ? 'scale-100 opacity-100' : 'scale-90 opacity-0'}`}
             aria-label={isPlaying ? 'Pause video' : 'Play video'}
           >
             {isPlaying ? <Pause size={29} fill="currentColor" /> : <Play size={29} fill="currentColor" className="ml-1" />}
@@ -539,7 +540,7 @@ export default function BoundedYouTubePlayer({
         <div className={`pointer-events-none absolute inset-x-0 bottom-0 z-30 bg-gradient-to-t from-black/95 via-black/75 to-transparent px-3 pb-3 pt-14 transition-all duration-300 sm:px-5 sm:pb-4 ${controlsVisible || !isPlaying ? 'translate-y-0 opacity-100' : 'translate-y-2 opacity-0'}`}>
           <div className="group/timeline pointer-events-auto relative mb-3 flex h-5 items-center">
             <div className="absolute inset-x-0 h-1 overflow-hidden rounded-full bg-white/25 transition-all group-hover/timeline:h-1.5">
-              <div className="h-full rounded-full bg-emerald-400 shadow-[0_0_12px_rgba(52,211,153,0.65)]" style={{ width: `${progressPercent}%` }} />
+              <div className="h-full rounded-full bg-red-600 shadow-[0_0_12px_rgba(220,38,38,0.5)]" style={{ width: `${progressPercent}%` }} />
             </div>
             <input
               type="range"
@@ -551,10 +552,10 @@ export default function BoundedYouTubePlayer({
               disabled={!isReady || timelineDuration <= 0}
               aria-label="Lesson video timeline"
               aria-valuetext={`${formatTime(timelinePosition)} of ${formatTime(timelineDuration)}`}
-              className="absolute inset-0 h-full w-full cursor-pointer appearance-none bg-transparent disabled:cursor-not-allowed [&::-moz-range-thumb]:h-3 [&::-moz-range-thumb]:w-3 [&::-moz-range-thumb]:rounded-full [&::-moz-range-thumb]:border-0 [&::-moz-range-thumb]:bg-emerald-300 [&::-webkit-slider-runnable-track]:h-1 [&::-webkit-slider-thumb]:-mt-1 [&::-webkit-slider-thumb]:h-3 [&::-webkit-slider-thumb]:w-3 [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:bg-emerald-300"
+              className="absolute inset-0 h-full w-full cursor-pointer appearance-none bg-transparent disabled:cursor-not-allowed [&::-moz-range-thumb]:h-3 [&::-moz-range-thumb]:w-3 [&::-moz-range-thumb]:rounded-full [&::-moz-range-thumb]:border-0 [&::-moz-range-thumb]:bg-red-500 [&::-webkit-slider-runnable-track]:h-1 [&::-webkit-slider-thumb]:-mt-1 [&::-webkit-slider-thumb]:h-3 [&::-webkit-slider-thumb]:w-3 [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:bg-red-500"
             />
           </div>
-          <div className="pointer-events-auto flex min-w-0 items-center gap-1.5 sm:gap-3">
+          <div className="pointer-events-auto flex min-w-0 flex-wrap items-center gap-1 sm:gap-2 sm:gap-3">
             <button type="button"
               onPointerUp={event => {
                 if (event.pointerType === 'mouse') return;
@@ -571,7 +572,7 @@ export default function BoundedYouTubePlayer({
                 togglePlayback();
               }}
               disabled={!isReady}
-              className="flex h-10 w-10 shrink-0 touch-manipulation items-center justify-center rounded-full bg-emerald-500 text-white shadow-lg shadow-emerald-950/30 transition hover:bg-emerald-400 disabled:opacity-40"
+              className="flex h-10 w-10 shrink-0 touch-manipulation items-center justify-center rounded-full bg-red-600 text-white shadow-lg shadow-black/30 transition hover:bg-red-500 disabled:opacity-40"
               aria-label={isPlaying ? 'Pause video' : 'Play video'}>
               {isPlaying ? <Pause size={18} fill="currentColor" /> : <Play size={18} fill="currentColor" className="ml-0.5" />}
             </button>
@@ -603,7 +604,7 @@ export default function BoundedYouTubePlayer({
                 onChange={event => changeVolume(event.target.value)}
                 disabled={!isReady}
                 aria-label="Video volume"
-                className="hidden w-16 cursor-pointer accent-emerald-400 sm:block"
+                className="hidden w-16 cursor-pointer accent-red-500 sm:block"
               />
             </div>
             <div className="relative shrink-0">
@@ -616,7 +617,7 @@ export default function BoundedYouTubePlayer({
                 <span className="hidden text-[11px] font-semibold sm:inline">Rotate</span>
               </button>
               {showOrientationMenu && (
-                <div className="absolute bottom-12 right-0 z-50 w-48 rounded-xl border border-white/10 bg-[#101a16]/95 p-1.5 shadow-2xl backdrop-blur-xl" role="menu" aria-label="Screen orientation">
+                <div className="absolute bottom-[calc(100%+0.75rem)] right-0 z-[100] max-h-[min(70dvh,24rem)] w-[min(18rem,calc(100vw-1.5rem))] overflow-y-auto rounded-xl border border-white/10 bg-[#181818]/[.98] p-1.5 shadow-2xl backdrop-blur-xl" role="menu" aria-label="Screen orientation">
                   <p className="px-2.5 pb-1.5 pt-1 text-[9px] font-bold uppercase tracking-[0.16em] text-white/40">Screen orientation</p>
                   {[
                     { value: 'landscape', label: 'Landscape', Icon: Monitor },
@@ -626,7 +627,7 @@ export default function BoundedYouTubePlayer({
                     <button key={option.value} type="button" role="menuitem" onClick={() => changeScreenOrientation(option.value)}
                       className="flex w-full items-center justify-between rounded-lg px-2.5 py-2.5 text-xs text-white/85 transition hover:bg-white/10 hover:text-white">
                       <span className="flex items-center gap-2"><option.Icon size={15} />{option.label}</span>
-                      {screenOrientation === option.value && <Check size={14} className="text-emerald-400" />}
+                      {screenOrientation === option.value && <Check size={14} className="text-red-500" />}
                     </button>
                   ))}
                   {orientationMessage && <p className="px-2.5 py-2 text-[10px] leading-relaxed text-amber-200" role="status">{orientationMessage}</p>}
@@ -642,13 +643,13 @@ export default function BoundedYouTubePlayer({
                 <span>{playbackRate}×</span>
               </button>
               {showSpeedMenu && (
-                <div className="absolute bottom-12 right-0 z-50 max-h-[min(70vh,24rem)] w-44 overflow-y-auto rounded-xl border border-white/10 bg-[#101a16]/95 p-1.5 shadow-2xl backdrop-blur-xl" role="menu" aria-label="Playback speed">
+                <div className="absolute bottom-[calc(100%+0.75rem)] right-0 z-[100] max-h-[min(70dvh,24rem)] w-[min(18rem,calc(100vw-1.5rem))] overflow-y-auto rounded-xl border border-white/10 bg-[#181818]/[.98] p-1.5 shadow-2xl backdrop-blur-xl" role="menu" aria-label="Playback speed">
                   <p className="px-2.5 pb-1.5 pt-1 text-[9px] font-bold uppercase tracking-[0.16em] text-white/40">Playback speed</p>
                   {playbackRates.map(rate => (
                     <button key={rate} type="button" role="menuitem" onClick={() => changePlaybackRate(rate)}
                       className="flex w-full items-center justify-between rounded-lg px-2.5 py-2.5 text-xs text-white/85 transition hover:bg-white/10 hover:text-white">
                       <span>{rate === 1 ? 'Normal' : `${rate}×`}</span>
-                      {playbackRate === rate && <Check size={14} className="text-emerald-400" />}
+                      {playbackRate === rate && <Check size={14} className="text-red-500" />}
                     </button>
                   ))}
                 </div>
