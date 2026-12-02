@@ -261,7 +261,7 @@ export default function Navbar({ authMode = false } = {}) {
           hamburger/X toggle inside it — stays visible and clickable at all times. */}
       {isMobileMenuOpen && (
         <div
-          className={cn("fixed inset-x-0 bottom-0 z-50 bg-background lg:hidden flex flex-col", isStudentDashboard ? "top-[6.75rem]" : "top-16")}
+          className={cn("fixed inset-x-0 bottom-0 z-[58] bg-background lg:hidden flex flex-col", isStudentDashboard ? "top-[6.75rem]" : "top-16")}
         >
           <div className="flex-1 overflow-y-auto">
             <div className="px-4 pt-6 pb-10 space-y-8 max-w-sm mx-auto">
