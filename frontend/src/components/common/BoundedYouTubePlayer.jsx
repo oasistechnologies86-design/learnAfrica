@@ -166,7 +166,7 @@ export default function BoundedYouTubePlayer({
         setCurrentTime(current);
         if (videoDuration > 0) setDuration(videoDuration);
         onCurrentTimeChangeRef.current?.(current, videoDuration);
-        onPlaybackInfoChangeRef.current?.(current, videoDuration, isPlaying);
+        onPlaybackInfoChangeRef.current?.(current, videoDuration);
         if (!enforceRange) return;
 
         if (pendingRestartRef.current) {
