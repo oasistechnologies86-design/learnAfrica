@@ -327,7 +327,29 @@ int main() {
 
 const tutorialStarts = [0,1195,2355,3581,4425,4803,5722,6958,7847,8958,9921,10495,11606,12340,13303,14044];
 const tutorialTitles = ['Getting Started with C++','Working with Variables and Data Types','Working with Text and Calculations','Accepting User Input and Building Projects','Storing and Accessing Multiple Values','Creating Reusable Functions','Making Decisions with Conditions','Building Decisions with Switch Statements','Repeating Instructions with While Loops','Using For Loops for Repeated Tasks','Working with Two-Dimensional Arrays','Understanding Comments and Pointers','Introduction to Classes and Objects','Initialising Objects and Using Object Functions','Controlling Access with Getters and Setters','Reusing Code Through Inheritance'];
-function explainCppLine(line) {
+
+function getSectionExample(key) {
+  const examples = {
+    'cpp-lesson-01-introduction-setup': '#include <iostream>\\nint main() {\\n    std::cout << "Hello, C++!" << std::endl;\\n    return 0;\\n}',
+    'cpp-lesson-02-variables-data-types': '#include <iostream>\\n#include <string>\\nint main() {\\n    int age = 20;\\n    double gpa = 3.75;\\n    std::string name = "Ama";\\n    bool enrolled = true;\\n    std::cout << name << " " << age << " " << gpa << " " << enrolled;\\n}',
+    'cpp-lesson-03-strings-math': '#include <iostream>\\n#include <string>\\nint main() {\\n    std::string first = "Kojo";\\n    std::string last = "Mensah";\\n    double total = 15.5 + 4.5;\\n    std::cout << first + " " + last << "\\n";\\n    std::cout << total / 2.0;\\n}',
+    'cpp-lesson-04-user-input-projects': '#include <iostream>\\n#include <string>\\nint main() {\\n    std::string name;\\n    int age;\\n    std::cout << "Enter your name: ";\\n    std::getline(std::cin, name);\\n    std::cout << "Enter your age: ";\\n    std::cin >> age;\\n    std::cout << name << " is " << age;\\n}',
+    'cpp-lesson-05-arrays': '#include <iostream>\\nint main() {\\n    int marks[3] = {70, 82, 91};\\n    for (int i = 0; i < 3; ++i) {\\n        std::cout << marks[i] << "\\n";\\n    }\\n}',
+    'cpp-lesson-06-functions': '#include <iostream>\\nint add(int first, int second) {\\n    return first + second;\\n}\\nint main() {\\n    int result = add(4, 6);\\n    std::cout << result;\\n}',
+    'cpp-lesson-07-if-else': '#include <iostream>\\nint main() {\\n    int mark = 75;\\n    if (mark >= 50) {\\n        std::cout << "Pass";\\n    } else {\\n        std::cout << "Needs improvement";\\n    }\\n}',
+    'cpp-lesson-08-switch-calculator': '#include <iostream>\\nint main() {\\n    char operation = \'+\';\\n    int first = 8, second = 3;\\n    switch (operation) {\\n        case \'+\': std::cout << first + second; break;\\n        case \'-\': std::cout << first - second; break;\\n        default: std::cout << "Unknown operation";\\n    }\\n}',
+    'cpp-lesson-09-while-loops': '#include <iostream>\\nint main() {\\n    int count = 1;\\n    while (count <= 3) {\\n        std::cout << count << "\\n";\\n        ++count;\\n    }\\n}',
+    'cpp-lesson-10-for-loops': '#include <iostream>\\nint main() {\\n    for (int count = 1; count <= 5; ++count) {\\n        std::cout << count << "\\n";\\n    }\\n}',
+    'cpp-lesson-11-two-dimensional-arrays': '#include <iostream>\\nint main() {\\n    int scores[2][2] = {{70, 80}, {85, 90}};\\n    for (int row = 0; row < 2; ++row) {\\n        for (int col = 0; col < 2; ++col) {\\n            std::cout << scores[row][col] << " ";\\n        }\\n        std::cout << "\\n";\\n    }\\n}',
+    'cpp-lesson-12-comments-pointers': '#include <iostream>\\nint main() {\\n    int score = 90; // a normal integer variable\\n    int* scoreAddress = &score;\\n    std::cout << score << "\\n";\\n    std::cout << *scoreAddress;\\n}',
+    'cpp-lesson-13-classes-objects': '#include <iostream>\\nclass Student {\\npublic: \\n    std::string name;\\n    void introduce() { std::cout << "I am " << name; }\\n};\\nint main() {\\n    Student learner;\\n    learner.name = "Esi";\\n    learner.introduce();\\n}',
+    'cpp-lesson-14-constructors': '#include <iostream>\\n#include <string>\\nclass Student {\\npublic: \\n    std::string name;\\n    Student(std::string studentName) : name(studentName) {}\\n};\\nint main() {\\n    Student learner("Esi");\\n    std::cout << learner.name;\\n}',
+    'cpp-lesson-15-getters-setters': '#include <iostream>\\nclass Result {\\nprivate: int mark = 0;\\npublic: \\n    bool setMark(int value) { if (value < 0 || value > 100) return false; mark = value; return true; }\\n    int getMark() const { return mark; }\\n};\\nint main() { Result r; r.setMark(85); std::cout << r.getMark(); }',
+    'cpp-lesson-16-inheritance': '#include <iostream>\\nclass Person { public: void greet() { std::cout << "Hello"; } };\\nclass Student : public Person { public: void study() { std::cout << "Studying"; } };\\nint main() { Student learner; learner.greet(); learner.study(); }'
+  };
+  return examples[key] || examples['cpp-lesson-01-introduction-setup'];
+}
+\nfunction explainCppLine(line) {
   const value = line.trim();
   if (!value) return 'This blank line separates related statements and improves readability.';
   if (value.startsWith('#include')) return 'This makes declarations from a library header available to the source file.';
@@ -396,11 +418,11 @@ export default function CppTextbookLesson({ student, lesson }) {
         <p className="leading-7">Study each topic in order. Pause after reading, explain the idea in your own words, and complete the learning activity before moving on.</p>
         <p className="text-sm font-semibold text-primary">{understoodCount} of {chapter.sections.length} topics marked as understood</p>
         <div className="h-2 overflow-hidden rounded-full bg-muted"><div className="h-full bg-primary" style={{width:(chapter.sections.length ? understoodCount/chapter.sections.length*100 : 0)+'%'}} /></div>
-        {chapter.sections.map(([heading, explanation, code], index) => (
+        {chapter.sections.map(([heading, explanation, code], index) => {\n          const exampleCode = code || getSectionExample(componentKey);\n          return (
           <div key={heading} className="space-y-3 rounded-xl border border-border p-4 sm:p-5">
             <h3 className="text-lg sm:text-xl font-semibold">{index+1}. {heading}</h3>
             <p className="leading-8 text-foreground/90 whitespace-pre-line">{explanation}</p>
-            {code && <div className="space-y-2"><p className="text-sm font-semibold text-primary">Example — read, predict, then run</p><pre className="overflow-x-auto rounded-xl border border-border bg-slate-950 p-4 text-sm leading-7 text-slate-100"><code>{code.trim()}</code></pre><p className="text-sm text-muted-foreground">Predict the result before running the code. Compare the actual result with your prediction and explain any difference.</p></div>}
+            {exampleCode && <div className="space-y-2"><p className="text-sm font-semibold text-primary">Worked code example — read, predict, then run</p><pre className="overflow-x-auto rounded-xl border border-border bg-slate-950 p-4 text-sm leading-7 text-slate-100"><code>{exampleCode.trim()}</code></pre><details className="rounded-md border border-border p-3"><summary className="cursor-pointer font-medium">Explain this example line by line</summary><ol className="mt-2 space-y-2">{exampleCode.split('\\n').map((line,lineIndex)=><li key={lineIndex} className="text-sm"><code className="font-mono break-all">{line || ' '}</code><p className="mt-1 leading-6 text-muted-foreground">{explainCppLine(line)}</p></li>)}</ol></details><p className="text-sm text-muted-foreground">Predict the result before running the code. Compare the actual result with your prediction and explain any difference.</p></div>}
             <div className="rounded-lg bg-muted/40 p-3 space-y-2"><strong>Pause and teach it back</strong><p className="text-sm leading-7">Explain what “{heading}” means, what problem it solves, and one situation where you would use it in a C++ program.</p><details className="rounded-md border border-border p-3"><summary className="cursor-pointer font-medium">Reveal the study guide</summary><p className="mt-2 text-sm leading-7">{explanation}</p><p className="mt-2 text-sm leading-7">A strong answer explains the purpose, how it works, and a practical use. Try to explain it without copying the paragraph.</p></details><label className="flex cursor-pointer items-start gap-2 text-sm"><input type="checkbox" className="mt-1 h-4 w-4" checked={Boolean(understood[index])} onChange={event=>setUnderstood(current=>({...current,[index]:event.target.checked}))}/><span>I can explain this topic and apply it in a small program.</span></label></div>
           </div>
         ))}
