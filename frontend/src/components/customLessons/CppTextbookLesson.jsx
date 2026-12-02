@@ -436,7 +436,7 @@ export default function CppTextbookLesson({ student, lesson }) {
       <Section title="Worked Example: Code Explained Step by Step">
         <p className="font-medium leading-7">{chapter.worked.prompt}</p><p className="leading-7">The following program applies the chapter concepts. The walkthrough explains the purpose of each line and how the statements work together.</p>
         <pre className="overflow-x-auto rounded-xl border border-border bg-slate-950 p-4 text-sm leading-7 text-slate-100"><code>{chapter.worked.code}</code></pre>
-        <ol className="space-y-2">{chapter.worked.code.split('\\n').map((line,index)=><li key={index} className="rounded-lg border border-border p-3"><p className="font-mono text-sm break-all">{line || ' '}</p><p className="mt-2 text-sm leading-7">{explainCppLine(line)}</p></li>)}</ol>
+        <ol className="space-y-2">{chapter.worked.code.split('\n').map((line,index)=><li key={index} className="rounded-lg border border-border p-3"><p className="font-mono text-sm break-all">{line || ' '}</p><p className="mt-2 text-sm leading-7">{explainCppLine(line)}</p></li>)}</ol>
         <div className="rounded-lg border border-border p-4"><h3 className="font-semibold">How the complete example works</h3><p className="mt-2 leading-8 text-foreground/90">{chapter.worked.analysis}</p></div>
         <div className="rounded-lg bg-muted/40 p-4"><h3 className="font-semibold">Practical application</h3><p className="mt-2 text-sm leading-7">Compile the program, then adapt its values or names to a realistic problem from your studies. Observe how the output changes and use the explanation above to understand why.</p></div>
       </Section>
