@@ -2,7 +2,6 @@ import { useState, useEffect, useMemo, useCallback } from 'react';
 import { useCourseTimeTracking } from '@/lib/useCourseTimeTracking';
 import { sanitizeHtml } from '@/lib/sanitizeHtml';
 import { EngagementCheckinModal } from '@/components/common/EngagementCheckinModal';
-import { CourseTimeBar } from '@/components/common/CourseTimeBar';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import {
   ChevronLeft, ChevronRight, CheckCircle, Play, FileText,
@@ -451,7 +450,6 @@ export function LessonPage() {
 
   return (
     <div className="flex min-h-screen flex-col bg-background font-sans antialiased text-foreground lg:h-[calc(100dvh-4rem)] lg:min-h-0 lg:overflow-hidden">
-      <CourseTimeBar timeSpent={timeSpent} timeRequired={timeRequired} timeEnforce={timeEnforce} timeMet={timeMet} />
       <EngagementCheckinModal show={showCheckin} onContinue={confirmContinue} />
 
       {/* Lesson toolbar follows the mobile and desktop reference screenshots. */}
@@ -477,13 +475,18 @@ export function LessonPage() {
               {showSidebar ? <X className="h-5 w-5 text-destructive" /> : <List className="h-5 w-5" />}
             </Button>
           </div>
-          {timeEnforce && timeRequired > 0 && (
-            <div className="flex items-center justify-center gap-2 pb-2 text-[11px] leading-none lg:hidden" aria-live="polite">
-              <Clock className="h-3.5 w-3.5 text-primary" />
-              <span className="font-semibold text-muted-foreground">Study time</span>
-              <span className="font-bold tabular-nums text-foreground">{formatHMS(timeSpent)} / {formatHMS(timeRequired)}</span>
-            </div>
-          )}
+          {timeEnforce && timeRequired > 0 && (() => {
+            const requiredTimeMet = timeMet && timeSpent >= timeRequired;
+            const statusClass = requiredTimeMet ? 'text-green-700 dark:text-green-400' : 'text-red-700 dark:text-red-400';
+            return (
+              <div className={cn('flex items-center justify-center gap-2 pb-2 text-[11px] leading-none lg:hidden', statusClass)} aria-live="polite">
+                {requiredTimeMet ? <CheckCircle className="h-3.5 w-3.5 shrink-0" /> : <Clock className="h-3.5 w-3.5 shrink-0" />}
+                <span className="font-semibold">Required Study Time</span>
+                <span className="font-bold tabular-nums">{formatHMS(timeSpent)} / {formatHMS(timeRequired)}</span>
+                {requiredTimeMet && <span className="font-bold">Completed</span>}
+              </div>
+            );
+          })()}
           {/* Desktop: course breadcrumb, progress, study time and contents. */}
           <div className="hidden min-h-14 items-center gap-4 py-2 lg:flex">
             <Link to={`/courses/${courseId}`} className="inline-flex shrink-0 items-center gap-2 text-xs font-semibold text-muted-foreground hover:text-primary">
@@ -498,11 +501,15 @@ export function LessonPage() {
                 style={{ width: `${allLessons.length ? Math.round((allLessons.filter(l => l.is_completed || l.isCompleted).length / allLessons.length) * 100) : 0}%` }} />
             </div>
             <span className="shrink-0 text-[10px] font-bold tabular-nums text-muted-foreground"> {currentIndex + 1} of {allLessons.length || 1}</span>
-            <div className="ml-auto flex shrink-0 flex-col items-end leading-tight">
-              {timeEnforce && timeRequired > 0 ? <>
-                <span className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">Study time</span>
-                <span className="text-xs font-bold tabular-nums">{formatHMS(timeSpent)} / {formatHMS(timeRequired)}</span>
-              </> : <span className="text-[10px] text-muted-foreground">Study time not required</span>}
+            <div className="ml-auto flex shrink-0 flex-col items-end leading-tight" aria-live="polite">
+              {timeEnforce && timeRequired > 0 ? (() => {
+                const requiredTimeMet = timeMet && timeSpent >= timeRequired;
+                const statusClass = requiredTimeMet ? 'text-green-700 dark:text-green-400' : 'text-red-700 dark:text-red-400';
+                return <>
+                  <span className={cn('text-[10px] font-semibold uppercase tracking-wider', statusClass)}>Required Study Time{requiredTimeMet ? ' · Completed' : ''}</span>
+                  <span className={cn('text-xs font-bold tabular-nums', statusClass)}>{formatHMS(timeSpent)} / {formatHMS(timeRequired)}</span>
+                </>;
+              })() : <span className="text-[10px] text-muted-foreground">Required Study Time not set</span>}
             </div>
             <Button type="button" variant="outline" size="sm"
               onClick={() => { setShowSidebar(open => !open); setDesktopContentsOpen(open => !open); }}
