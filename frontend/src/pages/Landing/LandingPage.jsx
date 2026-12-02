@@ -20,7 +20,7 @@ const CourseCard = ({ course }) => (
   <Card className="overflow-hidden transition-shadow duration-300 group flex flex-col h-full bg-card hover:shadow-lg cursor-pointer">
     <Link to={`/courses/${course.id}`}>
       <div className="relative aspect-video overflow-hidden bg-muted">
-        <img src={courseThumbnail(course)} alt={course.title}
+        <img src={courseThumbnail(course)} alt={course.title} loading="lazy" decoding="async"
           className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105" />
         {course.is_free && (
           <span className="absolute top-2 left-2 text-[10px] font-bold bg-success text-white px-2 py-0.5 rounded-full">Free</span>
