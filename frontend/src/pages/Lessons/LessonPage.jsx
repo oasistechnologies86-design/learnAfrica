@@ -622,10 +622,53 @@ export function LessonPage() {
             );
           })() : embedUrl ? (
             <>
-          )}
+              {/* Video is constrained to the same column as the rest of the lesson
+                  (max-w-4xl) and centred, so it no longer dominates wide desktops.
+                  aspect-video keeps a responsive 16:9 frame. */}
+              <div className="w-full max-w-4xl mx-auto">
+                <div className="aspect-video w-full bg-slate-950 relative shadow-inner rounded-2xl overflow-hidden">
+                  {isYouTube ? (
+                    <BoundedYouTubePlayer
+                      url={youtubeUrl}
+                      startSeconds={videoStartSeconds}
+                      endSeconds={videoEndSeconds}
+                      title={lesson.title}
+                    />
+                  ) : isIframe ? (
+                    <iframe src={embedUrl} className="w-full h-full" allowFullScreen
+                      title={lesson.title}
+                      allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" />
+                  ) : (
+                    <video
+                      controls
+                      className="w-full h-full object-cover"
+                      preload="metadata"
+                      onLoadedMetadata={e => {
+                        if (videoStartSeconds > 0) e.currentTarget.currentTime = videoStartSeconds;
+                      }}
+                      onPlay={e => {
+                        const video = e.currentTarget;
+                        if (videoEndSeconds > 0 && video.currentTime >= videoEndSeconds - 0.25) {
+                          // Replay the bounded lesson section from its configured start.
+                          video.currentTime = videoStartSeconds;
+                        }
+                      }}
+                      onTimeUpdate={e => {
+                        if (videoEndSeconds > 0 && e.currentTarget.currentTime >= videoEndSeconds) {
+                          e.currentTarget.pause();
+                          e.currentTarget.currentTime = videoEndSeconds;
+                        }
+                      }}
+                      onSeeking={e => {
+                        if (e.currentTarget.currentTime < videoStartSeconds) e.currentTarget.currentTime = videoStartSeconds;
+                        if (videoEndSeconds > 0 && e.currentTarget.currentTime > videoEndSeconds) e.currentTarget.currentTime = videoEndSeconds;
+                      }}
+                    >
+                      <source src={embedUrl} type="video/mp4" />
+                    </video>
+                  )}
                 </div>
               </div>
-}
             </>
           )}
 
