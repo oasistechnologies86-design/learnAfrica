@@ -111,7 +111,7 @@ export default function ManageCoursesPage() {
               )}
 
               <div className="relative flex w-full min-w-0 flex-col gap-4 p-3 sm:flex-row sm:gap-5 sm:p-5">
-                <img src={courseThumbnail(c)} alt={c.title}
+                <img src={courseThumbnail(c)} alt={c.title} loading="lazy" decoding="async"
                   className="w-32 h-24 rounded-xl object-cover shrink-0 hidden sm:block" />
                 <div className="w-full min-w-0 flex-1">
                   <div className="flex min-w-0 items-start justify-between gap-3">
