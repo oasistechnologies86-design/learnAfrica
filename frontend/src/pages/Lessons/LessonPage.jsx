@@ -207,6 +207,25 @@ export function LessonPage() {
   const navigate = useNavigate();
   const { user, updateProgress } = useAuth();
 
+  // Highlight scrollbars only while a scroll is actively happening.
+  useEffect(() => {
+    const root = document.documentElement;
+    let hideTimer;
+    const showScrollActivity = () => {
+      root.classList.add('is-scrolling');
+      window.clearTimeout(hideTimer);
+      hideTimer = window.setTimeout(() => root.classList.remove('is-scrolling'), 700);
+    };
+    document.addEventListener('scroll', showScrollActivity, { capture: true, passive: true });
+    window.addEventListener('scroll', showScrollActivity, { passive: true });
+    return () => {
+      document.removeEventListener('scroll', showScrollActivity, true);
+      window.removeEventListener('scroll', showScrollActivity);
+      window.clearTimeout(hideTimer);
+      root.classList.remove('is-scrolling');
+    };
+  }, []);
+
   const [lesson,       setLesson]       = useState(null);
   const [sections,     setSections]     = useState([]);
   const [allLessons,   setAllLessons]   = useState([]);
