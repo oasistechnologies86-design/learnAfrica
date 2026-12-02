@@ -78,7 +78,6 @@ export default function BoundedYouTubePlayer({
   title = 'YouTube video',
   className = 'w-full h-full',
   onCurrentTimeChange,
-  onPlaybackInfoChange,
   onPlayerReady,
   enforceRange = true,
 }) {
@@ -105,14 +104,12 @@ export default function BoundedYouTubePlayer({
   const [screenOrientation, setScreenOrientation] = useState('auto');
   const [orientationMessage, setOrientationMessage] = useState('');
   const onCurrentTimeChangeRef = useRef(onCurrentTimeChange);
-  const onPlaybackInfoChangeRef = useRef(onPlaybackInfoChange);
   const onPlayerReadyRef = useRef(onPlayerReady);
   const videoId = getYouTubeVideoId(url);
   const start = Math.max(0, Number(startSeconds) || 0);
   const end = Math.max(0, Number(endSeconds) || 0);
 
   useEffect(() => { onCurrentTimeChangeRef.current = onCurrentTimeChange; }, [onCurrentTimeChange]);
-  useEffect(() => { onPlaybackInfoChangeRef.current = onPlaybackInfoChange; }, [onPlaybackInfoChange]);
   useEffect(() => { onPlayerReadyRef.current = onPlayerReady; }, [onPlayerReady]);
 
   const revealControls = useCallback(() => {
@@ -166,7 +163,6 @@ export default function BoundedYouTubePlayer({
         setCurrentTime(current);
         if (videoDuration > 0) setDuration(videoDuration);
         onCurrentTimeChangeRef.current?.(current, videoDuration);
-        onPlaybackInfoChangeRef.current?.(current, videoDuration);
         if (!enforceRange) return;
 
         if (pendingRestartRef.current) {
