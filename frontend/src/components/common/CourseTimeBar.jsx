@@ -35,7 +35,7 @@ export function CourseTimeBar({ timeSpent, timeRequired, timeEnforce, timeMet = 
             <span className={`font-semibold ${met ? 'text-green-800 dark:text-green-300' : 'text-red-800 dark:text-red-300'}`}>
               Required Study Time{met ? ' · Completed' : ''}
             </span>
-            <span className={`font-semibold tabular-nums ${met ? 'text-success' : 'text-destructive'}`}>
+            <span className={`font-semibold tabular-nums ${met ? 'text-green-800 dark:text-green-300' : 'text-red-800 dark:text-red-300'}`}>
               {formatTime(safeSpent, !met)} / {formatTime(safeRequired)}
             </span>
           </div>
