@@ -617,7 +617,7 @@ export function LessonPage() {
           {/* Video/text lesson title and details appear before the learning content. Custom
                         pages provide their own heading, and quizzes have a separate information screen. */}
                     {lesson.type !== 'custom' && !isQuizLesson && (
-                      <div className="w-full max-w-4xl mx-auto mb-2 sm:mb-4">
+                      <div className="w-full max-w-4xl mx-auto mb-2 sm:mb-4 lg:mb-2">
                         <h1 className="text-lg sm:text-2xl font-semibold tracking-tight mb-1.5 sm:mb-2">{lesson.title}</h1>
                         {currentLessonFinished && <p className="mb-3 inline-flex items-center gap-1.5 rounded-full bg-success/10 px-3 py-1 text-xs font-semibold text-success"><CheckCircle className="h-3.5 w-3.5" /> Completed</p>}
                       </div>
