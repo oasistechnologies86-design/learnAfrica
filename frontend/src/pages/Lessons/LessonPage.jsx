@@ -213,7 +213,6 @@ export function LessonPage() {
   const [isCompleted,  setIsCompleted]  = useState(false);
   const [showSidebar,  setShowSidebar]  = useState(false);
   const [desktopContentsOpen, setDesktopContentsOpen] = useState(true);
-  const [videoPlayback, setVideoPlayback] = useState({ currentTime: 0, duration: 0 });
   const [activeTab,    setActiveTab]    = useState('content');
   const [userNotes,    setUserNotes]    = useState('');
   const [saveStatus,   setSaveStatus]   = useState('idle');
@@ -540,10 +539,6 @@ export function LessonPage() {
                       startSeconds={videoStartSeconds}
                       endSeconds={videoEndSeconds}
                       title={lesson.title}
-                      onPlaybackInfoChange={(current, duration) => setVideoPlayback(previous => {
-                        const next = { currentTime: Math.floor(current || 0), duration: Math.floor(duration || 0) };
-                        return previous.currentTime === next.currentTime && previous.duration === next.duration ? previous : next;
-                      })}
                     />
                   ) : isIframe ? (
                     <iframe src={embedUrl} className="w-full h-full" allowFullScreen
@@ -556,7 +551,6 @@ export function LessonPage() {
                       preload="metadata"
                       onLoadedMetadata={e => {
                         if (videoStartSeconds > 0) e.currentTarget.currentTime = videoStartSeconds;
-                        setVideoPlayback({ currentTime: videoStartSeconds, duration: e.currentTarget.duration || 0 });
                       }}
                       onPlay={e => {
                         const video = e.currentTarget;
@@ -567,11 +561,6 @@ export function LessonPage() {
                       }}
                       onTimeUpdate={e => {
                         const current = e.currentTarget.currentTime || 0;
-                        const duration = e.currentTarget.duration || 0;
-                        setVideoPlayback(previous => {
-                          const next = { currentTime: Math.floor(current), duration: Math.floor(duration) };
-                          return previous.currentTime === next.currentTime && previous.duration === next.duration ? previous : next;
-                        });
                         if (videoEndSeconds > 0 && current >= videoEndSeconds) {
                           e.currentTarget.pause();
                           e.currentTarget.currentTime = videoEndSeconds;
@@ -597,12 +586,6 @@ export function LessonPage() {
                       <div className="w-full max-w-4xl mx-auto mb-8">
                         <div className="flex flex-wrap items-center gap-3 text-xs font-bold uppercase tracking-widest text-muted-foreground mb-3">
                           <span>{lesson.courseTitle || 'Course'} · {lesson.type === 'video' || embedUrl ? 'Video' : 'Lesson'}</span>
-                          {lesson.duration && (
-                            <div className="flex items-center gap-1.5">
-                              <Clock className="h-3.5 w-3.5" />
-                              <span>{lesson.duration}</span>
-                            </div>
-                          )}
                           {lesson.is_final && (
                             <span className="flex items-center gap-1.5 text-warning">
                               <Flag className="h-3.5 w-3.5" /> Final Examination
@@ -621,21 +604,6 @@ export function LessonPage() {
                       </div>
                     )}
 
-          {lesson.type !== 'custom' && !isQuizLesson && embedUrl && (
-            <div className="mx-auto mt-3 w-full max-w-4xl rounded-xl border border-border bg-card/70 px-3 py-2.5 sm:px-4">
-              <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 text-xs">
-                <div className="flex items-center gap-2 text-muted-foreground">
-                  <Play className="h-3.5 w-3.5 text-primary" />
-                  <span className="font-semibold text-foreground">Video time</span>
-                  <span className="font-mono tabular-nums">{formatHMS(Math.max(0, videoPlayback.currentTime - videoStartSeconds))}</span>
-                  <span>/</span>
-                  <span className="font-mono tabular-nums">{videoPlayback.duration > 0
-                    ? formatHMS(Math.max(0, (videoEndSeconds > videoStartSeconds ? Math.min(videoEndSeconds, videoPlayback.duration) : videoPlayback.duration) - videoStartSeconds))
-                    : (lesson.duration || 'Loading duration…')}</span>
-                </div>
-              </div>
-            </div>
-          )}
 
           {/* Safety fallback: if none of the above rendered anything,
               show a helpful placeholder instead of a blank white page. */}
