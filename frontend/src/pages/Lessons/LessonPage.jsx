@@ -596,8 +596,8 @@ export function LessonPage() {
           {/* Video/text lesson title and details appear before the learning content. Custom
                         pages provide their own heading, and quizzes have a separate information screen. */}
                     {lesson.type !== 'custom' && !isQuizLesson && (
-                      <div className="w-full max-w-4xl mx-auto mb-8">
-                        <h1 className="text-xl sm:text-2xl font-semibold tracking-tight mb-3">{lesson.title}</h1>
+                      <div className="w-full max-w-4xl mx-auto mb-2 sm:mb-4">
+                        <h1 className="text-lg sm:text-2xl font-semibold tracking-tight mb-1.5 sm:mb-2">{lesson.title}</h1>
                         {currentLessonFinished && <p className="mb-3 inline-flex items-center gap-1.5 rounded-full bg-success/10 px-3 py-1 text-xs font-semibold text-success"><CheckCircle className="h-3.5 w-3.5" /> Completed</p>}
                       </div>
                     )}
@@ -606,7 +606,7 @@ export function LessonPage() {
                         matching the supplied desktop reference. Mobile keeps its
                         fixed bottom navigation. */}
                     {lesson.type !== 'custom' && !isQuizLesson && (
-                      <div className="sticky top-0 z-30 hidden lg:flex w-full max-w-4xl mx-auto items-center justify-between gap-4 border-b border-border bg-background/95 py-3 mb-5 shadow-sm backdrop-blur">
+                      <div className="sticky top-0 z-30 hidden lg:flex w-full max-w-4xl mx-auto items-center justify-between gap-4 border-b border-border bg-background/95 py-3 mb-2 lg:mb-3 shadow-sm backdrop-blur">
                         <div className="flex flex-1 justify-start">
                           {prevLesson && (
                             <Link to={`/learn/course/${courseId}/lesson/${prevLesson.id}`}>
@@ -661,7 +661,7 @@ export function LessonPage() {
             </Card>
           )}
 
-          <div className={lesson.type === 'custom' ? 'w-full max-w-none py-8' : 'max-w-4xl mx-auto py-8'}>
+          <div className={lesson.type === 'custom' ? 'w-full max-w-none py-8' : 'max-w-4xl mx-auto py-3 sm:py-4 lg:py-5'}>
 
 
             {/* Tabs (Content/Resources/Notes/Discussion) never apply to quiz
@@ -670,7 +670,7 @@ export function LessonPage() {
             {!isQuizLesson && (
             <>
             {/* ── TABS ── */}
-            <div className="border-b border-border mb-8 w-full max-w-full overflow-hidden">
+            <div className="border-b border-border mb-4 sm:mb-5 w-full max-w-full overflow-hidden">
               <div className="flex items-center gap-3 sm:gap-10 overflow-x-auto pb-px">
                 {(lesson.type === 'custom'
                   ? ['notes','discussion']
