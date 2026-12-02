@@ -460,7 +460,7 @@ export function LessonPage() {
             <div className="hidden shrink-0 flex-col items-end leading-tight md:flex">
               {timeEnforce && timeRequired > 0 ? <>
                 <span className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">Study time</span>
-                <span className="text-xs font-bold tabular-nums">{formatHMS(timeSpent)} / {formatDuration(timeRequired)}</span>
+                <span className="text-xs font-bold tabular-nums">{formatHMS(timeSpent)} / {formatHMS(timeRequired)}</span>
                 <span className={cn("text-[10px] font-semibold", timeSpent >= timeRequired ? "text-success" : "text-warning")}>{timeSpent >= timeRequired ? "Minimum met" : "Minimum required"}</span>
               </> : <span className="text-[10px] text-muted-foreground">Study time not required</span>}
             </div>
