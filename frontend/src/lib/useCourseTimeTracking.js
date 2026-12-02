@@ -69,8 +69,12 @@ export function useCourseTimeTracking(courseId, { ready = true } = {}) {
       .then(async d => {
         if (cancelled) return;
         if (!d) { setTimeLoadError(true); setTimeReady(true); return; }
-        setTimeSpent(Number(d.spent_seconds || 0));
-        setTimeRequired(Number(d.required_seconds || 0));
+        const initialSpent = Math.max(0, Number(d.spent_seconds || 0));
+        const initialRequired = Math.max(0, Number(d.required_seconds || 0));
+        timeSpentRef.current = initialSpent;
+        timeRequiredRef.current = initialRequired;
+        setTimeSpent(initialSpent);
+        setTimeRequired(initialRequired);
         setTimeMet(Boolean(d.met));
         setTimeEnforce(Boolean(d.enforce));
         const shouldTrack = Boolean(d.enforce) && initialRequired > 0 && initialSpent < initialRequired;
