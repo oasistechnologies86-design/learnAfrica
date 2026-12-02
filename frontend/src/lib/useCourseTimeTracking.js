@@ -101,9 +101,15 @@ export function useCourseTimeTracking(courseId, { ready = true } = {}) {
       if (!pageVisibleRef.current || showCheckinRef.current) return;
       const remaining = Math.max(0, timeRequired - timeSpent);
       if (remaining <= 0) {
-        const delta = timeTickRef.current;
-        timeTickRef.current = 0;
-        if (delta > 0) sendHeartbeat(delta);
+        // The browser may reach the visual cap a second or two before the
+        // server's last heartbeat has credited the same elapsed interval.
+        // Keep sending presence heartbeats (without increasing the display)
+        // until the server confirms the requirement has been met.
+        sinceCheckinRef.current += 1;
+        if (sinceCheckinRef.current >= HEARTBEAT_SECS) {
+          sinceCheckinRef.current = 0;
+          sendHeartbeat(1);
+        }
         return;
       }
       timeTickRef.current += 1;
