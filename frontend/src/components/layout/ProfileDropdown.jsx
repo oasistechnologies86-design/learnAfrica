@@ -44,7 +44,7 @@ export default function ProfileDropdown({ hideChevron = false, closeMainMenu }) 
       <button type="button" onClick={() => setIsOpen(!isOpen)}
         aria-label="Open profile menu" aria-expanded={isOpen}
         className={cn(
-          'group flex w-full px-3 md:px-2 md:w-10 md:h-10 h-14 cursor-pointer items-center md:justify-center rounded-xl border border-primary/25 bg-primary/10 text-primary hover:bg-primary/15 hover:border-primary/40 transition-all active:scale-[0.98]',
+          'group flex w-full px-3 md:w-auto md:min-w-[64px] md:px-2 md:gap-1 md:h-10 h-14 cursor-pointer items-center md:justify-center rounded-xl border border-primary/25 bg-primary/10 text-primary hover:bg-primary/15 hover:border-primary/40 transition-all active:scale-[0.98]',
           isOpen && 'bg-primary/15 border-primary/50'
         )}>
         <span className="ml-1 md:ml-0 flex shrink-0 items-center justify-center">
@@ -55,7 +55,7 @@ export default function ProfileDropdown({ hideChevron = false, closeMainMenu }) 
           </span>
         </span>
         <span className="ml-3 md:hidden text-sm font-bold">Profile</span>
-        {!hideChevron && <ChevronDown className={cn('ml-auto md:ml-0 h-4 w-4 transition-transform', isOpen && 'rotate-180')} />}
+        {!hideChevron && <ChevronDown className={cn('ml-auto md:ml-0 h-4 w-4 shrink-0 transition-transform', isOpen && 'rotate-180')} />}
       </button>
 
       {/* Desktop dropdown */}
