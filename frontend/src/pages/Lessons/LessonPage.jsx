@@ -490,7 +490,7 @@ export function LessonPage() {
           {/* Desktop: course breadcrumb, progress, study time and contents. */}
           <div className="hidden min-h-14 items-center gap-4 py-2 lg:flex">
             <Link to={`/courses/${courseId}`} className="inline-flex shrink-0 items-center gap-2 text-xs font-semibold text-muted-foreground hover:text-primary">
-              <ChevronLeft className="h-4 w-4" /><span>Course</span>
+              <ChevronLeft className="h-4 w-4" /><span>Back to Course</span>
             </Link>
             {lesson.courseTitle && <>
               <span className="h-5 w-px bg-border" />
@@ -500,7 +500,7 @@ export function LessonPage() {
               <div className="h-full rounded-full bg-primary transition-all duration-500"
                 style={{ width: `${allLessons.length ? Math.round((allLessons.filter(l => l.is_completed || l.isCompleted).length / allLessons.length) * 100) : 0}%` }} />
             </div>
-            <span className="shrink-0 text-[10px] font-bold tabular-nums text-muted-foreground"> {currentIndex + 1} of {allLessons.length || 1}</span>
+            <span className="shrink-0 text-[10px] font-bold tabular-nums text-muted-foreground">Lesson {currentIndex + 1} of {allLessons.length || 1}</span>
             <div className="ml-auto flex shrink-0 flex-col items-end leading-tight" aria-live="polite">
               {timeEnforce && timeRequired > 0 ? (() => {
                 const requiredTimeMet = timeMet && timeSpent >= timeRequired;
@@ -1071,11 +1071,10 @@ export function LessonPage() {
         </main>
 
         {/* ── SIDEBAR (teammate's exact right sidebar) ──
-            On mobile this slides over the page. It starts BELOW the global nav
-            header (top-16) so its own close (X) button is always visible, and
-            z-50 keeps it under the nav header (z-60) so the hamburger stays usable. */}
+            On mobile this drawer starts below the global navigation and lesson toolbar,
+            keeping the lesson controls visible while the course contents scroll independently. */}
         <aside className={cn(
-          'fixed right-0 bottom-0 top-16 z-50 w-full sm:w-80 border-l border-border bg-card transition-transform duration-300 lg:relative lg:inset-auto lg:z-30 lg:h-full lg:shrink-0',
+          'fixed right-0 bottom-0 top-[9rem] z-50 w-full sm:w-80 border-l border-border bg-card transition-transform duration-300 lg:relative lg:inset-auto lg:z-30 lg:h-full lg:shrink-0',
           showSidebar ? 'translate-x-0' : 'translate-x-full',
           desktopContentsOpen ? 'lg:w-80 lg:translate-x-0' : 'lg:w-0 lg:translate-x-full lg:overflow-hidden lg:border-0'
         )}>
