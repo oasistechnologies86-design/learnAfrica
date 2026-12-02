@@ -184,11 +184,12 @@ function SidebarContent({ sections, allLessons, lessonId, courseId, onClose }) {
                   </div>
                   <div className="flex-1 min-w-0">
                     <p className="truncate font-bold tracking-tight leading-tight">{l.title}</p>
-                    <p className={cn('text-2xs mt-0.5 font-medium opacity-70',
-                      isCurrent ? 'text-primary-foreground' : 'text-muted-foreground')}>
-                      {isQuiz ? (l.is_final ? 'Final Examination' : 'Lesson Test') : l.duration || ''}
-                      {l.is_final ? ' · Final' : ''}
-                    </p>
+                    {isQuiz && (
+                      <p className={cn('text-2xs mt-0.5 font-medium opacity-70',
+                        isCurrent ? 'text-primary-foreground' : 'text-muted-foreground')}>
+                        {l.is_final ? 'Final Examination' : 'Lesson Test'}
+                      </p>
+                    )}
                   </div>
                 </Link>
               );
@@ -213,7 +214,6 @@ export function LessonPage() {
   const [isCompleted,  setIsCompleted]  = useState(false);
   const [showSidebar,  setShowSidebar]  = useState(false);
   const [desktopContentsOpen, setDesktopContentsOpen] = useState(true);
-  const [videoPlayback, setVideoPlayback] = useState({ currentTime: 0, duration: 0 });
   const [activeTab,    setActiveTab]    = useState('content');
   const [userNotes,    setUserNotes]    = useState('');
   const [saveStatus,   setSaveStatus]   = useState('idle');
@@ -440,43 +440,55 @@ export function LessonPage() {
     <div className="flex min-h-screen flex-col bg-background font-sans antialiased text-foreground lg:h-[calc(100dvh-4rem)] lg:min-h-0 lg:overflow-hidden">
       <EngagementCheckinModal show={showCheckin} onContinue={confirmContinue} />
 
-      {/* Reference-inspired course and lesson toolbar. */}
+      {/* Lesson toolbar follows the mobile and desktop reference screenshots. */}
       <header className="sticky top-16 z-[55] shrink-0 border-b border-border bg-background/95 shadow-sm backdrop-blur lg:relative lg:top-auto">
         <div className="mx-auto w-full max-w-[1600px] px-3 sm:px-5 lg:px-7">
-          <div className="flex min-h-14 items-center gap-3 py-2">
-            <Link to={`/courses/${courseId}`} className="inline-flex shrink-0 items-center gap-1.5 text-xs font-semibold text-muted-foreground hover:text-primary sm:text-sm">
-              <ChevronLeft className="h-4 w-4" /><span>Back</span><span className="hidden sm:inline"> to course</span>
+          {/* Mobile: back arrow, centred lesson count/progress, contents icon. */}
+          <div className="grid min-h-14 grid-cols-[40px_minmax(0,1fr)_40px] items-center gap-3 py-2 lg:hidden">
+            <Link to={`/courses/${courseId}`} aria-label="Back to course"
+              className="inline-flex h-10 w-10 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-primary">
+              <ChevronLeft className="h-5 w-5" />
             </Link>
-            <span className="hidden h-5 w-px bg-border sm:block" />
-            <div className="min-w-0 flex-1">
-              <p className="truncate text-xs font-bold text-foreground sm:text-sm">{lesson.courseTitle || 'Course lessons'}</p>
-              <div className="mt-1.5 flex items-center gap-2">
-                <div className="h-1.5 min-w-0 flex-1 overflow-hidden rounded-full bg-muted">
-                  <div className="h-full rounded-full bg-primary transition-all duration-500" style={{ width: `${allLessons.length ? Math.round((allLessons.filter(l => l.is_completed || l.isCompleted).length / allLessons.length) * 100) : 0}%` }} />
-                </div>
-                <span className="shrink-0 text-[10px] font-bold tabular-nums text-muted-foreground sm:text-xs">Lesson {currentIndex + 1} of {allLessons.length || 1}</span>
+            <div className="mx-auto w-full max-w-[220px] text-center">
+              <p className="text-sm font-bold leading-tight text-foreground">Lesson {currentIndex + 1} of {allLessons.length || 1}</p>
+              <div className="mx-auto mt-2 h-1.5 w-full max-w-[210px] overflow-hidden rounded-full bg-muted">
+                <div className="h-full rounded-full bg-primary transition-all duration-500"
+                  style={{ width: `${allLessons.length ? Math.round((allLessons.filter(l => l.is_completed || l.isCompleted).length / allLessons.length) * 100) : 0}%` }} />
               </div>
             </div>
-            <div className="hidden shrink-0 flex-col items-end leading-tight md:flex">
+            <Button type="button" variant="ghost" size="icon"
+              onClick={() => { setShowSidebar(open => !open); setDesktopContentsOpen(open => !open); }}
+              aria-label="Open course contents" className="h-10 w-10 justify-self-end">
+              <List className="h-5 w-5" />
+            </Button>
+          </div>
+
+          {/* Desktop: course breadcrumb, progress, study time and contents. */}
+          <div className="hidden min-h-14 items-center gap-4 py-2 lg:flex">
+            <Link to={`/courses/${courseId}`} className="inline-flex shrink-0 items-center gap-2 text-xs font-semibold text-muted-foreground hover:text-primary">
+              <ChevronLeft className="h-4 w-4" /><span>Course</span>
+            </Link>
+            {lesson.courseTitle && <>
+              <span className="h-5 w-px bg-border" />
+              <p className="max-w-[220px] shrink-0 truncate text-xs font-bold text-foreground">{lesson.courseTitle}</p>
+            </>}
+            <div className="h-1.5 min-w-[100px] max-w-[220px] flex-1 overflow-hidden rounded-full bg-muted">
+              <div className="h-full rounded-full bg-primary transition-all duration-500"
+                style={{ width: `${allLessons.length ? Math.round((allLessons.filter(l => l.is_completed || l.isCompleted).length / allLessons.length) * 100) : 0}%` }} />
+            </div>
+            <span className="shrink-0 text-[10px] font-bold tabular-nums text-muted-foreground"> {currentIndex + 1} of {allLessons.length || 1}</span>
+            <div className="ml-auto flex shrink-0 flex-col items-end leading-tight">
               {timeEnforce && timeRequired > 0 ? <>
                 <span className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">Study time</span>
                 <span className="text-xs font-bold tabular-nums">{formatHMS(timeSpent)} / {formatHMS(timeRequired)}</span>
-                <span className={cn("text-[10px] font-semibold", timeSpent >= timeRequired ? "text-success" : "text-warning")}>{timeSpent >= timeRequired ? "Minimum met" : "Minimum required"}</span>
               </> : <span className="text-[10px] text-muted-foreground">Study time not required</span>}
             </div>
             <Button type="button" variant="outline" size="sm"
               onClick={() => { setShowSidebar(open => !open); setDesktopContentsOpen(open => !open); }}
               aria-label="Toggle course contents" className="h-9 shrink-0 gap-1.5 px-2.5 text-xs font-semibold">
-              <List className="h-4 w-4" /><span className="hidden sm:inline">Contents</span>
+              <List className="h-4 w-4" /><span>Contents</span>
             </Button>
           </div>
-          {timeEnforce && timeRequired > 0 && <div className="pb-2 md:hidden">
-            <div className="mb-1 flex items-center justify-between gap-2 text-[10px]">
-              <span className="font-semibold text-muted-foreground">{timeSpent >= timeRequired ? "Minimum study time met" : "Required course study time"}</span>
-              <span className="font-bold tabular-nums">{formatHMS(timeSpent)} / {formatDuration(timeRequired)}</span>
-            </div>
-            <div className="h-1.5 overflow-hidden rounded-full bg-muted"><div className={cn("h-full rounded-full", timeSpent >= timeRequired ? "bg-success" : "bg-primary")} style={{ width: `${Math.min(100, Math.round(timeSpent / timeRequired * 100))}%` }} /></div>
-          </div>}
         </div>
       </header>
 
@@ -540,10 +552,6 @@ export function LessonPage() {
                       startSeconds={videoStartSeconds}
                       endSeconds={videoEndSeconds}
                       title={lesson.title}
-                      onPlaybackInfoChange={(current, duration) => setVideoPlayback(previous => {
-                        const next = { currentTime: Math.floor(current || 0), duration: Math.floor(duration || 0) };
-                        return previous.currentTime === next.currentTime && previous.duration === next.duration ? previous : next;
-                      })}
                     />
                   ) : isIframe ? (
                     <iframe src={embedUrl} className="w-full h-full" allowFullScreen
@@ -556,7 +564,6 @@ export function LessonPage() {
                       preload="metadata"
                       onLoadedMetadata={e => {
                         if (videoStartSeconds > 0) e.currentTarget.currentTime = videoStartSeconds;
-                        setVideoPlayback({ currentTime: videoStartSeconds, duration: e.currentTarget.duration || 0 });
                       }}
                       onPlay={e => {
                         const video = e.currentTarget;
@@ -567,11 +574,6 @@ export function LessonPage() {
                       }}
                       onTimeUpdate={e => {
                         const current = e.currentTarget.currentTime || 0;
-                        const duration = e.currentTarget.duration || 0;
-                        setVideoPlayback(previous => {
-                          const next = { currentTime: Math.floor(current), duration: Math.floor(duration) };
-                          return previous.currentTime === next.currentTime && previous.duration === next.duration ? previous : next;
-                        });
                         if (videoEndSeconds > 0 && current >= videoEndSeconds) {
                           e.currentTarget.pause();
                           e.currentTarget.currentTime = videoEndSeconds;
@@ -597,12 +599,6 @@ export function LessonPage() {
                       <div className="w-full max-w-4xl mx-auto mb-8">
                         <div className="flex flex-wrap items-center gap-3 text-xs font-bold uppercase tracking-widest text-muted-foreground mb-3">
                           <span>{lesson.courseTitle || 'Course'} · {lesson.type === 'video' || embedUrl ? 'Video' : 'Lesson'}</span>
-                          {lesson.duration && (
-                            <div className="flex items-center gap-1.5">
-                              <Clock className="h-3.5 w-3.5" />
-                              <span>{lesson.duration}</span>
-                            </div>
-                          )}
                           {lesson.is_final && (
                             <span className="flex items-center gap-1.5 text-warning">
                               <Flag className="h-3.5 w-3.5" /> Final Examination
@@ -621,21 +617,45 @@ export function LessonPage() {
                       </div>
                     )}
 
-          {lesson.type !== 'custom' && !isQuizLesson && embedUrl && (
-            <div className="mx-auto mt-3 w-full max-w-4xl rounded-xl border border-border bg-card/70 px-3 py-2.5 sm:px-4">
-              <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 text-xs">
-                <div className="flex items-center gap-2 text-muted-foreground">
-                  <Play className="h-3.5 w-3.5 text-primary" />
-                  <span className="font-semibold text-foreground">Video time</span>
-                  <span className="font-mono tabular-nums">{formatHMS(Math.max(0, videoPlayback.currentTime - videoStartSeconds))}</span>
-                  <span>/</span>
-                  <span className="font-mono tabular-nums">{videoPlayback.duration > 0
-                    ? formatHMS(Math.max(0, (videoEndSeconds > videoStartSeconds ? Math.min(videoEndSeconds, videoPlayback.duration) : videoPlayback.duration) - videoStartSeconds))
-                    : (lesson.duration || 'Loading duration…')}</span>
-                </div>
-              </div>
-            </div>
-          )}
+                    {/* Desktop lesson actions sit directly below the lesson title,
+                        matching the supplied desktop reference. Mobile keeps its
+                        fixed bottom navigation. */}
+                    {lesson.type !== 'custom' && !isQuizLesson && (
+                      <div className="hidden lg:flex w-full max-w-4xl mx-auto items-center justify-between gap-4 border-b border-border pb-5 mb-5">
+                        <div className="flex flex-1 justify-start">
+                          {prevLesson && (
+                            <Link to={`/learn/course/${courseId}/lesson/${prevLesson.id}`}>
+                              <Button variant="outline" className={navBtnClass}>
+                                <ChevronLeft className="h-5 w-5" />
+                                <span>Previous</span>
+                              </Button>
+                            </Link>
+                          )}
+                        </div>
+                        <div className="flex flex-1 justify-center">
+                          {!currentLessonFinished ? (
+                            <Button onClick={handleMarkComplete} disabled={isSaving}
+                              className="w-full max-w-[148px] h-9 px-2 font-bold uppercase tracking-wide text-[10px] sm:text-xs shadow-md active:scale-95 transition-all flex items-center justify-center gap-1.5">
+                              <CheckCircle className="h-4 w-4 shrink-0" />
+                              <span>{isSaving ? 'Saving...' : 'Mark Complete'}</span>
+                            </Button>
+                          ) : (
+                            <div className="px-4 py-2 rounded-full bg-success/10 border border-success/20 flex items-center gap-2">
+                              <CheckCircle className="h-3.5 w-3.5 text-success" />
+                              <span className="text-3xs font-black uppercase tracking-tighter text-success">Finished</span>
+                            </div>
+                          )}
+                        </div>
+                        <div className="flex flex-1 justify-end">
+                          <Button variant="outline" className={navBtnClass}
+                            onClick={() => nextLesson && navigate(`/learn/course/${courseId}/lesson/${nextLesson.id}`)}
+                            disabled={!currentLessonFinished || !nextLesson}>
+                            <span>Next</span>
+                            <ChevronRight className="h-5 w-5" />
+                          </Button>
+                        </div>
+                      </div>
+                    )}
 
           {/* Safety fallback: if none of the above rendered anything,
               show a helpful placeholder instead of a blank white page. */}
@@ -956,8 +976,8 @@ export function LessonPage() {
             )}
 
             {/* ── Sticky bottom nav bar ── */}
-            <div className="h-24" aria-hidden="true" />
-            <div className={cn("fixed bottom-0 left-0 right-0 z-40 border-t border-border bg-background/95 backdrop-blur-md shadow-[0_-2px_12px_rgba(0,0,0,0.08)]", desktopContentsOpen ? "lg:right-80" : "lg:right-0")}>
+            <div className="h-24 lg:hidden" aria-hidden="true" />
+            <div className={cn("fixed bottom-0 left-0 right-0 z-40 border-t border-border bg-background/95 backdrop-blur-md shadow-[0_-2px_12px_rgba(0,0,0,0.08)] lg:hidden", desktopContentsOpen ? "lg:right-80" : "lg:right-0")}>
               <div className="max-w-4xl mx-auto px-4 py-3">
                 <div className="flex items-center justify-between gap-4">
 
@@ -1018,8 +1038,29 @@ export function LessonPage() {
           desktopContentsOpen ? 'lg:w-80 lg:translate-x-0' : 'lg:w-0 lg:translate-x-full lg:overflow-hidden lg:border-0'
         )}>
           <div className="flex flex-col h-full shadow-2xl lg:shadow-none">
-            <div className="p-5 border-b lg:hidden">
-              <h3 className="font-bold tracking-tight">Course Content</h3>
+            <div className="border-b p-4 lg:hidden">
+              <div className="flex items-center justify-between gap-3">
+                <h3 className="font-bold tracking-tight">Course Content</h3>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon"
+                  onClick={() => { setShowSidebar(false); setDesktopContentsOpen(true); }}
+                  aria-label="Close course contents"
+                  className="h-10 w-10 shrink-0 rounded-full text-destructive hover:bg-destructive/10 hover:text-destructive"
+                >
+                  <X className="h-5 w-5" />
+                </Button>
+              </div>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => { setShowSidebar(false); setDesktopContentsOpen(true); }}
+                className="mt-3 w-full justify-center gap-2"
+              >
+                <ChevronLeft className="h-4 w-4" />
+                Back to lesson
+              </Button>
             </div>
             <div className="shrink-0 p-4 pb-2">
               <div className="mb-3 flex items-center gap-3 rounded-xl border border-border bg-background/70 p-3">
