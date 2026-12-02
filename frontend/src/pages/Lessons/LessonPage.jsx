@@ -7,7 +7,7 @@ import {
   ChevronLeft, ChevronRight, CheckCircle, Play, FileText,
   MessageSquare, BookOpen, Clock, List, X, Save, Lock,
   FolderOpen, ExternalLink, Download, Image as ImageIcon,
-  File, ArrowUpRight, HelpCircle, Loader2, AlertTriangle, Flag, Sparkles, ClipboardList
+  File, ArrowUpRight, HelpCircle, Loader2, AlertTriangle, Sparkles, ClipboardList
 } from 'lucide-react';
 import { Button } from '@/components/common/Button';
 import { Card } from '@/components/common/Card';
