@@ -251,7 +251,7 @@ export function LessonPage() {
   // Now the single shared implementation (see useCourseTimeTracking), used
   // identically here and in QuizPage, with a visible bar and a 30-minute
   // engagement check-in that this page previously had neither of.
-  const { timeSpent, timeRequired, timeEnforce, showCheckin, confirmContinue, timeReady, timeLoadError } =
+  const { timeSpent, timeRequired, timeEnforce, timeMet, showCheckin, confirmContinue, timeReady, timeLoadError } =
     useCourseTimeTracking(courseId, { ready: !loading });
 
   const purchaseExtraAttempt = async () => {
@@ -451,7 +451,7 @@ export function LessonPage() {
 
   return (
     <div className="flex min-h-screen flex-col bg-background font-sans antialiased text-foreground lg:h-[calc(100dvh-4rem)] lg:min-h-0 lg:overflow-hidden">
-      <CourseTimeBar timeSpent={timeSpent} timeRequired={timeRequired} timeEnforce={timeEnforce} />
+      <CourseTimeBar timeSpent={timeSpent} timeRequired={timeRequired} timeEnforce={timeEnforce} timeMet={timeMet} />
       <EngagementCheckinModal show={showCheckin} onContinue={confirmContinue} />
 
       {/* Lesson toolbar follows the mobile and desktop reference screenshots. */}
