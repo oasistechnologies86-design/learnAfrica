@@ -620,65 +620,9 @@ export function LessonPage() {
                 )}
               </div>
             );
-          })() : /* VIDEO or TEXT-ONLY content */
-          lesson.type === 'text' || (!embedUrl && lesson.text_content) ? (
-            <Card className="w-full bg-gradient-to-br from-card to-muted/20 rounded-2xl overflow-hidden">
-              <div className="flex items-center gap-2 px-5 py-3 border-b border-border bg-muted/30">
-                <FileText className="h-4 w-4 text-primary" />
-                <span className="text-sm font-semibold">Lesson Content</span>
-              </div>
-              <RichTextViewer
-                html={lesson.text_content || lesson.textContent || ''}
-                className="max-h-[600px]"
-              />
-            </Card>
-          ) : embedUrl && (
+          })() : embedUrl ? (
             <>
-              {/* Video is constrained to the same column as the rest of the lesson
-                  (max-w-4xl) and centred, so it no longer dominates wide desktops.
-                  aspect-video keeps a responsive 16:9 frame. */}
-              <div className="w-full max-w-4xl mx-auto">
-                <div className="aspect-video w-full bg-slate-950 relative shadow-inner rounded-2xl overflow-hidden">
-                  {isYouTube ? (
-                    <BoundedYouTubePlayer
-                      url={youtubeUrl}
-                      startSeconds={videoStartSeconds}
-                      endSeconds={videoEndSeconds}
-                      title={lesson.title}
-                    />
-                  ) : isIframe ? (
-                    <iframe src={embedUrl} className="w-full h-full" allowFullScreen
-                      title={lesson.title}
-                      allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" />
-                  ) : (
-                    <video
-                      controls
-                      className="w-full h-full object-cover"
-                      preload="metadata"
-                      onLoadedMetadata={e => {
-                        if (videoStartSeconds > 0) e.currentTarget.currentTime = videoStartSeconds;
-                      }}
-                      onPlay={e => {
-                        const video = e.currentTarget;
-                        if (videoEndSeconds > 0 && video.currentTime >= videoEndSeconds - 0.25) {
-                          // Replay the bounded lesson section from its configured start.
-                          video.currentTime = videoStartSeconds;
-                        }
-                      }}
-                      onTimeUpdate={e => {
-                        if (videoEndSeconds > 0 && e.currentTarget.currentTime >= videoEndSeconds) {
-                          e.currentTarget.pause();
-                          e.currentTarget.currentTime = videoEndSeconds;
-                        }
-                      }}
-                      onSeeking={e => {
-                        if (e.currentTarget.currentTime < videoStartSeconds) e.currentTarget.currentTime = videoStartSeconds;
-                        if (videoEndSeconds > 0 && e.currentTarget.currentTime > videoEndSeconds) e.currentTarget.currentTime = videoEndSeconds;
-                      }}
-                    >
-                      <source src={embedUrl} type="video/mp4" />
-                    </video>
-                  )}
+          )}
                 </div>
               </div>
 }
