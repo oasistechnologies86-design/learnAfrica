@@ -87,6 +87,7 @@ export default function CustomLessonFrame({
   isCompleted = false, isSaving = false, navigationOpen = false
 }) {
   const readingRef = React.useRef(null);
+  const completionButtonRef = React.useRef(null);
   const contentRef = React.useRef(null);
   const sentenceNodesRef = React.useRef([]);
   const sentencesRef = React.useRef([]);
@@ -343,38 +344,55 @@ export default function CustomLessonFrame({
   React.useEffect(() => {
     const container = getScrollContainer();
     if (!container) return undefined;
+    const isDocumentScroll = container === document.scrollingElement || container === document.documentElement;
+    const scrollTarget = isDocumentScroll ? window : container;
     const markManualScroll = (event) => {
       if (event.target?.closest?.('.custom-lesson-reader-controls')) return;
       manualScrollUntilRef.current = Date.now() + 4500;
     };
-    const scrollTarget = container === document.scrollingElement || container === document.documentElement ? window : container;
     scrollTarget.addEventListener('wheel', markManualScroll, { passive: true });
     scrollTarget.addEventListener('touchstart', markManualScroll, { passive: true });
     scrollTarget.addEventListener('pointerdown', markManualScroll, { passive: true });
-    const isDocumentScroll = container === document.scrollingElement || container === document.documentElement;
+
+    const completionButton = readingRef.current?.querySelector('.custom-lesson-completion button');
+    completionButtonRef.current = completionButton || null;
     const updateCueVisibility = () => {
-      if (navigationOpen) {
+      if (navigationOpen || !canComplete || !completionButton) {
         setShowReadingCue(false);
         return;
       }
-      const currentTop = isDocumentScroll ? window.scrollY : container.scrollTop;
+      const viewport = isDocumentScroll
+        ? { top: 0, bottom: window.innerHeight }
+        : container.getBoundingClientRect();
+      const buttonRect = completionButton.getBoundingClientRect();
+      const completionIsVisible = buttonRect.bottom > viewport.top && buttonRect.top < viewport.bottom;
       const viewportHeight = container.clientHeight || window.innerHeight;
       const maxTop = Math.max(0, container.scrollHeight - viewportHeight);
-      const remaining = maxTop - currentTop;
-      setShowReadingCue(maxTop > 80 && remaining > Math.max(220, viewportHeight * 0.42));
+      setShowReadingCue(maxTop > 80 && !completionIsVisible);
     };
+
     updateCueVisibility();
-    const target = isDocumentScroll ? window : container;
-    target.addEventListener('scroll', updateCueVisibility, { passive: true });
+    const observer = typeof IntersectionObserver !== 'undefined' && completionButton
+      ? new IntersectionObserver((entries) => {
+          const entry = entries[0];
+          if (entry?.isIntersecting) setShowReadingCue(false);
+          else updateCueVisibility();
+        }, { root: isDocumentScroll ? null : container, threshold: 0 })
+      : null;
+    if (observer && completionButton) observer.observe(completionButton);
+    scrollTarget.addEventListener('scroll', updateCueVisibility, { passive: true });
     window.addEventListener('resize', updateCueVisibility);
+
     return () => {
-      target.removeEventListener('scroll', updateCueVisibility);
+      observer?.disconnect();
+      completionButtonRef.current = null;
+      scrollTarget.removeEventListener('scroll', updateCueVisibility);
       window.removeEventListener('resize', updateCueVisibility);
       scrollTarget.removeEventListener('wheel', markManualScroll);
       scrollTarget.removeEventListener('touchstart', markManualScroll);
       scrollTarget.removeEventListener('pointerdown', markManualScroll);
     };
-  }, [navigationOpen, lesson?.id]);
+  }, [navigationOpen, lesson?.id, canComplete]);
 
   const handlePlay = () => {
     if (!speechSupported) {
@@ -502,7 +520,7 @@ export default function CustomLessonFrame({
         )}
         <div className="custom-lesson-content-end" aria-hidden="true" />
       </article>
-      {!navigationOpen && showReadingCue && (
+      {canComplete && !navigationOpen && showReadingCue && (
         <div className="custom-lesson-sticky-action">
           <button type="button" onClick={advanceReading} aria-label="Continue reading by scrolling down">
             <span className="custom-lesson-scroll-label">Keep reading <span aria-hidden="true">·</span> Completion is at the end</span>
