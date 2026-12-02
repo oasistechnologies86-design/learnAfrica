@@ -532,7 +532,7 @@ export function LessonPage() {
               {/* Video is constrained to the same column as the rest of the lesson
                   (max-width of 720px on desktop) and centred, so it no longer dominates wide desktops.
                   aspect-video keeps a responsive 16:9 frame. */}
-              <div className="w-full mx-auto lg:max-w-[720px]">
+              <div className="w-full mx-auto max-w-[900px]">
                 <div className="aspect-video w-full bg-slate-950 relative shadow-inner rounded-2xl overflow-hidden">
                   {isYouTube ? (
                     <BoundedYouTubePlayer
@@ -1046,7 +1046,7 @@ export function LessonPage() {
                   allLessons={allLessons}
                   lessonId={lessonId}
                   courseId={courseId}
-                  onClose={() => setShowSidebar(false)}
+                  onClose={() => { setShowSidebar(false); setDesktopContentsOpen(true); }}
                 />
               ) : (
                 <p className="text-xs text-muted-foreground text-center py-4">Loading...</p>
@@ -1057,7 +1057,7 @@ export function LessonPage() {
 
         {showSidebar && (
           <div className="fixed inset-0 z-10 bg-background/60 backdrop-blur-sm lg:hidden"
-            onClick={() => setShowSidebar(false)} />
+            onClick={() => { setShowSidebar(false); setDesktopContentsOpen(true); }} />
         )}
       </div>
     </div>
