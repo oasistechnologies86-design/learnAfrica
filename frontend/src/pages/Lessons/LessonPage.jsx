@@ -207,6 +207,25 @@ export function LessonPage() {
   const navigate = useNavigate();
   const { user, updateProgress } = useAuth();
 
+  // Highlight scrollbars only while a scroll is actively happening.
+  useEffect(() => {
+    const root = document.documentElement;
+    let hideTimer;
+    const showScrollActivity = () => {
+      root.classList.add('is-scrolling');
+      window.clearTimeout(hideTimer);
+      hideTimer = window.setTimeout(() => root.classList.remove('is-scrolling'), 700);
+    };
+    document.addEventListener('scroll', showScrollActivity, { capture: true, passive: true });
+    window.addEventListener('scroll', showScrollActivity, { passive: true });
+    return () => {
+      document.removeEventListener('scroll', showScrollActivity, true);
+      window.removeEventListener('scroll', showScrollActivity);
+      window.clearTimeout(hideTimer);
+      root.classList.remove('is-scrolling');
+    };
+  }, []);
+
   const [lesson,       setLesson]       = useState(null);
   const [sections,     setSections]     = useState([]);
   const [allLessons,   setAllLessons]   = useState([]);
@@ -446,10 +465,11 @@ export function LessonPage() {
         <div className="mx-auto w-full max-w-[1600px] px-3 sm:px-5 lg:px-7">
           {/* Mobile: back arrow, centred lesson count/progress, contents icon. */}
           <div className="grid min-h-14 grid-cols-[40px_minmax(0,1fr)_40px] items-center gap-3 py-2 lg:hidden">
-            <button type="button" onClick={() => setShowSidebar(open => !open)} aria-label={showSidebar ? "Close course contents" : "Open course contents"}
-              className="inline-flex h-10 w-10 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-primary">
-              {showSidebar ? <X className="h-5 w-5 text-destructive" /> : <ChevronLeft className="h-5 w-5" />}
-            </button>
+            {showSidebar ? <span aria-hidden="true" className="h-10 w-10" /> : (
+              <button type="button" onClick={() => navigate(`/courses/${courseId}`)} aria-label="Back to course" className="inline-flex h-10 w-10 items-center justify-center rounded-lg text-muted-foreground hover:bg-muted hover:text-primary">
+                <ChevronLeft className="h-5 w-5" />
+              </button>
+            )}
             <div className="mx-auto w-full max-w-[220px] text-center">
               <p className="text-sm font-bold leading-tight text-foreground">Lesson {currentIndex + 1} of {allLessons.length || 1}</p>
               <div className="mx-auto mt-2 h-1.5 w-full max-w-[210px] overflow-hidden rounded-full bg-muted">
@@ -463,7 +483,13 @@ export function LessonPage() {
               {showSidebar ? <X className="h-5 w-5 text-destructive" /> : <List className="h-5 w-5" />}
             </Button>
           </div>
-
+          {timeEnforce && timeRequired > 0 && (
+            <div className="flex items-center justify-center gap-2 pb-2 text-[11px] leading-none lg:hidden" aria-live="polite">
+              <Clock className="h-3.5 w-3.5 text-primary" />
+              <span className="font-semibold text-muted-foreground">Study time</span>
+              <span className="font-bold tabular-nums text-foreground">{formatHMS(timeSpent)} / {formatHMS(timeRequired)}</span>
+            </div>
+          )}
           {/* Desktop: course breadcrumb, progress, study time and contents. */}
           <div className="hidden min-h-14 items-center gap-4 py-2 lg:flex">
             <Link to={`/courses/${courseId}`} className="inline-flex shrink-0 items-center gap-2 text-xs font-semibold text-muted-foreground hover:text-primary">
@@ -809,10 +835,6 @@ export function LessonPage() {
                 attempt is created or the quiz timer can begin. */}
             {isQuizLesson && (
               <>
-              <div className="sticky top-0 z-30 hidden lg:flex w-full max-w-4xl mx-auto items-center justify-between gap-4 border-b border-border bg-background/95 py-3 mb-5 shadow-sm backdrop-blur">
-                <div className="flex flex-1 justify-start">{prevLesson && <Link to={`/learn/course/${courseId}/lesson/${prevLesson.id}`}><Button type="button" variant="outline" className={navBtnClass}><ChevronLeft className="h-5 w-5" />Previous</Button></Link>}</div>
-                <div className="flex flex-1 justify-end"><Button type="button" variant="outline" className={navBtnClass} onClick={() => nextLesson && navigate(`/learn/course/${courseId}/lesson/${nextLesson.id}`)} disabled={!currentLessonFinished || !nextLesson}>Next<ChevronRight className="h-5 w-5" /></Button></div>
-              </div>
               <div className="max-w-2xl mx-auto py-5 sm:py-6 px-4">
                 <div className="text-left mb-5">
                   <div className="h-10 w-10 rounded-lg bg-primary/10 flex items-center justify-center mb-3">
@@ -927,16 +949,15 @@ export function LessonPage() {
                     )}
                   </Card>
                 ) : (
-                  <div className="flex justify-center">
-                    <Button size="lg" className="w-full sm:w-auto gap-2 px-10"
-                      disabled={quizMetaLoading || !quizMeta}
-                      onClick={() => setShowStartConfirm(true)}>
-                      <HelpCircle className="h-5 w-5" />
-                      {lesson.quizScore !== null && lesson.quizScore !== undefined && !currentLessonFinished
-                        ? 'Try Again'
-                        : currentLessonFinished ? (lesson.is_final ? 'Retake Final Examination' : 'Retake Lesson Test')
-                        : (lesson.is_final ? 'Start Final Examination' : 'Start Lesson Test')}
-                    </Button>
+                  <div className="flex items-center justify-between gap-2 sm:gap-3">
+                    <div className="hidden min-w-0 flex-1 justify-start lg:flex">{prevLesson && <Link to={`/learn/course/${courseId}/lesson/${prevLesson.id}`}><Button type="button" variant="outline" className="h-11 px-3 text-xs"><ChevronLeft className="h-4 w-4" />Previous</Button></Link>}</div>
+                    <div className="flex min-w-0 flex-1 justify-center">
+                      <Button size="lg" className="w-full sm:w-auto gap-2 px-3 sm:px-10 text-xs sm:text-sm" disabled={quizMetaLoading || !quizMeta} onClick={() => setShowStartConfirm(true)}>
+                        <HelpCircle className="h-5 w-5 shrink-0" />
+                        <span>{lesson.quizScore !== null && lesson.quizScore !== undefined && !currentLessonFinished ? 'Try Again' : currentLessonFinished ? (lesson.is_final ? 'Retake Final Examination' : 'Retake Lesson Test') : (lesson.is_final ? 'Start Final Examination' : 'Start Lesson Test')}</span>
+                      </Button>
+                    </div>
+                    <div className="hidden min-w-0 flex-1 justify-end lg:flex"><Button type="button" variant="outline" className="h-11 px-3 text-xs" onClick={() => nextLesson && navigate(`/learn/course/${courseId}/lesson/${nextLesson.id}`)} disabled={!currentLessonFinished || !nextLesson}>Next<ChevronRight className="h-4 w-4" /></Button></div>
                   </div>
                 )}
 
@@ -972,7 +993,7 @@ export function LessonPage() {
             <div className="h-24 lg:hidden" aria-hidden="true" />
             <div className={cn("fixed bottom-0 left-0 right-0 z-40 border-t border-border bg-background/95 backdrop-blur-md shadow-[0_-2px_12px_rgba(0,0,0,0.08)] lg:hidden", desktopContentsOpen ? "lg:right-80" : "lg:right-0")}>
               <div className="max-w-4xl mx-auto px-3 sm:px-4 py-3">
-                <div className="flex items-center justify-between gap-2 sm:gap-3">
+                <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)_minmax(0,1fr)] items-center gap-2 sm:gap-3">
 
                 {/* Previous */}
                 <div className="min-w-0 flex-1 flex justify-start">
@@ -987,17 +1008,16 @@ export function LessonPage() {
                 </div>
 
                 {/* Custom lessons have their single completion action at the end of the content. */}
-                <div className="min-w-0 flex-1 flex justify-center">
+                <div className="min-w-0 flex justify-center">
                   {lesson.type === 'custom' || isQuizLesson ? null : !currentLessonFinished ? (
                     <Button onClick={handleMarkComplete} disabled={isSaving}
-                      className="w-full min-w-0 max-w-[120px] sm:max-w-[148px] h-9 px-1 sm:px-2 font-bold uppercase tracking-wide text-[9px] sm:text-xs shadow-md active:scale-95 transition-all flex items-center justify-center gap-1">
+                      className="w-full min-w-0  h-9 px-1 sm:px-2 font-bold uppercase tracking-wide text-[9px] sm:text-xs shadow-md active:scale-95 transition-all flex items-center justify-center gap-1">
                       <CheckCircle className="h-4 w-4 shrink-0" />
                       <span>{isSaving ? 'Saving...' : 'Mark Complete'}</span>
                     </Button>
                   ) : (
                     <div className={cn(
-                      'px-4 py-2 rounded-full bg-success/10 border border-success/20 flex items-center gap-2',
-                      isLastLesson && 'hidden sm:flex'
+                      'w-full min-w-0 justify-center px-1.5 sm:px-3 py-2 rounded-full bg-success/10 border border-success/20 flex items-center gap-1.5'
                     )}>
                       <CheckCircle className="h-3.5 w-3.5 text-success" />
                       <span className="text-3xs font-black uppercase tracking-tighter text-success">Completed</span>
@@ -1031,21 +1051,7 @@ export function LessonPage() {
           desktopContentsOpen ? 'lg:w-80 lg:translate-x-0' : 'lg:w-0 lg:translate-x-full lg:overflow-hidden lg:border-0'
         )}>
           <div className="flex flex-col h-full shadow-2xl lg:shadow-none">
-            <div className="border-b p-4 lg:hidden">
-              <div className="flex items-center justify-between gap-3">
-                <h3 className="font-bold tracking-tight">Course Content</h3>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="icon"
-                  onClick={() => { setShowSidebar(false); setDesktopContentsOpen(true); }}
-                  aria-label="Close course contents"
-                  className="h-10 w-10 shrink-0 rounded-full text-destructive hover:bg-destructive/10 hover:text-destructive"
-                >
-                  <X className="h-5 w-5" />
-                </Button>
-              </div>
-</div>
+            <div className="border-b p-4 lg:hidden"><h3 className="font-bold tracking-tight">Course Content</h3></div>
             <div className="shrink-0 p-4 pb-2">
               <div className="mb-3 flex items-center gap-3 rounded-xl border border-border bg-background/70 p-3">
                 <div className="relative h-14 w-14 shrink-0">
