@@ -996,8 +996,29 @@ export function LessonPage() {
           desktopContentsOpen ? 'lg:w-80 lg:translate-x-0' : 'lg:w-0 lg:translate-x-full lg:overflow-hidden lg:border-0'
         )}>
           <div className="flex flex-col h-full shadow-2xl lg:shadow-none">
-            <div className="p-5 border-b lg:hidden">
-              <h3 className="font-bold tracking-tight">Course Content</h3>
+            <div className="border-b p-4 lg:hidden">
+              <div className="flex items-center justify-between gap-3">
+                <h3 className="font-bold tracking-tight">Course Content</h3>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon"
+                  onClick={() => { setShowSidebar(false); setDesktopContentsOpen(true); }}
+                  aria-label="Close course contents"
+                  className="h-10 w-10 shrink-0 rounded-full text-destructive hover:bg-destructive/10 hover:text-destructive"
+                >
+                  <X className="h-5 w-5" />
+                </Button>
+              </div>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => { setShowSidebar(false); setDesktopContentsOpen(true); }}
+                className="mt-3 w-full justify-center gap-2"
+              >
+                <ChevronLeft className="h-4 w-4" />
+                Back to lesson
+              </Button>
             </div>
             <div className="shrink-0 p-4 pb-2">
               <div className="mb-3 flex items-center gap-3 rounded-xl border border-border bg-background/70 p-3">
