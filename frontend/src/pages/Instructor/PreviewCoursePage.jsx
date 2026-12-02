@@ -652,11 +652,50 @@ export function PreviewCoursePage() {
                 </p>
               </Card>
             );
-          })() : embedSrc ? (
+          })() : embedSrc && (
             <>
-          )}
+              <div className="aspect-video w-full bg-slate-950 relative shadow-inner rounded-2xl overflow-hidden">
+                {isYouTube ? (
+                  <BoundedYouTubePlayer
+                    url={activeLesson?.videoUrl || activeLesson?.video_url || ''}
+                    startSeconds={videoStartSeconds}
+                    endSeconds={videoEndSeconds}
+                    title={activeLesson?.title || 'Lesson video'}
+                  />
+                ) : isIframe ? (
+                  <iframe src={embedSrc} className="w-full h-full" allowFullScreen
+                    title={activeLesson?.title}
+                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" />
+                ) : (
+                  <video
+                    controls
+                    className="w-full h-full object-cover"
+                    preload="metadata"
+                    onLoadedMetadata={e => {
+                      if (videoStartSeconds > 0) e.currentTarget.currentTime = videoStartSeconds;
+                    }}
+                    onPlay={e => {
+                      const video = e.currentTarget;
+                      if (videoEndSeconds > 0 && video.currentTime >= videoEndSeconds - 0.25) {
+                        video.currentTime = videoStartSeconds;
+                      }
+                    }}
+                    onTimeUpdate={e => {
+                      if (videoEndSeconds > 0 && e.currentTarget.currentTime >= videoEndSeconds) {
+                        e.currentTarget.pause();
+                        e.currentTarget.currentTime = videoEndSeconds;
+                      }
+                    }}
+                    onSeeking={e => {
+                      if (e.currentTarget.currentTime < videoStartSeconds) e.currentTarget.currentTime = videoStartSeconds;
+                      if (videoEndSeconds > 0 && e.currentTarget.currentTime > videoEndSeconds) e.currentTarget.currentTime = videoEndSeconds;
+                    }}
+                  >
+                    <source src={embedSrc} type="video/mp4" />
+                  </video>
+                )}
               </div>
-}
+
             </>
           )}
 
