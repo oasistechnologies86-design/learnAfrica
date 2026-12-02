@@ -98,14 +98,16 @@ function PreviewSidebar({ sections, allLessons, activeLessonId, courseId, course
           <X className="h-5 w-5" />
         </Button>
       </div>
-      <div className="flex-1 overflow-y-auto p-4 space-y-2">
-        <div className="mb-5 flex items-center gap-3 rounded-xl border border-border bg-background/70 p-3">
+      <div className="shrink-0 p-4 pb-2">
+        <div className="mb-3 flex items-center gap-3 rounded-xl border border-border bg-background/70 p-3">
           <div className="h-11 w-11 shrink-0 rounded-xl bg-primary/10 flex items-center justify-center"><Eye className="h-5 w-5 text-primary" /></div>
           <div className="min-w-0"><p className="text-xs font-bold truncate">{courseTitle || 'Course Preview'}</p><p className="text-2xs text-muted-foreground">{allLessons.length} course items · student view</p></div>
         </div>
         <h3 className="font-black text-3xs uppercase tracking-[0.2em] px-2 hidden lg:block text-muted-foreground">
           Lessons Plan
         </h3>
+      </div>
+      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pb-4 pt-2 space-y-2">
         {sections.map(sec => {
           const secLessons = sec.lessons || [];
           const isOpen = openSections.has(sec.id);
@@ -557,7 +559,7 @@ export function PreviewCoursePage() {
   const navBtnClass = "h-11 px-3 sm:px-4 border-primary text-primary hover:bg-primary hover:text-primary-foreground transition-all duration-200 flex items-center justify-center gap-2 shrink-0";
 
   return (
-    <div className="flex flex-col bg-background font-sans antialiased text-foreground">
+    <div className="flex h-[calc(100dvh-7rem)] min-h-0 flex-col overflow-hidden bg-background font-sans antialiased text-foreground">
 
       {/* Preview banner */}
       <PreviewBanner courseTitle={course?.title} isPaid={isPaid} price={course?.price} />
@@ -569,7 +571,7 @@ export function PreviewCoursePage() {
       />
 
       {/* Course header is replaced while the dedicated quiz-taking preview is open. */}
-      {!(activeLesson?.type === 'quiz' && quizPreviewActive) && <header className="sticky top-8 z-30 border-b border-border bg-background/95 backdrop-blur">
+      {!(activeLesson?.type === 'quiz' && quizPreviewActive) && <header className="relative z-30 shrink-0 border-b border-border bg-background/95 backdrop-blur">
         <div className="flex h-14 items-center justify-between px-4 sm:px-6">
           <div className="flex items-center gap-4">
             <Button variant="ghost" size="sm" onClick={() => navigate(backTo)}
@@ -603,8 +605,8 @@ export function PreviewCoursePage() {
       </header>}
 
       {/* Body */}
-      <div className="flex flex-1 overflow-hidden">
-        <main className="flex-1 overflow-y-auto outline-none px-4 sm:px-6 lg:px-8 py-6">
+      <div className="flex min-h-0 flex-1 overflow-hidden">
+        <main className="min-h-0 min-w-0 flex-1 overflow-y-auto overscroll-contain outline-none px-4 sm:px-6 lg:px-8 py-6">
 
           {/* Lesson heading appears before media, matching the student lesson layout. */}
           {activeLesson && activeLesson.type !== 'custom' && !lessonLoading && (
@@ -741,10 +743,6 @@ export function PreviewCoursePage() {
                   <div>
                     {(activeLesson.text_content || activeLesson.textContent || activeLesson.content) ? (
                       <div className="rounded-2xl border border-border bg-card/60 p-4 shadow-sm sm:p-6">
-                        <div className="mb-5 flex items-center gap-2 border-b border-border pb-3">
-                          <BookOpen className="h-5 w-5 text-primary" />
-                          <h2 className="text-base font-bold tracking-tight text-foreground sm:text-lg">Lesson Content</h2>
-                        </div>
                         <RichTextViewer html={activeLesson.text_content || activeLesson.textContent || activeLesson.content || ''} className="max-w-none" />
                       </div>
                     ) : (
@@ -810,7 +808,7 @@ export function PreviewCoursePage() {
               {/* Hide course navigation while the dedicated quiz-taking screen is open. */}
               {!quizPreviewActive && <>
               <div className="h-24" aria-hidden="true" />
-              <div className="fixed bottom-0 left-0 right-0 z-40 border-t border-border bg-background/95 backdrop-blur-md shadow-[0_-2px_12px_rgba(0,0,0,0.08)]">
+              <div className="fixed bottom-0 left-0 right-0 z-40 border-t border-border bg-background/95 backdrop-blur-md shadow-[0_-2px_12px_rgba(0,0,0,0.08)] lg:right-80">
                 <div className="max-w-4xl mx-auto px-4 py-3">
                   <div className="flex items-center justify-between gap-4">
                     <div className="flex-1 flex justify-start">
@@ -870,7 +868,7 @@ export function PreviewCoursePage() {
 
         {/* The student quiz-taking screen has no course sidebar. */}
         {!(activeLesson?.type === 'quiz' && quizPreviewActive) && <aside className={cn(
-          'fixed inset-y-0 right-0 z-40 lg:z-30 w-full sm:w-80 border-l border-border bg-card transition-transform duration-300 lg:static lg:translate-x-0',
+          'fixed inset-y-0 right-0 z-40 lg:z-30 w-full sm:w-80 border-l border-border bg-card transition-transform duration-300 lg:relative lg:inset-auto lg:h-full lg:w-80 lg:shrink-0 lg:translate-x-0',
           showSidebar ? 'translate-x-0' : 'translate-x-full'
         )}>
           <div className="flex flex-col h-full shadow-2xl lg:shadow-none">
