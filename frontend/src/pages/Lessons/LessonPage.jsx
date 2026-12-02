@@ -544,7 +544,7 @@ export function LessonPage() {
               {/* Video is constrained to the same column as the rest of the lesson
                   (max-width of 720px on desktop) and centred, so it no longer dominates wide desktops.
                   aspect-video keeps a responsive 16:9 frame. */}
-              <div className="w-full mx-auto max-w-[900px]">
+              <div className="w-full mx-auto max-w-[900px] lg:max-w-[760px]">
                 <div className="aspect-video w-full bg-slate-950 relative shadow-inner rounded-none overflow-hidden">
                   {isYouTube ? (
                     <BoundedYouTubePlayer
@@ -807,6 +807,7 @@ export function LessonPage() {
             {/* Quiz information screen. The student sees the rules before an
                 attempt is created or the quiz timer can begin. */}
             {isQuizLesson && (
+              <>
               <div className="sticky top-0 z-30 hidden lg:flex w-full max-w-4xl mx-auto items-center justify-between gap-4 border-b border-border bg-background/95 py-3 mb-5 shadow-sm backdrop-blur">
                 <div className="flex flex-1 justify-start">{prevLesson && <Link to={`/learn/course/${courseId}/lesson/${prevLesson.id}`}><Button type="button" variant="outline" className={navBtnClass}><ChevronLeft className="h-5 w-5" />Previous</Button></Link>}</div>
                 <div className="flex flex-1 justify-end"><Button type="button" variant="outline" className={navBtnClass} onClick={() => nextLesson && navigate(`/learn/course/${courseId}/lesson/${nextLesson.id}`)} disabled={!currentLessonFinished || !nextLesson}>Next<ChevronRight className="h-5 w-5" /></Button></div>
@@ -963,6 +964,7 @@ export function LessonPage() {
                   </div>
                 )}
               </div>
+              </>
             )}
 
             {/* ── Sticky bottom nav bar ── */}
