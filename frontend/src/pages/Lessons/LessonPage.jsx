@@ -2,6 +2,7 @@ import { useState, useEffect, useMemo, useCallback } from 'react';
 import { useCourseTimeTracking } from '@/lib/useCourseTimeTracking';
 import { sanitizeHtml } from '@/lib/sanitizeHtml';
 import { EngagementCheckinModal } from '@/components/common/EngagementCheckinModal';
+import { CourseTimeBar } from '@/components/common/CourseTimeBar';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import {
   ChevronLeft, ChevronRight, CheckCircle, Play, FileText,
@@ -450,6 +451,7 @@ export function LessonPage() {
 
   return (
     <div className="flex min-h-screen flex-col bg-background font-sans antialiased text-foreground lg:h-[calc(100dvh-4rem)] lg:min-h-0 lg:overflow-hidden">
+      <CourseTimeBar timeSpent={timeSpent} timeRequired={timeRequired} timeEnforce={timeEnforce} />
       <EngagementCheckinModal show={showCheckin} onContinue={confirmContinue} />
 
       {/* Lesson toolbar follows the mobile and desktop reference screenshots. */}
