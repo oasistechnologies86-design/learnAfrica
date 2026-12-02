@@ -822,7 +822,7 @@ export function LessonPage() {
                     {lesson.is_final ? 'Final Examination' : 'Lesson Test'}
                   </p>
                   <h2 className="text-lg sm:text-xl font-bold mb-2">{lesson.title || (lesson.is_final ? 'Final Examination' : 'Lesson Test')}</h2>
-                  <p className="text-sm text-muted-foreground leading-relaxed max-w-xl mx-auto">
+                  <p className="text-sm text-muted-foreground leading-relaxed max-w-xl">
                     {lesson.description || (lesson.is_final
                       ? courseHasCertificate === true
                         ? 'Passing this Final Examination contributes to course completion and certificate eligibility, provided all course requirements are met.'
@@ -971,8 +971,8 @@ export function LessonPage() {
             {/* ── Sticky bottom nav bar ── */}
             <div className="h-24 lg:hidden" aria-hidden="true" />
             <div className={cn("fixed bottom-0 left-0 right-0 z-40 border-t border-border bg-background/95 backdrop-blur-md shadow-[0_-2px_12px_rgba(0,0,0,0.08)] lg:hidden", desktopContentsOpen ? "lg:right-80" : "lg:right-0")}>
-              <div className="max-w-4xl mx-auto px-4 py-3">
-                <div className="flex items-center justify-between gap-4">
+              <div className="max-w-4xl mx-auto px-3 sm:px-4 py-3">
+                <div className="flex items-center justify-between gap-2 sm:gap-3">
 
                 {/* Previous */}
                 <div className="min-w-0 flex-1 flex justify-start">
@@ -990,7 +990,7 @@ export function LessonPage() {
                 <div className="min-w-0 flex-1 flex justify-center">
                   {lesson.type === 'custom' || isQuizLesson ? null : !currentLessonFinished ? (
                     <Button onClick={handleMarkComplete} disabled={isSaving}
-                      className="w-full max-w-[148px] h-9 px-2 font-bold uppercase tracking-wide text-[10px] sm:text-xs shadow-md active:scale-95 transition-all flex items-center justify-center gap-1.5">
+                      className="w-full min-w-0 max-w-[120px] sm:max-w-[148px] h-9 px-1 sm:px-2 font-bold uppercase tracking-wide text-[9px] sm:text-xs shadow-md active:scale-95 transition-all flex items-center justify-center gap-1">
                       <CheckCircle className="h-4 w-4 shrink-0" />
                       <span>{isSaving ? 'Saving...' : 'Mark Complete'}</span>
                     </Button>
