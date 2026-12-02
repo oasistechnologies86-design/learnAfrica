@@ -109,13 +109,6 @@ export function useCourseTimeTracking(courseId, { ready = true } = {}) {
     return () => { cancelled = true; };
   }, [courseId, authedFetch]);
 
-  // Only count time while the tab is actually in the foreground
-  useEffect(() => {
-    const onVis = () => { pageVisibleRef.current = !document.hidden; };
-    document.addEventListener('visibilitychange', onVis);
-    return () => document.removeEventListener('visibilitychange', onVis);
-  }, []);
-
   const sendHeartbeat = useCallback((delta) => {
     if (delta <= 0 || !courseId || !trackingEnabled) return Promise.resolve(null);
     return authedFetch(`/api/courses/${courseId}/time`, { method: 'POST', body: JSON.stringify({ seconds: delta }) })
@@ -132,6 +125,35 @@ export function useCourseTimeTracking(courseId, { ready = true } = {}) {
       })
       .catch(() => null);
   }, [courseId, authedFetch, trackingEnabled]);
+
+  // Do not let the server count time while this tab is hidden. Flush the
+  // foreground seconds accrued so far, then reset the server clock. On return,
+  // establish a new baseline before allowing the local ticker to resume.
+  useEffect(() => {
+    const onVis = () => {
+      const isVisible = !document.hidden;
+      pageVisibleRef.current = false;
+      if (!courseId || !trackingEnabled) {
+        pageVisibleRef.current = isVisible;
+        return;
+      }
+      const delta = timeTickRef.current;
+      timeTickRef.current = 0;
+      const flush = delta > 0 ? sendHeartbeat(delta) : Promise.resolve(null);
+      flush.finally(() => {
+        authedFetch('/api/courses/' + courseId + '/time', {
+          method: 'POST',
+          body: JSON.stringify({ seconds: 1, session_start: true }),
+          keepalive: true,
+        }).catch(() => null).finally(() => {
+          pageVisibleRef.current = !document.hidden;
+        });
+      });
+    };
+    document.addEventListener('visibilitychange', onVis);
+    pageVisibleRef.current = !document.hidden;
+    return () => document.removeEventListener('visibilitychange', onVis);
+  }, [courseId, trackingEnabled, sendHeartbeat, authedFetch]);
 
   // Local ticker: increments the displayed time every second while visible,
   // sends a heartbeat every 30s, and pauses for an engagement check-in every
