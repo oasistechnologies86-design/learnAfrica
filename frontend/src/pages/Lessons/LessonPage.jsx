@@ -445,15 +445,15 @@ export function LessonPage() {
   const resources  = lesson.resources || [];
 
   // Desktop controls stay comfortably sized; the mobile bottom bar uses its own compact sizing.
-  const navBtnClass = "h-11 min-w-[124px] px-4 border-primary text-primary hover:bg-primary hover:text-primary-foreground transition-all duration-200 flex items-center justify-center gap-2 shrink-0 text-sm font-semibold shadow-sm";
-  const mobileNavBtnClass = "h-9 min-w-0 w-full px-1.5 sm:px-2 border-primary text-primary hover:bg-primary hover:text-primary-foreground transition-colors flex items-center justify-center gap-1 sm:gap-1.5 text-[10px] sm:text-xs font-semibold shadow-sm";
+  const navBtnClass = "h-11 min-w-[124px] px-4 border-2 border-primary text-primary hover:bg-primary hover:text-primary-foreground transition-all duration-200 flex items-center justify-center gap-2 shrink-0 text-sm font-semibold shadow-sm";
+  const mobileNavBtnClass = "h-9 min-w-0 w-full px-1.5 sm:px-2 border-2 border-primary text-primary hover:bg-primary hover:text-primary-foreground transition-colors flex items-center justify-center gap-1 sm:gap-1.5 text-[10px] sm:text-xs font-semibold shadow-sm";
 
   return (
     <div className="flex min-h-screen flex-col bg-background font-sans antialiased text-foreground lg:h-[calc(100dvh-4rem)] lg:min-h-0 lg:overflow-hidden">
       <EngagementCheckinModal show={showCheckin} onContinue={confirmContinue} />
 
       {/* Lesson toolbar follows the mobile and desktop reference screenshots. */}
-      <header className="sticky top-16 z-40 shrink-0 border-b border-border bg-background/95 shadow-sm backdrop-blur lg:relative lg:top-auto">
+      <header className="sticky top-16 z-[55] shrink-0 border-b border-border bg-background/95 shadow-sm backdrop-blur lg:relative lg:top-auto">
         <div className="mx-auto w-full max-w-[1600px] px-3 sm:px-5 lg:px-7">
           {/* Mobile: back arrow, centred lesson count/progress, contents icon. */}
           <div className="grid min-h-14 grid-cols-[40px_minmax(0,1fr)_40px] items-center gap-3 py-2 lg:hidden">
@@ -475,6 +475,18 @@ export function LessonPage() {
               {showSidebar ? <X className="h-5 w-5 text-destructive" /> : <List className="h-5 w-5" />}
             </Button>
           </div>
+          {timeEnforce && timeRequired > 0 && (() => {
+            const requiredTimeMet = timeMet && timeSpent >= timeRequired;
+            const statusClass = requiredTimeMet ? 'text-green-700 dark:text-green-400' : 'text-red-700 dark:text-red-400';
+            return (
+              <div className={cn('flex items-center justify-center gap-2 pb-2 text-[11px] leading-none lg:hidden', statusClass)} aria-live="polite">
+                {requiredTimeMet ? <CheckCircle className="h-3.5 w-3.5 shrink-0" /> : <Clock className="h-3.5 w-3.5 shrink-0" />}
+                <span className="font-semibold">Required Study Time</span>
+                <span className="font-bold tabular-nums">{formatHMS(timeSpent)} / {formatHMS(timeRequired)}</span>
+                {requiredTimeMet && <span className="font-bold">Completed</span>}
+              </div>
+            );
+          })()}
           {/* Desktop: course breadcrumb, progress, study time and contents. */}
           <div className="hidden min-h-14 items-center gap-4 py-2 lg:flex">
             <Link to={`/courses/${courseId}`} className="inline-flex shrink-0 items-center gap-2 text-xs font-semibold text-muted-foreground hover:text-primary">
@@ -508,23 +520,7 @@ export function LessonPage() {
         </div>
       </header>
 
-      {/* Mobile study-time status stays in normal document flow, not inside the
-          sticky navigation. This keeps the course-content control and global
-          hamburger/navigation layer unobstructed. */}
-      {timeEnforce && timeRequired > 0 && (() => {
-        const requiredTimeMet = timeMet && timeSpent >= timeRequired;
-        const statusClass = requiredTimeMet ? 'text-green-700 dark:text-green-400' : 'text-red-700 dark:text-red-400';
-        return (
-          <div className={cn('flex items-center justify-center gap-2 border-b border-border bg-background px-3 py-1.5 text-[10px] leading-tight lg:hidden', statusClass)} aria-live="polite">
-            {requiredTimeMet ? <CheckCircle className="h-3 w-3 shrink-0" /> : <Clock className="h-3 w-3 shrink-0" />}
-            <span className="font-semibold">Required Study Time</span>
-            <span className="font-bold tabular-nums">{formatHMS(timeSpent)} / {formatHMS(timeRequired)}</span>
-            {requiredTimeMet && <span className="font-bold">Completed</span>}
-          </div>
-        );
-      })()}
 
-      {/* ── BODY ── */}
       <div className="flex flex-1 lg:overflow-hidden lg:min-h-0">
 
         {/* ── MAIN (scrollable) ── */}
@@ -955,7 +951,7 @@ export function LessonPage() {
                   </Card>
                 ) : (
                   <div className="flex items-center justify-between gap-2 sm:gap-3">
-                    <div className="hidden min-w-0 flex-1 justify-start lg:flex">{prevLesson && <Link to={`/learn/course/${courseId}/lesson/${prevLesson.id}`}><Button type="button" variant="outline" className="h-11 px-3 text-xs"><ChevronLeft className="h-4 w-4" />Previous</Button></Link>}</div>
+                    <div className="hidden min-w-0 flex-1 justify-start lg:flex">{prevLesson && <Link to={`/learn/course/${courseId}/lesson/${prevLesson.id}`}><Button type="button" variant="outline" className="h-11 px-3 text-xs border-2 border-primary"><ChevronLeft className="h-4 w-4" />Previous</Button></Link>}</div>
                     <div className="flex min-w-0 flex-1 justify-center">
                       <Button size="lg" className="w-full sm:w-auto gap-2 px-3 sm:px-10 text-xs sm:text-sm" disabled={quizMetaLoading || !quizMeta || (lesson.is_final && !timeReady)} onClick={() => {
                         if (lesson.is_final && timeLoadError) { setShowStudyTimeWarning(true); return; }
