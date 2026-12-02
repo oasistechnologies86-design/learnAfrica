@@ -349,7 +349,8 @@ function getSectionExample(key) {
   };
   return examples[key] || examples['cpp-lesson-01-introduction-setup'];
 }
-\nfunction explainCppLine(line) {
+
+function explainCppLine(line) {
   const value = line.trim();
   if (!value) return 'This blank line separates related statements and improves readability.';
   if (value.startsWith('#include')) return 'This makes declarations from a library header available to the source file.';
@@ -378,7 +379,8 @@ function downloadChapterWorksheet(chapter, tutorialTitle, start) {
   anchor.download = chapter.title.toLowerCase().replace(/[^a-z0-9]+/g,'-') + '-worksheet.txt';
   document.body.appendChild(anchor); anchor.click(); anchor.remove(); URL.revokeObjectURL(url);
 }
-\nfunction Section({ title, children }) {
+
+function Section({ title, children }) {
   return <section className="space-y-3"><h2 className="text-xl sm:text-2xl font-bold">{title}</h2>{children}</section>;
 }
 
