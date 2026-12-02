@@ -1,11 +1,11 @@
-import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
+import { useState, useEffect, useMemo, useCallback } from 'react';
 import { useCourseTimeTracking } from '@/lib/useCourseTimeTracking';
 import { sanitizeHtml } from '@/lib/sanitizeHtml';
 import { EngagementCheckinModal } from '@/components/common/EngagementCheckinModal';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import {
   ChevronLeft, ChevronRight, CheckCircle, Play, FileText,
-  MessageSquare, BookOpen, Clock, Menu, List, X, Save, Lock,
+  MessageSquare, BookOpen, Clock, List, X, Save, Lock,
   FolderOpen, ExternalLink, Download, Image as ImageIcon,
   File, ArrowUpRight, HelpCircle, Loader2, AlertTriangle, Flag, Sparkles, ClipboardList
 } from 'lucide-react';
