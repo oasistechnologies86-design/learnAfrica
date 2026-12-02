@@ -559,7 +559,7 @@ export function PreviewCoursePage() {
   const navBtnClass = "h-11 px-3 sm:px-4 border-primary text-primary hover:bg-primary hover:text-primary-foreground transition-all duration-200 flex items-center justify-center gap-2 shrink-0";
 
   return (
-    <div className="flex h-[calc(100dvh-7rem)] min-h-0 flex-col overflow-hidden bg-background font-sans antialiased text-foreground">
+    <div className="flex min-h-screen flex-col bg-background font-sans antialiased text-foreground lg:h-[calc(100dvh-7rem)] lg:min-h-0 lg:overflow-hidden">
 
       {/* Preview banner */}
       <PreviewBanner courseTitle={course?.title} isPaid={isPaid} price={course?.price} />
@@ -571,7 +571,7 @@ export function PreviewCoursePage() {
       />
 
       {/* Course header is replaced while the dedicated quiz-taking preview is open. */}
-      {!(activeLesson?.type === 'quiz' && quizPreviewActive) && <header className="relative z-30 shrink-0 border-b border-border bg-background/95 backdrop-blur">
+      {!(activeLesson?.type === 'quiz' && quizPreviewActive) && <header className="sticky top-8 z-30 shrink-0 border-b border-border bg-background/95 backdrop-blur lg:relative lg:top-auto">
         <div className="flex h-14 items-center justify-between px-4 sm:px-6">
           <div className="flex items-center gap-4">
             <Button variant="ghost" size="sm" onClick={() => navigate(backTo)}
@@ -605,8 +605,8 @@ export function PreviewCoursePage() {
       </header>}
 
       {/* Body */}
-      <div className="flex min-h-0 flex-1 overflow-hidden">
-        <main className="min-h-0 min-w-0 flex-1 overflow-y-auto overscroll-contain outline-none px-4 sm:px-6 lg:px-8 py-6">
+      <div className="flex flex-1 overflow-hidden lg:min-h-0">
+        <main className="min-w-0 flex-1 overflow-y-auto overscroll-contain outline-none px-4 sm:px-6 lg:px-8 py-6 lg:min-h-0">
 
           {/* Lesson heading appears before media, matching the student lesson layout. */}
           {activeLesson && activeLesson.type !== 'custom' && !lessonLoading && (
@@ -849,7 +849,7 @@ export function PreviewCoursePage() {
           {activeLesson?.type === 'custom' && (
             <>
               <div className="h-24" aria-hidden="true" />
-              <div className="fixed bottom-0 left-0 right-0 z-40 border-t border-border bg-background/95 backdrop-blur-md shadow-[0_-2px_12px_rgba(0,0,0,0.08)]">
+              <div className="fixed bottom-0 left-0 right-0 z-40 border-t border-border bg-background/95 backdrop-blur-md shadow-[0_-2px_12px_rgba(0,0,0,0.08)] lg:right-80">
                 <div className="max-w-4xl mx-auto px-4 py-3">
                   <div className="flex items-center justify-between gap-4">
                     <div className="flex-1 flex justify-start">
