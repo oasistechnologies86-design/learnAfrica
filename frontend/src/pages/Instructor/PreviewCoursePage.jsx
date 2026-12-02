@@ -577,7 +577,7 @@ export function PreviewCoursePage() {
           <div className="flex items-center gap-3">
             {allLessons.length > 0 && (
               <span className="text-xs font-bold tabular-nums text-muted-foreground bg-muted px-2 py-1 rounded">
-                {currentIndex + 1} / {allLessons.length}
+                Lesson {currentIndex + 1} of {allLessons.length}
               </span>
             )}
             <div className="hidden lg:flex items-center gap-1.5">
@@ -870,7 +870,7 @@ export function PreviewCoursePage() {
 
         {/* The student quiz-taking screen has no course sidebar. */}
         {!(activeLesson?.type === 'quiz' && quizPreviewActive) && <aside className={cn(
-          'fixed inset-y-0 right-0 z-40 lg:z-30 w-full sm:w-80 border-l border-border bg-card transition-transform duration-300 lg:relative lg:inset-auto lg:h-full lg:w-80 lg:shrink-0 lg:translate-x-0',
+          'fixed inset-y-16 right-0 z-50 lg:z-30 w-full sm:w-80 border-l border-border bg-card transition-transform duration-300 lg:relative lg:inset-auto lg:h-full lg:w-80 lg:shrink-0 lg:translate-x-0',
           showSidebar ? 'translate-x-0' : 'translate-x-full'
         )}>
           <div className="flex flex-col h-full shadow-2xl lg:shadow-none">
