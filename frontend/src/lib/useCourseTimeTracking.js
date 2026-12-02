@@ -72,8 +72,30 @@ export function useCourseTimeTracking(courseId, { ready = true } = {}) {
         setTimeSpent(Number(d.spent_seconds || 0));
         setTimeRequired(Number(d.required_seconds || 0));
         setTimeMet(Boolean(d.met));
-        setTimeEnforce(Boolean(d.enforce));
-        setTrackingEnabled(Boolean(d.enforce) && Number(d.required_seconds || 0) > 0 && Number(d.spent_seconds || 0) < Number(d.required_seconds || 0));
+        const shouldTrack = Boolean(d.enforce) && initialRequired > 0 && initialSpent < initialRequired;
+        if (shouldTrack) {
+          // Establish a fresh server-side active session before the live timer
+          // starts. This prevents time away from the course between visits
+          // from being credited toward the requirement.
+          const startResponse = await authedFetch(
+            `/api/courses/${courseId}/time`,
+            { method: 'POST', body: JSON.stringify({ seconds: 1, session_start: true }) }
+          );
+          const startData = startResponse.ok ? await startResponse.json() : null;
+          if (!startData || typeof startData.total_seconds !== 'number') {
+            setTimeLoadError(true);
+            setTimeReady(true);
+            return;
+          }
+          const startedTotal = Math.min(initialRequired, Math.max(0, startData.total_seconds));
+          timeSpentRef.current = startedTotal;
+          setTimeSpent(startedTotal);
+          setTimeMet(Boolean(startData.met));
+          setTrackingEnabled(!startData.met);
+        } else {
+          setTimeEnforce(Boolean(d.enforce));
+          setTrackingEnabled(false);
+        }
         setTimeReady(true);
       })
       .catch(() => { if (!cancelled) { setTimeLoadError(true); setTimeReady(true); } });
