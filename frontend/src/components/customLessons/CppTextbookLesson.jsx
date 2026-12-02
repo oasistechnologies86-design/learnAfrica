@@ -347,7 +347,7 @@ function getSectionExample(key) {
     'cpp-lesson-15-getters-setters': '#include <iostream>\\nclass Result {\\nprivate: int mark = 0;\\npublic: \\n    bool setMark(int value) { if (value < 0 || value > 100) return false; mark = value; return true; }\\n    int getMark() const { return mark; }\\n};\\nint main() { Result r; r.setMark(85); std::cout << r.getMark(); }',
     'cpp-lesson-16-inheritance': '#include <iostream>\\nclass Person { public: void greet() { std::cout << "Hello"; } };\\nclass Student : public Person { public: void study() { std::cout << "Studying"; } };\\nint main() { Student learner; learner.greet(); learner.study(); }'
   };
-  return examples[key] || examples['cpp-lesson-01-introduction-setup'];
+  return (examples[key] || examples['cpp-lesson-01-introduction-setup']).replace(/(?<!")\\n/g, '\n');
 }
 
 function explainCppLine(line) {
