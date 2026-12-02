@@ -1,4 +1,5 @@
 import React from 'react';
+import { createPortal } from 'react-dom';
 import { BrandedSelect } from '@/components/common/BrandedSelect';
 import { Play, Pause, Square, RotateCcw, Volume2 } from 'lucide-react';
 
@@ -103,6 +104,7 @@ export default function CustomLessonFrame({
   const canRemember = mode === 'student' && Boolean(studentId) && Boolean(lesson?.id);
   const storageKey = canRemember ? `learnafrica:custom-reading:${studentId}:${lesson.id}` : null;
   const [showReadingCue, setShowReadingCue] = React.useState(true);
+  const [readingCueCenter, setReadingCueCenter] = React.useState(null);
   const [sentences, setSentences] = React.useState([]);
   const [currentSentence, setCurrentSentence] = React.useState(0);
   const [isPlaying, setIsPlaying] = React.useState(false);
@@ -355,6 +357,8 @@ export default function CustomLessonFrame({
 
     const completionButton = readingRef.current?.querySelector('.custom-lesson-completion button');
     const updateCueVisibility = () => {
+      const pageBounds = readingRef.current?.closest('.custom-lesson-page')?.getBoundingClientRect();
+      if (pageBounds) setReadingCueCenter(pageBounds.left + pageBounds.width / 2);
       if (navigationOpen || !canComplete || !completionButton) {
         setShowReadingCue(false);
         return;
@@ -517,13 +521,14 @@ export default function CustomLessonFrame({
         )}
         <div className="custom-lesson-content-end" aria-hidden="true" />
       </article>
-      {canComplete && !navigationOpen && showReadingCue && (
-        <div className="custom-lesson-sticky-action">
+      {canComplete && !navigationOpen && showReadingCue && readingCueCenter !== null && typeof document !== 'undefined' && createPortal(
+        <div className="custom-lesson-sticky-action" style={{ left: `${readingCueCenter}px` }}>
           <button type="button" onClick={advanceReading} aria-label="Continue reading by scrolling down">
             <span className="custom-lesson-scroll-label">Keep reading <span aria-hidden="true">·</span> Completion is at the end</span>
             <span className="custom-lesson-scroll-arrow" aria-hidden="true">↓</span>
           </button>
-        </div>
+        </div>,
+        document.body
       )}
     </div>
   );
