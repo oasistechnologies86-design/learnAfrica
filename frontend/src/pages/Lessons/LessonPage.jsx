@@ -436,12 +436,12 @@ export function LessonPage() {
   const navBtnClass = "h-9 min-w-[82px] px-2 sm:px-3 border-primary text-primary hover:bg-primary hover:text-primary-foreground transition-all duration-200 flex items-center justify-center gap-1.5 shrink-0 text-[11px] sm:text-xs";
 
   return (
-    <div className="flex flex-col bg-background font-sans antialiased text-foreground">
+    <div className="flex min-h-screen flex-col bg-background font-sans antialiased text-foreground lg:h-[calc(100dvh-4rem)] lg:min-h-0 lg:overflow-hidden">
       <CourseTimeBar timeSpent={timeSpent} timeRequired={timeRequired} timeEnforce={timeEnforce} />
       <EngagementCheckinModal show={showCheckin} onContinue={confirmContinue} />
 
       {/* ── HEADER (teammate's exact header) ── */}
-      <header className="sticky top-16 z-[55] border-b border-border bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/90 shadow-sm">
+      <header className="sticky top-16 z-[55] shrink-0 border-b border-border bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/90 shadow-sm lg:relative lg:top-auto">
         <div className="flex h-14 items-center justify-between px-4 sm:px-6">
           <div className="flex items-center gap-4">
             {showSidebar ? (
@@ -487,10 +487,10 @@ export function LessonPage() {
       </header>
 
       {/* ── BODY ── */}
-      <div className="flex flex-1 overflow-hidden">
+      <div className="flex flex-1 overflow-hidden lg:min-h-0">
 
         {/* ── MAIN (scrollable) ── */}
-        <main className="flex-1 overflow-y-auto outline-none px-4 sm:px-6 lg:px-8 py-6">
+        <main className="min-w-0 flex-1 overflow-y-auto overscroll-contain outline-none px-4 sm:px-6 lg:px-8 py-6 lg:min-h-0">
 
           {/* ── PERSISTENT LEARNING-TIME BANNER ── */}
           {/* Shown on every lesson page when the instructor has enforced a minimum time. */}
@@ -736,10 +736,6 @@ export function LessonPage() {
                 <div>
                   {(lesson.text_content || lesson.textContent || lesson.content) ? (
                     <div className="rounded-2xl border border-border bg-card/60 p-4 shadow-sm sm:p-6">
-                      <div className="mb-5 flex items-center gap-2 border-b border-border pb-3">
-                        <BookOpen className="h-5 w-5 text-primary" />
-                        <h2 className="text-base font-bold tracking-tight text-foreground sm:text-lg">Lesson Content</h2>
-                      </div>
                       <RichTextViewer html={lesson.text_content || lesson.textContent || lesson.content || ''} className="max-w-none" />
                     </div>
                   ) : (
@@ -996,7 +992,7 @@ export function LessonPage() {
 
             {/* ── Sticky bottom nav bar ── */}
             <div className="h-24" aria-hidden="true" />
-            <div className="fixed bottom-0 left-0 right-0 z-40 border-t border-border bg-background/95 backdrop-blur-md shadow-[0_-2px_12px_rgba(0,0,0,0.08)]">
+            <div className="fixed bottom-0 left-0 right-0 z-40 border-t border-border bg-background/95 backdrop-blur-md shadow-[0_-2px_12px_rgba(0,0,0,0.08)] lg:right-80">
               <div className="max-w-4xl mx-auto px-4 py-3">
                 <div className="flex items-center justify-between gap-4">
 
@@ -1052,15 +1048,15 @@ export function LessonPage() {
             header (top-16) so its own close (X) button is always visible, and
             z-50 keeps it under the nav header (z-60) so the hamburger stays usable. */}
         <aside className={cn(
-          'fixed right-0 bottom-0 top-16 z-50 w-full sm:w-80 border-l border-border bg-card transition-transform duration-300 lg:static lg:z-30 lg:translate-x-0',
+          'fixed right-0 bottom-0 top-16 z-50 w-full sm:w-80 border-l border-border bg-card transition-transform duration-300 lg:relative lg:inset-auto lg:z-30 lg:h-full lg:w-80 lg:shrink-0 lg:translate-x-0',
           showSidebar ? 'translate-x-0' : 'translate-x-full'
         )}>
           <div className="flex flex-col h-full shadow-2xl lg:shadow-none">
             <div className="p-5 border-b lg:hidden">
               <h3 className="font-bold tracking-tight">Course Content</h3>
             </div>
-            <div className="flex-1 overflow-y-auto p-4 space-y-4">
-              <div className="mb-5 flex items-center gap-3 rounded-xl border border-border bg-background/70 p-3">
+            <div className="shrink-0 p-4 pb-2">
+              <div className="mb-3 flex items-center gap-3 rounded-xl border border-border bg-background/70 p-3">
                 <div className="relative h-14 w-14 shrink-0">
                   <svg viewBox="0 0 48 48" className="h-14 w-14 -rotate-90" aria-label={`Course progress ${allLessons.length ? Math.round(allLessons.filter(l => l.is_completed || l.isCompleted).length / allLessons.length * 100) : 0}%`}>
                     <circle cx="24" cy="24" r="19" fill="none" stroke="currentColor" strokeWidth="4" className="text-muted/80" />
@@ -1076,6 +1072,8 @@ export function LessonPage() {
               <h3 className="font-black text-3xs uppercase tracking-[0.2em] px-2 hidden lg:block text-muted-foreground">
                 Lessons Plan
               </h3>
+            </div>
+            <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pb-4 pt-2">
               {sections.length > 0 ? (
                 <SidebarContent
                   sections={sections}
