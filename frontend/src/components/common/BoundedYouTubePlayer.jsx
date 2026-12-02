@@ -469,7 +469,7 @@ export default function BoundedYouTubePlayer({
   return (
     <div
       ref={wrapperRef}
-      className={className + ' group relative isolate flex min-h-0 flex-col overflow-hidden rounded-2xl bg-[#0f0f0f] text-white shadow-[0_18px_55px_rgba(0,0,0,0.28)] [&:fullscreen]:h-[100dvh] [&:fullscreen]:min-h-0 [&:fullscreen]:w-screen [&:fullscreen]:rounded-none'}
+      className={className + ' group relative isolate flex min-h-0 flex-col overflow-hidden rounded-none bg-[#0f0f0f] text-white shadow-[0_18px_55px_rgba(0,0,0,0.28)] [&:fullscreen]:h-[100dvh] [&:fullscreen]:min-h-0 [&:fullscreen]:w-screen [&:fullscreen]:rounded-none'}
       aria-label={title}
       onPointerMove={event => { if (event.pointerType === 'mouse') revealControls(); }}
       onPointerEnter={event => { if (event.pointerType === 'mouse') revealControls(); }}

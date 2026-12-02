@@ -7,7 +7,7 @@ import {
   ChevronLeft, ChevronRight, CheckCircle, Play, FileText,
   MessageSquare, BookOpen, Clock, List, X, Save, Lock,
   FolderOpen, ExternalLink, Download, Image as ImageIcon,
-  File, ArrowUpRight, HelpCircle, Loader2, AlertTriangle, Flag, Sparkles, ClipboardList
+  File, ArrowUpRight, HelpCircle, Loader2, AlertTriangle, Sparkles, ClipboardList
 } from 'lucide-react';
 import { Button } from '@/components/common/Button';
 import { Card } from '@/components/common/Card';
@@ -433,8 +433,9 @@ export function LessonPage() {
   const isYouTube = !!getYouTubeVideoId(youtubeUrl);
   const resources  = lesson.resources || [];
 
-  // Compact lesson navigation controls, with the completion action centered.
-  const navBtnClass = "h-9 min-w-[82px] px-2 sm:px-3 border-primary text-primary hover:bg-primary hover:text-primary-foreground transition-all duration-200 flex items-center justify-center gap-1.5 shrink-0 text-[11px] sm:text-xs";
+  // Desktop controls stay comfortably sized; the mobile bottom bar uses its own compact sizing.
+  const navBtnClass = "h-11 min-w-[124px] px-4 border-primary text-primary hover:bg-primary hover:text-primary-foreground transition-all duration-200 flex items-center justify-center gap-2 shrink-0 text-sm font-semibold shadow-sm";
+  const mobileNavBtnClass = "h-9 min-w-0 w-full px-1.5 sm:px-2 border-primary text-primary hover:bg-primary hover:text-primary-foreground transition-colors flex items-center justify-center gap-1 sm:gap-1.5 text-[10px] sm:text-xs font-semibold shadow-sm";
 
   return (
     <div className="flex min-h-screen flex-col bg-background font-sans antialiased text-foreground lg:h-[calc(100dvh-4rem)] lg:min-h-0 lg:overflow-hidden">
@@ -445,10 +446,10 @@ export function LessonPage() {
         <div className="mx-auto w-full max-w-[1600px] px-3 sm:px-5 lg:px-7">
           {/* Mobile: back arrow, centred lesson count/progress, contents icon. */}
           <div className="grid min-h-14 grid-cols-[40px_minmax(0,1fr)_40px] items-center gap-3 py-2 lg:hidden">
-            <Link to={`/courses/${courseId}`} aria-label="Back to course"
+            <button type="button" onClick={() => setShowSidebar(open => !open)} aria-label={showSidebar ? "Close course contents" : "Open course contents"}
               className="inline-flex h-10 w-10 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-primary">
-              <ChevronLeft className="h-5 w-5" />
-            </Link>
+              {showSidebar ? <X className="h-5 w-5 text-destructive" /> : <ChevronLeft className="h-5 w-5" />}
+            </button>
             <div className="mx-auto w-full max-w-[220px] text-center">
               <p className="text-sm font-bold leading-tight text-foreground">Lesson {currentIndex + 1} of {allLessons.length || 1}</p>
               <div className="mx-auto mt-2 h-1.5 w-full max-w-[210px] overflow-hidden rounded-full bg-muted">
@@ -457,9 +458,9 @@ export function LessonPage() {
               </div>
             </div>
             <Button type="button" variant="ghost" size="icon"
-              onClick={() => { setShowSidebar(open => !open); setDesktopContentsOpen(open => !open); }}
-              aria-label="Open course contents" className="h-10 w-10 justify-self-end">
-              <List className="h-5 w-5" />
+              onClick={() => setShowSidebar(open => !open)}
+              aria-label={showSidebar ? "Close course contents" : "Open course contents"} className="h-10 w-10 justify-self-end">
+              {showSidebar ? <X className="h-5 w-5 text-destructive" /> : <List className="h-5 w-5" />}
             </Button>
           </div>
 
@@ -544,8 +545,8 @@ export function LessonPage() {
               {/* Video is constrained to the same column as the rest of the lesson
                   (max-width of 720px on desktop) and centred, so it no longer dominates wide desktops.
                   aspect-video keeps a responsive 16:9 frame. */}
-              <div className="w-full mx-auto max-w-[900px]">
-                <div className="aspect-video w-full bg-slate-950 relative shadow-inner rounded-2xl overflow-hidden">
+              <div className="w-full mx-auto max-w-[900px] lg:max-w-[760px]">
+                <div className="aspect-video w-full bg-slate-950 relative shadow-inner rounded-none overflow-hidden">
                   {isYouTube ? (
                     <BoundedYouTubePlayer
                       url={youtubeUrl}
@@ -596,24 +597,9 @@ export function LessonPage() {
           {/* Video/text lesson title and details appear before the learning content. Custom
                         pages provide their own heading, and quizzes have a separate information screen. */}
                     {lesson.type !== 'custom' && !isQuizLesson && (
-                      <div className="w-full max-w-4xl mx-auto mb-8">
-                        <div className="flex flex-wrap items-center gap-3 text-xs font-bold uppercase tracking-widest text-muted-foreground mb-3">
-                          <span>{lesson.courseTitle || 'Course'} · {lesson.type === 'video' || embedUrl ? 'Video' : 'Lesson'}</span>
-                          {lesson.is_final && (
-                            <span className="flex items-center gap-1.5 text-warning">
-                              <Flag className="h-3.5 w-3.5" /> Final Examination
-                            </span>
-                          )}
-                          {currentLessonFinished && (
-                            <span className="flex items-center gap-1.5 text-success">
-                              <CheckCircle className="h-3.5 w-3.5" /> Completed
-                            </span>
-                          )}
-                        </div>
-                        <h1 className="text-xl sm:text-4xl font-extrabold tracking-tight mb-3 sm:mb-4">{lesson.title}</h1>
-                        {lesson.description && (
-                          <p className="text-muted-foreground text-base sm:text-lg leading-relaxed max-w-3xl">{lesson.description}</p>
-                        )}
+                      <div className="w-full max-w-4xl mx-auto mb-2 sm:mb-4">
+                        <h1 className="text-lg sm:text-2xl font-semibold tracking-tight mb-1.5 sm:mb-2">{lesson.title}</h1>
+                        {currentLessonFinished && <p className="mb-3 inline-flex items-center gap-1.5 rounded-full bg-success/10 px-3 py-1 text-xs font-semibold text-success"><CheckCircle className="h-3.5 w-3.5" /> Completed</p>}
                       </div>
                     )}
 
@@ -621,7 +607,7 @@ export function LessonPage() {
                         matching the supplied desktop reference. Mobile keeps its
                         fixed bottom navigation. */}
                     {lesson.type !== 'custom' && !isQuizLesson && (
-                      <div className="hidden lg:flex w-full max-w-4xl mx-auto items-center justify-between gap-4 border-b border-border pb-5 mb-5">
+                      <div className="sticky top-0 z-30 hidden lg:flex w-full max-w-4xl mx-auto items-center justify-between gap-4 border-b border-border bg-background/95 py-3 mb-2 lg:mb-3 shadow-sm backdrop-blur">
                         <div className="flex flex-1 justify-start">
                           {prevLesson && (
                             <Link to={`/learn/course/${courseId}/lesson/${prevLesson.id}`}>
@@ -635,14 +621,14 @@ export function LessonPage() {
                         <div className="flex flex-1 justify-center">
                           {!currentLessonFinished ? (
                             <Button onClick={handleMarkComplete} disabled={isSaving}
-                              className="w-full max-w-[148px] h-9 px-2 font-bold uppercase tracking-wide text-[10px] sm:text-xs shadow-md active:scale-95 transition-all flex items-center justify-center gap-1.5">
+                              className="w-full max-w-[190px] h-11 px-4 font-bold uppercase tracking-wide text-xs sm:text-sm shadow-md active:scale-95 transition-all flex items-center justify-center gap-2">
                               <CheckCircle className="h-4 w-4 shrink-0" />
                               <span>{isSaving ? 'Saving...' : 'Mark Complete'}</span>
                             </Button>
                           ) : (
                             <div className="px-4 py-2 rounded-full bg-success/10 border border-success/20 flex items-center gap-2">
                               <CheckCircle className="h-3.5 w-3.5 text-success" />
-                              <span className="text-3xs font-black uppercase tracking-tighter text-success">Finished</span>
+                              <span className="text-3xs font-black uppercase tracking-tighter text-success">Completed</span>
                             </div>
                           )}
                         </div>
@@ -676,7 +662,7 @@ export function LessonPage() {
             </Card>
           )}
 
-          <div className={lesson.type === 'custom' ? 'w-full max-w-none py-8' : 'max-w-4xl mx-auto py-8'}>
+          <div className={lesson.type === 'custom' ? 'w-full max-w-none py-8' : 'max-w-4xl mx-auto py-3 sm:py-4 lg:py-5'}>
 
 
             {/* Tabs (Content/Resources/Notes/Discussion) never apply to quiz
@@ -685,7 +671,7 @@ export function LessonPage() {
             {!isQuizLesson && (
             <>
             {/* ── TABS ── */}
-            <div className="border-b border-border mb-8 w-full max-w-full overflow-hidden">
+            <div className="border-b border-border mb-4 sm:mb-5 w-full max-w-full overflow-hidden">
               <div className="flex items-center gap-3 sm:gap-10 overflow-x-auto pb-px">
                 {(lesson.type === 'custom'
                   ? ['notes','discussion']
@@ -719,9 +705,10 @@ export function LessonPage() {
               {/* Content */}
               {activeTab === 'content' && (
                 <div>
-                  {(lesson.text_content || lesson.textContent || lesson.content) ? (
-                    <div className="rounded-2xl border border-border bg-card/60 p-3 sm:p-6 shadow-sm">
-                      <RichTextViewer html={lesson.text_content || lesson.textContent || lesson.content || ''} className="max-w-none px-3 py-4 sm:p-6 text-sm sm:text-base" />
+                  {(lesson.description || lesson.text_content || lesson.textContent || lesson.content) ? (
+                    <div className="rounded-2xl border border-border bg-card/60 p-3 sm:p-6 shadow-sm text-left">
+                      {lesson.description && <p className="mb-5 max-w-none text-left text-sm sm:text-base leading-relaxed text-muted-foreground">{lesson.description}</p>}
+                      {(lesson.text_content || lesson.textContent || lesson.content) && <RichTextViewer html={lesson.text_content || lesson.textContent || lesson.content || ''} className="max-w-none px-3 py-4 sm:p-6 text-left text-sm sm:text-base" />}
                     </div>
                   ) : (
                     <div className="rounded-xl border border-dashed border-border px-5 py-10 text-center">
@@ -821,16 +808,21 @@ export function LessonPage() {
             {/* Quiz information screen. The student sees the rules before an
                 attempt is created or the quiz timer can begin. */}
             {isQuizLesson && (
+              <>
+              <div className="sticky top-0 z-30 hidden lg:flex w-full max-w-4xl mx-auto items-center justify-between gap-4 border-b border-border bg-background/95 py-3 mb-5 shadow-sm backdrop-blur">
+                <div className="flex flex-1 justify-start">{prevLesson && <Link to={`/learn/course/${courseId}/lesson/${prevLesson.id}`}><Button type="button" variant="outline" className={navBtnClass}><ChevronLeft className="h-5 w-5" />Previous</Button></Link>}</div>
+                <div className="flex flex-1 justify-end"><Button type="button" variant="outline" className={navBtnClass} onClick={() => nextLesson && navigate(`/learn/course/${courseId}/lesson/${nextLesson.id}`)} disabled={!currentLessonFinished || !nextLesson}>Next<ChevronRight className="h-5 w-5" /></Button></div>
+              </div>
               <div className="max-w-2xl mx-auto py-5 sm:py-6 px-4">
-                <div className="text-center mb-5">
-                  <div className="h-10 w-10 mx-auto rounded-lg bg-primary/10 flex items-center justify-center mb-3">
+                <div className="text-left mb-5">
+                  <div className="h-10 w-10 rounded-lg bg-primary/10 flex items-center justify-center mb-3">
                     <HelpCircle className="h-5 w-5 text-primary" />
                   </div>
                   <p className="text-xs font-bold uppercase tracking-[0.18em] text-primary mb-2">
                     {lesson.is_final ? 'Final Examination' : 'Lesson Test'}
                   </p>
                   <h2 className="text-lg sm:text-xl font-bold mb-2">{lesson.title || (lesson.is_final ? 'Final Examination' : 'Lesson Test')}</h2>
-                  <p className="text-sm text-muted-foreground leading-relaxed max-w-xl mx-auto">
+                  <p className="text-sm text-muted-foreground leading-relaxed max-w-xl">
                     {lesson.description || (lesson.is_final
                       ? courseHasCertificate === true
                         ? 'Passing this Final Examination contributes to course completion and certificate eligibility, provided all course requirements are met.'
@@ -973,31 +965,32 @@ export function LessonPage() {
                   </div>
                 )}
               </div>
+              </>
             )}
 
             {/* ── Sticky bottom nav bar ── */}
             <div className="h-24 lg:hidden" aria-hidden="true" />
             <div className={cn("fixed bottom-0 left-0 right-0 z-40 border-t border-border bg-background/95 backdrop-blur-md shadow-[0_-2px_12px_rgba(0,0,0,0.08)] lg:hidden", desktopContentsOpen ? "lg:right-80" : "lg:right-0")}>
-              <div className="max-w-4xl mx-auto px-4 py-3">
-                <div className="flex items-center justify-between gap-4">
+              <div className="max-w-4xl mx-auto px-3 sm:px-4 py-3">
+                <div className="flex items-center justify-between gap-2 sm:gap-3">
 
                 {/* Previous */}
-                <div className="flex-1 flex justify-start">
+                <div className="min-w-0 flex-1 flex justify-start">
                   {prevLesson && (
-                    <Link to={`/learn/course/${courseId}/lesson/${prevLesson.id}`}>
-                      <Button variant="outline" className={navBtnClass}>
-                        <ChevronLeft className="h-5 w-5" />
-                        <span>Previous</span>
+                    <Link className="w-full min-w-0" to={`/learn/course/${courseId}/lesson/${prevLesson.id}`}>
+                      <Button variant="outline" className={mobileNavBtnClass}>
+                        <ChevronLeft className="h-4 w-4 shrink-0" />
+                        <span className="truncate">Previous</span>
                       </Button>
                     </Link>
                   )}
                 </div>
 
                 {/* Custom lessons have their single completion action at the end of the content. */}
-                <div className="flex-1 flex justify-center">
+                <div className="min-w-0 flex-1 flex justify-center">
                   {lesson.type === 'custom' || isQuizLesson ? null : !currentLessonFinished ? (
                     <Button onClick={handleMarkComplete} disabled={isSaving}
-                      className="w-full max-w-[148px] h-9 px-2 font-bold uppercase tracking-wide text-[10px] sm:text-xs shadow-md active:scale-95 transition-all flex items-center justify-center gap-1.5">
+                      className="w-full min-w-0 max-w-[120px] sm:max-w-[148px] h-9 px-1 sm:px-2 font-bold uppercase tracking-wide text-[9px] sm:text-xs shadow-md active:scale-95 transition-all flex items-center justify-center gap-1">
                       <CheckCircle className="h-4 w-4 shrink-0" />
                       <span>{isSaving ? 'Saving...' : 'Mark Complete'}</span>
                     </Button>
@@ -1007,18 +1000,18 @@ export function LessonPage() {
                       isLastLesson && 'hidden sm:flex'
                     )}>
                       <CheckCircle className="h-3.5 w-3.5 text-success" />
-                      <span className="text-3xs font-black uppercase tracking-tighter text-success">Finished</span>
+                      <span className="text-3xs font-black uppercase tracking-tighter text-success">Completed</span>
                     </div>
                   )}
                 </div>
 
                 {/* Next */}
-                <div className="flex-1 flex justify-end">
-                  <Button variant="outline" className={navBtnClass}
+                <div className="min-w-0 flex-1 flex justify-end">
+                  <Button variant="outline" className={mobileNavBtnClass}
                     onClick={() => nextLesson && navigate(`/learn/course/${courseId}/lesson/${nextLesson.id}`)}
                     disabled={!currentLessonFinished || !nextLesson}>
-                    <span>Next</span>
-                    <ChevronRight className="h-5 w-5" />
+                    <span className="truncate">Next</span>
+                    <ChevronRight className="h-4 w-4 shrink-0" />
                   </Button>
                 </div>
 
@@ -1052,16 +1045,7 @@ export function LessonPage() {
                   <X className="h-5 w-5" />
                 </Button>
               </div>
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() => { setShowSidebar(false); setDesktopContentsOpen(true); }}
-                className="mt-3 w-full justify-center gap-2"
-              >
-                <ChevronLeft className="h-4 w-4" />
-                Back to lesson
-              </Button>
-            </div>
+</div>
             <div className="shrink-0 p-4 pb-2">
               <div className="mb-3 flex items-center gap-3 rounded-xl border border-border bg-background/70 p-3">
                 <div className="relative h-14 w-14 shrink-0">
