@@ -1,266 +1,338 @@
 import React from 'react';
 
-// Sixteen standalone C++ textbook lessons. The lesson key selects the chapter;
 const chapters = {
   'cpp-lesson-01-introduction-setup': {
-    title: 'Introduction and Development Setup',
-    intro: 'C++ is a general-purpose programming language used to build applications, games, operating systems and performance-critical software. A C++ program is written as source code, compiled into an executable program, and then run.',
+    title: 'Introduction to C++ and Development Setup',
+    intro: 'C++ is a compiled, general-purpose programming language used in systems software, desktop applications, games, embedded devices and performance-sensitive services. This chapter introduces the language, the program-development cycle and the structure of a small C++ application.',
+    objectives: ['Explain what C++ is and identify areas where it is used.', 'Distinguish source code, compiler, executable and runtime.', 'Describe the stages of writing, compiling, linking and running a program.', 'Read the structure of a basic C++ program and explain its main parts.', 'Create, compile, run and troubleshoot a simple console application.'],
+    terms: [['Source code','Human-readable instructions written in a programming language.'],['Compiler','A program that translates source code into a lower-level form and reports violations of language rules.'],['Executable','A program file that the operating system can load and run.'],['Header','A file or interface that makes declarations available to a source file.'],['Function','A named unit of code that performs a task.'],['Syntax error','A violation of the grammar of the C++ language.'],['Linker','A tool that combines compiled object code and required libraries into a program.']],
     sections: [
-      ['How a C++ program works', 'You write instructions in a source file, commonly named main.cpp. A compiler checks the instructions and translates them into machine code. If the compiler reports an error, correct the source and compile again.'],
-      ['Your first program', 'The iostream header provides standard input and output. The main function is the starting point of a normal C++ program. Statements usually end with a semicolon, and braces group a function body.', '#include <iostream>\n\nint main() {\n    std::cout << "Hello, world!" << std::endl;\n    return 0;\n}'],
-      ['Understand the parts', 'The #include line makes input/output facilities available. int main() declares the program entry point. std::cout sends text to the console, while return 0 reports that the program ended successfully. C++ is case-sensitive: main and Main are different names.'],
-      ['Compile and run', 'Use a C++ compiler such as GCC, Clang or the compiler supplied by your IDE. Save the file, compile it using a C++ standard supported by your course, and run the generated program. Read compiler messages carefully; the first reported error is often the most useful.']
+      ['What C++ is used for','C++ gives programmers control over data representation and resource use while also supporting abstraction through functions, classes and templates. It is used where execution speed, predictable resource use or access to hardware and operating-system facilities matters. The language is not limited to one type of application: the same core language can be used for command-line tools, simulations, games and embedded software.'],
+      ['From source file to running program','A typical development cycle has several stages. You edit source files, compile them into object code, link the object code with required libraries, and run the resulting executable. Some IDEs perform these stages with one Build or Run command, but understanding the stages helps diagnose errors. A compiler error usually concerns source code; a linker error often concerns missing definitions or libraries; a runtime error occurs after the program has started.'],
+      ['Anatomy of a C++ program','The iostream header declares standard input and output facilities. The main function is the entry point for an ordinary hosted C++ program. Braces delimit the function body. A statement such as an output operation ends with a semicolon. The std:: prefix identifies names belonging to the standard library namespace. C++ is case-sensitive, so Main and main are different identifiers.',' #include <iostream>\n\nint main() {\n    std::cout << "Hello, university!" << std::endl;\n    return 0;\n}'],
+      ['Compiling and running','Save source code with a .cpp extension. With GCC, a typical command is g++ -std=c++17 main.cpp -o program. The -std option selects a language standard, the source file is main.cpp, and -o names the output executable. On Windows the executable commonly has an .exe extension. Your institution or course may specify a different standard or IDE; follow that requirement.'],
+      ['Installation and project organisation','On Windows, use an approved GCC/MinGW-w64 or Visual C++ toolchain. On macOS, install Xcode Command Line Tools or another supported compiler. On Linux, install GCC or Clang using the distribution package manager. Keep each assignment in its own folder, give files descriptive names, and separate source files from generated build output. Check the compiler version and compile a small test program before beginning a larger assignment.']
     ],
-    practice: 'Create a program that prints your name, your course and one reason you want to learn C++. Put each item on a separate output line.'
+    worked: {prompt:'Write a program that displays a course heading and two lines of information.',code:'#include <iostream>\n\nint main() {\n    std::cout << "Introduction to C++\\n";\n    std::cout << "Department of Computer Science\\n";\n    std::cout << "First practical program\\n";\n    return 0;\n}',analysis:'Each output statement sends a string to the console. The \\n escape sequence moves output to a new line. The compiler checks the source, the linker creates the executable, and running the executable displays the three lines.'},
+    mistakes:[['Missing semicolon','Most simple C++ statements require a semicolon. Check the statement immediately before the compiler highlights, because a missing semicolon can cause later lines to be reported too.'],['Incorrect capitalisation','C++ identifiers are case-sensitive. Write main, std::cout and other names exactly as declared.'],['Confusing compile-time and runtime errors','A program that compiles successfully can still behave incorrectly when it runs. Test the program with relevant inputs instead of treating successful compilation as proof of correctness.']],
+    summary:'C++ programs are written as source code and transformed into executable form by a toolchain. Knowing the roles of the compiler, linker, headers, main function and statements makes it easier to build and troubleshoot programs.',
+    questions:['Differentiate a compiler from a linker.','Describe the stages between saving a .cpp file and running the resulting program.','Why is main significant in an ordinary C++ application?','Explain the purpose of a header such as iostream.'],
+    assignment:'Create a console program that prints your full name, programme, institution and three learning goals. Compile it using the standard required by your course. Submit the source file and a short note describing the compiler command or IDE steps used.',
+    research:'Compare GCC, Clang and Microsoft Visual C++ as development toolchains. Identify one advantage and one limitation of each.'
   },
   'cpp-lesson-02-variables-data-types': {
-    title: 'Variables and Data Types',
-    intro: 'A variable is a named storage location whose value a program can use or change. Every variable has a type, and its type determines what kind of value it can hold and which operations are appropriate.',
-    sections: [
-      ['Declaring and initializing', 'A declaration gives a variable a name and type. Initialization supplies its first value. Prefer initializing a variable when you declare it so that you do not accidentally use an unknown value.', 'int age = 23;\ndouble price = 19.95;\nchar grade = \'A\';\nbool isEnrolled = true;'],
-      ['Common types', 'int stores whole numbers; float and double store numbers with fractional parts; char stores a single character; bool stores true or false. std::string stores text and is provided by the string header. Choose a type that matches the data you need.'],
-      ['Changing values', 'Assignment uses a single equals sign. The expression on the right is evaluated and its result is stored in the variable on the left.', 'int score = 10;\nscore = 15;\nscore = score + 5;'],
-      ['Naming variables', 'Use meaningful names such as studentAge or totalPrice. Names may contain letters, digits and underscores, but cannot begin with a digit or contain spaces. C++ names are case-sensitive. Avoid reserved keywords such as int and return.']
+    title: 'Variables, Data Types and Type Conversion',
+    intro: 'A variable is a named object whose value a program can use. A data type determines the set of values an object can represent and the operations that are valid for it. Choosing types deliberately is fundamental to reliable program design.',
+    objectives:['Define variables, identifiers, declarations, initialization and assignment.','Select suitable built-in types for common data.','Explain scope, constants and type conversion.','Predict the effect of integer and floating-point operations.','Write a program that stores and reports structured information.'],
+    terms:[['Variable','A named object used to store a value during program execution.'],['Identifier','A name used for a variable, function, class or other program entity.'],['Data type','A classification that determines the values and operations associated with an object.'],['Declaration','A statement that introduces a name and its type.'],['Initialization','The process of giving an object its initial value.'],['Assignment','An operation that stores a new value in an existing modifiable object.'],['Scope','The region of source code in which a name can be used.'],['Constant','An object declared const cannot be modified through that name after initialization.']],
+    sections:[
+      ['Declaration, initialization and assignment','A declaration introduces a variable and specifies its type, for example int age;. Initialization gives it an initial value, for example int age = 20;. Assignment changes the value after the object exists, for example age = 21;. These are distinct operations. Prefer initializing objects when they are declared so that later code does not accidentally use an indeterminate value.'],
+      ['Choosing a suitable type','Use int for ordinary whole-number counts, bool for logical states, char for a single character, and std::string for text. Use float or double for approximate real-number calculations; double is the usual default when more precision is useful. Fixed-width integer types such as std::int32_t are available through cstdint when a specific width is required and supported.'],
+      ['Names, scope and lifetime','Choose identifiers that describe the value, such as totalCredits or examinationPassed. Names may contain letters, digits and underscores but cannot begin with a digit or be a reserved keyword. A local variable declared inside a function or block is generally accessible only within that scope. Its lifetime is tied to execution of that block.'],
+      ['Constants and type conversion','Use const to express that a value should not be modified after initialization. C++ performs some implicit conversions, but they can lose information. Converting a decimal value to int discards the fractional part; it does not round to the nearest integer. Use static_cast when an explicit conversion communicates the intended operation.'],
+      ['Integer arithmetic and precision','When both operands of / are integers, the result is integer division. Thus 7 / 2 produces 3. If a decimal result is required, ensure at least one operand is floating point, such as 7.0 / 2. Floating-point values are approximations for many decimal fractions, so avoid testing calculated floating-point results for exact equality when a tolerance-based comparison is more appropriate.']
     ],
-    practice: 'Declare variables for a student name, age, average mark and whether the student passed. Give each a suitable type and print their values.'
+    worked:{prompt:'Store a student record using suitable types and calculate the average of two assessment scores.',code:'#include <iostream>\n#include <string>\n\nint main() {\n    const int maximumMark = 100;\n    std::string studentName = "Ama Mensah";\n    int coursework = 78;\n    int examination = 84;\n    double average = (coursework + examination) / 2.0;\n\n    std::cout << studentName << "\\n";\n    std::cout << "Average: " << average << "/" << maximumMark << "\\n";\n}',analysis:'The name is text, so it uses std::string. The two marks are whole numbers, so int is suitable. The maximum mark is constant. Dividing by 2.0 ensures floating-point division; dividing by 2 would perform integer division because both operands would be integers.'},
+    mistakes:[['Using an uninitialized local variable','A local built-in variable without an initializer may contain an indeterminate value. Initialize it before reading it.'],['Using = when comparison is intended','A single equals sign assigns. The equality operator is ==.'],['Assuming double stores every decimal exactly','Binary floating-point cannot exactly represent many decimal fractions. Consider rounding for display and tolerances for numerical comparisons.']],
+    summary:'Types communicate what data means and constrain the operations performed on it. Initialize variables, choose meaningful names, use const for fixed values, and understand conversion and integer division to avoid subtle defects.',
+    questions:['Explain the difference between declaration, initialization and assignment.','Why is double often preferred to int when calculating an average?','What is the difference between scope and lifetime?','What result does 9 / 4 produce when both operands are int, and why?','Why might direct equality comparison of two calculated double values be unreliable?'],
+    assignment:'Design a student-result program that stores a student name, student number, three whole-number marks and a constant maximum mark. Calculate the average using floating-point division. Validate that each mark is within the permitted range before reporting the result.',
+    research:'Investigate signed and unsigned integers, integer overflow, floating-point precision and the sizeof operator. Explain why storage size and representable range are related but not identical concepts.'
   },
   'cpp-lesson-03-strings-math': {
-    title: 'Strings and Mathematical Operations',
-    intro: 'Programs often combine text with calculations. C++ provides arithmetic operators for numeric values and the std::string type for working with text.',
-    sections: [
-      ['Working with strings', 'Include the string header and use std::string for text. The plus operator joins strings. A string can contain spaces and punctuation.', '#include <iostream>\n#include <string>\n\nint main() {\n    std::string first = "Ama";\n    std::string last = "Mensah";\n    std::cout << first + " " + last;\n    return 0;\n}'],
-      ['Arithmetic operators', 'The main arithmetic operators are + for addition, - for subtraction, * for multiplication, / for division and % for the remainder after integer division. Parentheses control the order in which an expression is evaluated.'],
-      ['Integer and decimal division', 'When both operands are integers, division produces an integer result and discards the fractional part. Use a floating-point operand when you need a decimal answer.', 'int whole = 7 / 2;          // 3\ndouble exact = 7.0 / 2;    // 3.5\nint remainder = 7 % 2;    // 1'],
-      ['Combining expressions', 'You can store a calculation in a variable, or use the expression directly when printing. Keep calculations readable by using parentheses and descriptive variable names.']
+    title: 'Strings, Arithmetic and Mathematical Expressions',
+    intro: 'Programs process both textual and numerical information. C++ provides std::string for text and arithmetic operators for numerical expressions. Understanding string operations, operator precedence and numeric behaviour is essential when building data-processing applications.',
+    objectives:['Explain the purpose and basic operations of std::string.','Distinguish character literals from string literals.','Use arithmetic operators correctly.','Explain precedence, associativity and integer division.','Construct expressions that produce predictable results.'],
+    terms:[['String','A sequence of characters represented by the standard library type std::string.'],['Concatenation','Joining two strings to create a longer string.'],['Operand','A value or expression on which an operator acts.'],['Operator','A symbol or keyword that performs an operation.'],['Precedence','Rules that determine which operators are grouped first in an expression.'],['Associativity','Rules that determine grouping when operators have equal precedence.'],['Remainder','The result left after integer division, calculated with the % operator for integral operands.']],
+    sections:[
+      ['Creating and combining strings','Include the string header and declare std::string variables. The + operator concatenates strings. A string literal uses double quotation marks, while a character literal uses single quotation marks. Use meaningful variable names and avoid assuming that concatenating numbers automatically produces a numeric sum: string and numeric operations have different meanings.'],
+      ['Accessing and measuring text','The size() and length() member functions report the number of characters in a string. Indexing begins at zero, so the first character is at position 0. Before accessing text[index], ensure the index is within the valid range. Use std::getline to read an entire line, including spaces; operator >> reads only up to whitespace.'],
+      ['Arithmetic operators','The operators +, -, * and / perform addition, subtraction, multiplication and division. The % operator calculates the remainder for integral operands. For example, 17 % 5 is 2. Remainder is useful for divisibility checks, alternating patterns and extracting digit-related information.'],
+      ['Precedence and parentheses','Multiplication, division and remainder have higher precedence than addition and subtraction. Operators of equal precedence are grouped according to associativity. Parentheses should be used when they clarify the intended calculation. For example, total / count * rate and total / (count * rate) are different expressions and may produce different results.'],
+      ['Integer versus floating-point division','If both operands of division are integers, the fractional part is discarded. A conversion after division cannot recover the lost fraction. Convert an operand before division or use a floating-point literal. Floating-point calculations may also have small representation errors, so format results appropriately when displaying currency or measured values.']
     ],
-    practice: 'Ask yourself to calculate the area and perimeter of a rectangle. Store its length and width in variables and print both results.'
+    worked:{prompt:'Join a student name and calculate the average of three scores.',code:'#include <iostream>\n#include <string>\n\nint main() {\n    std::string first = "Kojo";\n    std::string last = "Owusu";\n    int a = 71, b = 83, c = 90;\n    double average = (a + b + c) / 3.0;\n\n    std::cout << "Student: " << first + " " + last << "\\n";\n    std::cout << "Average: " << average << "\\n";\n    std::cout << "Remainder of 17 divided by 5: " << 17 % 5;\n}',analysis:'The plus operator joins the first name, a space and the surname. The scores are added before division because of the parentheses. Dividing by 3.0 produces a floating-point average. The remainder expression returns 2.'},
+    mistakes:[['Reading a full name with cin >>','Formatted extraction stops at whitespace. Use getline when the complete line is required.'],['Dividing before converting','The expression 5 / 2 is evaluated as integer division. Assigning its result to double does not restore the discarded fraction.'],['Accessing an invalid string index','An index equal to size() is past the final character. Check bounds before indexing.']],
+    summary:'Strings represent text and can be joined, measured and inspected. Arithmetic expressions depend on operand types, precedence and associativity. Parentheses and deliberate type choices make calculations easier to understand and verify.',
+    questions:['Differentiate a character literal from a string literal.','What is the difference between cin extraction and getline?','Explain why 5 / 2 and 5.0 / 2 produce different results.','What is the result of 23 % 4? Explain one practical use of remainder.'],
+    assignment:'Create a simple invoice calculator. Read a product description, quantity and unit price. Calculate subtotal, tax and total using appropriate types. Format the output clearly and explain how you handled decimal precision.',
+    research:'Read about std::fixed, std::setprecision and std::format where supported. Explain how presentation formatting differs from the precision of the underlying stored value.'
   },
   'cpp-lesson-04-user-input-projects': {
-    title: 'User Input and Beginner Projects',
-    intro: 'Input makes a program interactive. std::cin reads values typed by the user, while std::cout displays prompts and results.',
-    sections: [
-      ['Reading a value', 'Use the extraction operator >> to read input into a variable. The variable must already exist and should have a type that matches the expected input.', '#include <iostream>\n\nint main() {\n    int age;\n    std::cout << "Enter your age: ";\n    std::cin >> age;\n    std::cout << "Next year you will be " << age + 1;\n    return 0;\n}'],
-      ['Read more than one value', 'You can use several extraction operations in one statement. For example, std::cin >> length >> width; reads two values separated by whitespace.'],
-      ['Input limitations', 'The >> operator reading a string stops at whitespace, so a full name containing a space is not captured as one value. std::getline can read a complete line. If you mix numeric extraction with getline, consume the pending newline first.'],
-      ['Plan a small project', 'A useful beginner project has a clear input, a calculation or decision, and a useful output. Write down what information is needed before writing the code. Test normal values and unusual values.']
+    title: 'User Input, Validation and Console Projects',
+    intro: 'Interactive programs obtain information from users, process it and communicate results. This chapter develops input skills using std::cin and std::getline, then applies them to small projects while introducing the importance of input validation.',
+    objectives:['Read numeric and textual input from the console.','Explain the difference between formatted extraction and line input.','Identify and handle basic input failures.','Separate input, processing and output responsibilities.','Design small interactive programs such as a calculator and word game.'],
+    terms:[['Standard input','The conventional input stream, usually connected to the keyboard in a console application.'],['Formatted extraction','Reading input with the stream extraction operator >> according to a target type.'],['Line input','Reading a complete line of text, commonly with std::getline.'],['Validation','Checking whether input satisfies the rules required by a program.'],['Sentinel value','A special input value used to signal that a process should stop.'],['Input stream state','Flags that indicate whether an input operation succeeded or failed.']],
+    sections:[
+      ['Reading typed values','Declare a variable with an appropriate type, display a prompt, then use std::cin >> variable. The extraction operation attempts to parse input into the target type. If a user enters text where an integer is expected, extraction can fail; do not continue as if the variable contains valid input.'],
+      ['Reading complete lines','The extraction operator normally stops at whitespace. std::getline(std::cin, text) reads through the next newline, making it appropriate for names, addresses and sentences. If formatted extraction is followed by getline, the newline left in the stream may be consumed immediately. Use std::ws before getline when appropriate, or deliberately consume the newline.'],
+      ['Input validation and recovery','Check the state of the input stream after extraction. If it fails, clear the error state and discard the invalid line before asking again. Validate ranges as well as types: a mark may be numeric but still be outside 0 to 100. Never assume that successful conversion means the value is logically acceptable.'],
+      ['Designing a small calculator','A calculator should collect two operands and an operation, validate the operation, calculate the result and report it. Check for division by zero before dividing. Use functions to separate reading, calculation and display as the program becomes larger.'],
+      ['Designing a Mad Libs project','A word game asks for items such as a name, adjective, place and verb, then inserts them into a story. This project practises prompts, string input, concatenation and output formatting. Explain to the player what kind of word is expected and use getline when answers may contain spaces.']
     ],
-    practice: 'Build a simple age calculator: ask for a birth year and the current year, then display the approximate age. State the assumptions you make.'
+    worked:{prompt:'Read a full name and two numbers, then display their sum.',code:'#include <iostream>\n#include <string>\n\nint main() {\n    std::string name;\n    double first = 0.0, second = 0.0;\n\n    std::cout << "Enter your full name: ";\n    std::getline(std::cin, name);\n    std::cout << "Enter two numbers: ";\n    if (!(std::cin >> first >> second)) {\n        std::cerr << "Please enter valid numbers.\\n";\n        return 1;\n    }\n    std::cout << name << ", the sum is " << first + second;\n}',analysis:'getline reads the full name, including spaces. The extraction operation is tested inside an if statement. If either number cannot be read, the program prints an error and returns a non-zero status instead of using invalid input.'},
+    mistakes:[['Assuming input is always valid','Users can enter letters, blank input or values outside the permitted range. Check stream state and validate business rules.'],['Mixing getline and >> carelessly','Formatted extraction can leave a newline behind. Plan how that newline is consumed before reading a full line.'],['Allowing division by zero','Check the divisor before performing division and explain the rejected operation to the user.']],
+    summary:'Interactive programming requires more than reading values. Programs must understand the input method, detect failures, validate the meaning of the data and give useful feedback. Small projects provide a practical way to combine these responsibilities.',
+    questions:['Why does cin >> name usually read only the first word?','What problem can occur when getline follows formatted extraction?','Differentiate type validation from range validation.','Why should a calculator check its divisor before division?'],
+    assignment:'Build a menu-based calculator that supports addition, subtraction, multiplication and division. It must reject invalid numeric input, reject unknown operations, prevent division by zero and allow the user to perform more than one calculation.',
+    research:'Investigate std::numeric_limits<std::streamsize>::max(), ignore(), clear() and robust input loops. Explain how each contributes to recovering from invalid console input.'
   },
   'cpp-lesson-05-arrays': {
-    title: 'Introduction to Arrays',
-    intro: 'An array stores several values of the same type under one name. Each value is accessed using an index, and the first element has index zero.',
-    sections: [
-      ['Declare an array', 'The array size is part of its type and must be known when using a built-in array. Initialize elements inside braces.', 'int marks[4] = {75, 82, 68, 91};\nstd::cout << marks[0];  // 75'],
-      ['Access and update elements', 'Use square brackets with an index to read or change an element. For an array of four elements, valid indexes are 0, 1, 2 and 3. Accessing an index outside the array is an error in your program logic and can cause undefined behaviour.'],
-      ['Loop through an array', 'A loop is a convenient way to process every element. Use the array size to keep the index within its valid range.', 'int total = 0;\nfor (int i = 0; i < 4; ++i) {\n    total += marks[i];\n}'],
-      ['When arrays are useful', 'Arrays are useful for a fixed collection such as a small set of marks or temperatures. For collections whose size changes, C++ provides containers such as std::vector.']
+    title: 'Arrays and Sequential Data Processing',
+    intro: 'An array stores a fixed number of elements of the same type in a contiguous sequence. Arrays allow a program to process related values using one name and an index rather than creating a separate variable for every item.',
+    objectives:['Define an array and explain its fixed-size nature.','Declare, initialize, read and update array elements.','Use loops to traverse an array safely.','Perform searching and basic statistical calculations.','Recognise when a dynamic container such as std::vector is more appropriate.'],
+    terms:[['Array','A sequence of elements of the same type stored as one object.'],['Element','One value contained in an array.'],['Index','An integer position used to access an element; built-in array indexing begins at zero.'],['Traversal','Visiting elements systematically, often with a loop.'],['Out-of-bounds access','Using an index outside the valid element range.'],['Container','An object that manages a collection of other objects, such as std::array or std::vector.']],
+    sections:[
+      ['Declaring and initializing an array','A built-in array declaration specifies an element type, name and number of elements. For example, int marks[5] declares five integer elements. Brace initialization supplies initial values. The array size is fixed for the lifetime of that array object.'],
+      ['Understanding indexes and bounds','For an array with n elements, valid indexes are 0 through n - 1. The first element is values[0], not values[1]. Built-in array indexing does not automatically protect against invalid indexes; out-of-bounds access causes undefined behaviour. Keep the array size available and use loop conditions that stop before n.'],
+      ['Traversing and updating','A for loop is a common way to process every element. The loop index identifies the current element. You can read values, change them, or combine them into a result. When possible, prefer standard algorithms and range-based loops in modern C++, but understand indexed loops because they make the relationship between position and element explicit.'],
+      ['Searching for a value','A linear search examines elements one at a time until it finds a match or reaches the end. Its worst-case time grows proportionally with the number of elements, commonly described as O(n). Record the matching index or a separate found flag so that a valid index of zero is not confused with failure.'],
+      ['Calculating statistics and choosing containers','A traversal can calculate a total, average, minimum or maximum. Initialize the running total to zero and initialize minimum or maximum from the first valid element rather than assuming all data is positive. For collections whose size changes at runtime, std::vector is usually more convenient than a built-in fixed-size array.']
     ],
-    practice: 'Create an array containing five test marks. Calculate and print the total and average using a loop.'
+    worked:{prompt:'Calculate the average mark and locate the highest mark in a collection.',code:'#include <iostream>\n\nint main() {\n    int marks[5] = {72, 81, 67, 94, 86};\n    int total = 0;\n    int highest = marks[0];\n\n    for (int i = 0; i < 5; ++i) {\n        total += marks[i];\n        if (marks[i] > highest) highest = marks[i];\n    }\n\n    double average = total / 5.0;\n    std::cout << "Average: " << average << "\\n";\n    std::cout << "Highest: " << highest << "\\n";\n}',analysis:'The loop visits indexes 0 to 4. Each mark is added to total and compared with the current highest value. Initializing highest from the first element works even if all marks are negative. Dividing by 5.0 ensures a decimal average.'},
+    mistakes:[['Starting the index at one','Built-in arrays begin at index zero. Starting at one skips the first element and may lead to an invalid final index.'],['Using i <= size','The final valid index is size - 1. A loop condition of i < size is appropriate for zero-based indexing.'],['Initializing a maximum to zero without considering data','If all values are negative, zero is not the maximum element. Initialize from a real element.']],
+    summary:'Arrays provide indexed storage for a fixed collection of same-type values. Correct indexing and bounds are essential. Loops make it possible to search, update and calculate statistics efficiently, while standard containers offer more flexible alternatives.',
+    questions:['Why does an array of length 8 have a final valid index of 7?','Explain undefined behaviour caused by out-of-bounds access.','Describe linear search and its worst-case growth.','When would std::vector be preferable to a built-in array?'],
+    assignment:'Write a marks-analysis program that reads a fixed set of student marks into an array. Report the total, average, highest and lowest marks, and count how many students passed a clearly stated threshold. Validate the input range.',
+    research:'Compare built-in arrays, std::array and std::vector. Discuss size management, safety, flexibility and typical use cases.'
   },
   'cpp-lesson-06-functions': {
-    title: 'Functions and Return Statements',
-    intro: 'A function is a named block of code that performs a task. Functions help divide a program into smaller parts that can be understood, tested and reused.',
-    sections: [
-      ['Define and call a function', 'A function definition includes a return type, a name, parameters in parentheses and a body in braces. Calling the function runs its body.', 'void greet() {\n    std::cout << "Welcome to C++!";\n}\n\nint main() {\n    greet();\n    return 0;\n}'],
-      ['Parameters and arguments', 'Parameters are variables listed in the function definition. Arguments are the values supplied when the function is called. A function can accept more than one parameter.'],
-      ['Return a value', 'A function with a non-void return type sends a result back using return. The returned value should match, or be safely convertible to, the declared return type.', 'int add(int first, int second) {\n    return first + second;\n}\n\nint result = add(4, 6);'],
-      ['Prototypes and scope', 'A function must be declared before it is used if its full definition appears later. A function prototype tells the compiler its name, return type and parameter types. Variables declared inside a function are local to that scope.']
+    title: 'Functions, Parameters and Program Decomposition',
+    intro: 'Functions divide a program into named units that perform defined tasks. Decomposing a problem into functions improves readability, reuse, testing and collaboration. This chapter examines function declarations, definitions, parameters, return values, scope and parameter-passing choices.',
+    objectives:['Explain why functions are used in structured program design.','Write function declarations, definitions and calls.','Distinguish parameters from arguments.','Choose between void and value-returning functions.','Explain local scope and pass-by-value versus reference.'],
+    terms:[['Function','A named block of code that can be called to perform a task.'],['Parameter','A variable listed in a function declaration or definition.'],['Argument','The value or expression supplied to a function call.'],['Return type','The type of value a function sends back, or void when it returns no value.'],['Prototype','A function declaration that tells the compiler its name, return type and parameter types.'],['Scope','The region in which a declared name is accessible.'],['Pass by value','A parameter receives its own copy of the argument value.'],['Pass by reference','A reference parameter refers to the caller’s object rather than creating an independent copy.']],
+    sections:[
+      ['Why decompose a program?','A large main function mixes many responsibilities and becomes difficult to test. Functions allow a program to be divided into tasks such as reading data, calculating a result and displaying a report. A well-designed function has a clear purpose, meaningful name and manageable interface.'],
+      ['Declaration, definition and call','A declaration announces a function interface to the compiler. A definition provides the body. A call transfers control to the function and supplies arguments. If the definition appears after the call, declare the function first. Parameter types and order are part of the function interface.'],
+      ['Parameters and return values','Parameters allow a function to receive information. A void function performs an action without returning a value. A value-returning function uses return to provide a result compatible with its declared return type. A returned value can be stored, printed or used in another expression.'],
+      ['Value and reference parameters','Pass-by-value gives a function a separate parameter object. Changes to that parameter do not change the caller’s original variable. A non-const reference parameter can modify the caller’s object. A const reference can avoid copying a large object while preventing modification through that parameter. Choose the form that communicates the function’s intended behaviour.'],
+      ['Scope, prototypes and testing','Variables declared inside a function are local to their block. They cannot normally be accessed directly from another function. A prototype enables a function to be called before its definition appears. Test functions with ordinary, boundary and invalid values, and avoid hidden dependencies on global state.']
     ],
-    practice: 'Write a function named square that accepts an integer and returns its square. Call it with at least three different values.'
+    worked:{prompt:'Create reusable functions to calculate the area of a rectangle and report it.',code:'#include <iostream>\n\ndouble rectangleArea(double length, double width);\n\nint main() {\n    double area = rectangleArea(8.0, 5.0);\n    std::cout << "Area: " << area << "\\n";\n    return 0;\n}\n\ndouble rectangleArea(double length, double width) {\n    return length * width;\n}',analysis:'The prototype makes the function known before main calls it. The arguments 8.0 and 5.0 are copied into the parameters length and width. The function returns their product as a double, which is stored in area.'},
+    mistakes:[['Forgetting a return value','A non-void function should return a value on every path where a value is required.'],['Expecting pass-by-value to modify the caller','The function changes its local parameter copy. Use a reference parameter only when modifying the caller’s object is part of the design.'],['Writing one oversized function','Separate distinct responsibilities into smaller functions with clear inputs and outputs.']],
+    summary:'Functions make programs modular. Their interfaces specify parameters and return types, while their bodies implement tasks. Understanding scope and parameter passing helps avoid unintended side effects and supports testable program design.',
+    questions:['Differentiate a function declaration, definition and call.','Explain the difference between a parameter and an argument.','When would const reference be preferable to pass-by-value?','What is the purpose of a function prototype?'],
+    assignment:'Refactor a marks-processing program into functions for input, average calculation, grade classification and report display. Keep each function focused and document its parameters and return value.',
+    research:'Explore function overloading, default arguments and recursion. Give a practical example of each and discuss one design consideration.'
   },
   'cpp-lesson-07-if-else': {
-    title: 'If, Else and Else-if Statements',
-    intro: 'Conditional statements allow a program to choose which instructions to run. The condition is evaluated as true or false.',
-    sections: [
-      ['The if statement', 'An if statement runs its body only when its condition is true. Use comparison operators such as ==, !=, <, >, <= and >= to form conditions.', 'int mark = 72;\nif (mark >= 50) {\n    std::cout << "Pass";\n}'],
-      ['if and else', 'Use else to provide an alternative when the if condition is false. Only one of the two branches is selected.', 'if (temperature > 30) {\n    std::cout << "Hot";\n} else {\n    std::cout << "Not hot";\n}'],
-      ['Several alternatives', 'An else-if chain checks conditions in order. Once a condition is true, its branch runs and the remaining branches are skipped. Arrange conditions carefully, from the most specific to the more general where necessary.'],
-      ['Logical operators', 'The && operator means AND, || means OR, and ! means NOT. Combine conditions to express rules such as a mark being within a range. Use parentheses when they make the intended logic clearer.']
+    title: 'Conditional Logic: If, Else and Logical Operators',
+    intro: 'Conditional statements control program flow by selecting actions based on whether expressions evaluate to true or false. They are essential for implementing rules, validating data and responding to different application states.',
+    objectives:['Explain Boolean expressions and comparison operators.','Construct if, if-else and else-if structures.','Combine conditions using logical operators.','Explain short-circuit evaluation.','Test decision logic at boundaries and identify common errors.'],
+    terms:[['Condition','An expression evaluated in a Boolean context to determine a decision.'],['Boolean expression','An expression whose result is true or false.'],['Branch','One possible path of execution in a conditional structure.'],['Comparison operator','An operator such as ==, !=, <, >, <= or >= that compares values.'],['Logical AND','The && operator; true only when both operands are true.'],['Logical OR','The || operator; true when at least one operand is true.'],['Short-circuit evaluation','Evaluation that stops when the result is already determined by the left operand.']],
+    sections:[
+      ['Boolean expressions and comparisons','A condition is evaluated as true or false. Comparison operators test relationships between values: equality, inequality and ordering. Do not confuse assignment (=) with equality comparison (==). Comparisons between incompatible or unexpected types can produce surprising results, so make conversions explicit where necessary.'],
+      ['The if statement','An if statement executes its body only when the condition is true. Braces define the body and should be used even when there is only one statement. Consistent braces reduce accidental changes in control flow when code is edited later.'],
+      ['if-else and else-if chains','An else branch runs when the associated if condition is false. An else-if chain checks conditions in order; after the first true condition is selected, the remaining branches are skipped. Order overlapping ranges carefully. For a grading system, test the highest band first or use non-overlapping ranges.'],
+      ['Combining conditions','Use && when all required conditions must be true, || when at least one may be true, and ! to negate a condition. Parentheses make complex logic easier to inspect. C++ evaluates && and || from left to right with short-circuit behaviour, which can prevent unsafe operations when the first condition guards the second.'],
+      ['Testing decision boundaries','For every range, test a value below the boundary, the boundary itself and a value above it. Also test the minimum and maximum allowed values. Decision tables can help document complicated rules before coding them.']
     ],
-    practice: 'Ask for a mark and display “Excellent”, “Good”, “Pass” or “Needs improvement” using a clearly defined set of ranges.'
+    worked:{prompt:'Classify a mark using four grade bands and reject values outside the valid range.',code:'#include <iostream>\n\nint main() {\n    int mark = 78;\n    if (mark < 0 || mark > 100) {\n        std::cout << "Invalid mark";\n    } else if (mark >= 80) {\n        std::cout << "A";\n    } else if (mark >= 70) {\n        std::cout << "B";\n    } else if (mark >= 50) {\n        std::cout << "C";\n    } else {\n        std::cout << "Fail";\n    }\n}',analysis:'The first condition rejects values outside 0 to 100. The remaining conditions are checked from highest to lowest. A mark of 78 fails the first grade condition but satisfies mark >= 70, so B is displayed.'},
+    mistakes:[['Using assignment instead of comparison','In a condition, x = 5 assigns, while x == 5 compares.'],['Overlapping branches in the wrong order','A broad condition placed first can make a more specific branch unreachable.'],['Ignoring boundary values','A grading rule may work for typical marks but fail at exactly 50, 70 or 80. Test every boundary.']],
+    summary:'Conditional structures allow programs to make decisions. Correct comparisons, logical operators, branch ordering and boundary testing are central to reliable decision logic.',
+    questions:['Explain how && differs from ||.','What is short-circuit evaluation and why is it useful?','Why should braces be used consistently with if statements?','How would you test a grading rule with boundaries at 50, 70 and 80?'],
+    assignment:'Develop an eligibility checker for a university programme. Use at least three conditions, such as minimum age, required qualification and minimum admission score. State the rules clearly, reject invalid input and test all boundary cases.',
+    research:'Compare nested if statements, else-if chains and conditional expressions. Discuss readability and maintainability when decision rules become complex.'
   },
   'cpp-lesson-08-switch-calculator': {
-    title: 'Switch Statements and an Improved Calculator',
-    intro: 'A switch statement selects a branch based on the value of an expression. It is useful when one variable or expression is compared with several fixed alternatives.',
-    sections: [
-      ['Switch structure', 'Each case labels a possible value. The break statement exits the switch. Without break, execution can continue into the next case, a behaviour called fall-through.', 'switch (choice) {\n    case 1:\n        std::cout << "Add";\n        break;\n    case 2:\n        std::cout << "Subtract";\n        break;\n    default:\n        std::cout << "Invalid choice";\n}'],
-      ['The default branch', 'The default branch runs when no case matches. It is optional, but it is useful for handling unexpected menu choices.'],
-      ['Build a calculator', 'Read two numbers and an operation choice. Use a switch to select addition, subtraction, multiplication or division. Before dividing, check that the second number is not zero.'],
-      ['Switch or if/else?', 'Use switch when comparing one expression against fixed values. Use if/else when conditions involve ranges, multiple variables or more complex logical expressions.']
+    title: 'Switch Statements and Menu-Driven Programs',
+    intro: 'The switch statement selects one execution path from several discrete alternatives. It is particularly useful for menus, command handling and operations selected by an integral or enumeration value.',
+    objectives:['Explain the structure and execution of a switch statement.','Use case, break and default correctly.','Understand fall-through behaviour.','Choose between switch and if-else.','Implement a robust menu-driven calculator.'],
+    terms:[['Switch statement','A selection statement that transfers control to a matching case label.'],['Case label','A constant value associated with a switch branch.'],['Break','A statement that exits the nearest enclosing switch or loop.'],['Fall-through','Execution continuing into a subsequent case because no break or other transfer occurs.'],['Default label','The optional branch used when no case matches.'],['Menu-driven program','An application that presents choices and executes an action based on the user selection.']],
+    sections:[
+      ['Switch structure','The switch expression is evaluated and compared with case labels. Case labels must be constant expressions of an appropriate integral, enumeration or supported constant-expression type. Control transfers to the matching label. Use braces to group declarations safely when a case needs local variables.'],
+      ['The role of break and fall-through','A break exits the switch. Without it, execution continues into the following case, which may be intentional but is often an error in beginner programs. Modern C++ also supports explicit fallthrough annotation to communicate intentional behaviour.'],
+      ['The default branch','The default label handles values that do not match any listed case. It is useful for invalid menu selections and makes program behaviour more complete. A default branch does not validate the input type; it only handles unmatched values that reached the switch.'],
+      ['Choosing switch or if-else','Switch is suitable when one expression is compared against a set of discrete values. If-else is more flexible for ranges, multiple variables and compound Boolean conditions. Select the structure that makes the rule easiest to read.'],
+      ['Designing a calculator menu','Display the available operations, read the choice and operands, then execute the selected operation. Validate input before calculation, check division by zero, and report unsupported choices. As the application grows, place each calculation in a separate function.']
     ],
-    practice: 'Create a menu-driven calculator for +, -, * and /. Reject unknown operations and prevent division by zero.'
+    worked:{prompt:'Use a switch statement to perform one of four arithmetic operations.',code:String.raw`#include <iostream>
+
+int main() {
+    double a = 12.0, b = 4.0;
+    char operation = '/';
+
+    switch (operation) {
+        case '+': std::cout << a + b; break;
+        case '-': std::cout << a - b; break;
+        case '*': std::cout << a * b; break;
+        case '/':
+            if (b == 0.0) std::cout << "Cannot divide by zero";
+            else std::cout << a / b;
+            break;
+        default: std::cout << "Unsupported operation";
+    }
+}`,analysis:'The selected operation is /. The matching branch checks the divisor before calculating. Since b is 4.0, the result is 3. The break prevents execution from continuing into default.'},
+    mistakes:[['Omitting break unintentionally','Execution may continue into later case labels. Add break unless fall-through is deliberate.'],['Expecting switch to evaluate ranges','Case labels represent discrete constant values, not arbitrary conditions such as mark >= 50. Use if-else for ranges.'],['Ignoring invalid choices','Provide a default branch and explain which options are accepted.']],
+    summary:'Switch provides readable multi-way selection for discrete values. Correct use of case, break and default prevents accidental fall-through and gives menu-driven programs predictable behaviour.',
+    questions:['What happens when a matching case has no break?','Why is switch unsuitable for a grade range such as 70 to 79?','What responsibility does default serve?','Identify two validation checks required in a calculator.'],
+    assignment:'Implement a menu-driven calculator that repeats until the user selects Exit. Use switch for the menu, separate functions for arithmetic operations, and validation for numeric input and division by zero.',
+    research:'Investigate enum class and switch statements. Explain how enumerations can make menu choices safer and more readable than unexplained integer values.'
   },
   'cpp-lesson-09-while-loops': {
-    title: 'While Loops and Guessing Game',
-    intro: 'A loop repeats a block of code. A while loop checks its condition before each repetition, so its body may run zero times if the condition is initially false.',
-    sections: [
-      ['While loop structure', 'The loop continues while its condition remains true. Make sure something inside the loop changes the condition, otherwise the program may never stop.', 'int count = 1;\nwhile (count <= 5) {\n    std::cout << count << " ";\n    ++count;\n}'],
-      ['Sentinel-controlled repetition', 'A sentinel is a special value that tells a loop to stop. For example, keep asking for a number until the user enters zero. Do not process the sentinel as ordinary data unless that is intended.'],
-      ['A guessing game', 'Choose a secret number, ask the player to guess, and compare each guess with the secret. Give a hint that the guess is too high or too low. Stop when the player guesses correctly.'],
-      ['Avoid infinite loops', 'Check that the loop condition can eventually become false. Update the relevant variable and test boundary values such as zero, one and the maximum expected input.']
+    title: 'While Loops, Input Repetition and Sentinel Control',
+    intro: 'A while loop repeatedly executes a block as long as its condition remains true. It is useful when the number of repetitions is not known in advance, such as reading data until a sentinel value is entered or repeating a process until a condition is satisfied.',
+    objectives:['Describe pre-test loop behaviour.','Construct while loops with correct initialization and updates.','Use sentinel-controlled repetition.','Trace loop execution and identify termination conditions.','Avoid infinite loops and off-by-one errors.'],
+    terms:[['Iteration','One execution of a loop body.'],['Loop condition','The Boolean expression that determines whether another iteration occurs.'],['Pre-test loop','A loop that checks its condition before executing its body.'],['Sentinel','A special value that signals the end of input or processing.'],['Infinite loop','A loop whose termination condition never becomes false.'],['Loop invariant','A condition that remains true at a defined point during each iteration and can help reason about correctness.']],
+    sections:[
+      ['How a while loop executes','The condition is evaluated before the body. If it is false initially, the body executes zero times. If true, the body runs and control returns to the condition. This makes while suitable when repetition depends on a changing state rather than a predetermined count.'],
+      ['Initialization, condition and update','Before entering the loop, initialize the variables used by the condition. Inside the body, update at least one value so that the condition can eventually become false. The update may be direct, user input or a change to a program state.'],
+      ['Sentinel-controlled input','A sentinel is a value reserved to stop processing, such as -1 when valid marks are non-negative. Read a value, check whether it is the sentinel, and process only ordinary data. Make sure the sentinel cannot be confused with a valid value.'],
+      ['Input validation with while','A while loop can repeatedly prompt until input satisfies a rule. For example, request a mark until it lies between zero and one hundred. If the input type itself is invalid, handle the stream failure rather than repeatedly testing an unchanged invalid variable.'],
+      ['Tracing and termination','Trace the initial state, condition result, body effects and next state. Ask whether there is a path to termination for every allowed input. A loop invariant can help prove that a running total or counter has the intended meaning at each iteration.']
     ],
-    practice: 'Write a number guessing game with a fixed secret number. Count the guesses and display the number of attempts when the player succeeds.'
+    worked:{prompt:'Read non-negative marks until -1 is entered, then calculate their average.',code:'#include <iostream>\n\nint main() {\n    int mark = 0;\n    int total = 0;\n    int count = 0;\n\n    std::cout << "Enter a mark (-1 to finish): ";\n    std::cin >> mark;\n    while (mark != -1) {\n        if (mark >= 0 && mark <= 100) {\n            total += mark;\n            ++count;\n        }\n        std::cout << "Enter a mark (-1 to finish): ";\n        std::cin >> mark;\n    }\n    if (count > 0) std::cout << "Average: " << total / static_cast<double>(count);\n    else std::cout << "No valid marks entered";\n}',analysis:'The loop continues until -1 is read. Only marks in the valid range contribute to the total and count. The final division is performed only when count is greater than zero, preventing division by zero. A production version should also check whether each extraction succeeded.'},
+    mistakes:[['Forgetting to update the condition state','If no statement changes the relevant value, the loop may never end.'],['Processing the sentinel as ordinary data','Check the sentinel before adding the value to the result.'],['Dividing by zero after no input','Check the number of accepted values before calculating an average.']],
+    summary:'While loops are pre-test loops suited to condition-controlled repetition. Correct initialization, condition updates, sentinel handling and termination reasoning are necessary for reliable loop behaviour.',
+    questions:['Why can a while loop execute zero times?','What makes a value a suitable sentinel?','Explain how an infinite loop can occur.','Why should an average calculation check that at least one valid value was entered?'],
+    assignment:'Create a command-line number guessing game. The player repeatedly enters guesses until the secret number is found. Display whether each guess is too high or too low, count attempts and validate the permitted range.',
+    research:'Compare while and do-while loops. Identify a situation where executing the body at least once is a requirement.'
   },
   'cpp-lesson-10-for-loops': {
-    title: 'For Loops and Exponent Functions',
-    intro: 'A for loop is especially useful when the number of repetitions is known. Its header groups initialization, the continuation condition and the update expression.',
-    sections: [
-      ['For loop structure', 'The initialization runs once. The condition is checked before each iteration. The update expression runs after the body, then the condition is checked again.', 'for (int i = 1; i <= 5; ++i) {\n    std::cout << i << std::endl;\n}'],
-      ['Counting in different directions', 'Change the starting value, condition and update to count down or move through a sequence. Ensure the condition agrees with the direction of the update.'],
-      ['Nested loops', 'A loop can appear inside another loop. The inner loop completes its repetitions for each iteration of the outer loop. Nested loops are often used for tables and grids.'],
-      ['Calculate a power', 'To calculate a whole-number exponent without a library function, start the result at one and multiply it by the base the required number of times. Define how your program handles a zero or negative exponent.']
+    title: 'For Loops, Counting Patterns and Nested Iteration',
+    intro: 'A for loop groups initialization, a continuation condition and an update expression in one header. It is commonly used for count-controlled repetition, traversing arrays and generating structured output.',
+    objectives:['Explain the three expressions in a for loop header.','Construct ascending and descending loops.','Use nested loops to process rows and columns.','Reason about loop boundaries and iteration counts.','Implement a repeated calculation using a loop.'],
+    terms:[['For loop','A loop whose header groups initialization, condition and iteration expression.'],['Counter','A variable used to track the number or position of iterations.'],['Iteration expression','The expression evaluated after each loop-body execution.'],['Nested loop','A loop placed inside the body of another loop.'],['Off-by-one error','A boundary mistake that causes one too many or one too few iterations.'],['Loop control variable','A variable that determines or tracks the loop progression.']],
+    sections:[
+      ['The three parts of a for header','The initialization runs once before the first condition check. The condition is tested before each iteration. The iteration expression runs after the body and before the next condition check. Any of these expressions may be omitted, but clear and conventional loops are easier to understand.'],
+      ['Counting and loop direction','An ascending loop may begin at zero and increment until it reaches a limit. A descending loop begins at a larger value and decrements. Ensure the condition agrees with the update direction: a decreasing counter paired with a condition that requires it to increase can create an infinite loop.'],
+      ['Loop boundaries and array traversal','A loop with i < n performs n iterations when i begins at zero and increases by one. A loop with i <= n performs one additional iteration. For an array of length n, use indexes 0 through n - 1 and a condition i < n.'],
+      ['Nested loops and patterns','An inner loop completes its iterations for each outer-loop iteration. This structure is useful for multiplication tables, grids and text patterns. If the outer loop runs r times and the inner loop runs c times per outer iteration, the body runs r multiplied by c times.'],
+      ['Repeated calculations','A loop can calculate powers, totals or repeated transformations. Initialize an accumulator to the identity value appropriate to the operation: zero for addition and one for multiplication. Define behaviour for special cases such as exponent zero.']
     ],
-    practice: 'Write a function that calculates base raised to a non-negative integer exponent using a for loop. Test exponent zero and one.'
+    worked:{prompt:'Calculate an integer base raised to a non-negative integer exponent using repeated multiplication.',code:'#include <iostream>\n\nint main() {\n    int base = 3;\n    int exponent = 4;\n    long long result = 1;\n\n    for (int i = 0; i < exponent; ++i) {\n        result *= base;\n    }\n    std::cout << base << " raised to " << exponent\n              << " is " << result;\n}',analysis:'The result begins at one because one is the multiplicative identity. The loop runs four times, multiplying by three each time. The result is 81. When exponent is zero, the loop runs zero times and result correctly remains one. This simple example does not check for integer overflow.'},
+    mistakes:[['Using <= instead of < when traversing an array','The extra iteration accesses an index outside the array.'],['Wrong update direction','A loop condition and update that move away from termination can produce an infinite loop.'],['Incorrect accumulator initialization','A multiplication accumulator should normally begin at one, not zero.']],
+    summary:'For loops make count-controlled repetition explicit. Their initialization, condition and update must agree. Nested loops extend the idea to two-dimensional patterns, while careful boundary reasoning prevents off-by-one errors.',
+    questions:['In what order are the three parts of a for loop executed?','How many times does for (int i = 0; i < 6; ++i) execute?','Why does an exponentiation loop initialize its result to one?','How many times does the inner body execute if an outer loop runs 4 times and an inner loop runs 3 times per outer iteration?'],
+    assignment:'Write a program that displays a multiplication table for a user-selected number. Extend it to display a table for a range of numbers using nested loops. Explain the iteration counts and test boundary values.',
+    research:'Investigate algorithmic complexity for single and nested loops. Explain why a nested loop over n elements in both dimensions commonly has O(n²) time complexity.'
   },
   'cpp-lesson-11-two-dimensional-arrays': {
-    title: 'Two-Dimensional Arrays and Nested Loops',
-    intro: 'A two-dimensional array organises values in rows and columns. It is useful for representing a small table, grid or matrix.',
-    sections: [
-      ['Declare a two-dimensional array', 'Specify the number of rows and columns. Each element is accessed with two indexes: the row index followed by the column index.', 'int grid[2][3] = {\n    {1, 2, 3},\n    {4, 5, 6}\n};\nstd::cout << grid[1][2];  // 6'],
-      ['Traverse rows and columns', 'Use an outer loop for rows and an inner loop for columns. The inner loop visits each column in the current row before the outer loop advances.'],
-      ['Update a cell', 'Assign a new value using both indexes, for example grid[0][1] = 9. Always ensure each index is within the declared dimensions.'],
-      ['Think in tables', 'A seating plan, timetable or board game can be modelled as a grid. Decide what each row and column represents before choosing the array dimensions.']
+    title: 'Two-Dimensional Arrays and Matrix Processing',
+    intro: 'A two-dimensional array organises elements into rows and columns. It can represent matrices, timetables, seating plans and other tabular data. Processing these structures requires careful control of two indexes and an understanding of nested iteration.',
+    objectives:['Explain the row-and-column model of a two-dimensional array.','Declare, initialize and access two-dimensional arrays.','Traverse matrices using nested loops.','Calculate row totals, column totals and overall summaries.','Prevent index errors by respecting both dimensions.'],
+    terms:[['Two-dimensional array','An array whose elements are arranged using two index positions.'],['Row','A horizontal sequence of elements in a matrix-like structure.'],['Column','A vertical sequence of elements in a matrix-like structure.'],['Matrix','A rectangular arrangement of values, often used in mathematical and computational operations.'],['Nested iteration','Iteration in which one loop executes inside another loop.'],['Dimension','The size of an array along a particular index direction.']],
+    sections:[
+      ['Representing tabular information','A two-dimensional array is useful when each value has two coordinates, such as row and column. For example, marks[student][assessment] can represent each student’s result in each assessment. Decide what each dimension means before writing the declaration.'],
+      ['Declaration and initialization','A built-in two-dimensional array declaration specifies both dimensions, such as int grid[2][3]. It contains two rows and three columns. Initializer braces can group values by row, making the layout easier to inspect. The dimensions are fixed for a built-in array.'],
+      ['Accessing elements safely','The first index identifies the row and the second identifies the column. For grid[rows][columns], valid row indexes are 0 through rows - 1 and valid column indexes are 0 through columns - 1. Both indexes must be checked independently.'],
+      ['Traversing with nested loops','The outer loop commonly controls rows and the inner loop controls columns. The inner loop visits all columns in the current row before the outer loop moves to the next row. Print a newline after completing each row to preserve the table layout.'],
+      ['Row and column calculations','To calculate a row total, reset the accumulator at the start of each row and add each column value. To calculate column totals, keep one accumulator per column or reverse the loop roles. Be explicit about which loop controls the accumulator reset.']
     ],
-    practice: 'Create a 3 by 3 integer grid, print it as rows and columns, and calculate the sum of all its elements.'
+    worked:{prompt:'Print a 2 by 3 matrix and calculate the sum of all its elements.',code:'#include <iostream>\n\nint main() {\n    int grid[2][3] = {{1, 2, 3}, {4, 5, 6}};\n    int total = 0;\n\n    for (int row = 0; row < 2; ++row) {\n        for (int column = 0; column < 3; ++column) {\n            std::cout << grid[row][column] << " ";\n            total += grid[row][column];\n        }\n        std::cout << "\\n";\n    }\n    std::cout << "Total: " << total;\n}',analysis:'The outer loop visits row indexes 0 and 1. For each row, the inner loop visits column indexes 0, 1 and 2. Each element is printed and added to total. The matrix contains six values and their sum is 21.'},
+    mistakes:[['Swapping row and column limits','The first index must be checked against the row count and the second against the column count.'],['Resetting a total in the wrong loop','A row total should be reset for each new row, not for every element.'],['Forgetting the newline after a row','The values may appear as one long sequence rather than a readable table.']],
+    summary:'Two-dimensional arrays model tabular data through row and column indexes. Nested loops provide systematic traversal, while careful dimension checks and accumulator placement ensure correct results.',
+    questions:['For int data[3][4], how many elements are stored?','What does data[2][1] refer to?','Explain the role of the outer and inner loops in matrix traversal.','How does the placement of an accumulator reset affect row totals?'],
+    assignment:'Create a 3 by 4 array representing marks for three students across four assessments. Display the table, calculate each student’s total and average, and calculate the average for each assessment.',
+    research:'Explore std::array of std::array and std::vector of std::vector. Compare their memory layout, flexibility and use cases with built-in two-dimensional arrays.'
   },
   'cpp-lesson-12-comments-pointers': {
-    title: 'Code Comments and Pointers',
-    intro: 'Comments explain code to people and are ignored by the compiler. Pointers are variables that store memory addresses, allowing a program to refer indirectly to another object.',
-    sections: [
-      ['Write useful comments', 'A single-line comment begins with // and continues to the end of the line. A block comment begins with /* and ends with */. Explain why a section exists rather than repeating exactly what the code already says.', '// Calculate the final price after discount.\ndouble finalPrice = price * (1.0 - discount);'],
-      ['Understand addresses', 'The address-of operator & obtains the address of an object. A pointer type indicates the kind of object the pointer is intended to point to.', 'int score = 90;\nint* scoreAddress = &score;'],
-      ['Dereference a pointer', 'The unary * operator accesses the object through a pointer. A valid pointer must refer to a live object before it is dereferenced. A null pointer does not point to an object.', 'int score = 90;\nint* ptr = &score;\nstd::cout << *ptr;  // 90\n*ptr = 95;'],
-      ['Use nullptr safely', 'Initialize a pointer to nullptr when it does not yet point to an object. Check that it is not null before dereferencing. Pointers require care because using an invalid or expired address can cause undefined behaviour.']
+    title: 'Code Documentation, Memory Addresses and Pointers',
+    intro: 'Comments communicate design intent to programmers, while pointers provide indirect access to objects through memory addresses. Pointers are fundamental to understanding dynamic memory, data structures and many C++ interfaces, but they must be used with careful attention to validity and object lifetime.',
+    objectives:['Write useful single-line and block comments.','Explain memory addresses and pointer variables.','Use address-of and dereference operators.','Understand null pointers and pointer validity.','Identify risks involving object lifetime and invalid pointers.'],
+    terms:[['Comment','Source text ignored by the compiler and intended to explain code to readers.'],['Memory address','A location identifying where an object is stored in memory.'],['Pointer','An object that stores an address and can refer to another object or function.'],['Address-of operator','The unary & operator used to obtain an object’s address.'],['Dereference operator','The unary * operator used to access the object referred to by a pointer.'],['Null pointer','A pointer value that does not refer to an object or function.'],['Dangling pointer','A pointer that refers to an object whose lifetime has ended or whose storage is no longer valid.']],
+    sections:[
+      ['Writing meaningful comments','A single-line comment begins with // and a block comment begins with /* and ends with */. Comments should explain purpose, assumptions, non-obvious decisions or constraints. Avoid comments that merely repeat the code, because they become misleading when the code changes.'],
+      ['Understanding addresses','An object occupies storage while it is alive. The address-of operator obtains a pointer to that object. The pointer type indicates the type of object it can refer to through ordinary typed access. The exact numeric address is implementation-dependent and should not be treated as a portable identifier.'],
+      ['Dereferencing a pointer','The unary * operator accesses the object referred to by a valid pointer. A pointer must point to a live object of a compatible type before it is dereferenced. Reading or writing through an invalid pointer can cause undefined behaviour, including crashes or silent data corruption.'],
+      ['Null pointers and initialization','Use nullptr to represent a pointer that currently refers to no object. Check for nullptr before dereferencing when null is a possible state. Initializing a pointer to nullptr is safer than leaving it uninitialized. A null check does not make a dangling pointer valid; lifetime must also be respected.'],
+      ['Why pointers matter and safer alternatives','Pointers appear in dynamic allocation, linked data structures, APIs and efficient interfaces. Raw pointers do not automatically express ownership. Modern C++ often uses containers, references and smart pointers such as unique_ptr and shared_ptr to make lifetime and ownership clearer. Choose the simplest safe tool for the task.']
     ],
-    practice: 'Create an integer, store its address in a pointer, print the value through the pointer, then change the value through the pointer.'
+    worked:{prompt:'Use a pointer to read and update an integer variable.',code:'#include <iostream>\n\nint main() {\n    int score = 72;\n    int* scorePointer = &score;\n\n    std::cout << "Address: " << scorePointer << "\\n";\n    std::cout << "Value: " << *scorePointer << "\\n";\n\n    *scorePointer = 88;\n    std::cout << "Updated score: " << score;\n}',analysis:'The pointer stores the address of score. Printing the pointer displays an implementation-dependent address representation. Dereferencing it reads the integer. Assigning 88 through *scorePointer updates the original score object.'},
+    mistakes:[['Confusing a pointer with the value it points to','The pointer stores an address; dereferencing accesses the referred-to object.'],['Dereferencing nullptr','A null pointer does not refer to an object and must not be dereferenced.'],['Returning the address of a local object','A local object’s lifetime ends when its block exits. Returning its address creates a dangling pointer.']],
+    summary:'Comments explain intent, while pointers provide indirect access through addresses. Safe pointer use requires initialization, valid targets and respect for object lifetime. Prefer modern ownership tools when they make the program safer and clearer.',
+    questions:['Differentiate the address stored in a pointer from the value obtained by dereferencing it.','What does nullptr represent?','Why is checking only for nullptr insufficient to prove a pointer is safe?','Explain what happens to a local variable when its function returns.'],
+    assignment:'Write a program that declares an integer, obtains its address, reads its value through a pointer and updates it through the pointer. Then write a short explanation of pointer validity and why the pointer must not outlive the object it refers to.',
+    research:'Study stack storage, dynamic storage duration, RAII and smart pointers. Explain how unique_ptr differs from shared_ptr and why raw owning pointers are error-prone.'
   },
   'cpp-lesson-13-classes-objects': {
-    title: 'Classes and Objects',
-    intro: 'Object-oriented programming groups data and the functions that operate on that data. A class describes a type; an object is an instance of that class.',
-    sections: [
-      ['Define a class', 'A class body contains members. Use public for members that should be accessible from outside and private for implementation details that should be protected.', 'class Student {\npublic:\n    std::string name;\n    int age;\n};'],
-      ['Create objects', 'After defining a class, create variables of that class type. Each object has its own member values. Use the dot operator to access public members.'],
-      ['Add member functions', 'A member function belongs to a class and can work with that object’s data. It can be declared inside the class and defined separately, or defined within the class body.'],
-      ['Encapsulation', 'Encapsulation keeps an object’s internal state controlled. Making data private and exposing carefully designed public functions helps prevent invalid changes and makes the class easier to maintain.']
+    title: 'Object-Oriented Programming: Classes and Objects',
+    intro: 'Object-oriented programming models software using objects that combine state and behaviour. A class defines a user-created type, while an object is an instance of that type. Classes provide a foundation for abstraction, encapsulation and larger software designs.',
+    objectives:['Explain the relationship between a class and an object.','Identify data members and member functions.','Create objects and access public members.','Explain access specifiers and encapsulation.','Design a simple class around a clear responsibility.'],
+    terms:[['Class','A user-defined type that groups data members and member functions.'],['Object','An instance of a class with its own state.'],['Data member','A variable declared as part of a class.'],['Member function','A function associated with a class and its objects.'],['Access specifier','A keyword such as public or private that controls member accessibility.'],['Encapsulation','The practice of keeping an object’s representation and rules together behind a controlled interface.'],['Abstraction','Presenting essential behaviour while hiding unnecessary implementation details.']],
+    sections:[
+      ['The class as a blueprint','A class defines the structure and behaviour of a type. It can contain data members describing state and member functions describing operations. A class declaration ends with a semicolon. A class definition describes a type; it does not by itself create a particular object.'],
+      ['Creating and using objects','After a class is defined, declare variables of that class type to create objects. Each ordinary object has its own non-static data members. The dot operator accesses public members through an object. The arrow operator is used when accessing members through a pointer to an object.'],
+      ['Public and private access','Public members form the interface available to code using the class. Private members can be accessed by the class’s own member functions and designated friends, but not directly by ordinary outside code. Use private data when unrestricted external changes could violate the object’s rules.'],
+      ['Member functions and this','Member functions operate on an object’s state. Within a non-static member function, this is a pointer to the object on which the function was called. Functions should have clear responsibilities and should preserve the class’s rules.'],
+      ['Encapsulation and class design','Encapsulation is more than placing variables inside a class. It means controlling how state is observed and changed. A well-designed class exposes operations that make valid use straightforward and hides details that callers do not need. Avoid creating classes that merely group unrelated data without a meaningful responsibility.']
     ],
-    practice: 'Create a Book class with a title and page count. Create two Book objects and display each object’s details.'
+    worked:{prompt:'Create a Book class that stores a title and page count and provides a display operation.',code:'#include <iostream>\n#include <string>\n\nclass Book {\nprivate:\n    std::string title;\n    int pages;\npublic:\n    Book(std::string bookTitle, int pageCount)\n        : title(bookTitle), pages(pageCount) {}\n\n    void display() const {\n        std::cout << title << " (" << pages << " pages)\\n";\n    }\n};\n\nint main() {\n    Book text("Programming Fundamentals", 320);\n    text.display();\n}',analysis:'Book defines a new type. title and pages are private state. The constructor initializes that state, and display is a public member function. The object text is one instance of Book. The const qualifier indicates display does not modify the object.'},
+    mistakes:[['Treating a class definition as an object','The class defines a type. A variable declaration such as Book text creates an object.'],['Making every data member public','Unrestricted access can allow invalid states. Expose a deliberate interface instead.'],['Giving a class too many unrelated responsibilities','A class should represent a coherent concept and keep related state and behaviour together.']],
+    summary:'Classes define user-created types that combine state and behaviour. Objects are instances of those types. Access control and encapsulation help maintain valid state and provide a clear interface to the rest of a program.',
+    questions:['Differentiate a class from an object.','What is the purpose of private data members?','Explain how encapsulation differs from merely grouping variables.','What does the const qualifier on a member function communicate?'],
+    assignment:'Design a Student class with private student name and registration number, plus public functions to display the record. Explain the responsibility of each member and why the data is not directly public.',
+    research:'Investigate the difference between class and struct in C++. Explain default member access and identify situations where each form is commonly used.'
   },
   'cpp-lesson-14-constructors': {
-    title: 'Constructors and Object Functions',
-    intro: 'A constructor is a special member function that runs when an object is created. It gives the object a valid initial state.',
-    sections: [
-      ['Constructor basics', 'A constructor has the same name as its class and has no return type. A default constructor takes no required arguments. You can provide your own constructor to initialise members.', 'class Student {\npublic:\n    std::string name;\n    int age;\n\n    Student(std::string studentName, int studentAge)\n        : name(studentName), age(studentAge) {}\n};'],
-      ['Member initializer lists', 'The colon after the constructor parameter list introduces a member initializer list. It initializes members directly and is generally preferred to assigning values in the constructor body.'],
-      ['Overloaded constructors', 'A class may have more than one constructor, provided their parameter lists differ. This lets callers create objects using different sets of starting information.'],
-      ['Object member functions', 'Member functions can read or update the object’s state. Keep each function focused on one clear responsibility and choose names that describe the action.']
+    title: 'Constructors, Initialization and Object Behaviour',
+    intro: 'A constructor establishes an object’s initial state when it is created. Proper initialization helps ensure that objects are valid before other parts of a program use them. This chapter examines constructor rules, initializer lists, overloads and the relationship between constructors and member functions.',
+    objectives:['Define constructors and explain when they execute.','Write default and parameterized constructors.','Use member initializer lists.','Explain constructor overloading and initialization choices.','Design objects that begin in a valid state.'],
+    terms:[['Constructor','A special member function called as an object is initialized.'],['Default constructor','A constructor that can be called without supplying arguments.'],['Parameterized constructor','A constructor that accepts values used to initialize an object.'],['Member initializer list','The part after a constructor’s colon that initializes base classes and data members.'],['Constructor overloading','Providing multiple constructors with different parameter lists.'],['Initialization','Establishing an object’s initial value or state.']],
+    sections:[
+      ['Constructor rules and purpose','A constructor has the same name as its class and has no return type, not even void. It runs as part of object initialization. Its central responsibility is to establish a valid state. A constructor should initialize all data members and should not leave the object dependent on a later setup call.'],
+      ['Default and parameterized constructors','A default constructor can be called without arguments. A parameterized constructor accepts information required to create an object. If you declare constructors yourself, the compiler’s implicit default-constructor behaviour changes; provide a default constructor explicitly if the design requires one.'],
+      ['Member initializer lists','The member initializer list begins after the constructor parameter list with a colon. It initializes data members directly. Members are initialized in the order they are declared in the class, not the order written in the initializer list. Initializer lists are required for const members and reference members and are generally preferred for direct initialization.'],
+      ['Constructor overloading','A class can provide several constructors as long as their parameter lists differ sufficiently to distinguish calls. Overloads allow objects to be created from different sets of information. Avoid ambiguous overloads and avoid duplicating initialization logic unnecessarily.'],
+      ['Constructors and invariants','An invariant is a condition that should remain true for every valid object. A constructor should establish that invariant, and member functions should preserve it. If an account balance cannot be negative, the constructor should reject or otherwise handle a negative initial balance rather than creating an invalid account.']
     ],
-    practice: 'Add a constructor to a Rectangle class that accepts length and width. Add a member function that returns the area.'
+    worked:{prompt:'Create a Rectangle class whose constructor initializes dimensions and whose member function calculates area.',code:'#include <iostream>\n\nclass Rectangle {\nprivate:\n    double length;\n    double width;\npublic:\n    Rectangle(double l, double w)\n        : length(l), width(w) {}\n\n    double area() const {\n        return length * width;\n    }\n};\n\nint main() {\n    Rectangle room(8.0, 5.0);\n    std::cout << room.area();\n}',analysis:'The parameterized constructor receives the dimensions and initializes both members through the initializer list. The area function is const because it only reads the object. The resulting area is 40 square units. A production design should also decide how non-positive dimensions are handled.'},
+    mistakes:[['Giving a constructor a return type','Constructors have no return type. Adding void makes it an ordinary member function instead.'],['Assigning members in the body when direct initialization is needed','Use an initializer list, especially for const and reference members.'],['Assuming initialization order follows the list order','Members initialize in their declaration order inside the class.']],
+    summary:'Constructors initialize objects and should establish valid state. Default and parameterized constructors support different creation needs, while initializer lists provide direct initialization and constructor overloads provide controlled alternatives.',
+    questions:['Why does a constructor have no return type?','Differentiate a default constructor from a parameterized constructor.','In what order are members initialized?','What is an object invariant and how should a constructor support it?'],
+    assignment:'Implement a BankAccount class with an account holder, account number and initial balance. Use a constructor to initialize all members. Define and document how invalid initial balances are handled.',
+    research:'Study default member initializers, delegating constructors, explicit constructors and initializer-list order. Explain how these features help prevent unintended conversions and invalid object states.'
   },
   'cpp-lesson-15-getters-setters': {
-    title: 'Getters and Setters',
-    intro: 'Getters and setters are public member functions used to read and update private data. They let a class control how its internal values are accessed.',
-    sections: [
-      ['Private data', 'A private member cannot be accessed directly by ordinary code outside the class. This protects the object from uncontrolled changes.', 'class Account {\nprivate:\n    double balance = 0.0;\npublic:\n    double getBalance() const { return balance; }\n};'],
-      ['Write a getter', 'A getter returns a value without changing the object. If it does not modify the object, mark the member function const.'],
-      ['Write a setter', 'A setter can validate a proposed value before storing it. For example, an account balance should not be set to a negative value unless the design explicitly allows that state.', 'void setBalance(double amount) {\n    if (amount >= 0.0) {\n        balance = amount;\n    }\n}'],
-      ['Why validation matters', 'Validation rules belong close to the data they protect. A well-designed class should make invalid states difficult to create and should clearly communicate when an update is rejected.']
+    title: 'Getters, Setters and Encapsulation',
+    intro: 'Getters and setters are member functions that provide controlled access to an object’s private state. They are useful when a class must validate changes, preserve invariants or expose information without exposing its internal representation.',
+    objectives:['Explain why class data may be private.','Implement getters and setters with appropriate const behaviour.','Validate values before updating object state.','Explain invariants and controlled interfaces.','Recognise when a setter should not be provided.'],
+    terms:[['Getter','A member function that retrieves information from an object.'],['Setter','A member function that requests a change to an object’s state.'],['Encapsulation','Keeping internal representation behind a controlled public interface.'],['Invariant','A condition that must remain true for an object to be considered valid.'],['Const member function','A member function marked const that promises not to modify the object’s observable state.'],['Validation','Checking whether a proposed value satisfies the object’s rules.']],
+    sections:[
+      ['Why protect object state?','If data members are public, any caller can assign values without following the class’s rules. A student mark could be changed to 150, or an account balance could become negative. Private data prevents direct ordinary access and makes the class responsible for preserving its own invariants.'],
+      ['Designing getters','A getter provides read access to a value. If it does not modify the object, mark it const. Return simple values by value where appropriate. For larger objects, consider returning a const reference when lifetime and interface design make that safe. Do not expose mutable references that allow callers to bypass validation.'],
+      ['Designing setters','A setter accepts a proposed value and checks it before changing state. It may return bool to indicate success, throw an exception for an invalid operation, or use another documented error strategy. A setter is not automatically required for every private member; some properties should be fixed at construction.'],
+      ['Preserving invariants','An invariant defines what must always be true for an object. If a mark must be between zero and one hundred, every operation that changes the mark must enforce that rule. Centralizing validation in the class prevents different callers from implementing inconsistent checks.'],
+      ['Const correctness and interface quality','A const member function promises not to modify the object’s observable state. This allows it to be called on const objects and communicates intent to readers and the compiler. A good interface exposes only the operations clients need, rather than creating getters and setters mechanically for every field.']
     ],
-    practice: 'Create a Student class with a private mark. Add a getter and a setter that accepts only marks from 0 to 100.'
+    worked:{prompt:'Create a StudentResult class that accepts only marks from 0 to 100.',code:'#include <iostream>\n\nclass StudentResult {\nprivate:\n    int mark;\npublic:\n    explicit StudentResult(int initialMark) : mark(0) {\n        setMark(initialMark);\n    }\n\n    int getMark() const {\n        return mark;\n    }\n\n    bool setMark(int proposedMark) {\n        if (proposedMark < 0 || proposedMark > 100) {\n            return false;\n        }\n        mark = proposedMark;\n        return true;\n    }\n};\n\nint main() {\n    StudentResult result(75);\n    if (!result.setMark(110)) {\n        std::cout << "Rejected mark\\n";\n    }\n    std::cout << result.getMark();\n}',analysis:'The mark is private. The getter is const because it only reads the value. The setter checks the permitted range before assignment and returns false when the request is rejected. The invalid value 110 does not replace the existing mark of 75.'},
+    mistakes:[['Providing unrestricted mutable access','Returning a non-const reference to private data can allow callers to bypass validation.'],['Writing a getter that changes state','A read operation should normally be const and should not have unexpected side effects.'],['Silently ignoring invalid updates','Communicate whether the update succeeded through a documented return value or error mechanism.']],
+    summary:'Getters and setters provide controlled access to private state. Validation belongs close to the data it protects, and const correctness makes read-only operations explicit. A well-designed class exposes only the interface required by its users.',
+    questions:['Why might a class not provide a setter for every private member?','What does const after a member function’s parameter list mean?','How does a setter help preserve an invariant?','Why can returning a mutable reference undermine encapsulation?'],
+    assignment:'Extend the BankAccount class from the previous chapter. Add a const getter for the balance and deposit/withdraw operations that reject invalid amounts. Do not provide a public setter that allows arbitrary balance replacement.',
+    research:'Compare returning values, const references and references from getters. Discuss lifetime, mutability and encapsulation risks for each choice.'
   },
   'cpp-lesson-16-inheritance': {
-    title: 'Inheritance',
-    intro: 'Inheritance allows a new class to reuse and extend the members of an existing class. The original class is commonly called the base class, and the new class is the derived class.',
-    sections: [
-      ['Create a base class', 'Put common data and behaviour in a base class when several related types share them. Keep the interface small and meaningful.', 'class Person {\npublic:\n    void introduce() const {\n        std::cout << "I am a person.";\n    }\n};'],
-      ['Derive a class', 'Use a colon and an access specifier to derive a class. Public inheritance models an “is-a” relationship: a derived object can be used where the base type is expected.', 'class Student : public Person {\npublic:\n    void study() const {\n        std::cout << "Studying C++.";\n    }\n};'],
-      ['Extend behaviour', 'A derived class can add its own members and functions. It can also override suitable virtual functions from the base class to provide specialised behaviour.'],
-      ['Use inheritance carefully', 'Inheritance is useful when there is a genuine shared relationship. Do not use it only to avoid copying a few lines of code; composition, where one object contains another, may be a better design.']
+    title: 'Inheritance, Polymorphism and Course Review',
+    intro: 'Inheritance allows a derived class to reuse and extend the interface and implementation of a base class. It is a major object-oriented programming mechanism, but it should model a genuine relationship between types. This final teaching chapter introduces base and derived classes, access modes, overriding and design considerations before the course examination.',
+    objectives:['Define inheritance and identify base and derived classes.','Write a derived class using public inheritance.','Explain public, protected and private access in inheritance.','Understand virtual functions and overriding.','Compare inheritance with composition and review the complete course.'],
+    terms:[['Inheritance','A mechanism by which a derived class is based on an existing base class.'],['Base class','The class whose members and interface form the foundation of a derived class.'],['Derived class','A class that inherits from a base class and may extend or specialize its behaviour.'],['Public inheritance','An inheritance mode commonly used to express an is-a relationship.'],['Virtual function','A base-class member function that supports dynamic dispatch through a base interface.'],['Override','A derived-class implementation that replaces a virtual base-class function for that derived type.'],['Polymorphism','The ability to use a common interface while different object types provide different behaviour.'],['Composition','A design relationship in which one object contains or uses another object as a member.']],
+    sections:[
+      ['Why inheritance is used','Inheritance can represent a general-to-specialized relationship. For example, a Student may be a kind of Person and inherit common identity behaviour while adding student-specific operations. It allows shared interfaces and implementation to be expressed once. It should not be used merely to avoid copying a small amount of code.'],
+      ['Base and derived classes','The base class defines common members. A derived class names the base after a colon and an access specifier. With public inheritance, public base members remain public through the derived interface and protected members remain protected. Private base members still exist in the base subobject but are not directly accessible by derived-class code.'],
+      ['Access modes and protected members','Public members are available to code using the object, subject to the class interface. Protected members are accessible within the class and derived classes but not by ordinary outside code. Private members are accessible only to the class and its friends. Prefer a well-designed protected or public interface over exposing implementation details unnecessarily.'],
+      ['Virtual functions and overriding','A base class can declare a function virtual. When a derived class overrides it, calls made through a base pointer or reference can dispatch to the derived implementation at runtime. Use the override keyword to ask the compiler to verify that the function really overrides a virtual base function. A polymorphic base class should generally have a virtual destructor when objects may be deleted through base pointers.'],
+      ['Inheritance versus composition','Inheritance expresses an is-a relationship. Composition expresses a has-a or uses-a relationship. A Student is a Person may justify inheritance; a Student has an Address is usually better represented by composition. Deep inheritance hierarchies can make behaviour difficult to understand, so prefer the simplest design that expresses the domain accurately.'],
+      ['Preparing for the final examination','Review the full sequence: program structure and compilation; variables and data types; strings and arithmetic; user input and projects; arrays; functions; if/else; switch; while loops; for loops; two-dimensional arrays; comments and pointers; classes and objects; constructors; getters and setters; and inheritance. The C++ Final Examination follows this teaching chapter within Section 16. It is not an additional textbook section.']
     ],
-    practice: 'Create a Person base class and a Student derived class. Give each a function and create a Student object that can call both functions.'
+    worked:{prompt:'Demonstrate a base class and a derived class overriding a virtual function.',code:'#include <iostream>\n#include <string>\n\nclass Person {\npublic:\n    virtual void describe() const {\n        std::cout << "I am a person.\\n";\n    }\n    virtual ~Person() = default;\n};\n\nclass Student : public Person {\npublic:\n    void describe() const override {\n        std::cout << "I am a university student.\\n";\n    }\n};\n\nint main() {\n    Student student;\n    Person& personView = student;\n    personView.describe();\n}',analysis:'Student publicly inherits from Person and overrides its virtual describe function. personView is a base-class reference referring to a Student object. Dynamic dispatch selects Student::describe at runtime, so the specialized message is printed. The virtual destructor supports safe destruction through a base pointer.'},
+    mistakes:[['Using inheritance without an is-a relationship','A class hierarchy should express a real conceptual relationship. Use composition when one object simply contains another.'],['Forgetting override','The override keyword helps the compiler detect mismatched signatures and makes intent clear.'],['Deleting derived objects through a base pointer without a virtual destructor','A polymorphic base class generally needs a virtual destructor to support correct destruction through the base interface.']],
+    summary:'Inheritance creates specialized types from general ones. Access modes control visibility, virtual functions support runtime polymorphism, and composition is often a better alternative when the relationship is not truly is-a. Students should review all 16 topics before the final examination.',
+    questions:['Differentiate a base class from a derived class.','Explain the effect of public inheritance on public and protected base members.','What problem does the override keyword help prevent?','Why should a polymorphic base class usually have a virtual destructor?','Differentiate inheritance from composition.'],
+    assignment:'Design a small university-personnel model with a Person base class and Student and Lecturer derived classes. Give each type appropriate behaviour, use at least one virtual function and demonstrate polymorphic calls through a base reference. Explain why the chosen relationship is an is-a relationship.',
+    research:'Study abstract classes, pure virtual functions, multiple inheritance and virtual inheritance. Identify the design problems these features solve and the additional complexity they introduce.'
   }
 };
 
-
-
-// Expanded textbook material follows the same 16-part sequence as the companion
-// video course. These additions deepen the reading without creating extra lessons.
-const additionalSections = {
-  'cpp-lesson-01-introduction-setup': [
-    ['Install and prepare a C++ environment', 'On Windows, install a C++ toolchain such as the MinGW-w64 GCC compiler or use an IDE that bundles a compiler. On macOS, install the Xcode Command Line Tools or another supported compiler. On Linux, install GCC or Clang through your distribution package manager. After installation, confirm that the compiler is available from your terminal and check its version. The exact menu names differ by operating system, so follow the instructions for the toolchain you choose.'],
-    ['Create, compile and run a project', 'Create a folder for your project and save the source file with a .cpp extension. Open the folder in your editor, compile the source, read any diagnostics, and run the executable. Keep source files separate from generated build files so that you can find and maintain your work.'],
-    ['Draw a simple shape with console output', 'Console output can be arranged into rows to create a simple text shape. Each line is a separate string, and spaces help position the characters. This is a useful first exercise in controlling output before learning loops.', '#include <iostream>\\nint main() {\\n    std::cout << \"  *  \\\\n\";\\n    std::cout << \" *** \\\\n\";\\n    std::cout << \"*****\\\\n\";\\n    return 0;\\n}']
-  ],
-  'cpp-lesson-02-variables-data-types': [
-    ['Constants and choosing a suitable type', 'Use const when a value should not change after initialization. For example, a tax rate or the number of days in a week is usually better represented as a constant. Use double for calculations that need a fractional part, and remember that floating-point values can have small representation inaccuracies.'],
-    ['Type conversion and safe calculations', 'C++ may convert values between types during an expression or assignment. Be deliberate about conversions: assigning a decimal to an integer discards the fractional part. Convert explicitly when the intended change is clear, and avoid narrowing values unexpectedly.']
-  ],
-  'cpp-lesson-03-strings-math': [
-    ['Useful string operations', 'The length or size of a string tells you how many characters it contains. You can access individual characters with an index, but valid character indexes run from zero to size() minus one. Check that a string is not empty before accessing its first character.'],
-    ['Operator precedence and remainder', 'Multiplication, division and remainder are evaluated before addition and subtraction unless parentheses change the order. The remainder operator is useful for checking whether a number is even: a number is even when number % 2 equals zero.']
-  ],
-  'cpp-lesson-04-user-input-projects': [
-    ['Build a two-number calculator', 'Ask the user for two numbers and an operation. Read the values, perform the selected calculation, and print a clearly labelled result. Check for division by zero before dividing. Keep input, calculation and output as separate steps so each part is easy to test.'],
-    ['Build a Mad Libs word game', 'A Mad Libs program asks the player for words such as a name, place, adjective and verb, then inserts those answers into a prepared story. Use std::getline when an answer may contain spaces. Give each prompt a clear label and print the completed story after all answers have been collected.'],
-    ['Test interactive programs', 'Try ordinary input, values at the boundaries, and unexpected input. A beginner program can first assume valid numeric input, but a more reliable program should check whether extraction succeeded and recover or report an error when it did not.']
-  ],
-  'cpp-lesson-05-arrays': [
-    ['Initialize and inspect every element', 'An array can be initialized with a brace-enclosed list. If fewer values are supplied than the array size, remaining elements are value-initialized when the list initialization form is used. Use loops to inspect or update the elements consistently.'],
-    ['Find a value and calculate statistics', 'A common array task is to search for a target value. Visit each element, compare it with the target, and record whether a match was found. Similar loops can calculate a total, average, minimum or maximum.']
-  ],
-  'cpp-lesson-06-functions': [
-    ['Pass values and avoid unnecessary repetition', 'A function parameter receives an argument when the function is called. Passing by value gives the function its own copy. For larger objects, passing by const reference can avoid a copy while preventing the function from modifying the original object.'],
-    ['Keep functions focused', 'A function should usually perform one clearly described task. Give it a name that explains its purpose, use parameters for the information it needs, and return a result when the caller needs one. Small focused functions are easier to test and reuse.']
-  ],
-  'cpp-lesson-07-if-else': [
-    ['Combine conditions carefully', 'Use && when every condition must be true and || when at least one condition must be true. C++ uses short-circuit evaluation: the second part of an && expression is skipped when the first part is false, and the second part of an || expression is skipped when the first part is true.'],
-    ['Avoid common condition mistakes', 'Use == to compare values and = to assign a value. Check the order of else-if branches because the first true branch wins. Test values just below, exactly on, and just above each boundary in a grading or eligibility rule.']
-  ],
-  'cpp-lesson-08-switch-calculator': [
-    ['Handle invalid operations and edge cases', 'A calculator should tell the user when an operation is not supported instead of silently returning a misleading answer. For division, check the divisor before performing the operation. Consider whether decimal division is required and choose numeric types accordingly.'],
-    ['Organize a menu-driven program', 'Display the available operations, read the user selection, and handle that selection in one switch statement. Keep each case short; move more complex calculations into functions when the program grows.']
-  ],
-  'cpp-lesson-09-while-loops': [
-    ['Validate a repeated input', 'A while loop can keep asking until a value meets a rule, such as a mark between zero and one hundred. Explain the valid range in the prompt and ensure every unsuccessful attempt leads to another input.'],
-    ['Trace loop execution', 'Before running a loop, write down the initial value, condition, body update and stopping value. Trace a few iterations by hand. This helps identify off-by-one errors and loops that never terminate.']
-  ],
-  'cpp-lesson-10-for-loops': [
-    ['Understand loop boundaries', 'A loop using i < limit stops before limit, while i <= limit includes limit. Choose the condition to match the number of repetitions required. Be careful when counting array elements: an array of length n uses indexes from zero through n - 1.'],
-    ['Use loops to build patterns', 'Nested for loops can print rows of characters, multiplication tables and rectangular patterns. The outer loop controls the rows; the inner loop controls the items printed in each row.']
-  ],
-  'cpp-lesson-11-two-dimensional-arrays': [
-    ['Calculate row and column totals', 'A nested loop can calculate a total for each row or column. Reset the running total at the correct point: reset it once per row for row totals, or once per column for column totals.'],
-    ['Check dimensions and indexes', 'For an array declared as values[rows][columns], the first index must be smaller than rows and the second smaller than columns. Keep the loop limits tied to the correct dimension to avoid accessing memory outside the array.']
-  ],
-  'cpp-lesson-12-comments-pointers': [
-    ['Pointer types and nullptr', 'An int pointer is intended to point to an int, while a char pointer is intended to point to a char. nullptr represents a pointer that currently points to no object. A pointer must be valid and point to a live object before it is dereferenced.'],
-    ['Understand why pointers matter', 'Pointers are used when working with dynamically allocated objects, efficient function interfaces and data structures such as linked lists. They are powerful, but ownership and object lifetime must be considered carefully. Prefer safer standard-library tools when they meet the requirement.']
-  ],
-  'cpp-lesson-13-classes-objects': [
-    ['Construct objects and access members', 'Create an object by declaring a variable with the class name as its type. Use the dot operator to call a public member function or access a public data member. Each object maintains its own non-static data.'],
-    ['Design a class around responsibility', 'Choose members that describe the object and functions that express what it can do. Keep data private when it needs protection, and expose a small public interface that makes valid use straightforward.']
-  ],
-  'cpp-lesson-14-constructors': [
-    ['Default and parameterized construction', 'A default constructor creates an object without caller-supplied values. A parameterized constructor accepts information needed for initialization. If you declare your own constructor, the compiler does not automatically provide every form of default construction.'],
-    ['Initialize objects into a valid state', 'A constructor should establish the conditions that make an object safe to use. Validate incoming values where necessary and initialize every data member. Member initializer lists are especially important for const members and reference members.']
-  ],
-  'cpp-lesson-15-getters-setters': [
-    ['Control updates with validation', 'A setter is not required for every private member. Provide one only when callers need to change that value. A setter can reject an invalid value, preserve an invariant, or return a status to tell the caller whether the update succeeded.'],
-    ['Use const-correct getters', 'A getter that only reads an object should normally be marked const. This documents its behaviour and allows it to be called on const objects. Return values or references deliberately so callers cannot accidentally bypass the class design.']
-  ],
-  'cpp-lesson-16-inheritance': [
-    ['Understand inherited access', 'Public inheritance preserves the public interface of the base class for users of the derived class. Private base members are not directly accessible from the derived class. Protected members are accessible to derived classes but are not part of the ordinary public interface.'],
-    ['Override virtual functions', 'A base class can declare a function virtual so a derived class can provide a specialised implementation. Use the override keyword on the derived function to ask the compiler to verify that it really overrides a base virtual function.'],
-    ['Review the full course before the final examination', 'This is the final teaching section in the 16-section sequence. Before attempting the C++ Final Examination, review the complete progression: setup and output; variables and types; strings and calculations; input and projects; arrays; functions; if/else; switch; while and for loops; two-dimensional arrays; comments and pointers; classes and objects; constructors; getters and setters; and inheritance. The examination belongs after this inheritance lesson in Section 16, not in a new Section 17.']
-  ]
-};
-Object.entries(additionalSections).forEach(([key, additions]) => {
-  if (chapters[key]) chapters[key].sections.push(...additions);
-});
+function Section({ title, children }) {
+  return <section className="space-y-3"><h2 className="text-xl sm:text-2xl font-bold">{title}</h2>{children}</section>;
+}
 
 export default function CppTextbookLesson({ student, lesson }) {
   const componentKey = lesson?.component_key || lesson?.componentKey;
   const chapter = chapters[componentKey] || null;
   const firstName = (student?.name || '').trim().split(/\s+/)[0];
+
   if (!chapter) {
     return (
       <article className="w-full rounded-xl border border-amber-500/30 bg-amber-500/5 p-5" role="alert">
@@ -269,25 +341,64 @@ export default function CppTextbookLesson({ student, lesson }) {
       </article>
     );
   }
+
   return (
-    <article className="w-full space-y-8 py-5">
+    <article className="w-full space-y-9 py-5">
       <header className="space-y-3 border-b border-border pb-6">
-        <p className="text-sm font-semibold tracking-wide text-primary">C++ PROGRAMMING FOR BEGINNERS · TEXTBOOK LESSON</p>
+        <p className="text-sm font-semibold tracking-wide text-primary">C++ PROGRAMMING FOR BEGINNERS · UNIVERSITY TEXTBOOK</p>
         <h1 className="text-3xl sm:text-4xl font-extrabold leading-tight">{chapter.title}</h1>
         <p className="text-base sm:text-lg leading-relaxed text-muted-foreground">{firstName ? firstName + ', ' : ''}{chapter.intro}</p>
       </header>
-      {chapter.sections.map(([heading, explanation, code], index) => (
-        <section key={heading} className="space-y-3">
-          <h2 className="text-xl sm:text-2xl font-bold">{index + 1}. {heading}</h2>
-          <p className="leading-8 text-foreground/90">{explanation}</p>
-          {code && <pre className="overflow-x-auto rounded-xl border border-border bg-slate-950 p-4 text-sm leading-7 text-slate-100"><code>{code}</code></pre>}
-        </section>
-      ))}
-      <section className="space-y-3 rounded-xl border border-primary/25 bg-primary/5 p-5">
-        <h2 className="text-xl font-bold">Practice activity</h2>
-        <p className="leading-8">{chapter.practice}</p>
-      </section>
-      <p className="border-t border-border pt-5 text-sm text-muted-foreground">Read through the examples, compile the code in your C++ environment, and experiment with changing the values. Understanding comes from running and modifying the examples yourself.</p>
+
+      <Section title="Learning Objectives">
+        <p className="leading-7">After studying this chapter, you should be able to:</p>
+        <ul className="list-disc space-y-2 pl-6">{chapter.objectives.map((item, i) => <li key={i} className="leading-7">{item}</li>)}</ul>
+      </Section>
+
+      <Section title="Key Terminology">
+        <p className="leading-7">Understand the following terms before proceeding. These definitions are used throughout the chapter.</p>
+        <dl className="space-y-3">{chapter.terms.map(([term, definition], i) => <div key={i} className="rounded-lg border border-border p-3"><dt className="font-semibold">{term}</dt><dd className="mt-1 leading-7 text-foreground/85">{definition}</dd></div>)}</dl>
+      </Section>
+
+      <Section title="Detailed Study Material">
+        {chapter.sections.map(([heading, explanation, code], index) => (
+          <div key={heading} className="space-y-3">
+            <h3 className="text-lg sm:text-xl font-semibold">{index + 1}. {heading}</h3>
+            <p className="leading-8 text-foreground/90 whitespace-pre-line">{explanation}</p>
+            {code && <pre className="overflow-x-auto rounded-xl border border-border bg-slate-950 p-4 text-sm leading-7 text-slate-100"><code>{code.trim()}</code></pre>}
+          </div>
+        ))}
+      </Section>
+
+      <Section title="Worked Example and Code Analysis">
+        <p className="font-medium leading-7">{chapter.worked.prompt}</p>
+        <pre className="overflow-x-auto rounded-xl border border-border bg-slate-950 p-4 text-sm leading-7 text-slate-100"><code>{chapter.worked.code}</code></pre>
+        <div className="rounded-lg border border-border p-4"><h3 className="font-semibold">Explanation</h3><p className="mt-2 leading-8 text-foreground/90">{chapter.worked.analysis}</p></div>
+      </Section>
+
+      <Section title="Common Errors and How to Avoid Them">
+        <div className="space-y-3">{chapter.mistakes.map(([mistake, explanation], i) => <div key={i}><h3 className="font-semibold">{i + 1}. {mistake}</h3><p className="mt-1 leading-7 text-foreground/85">{explanation}</p></div>)}</div>
+      </Section>
+
+      <Section title="Chapter Summary">
+        <p className="leading-8 text-foreground/90">{chapter.summary}</p>
+      </Section>
+
+      <Section title="Review Questions">
+        <p className="leading-7">Answer these questions in your own words. Support explanations with examples where appropriate.</p>
+        <ol className="list-decimal space-y-2 pl-6">{chapter.questions.map((question, i) => <li key={i} className="leading-7">{question}</li>)}</ol>
+      </Section>
+
+      <Section title="Independent Programming Assignment">
+        <div className="rounded-xl border border-primary/25 bg-primary/5 p-5 space-y-2"><p className="leading-8">{chapter.assignment}</p></div>
+      </Section>
+
+      <Section title="Further Reading and Research">
+        <p className="leading-8 text-foreground/90">{chapter.research}</p>
+        <p className="text-sm leading-7 text-muted-foreground">Use authoritative C++ documentation and your institution’s prescribed textbook. Record the sources you consult and distinguish researched facts from your own implementation decisions.</p>
+      </Section>
+
+      <footer className="border-t border-border pt-5 text-sm leading-7 text-muted-foreground">Study the definitions and explanations, trace the worked example, compile and modify the code, and complete the review questions before moving to the practical video lesson.</footer>
     </article>
   );
 }
