@@ -461,7 +461,7 @@ export default function CppTextbookLesson({ student, lesson }) {
       </Section>
 
       <Section title="Practical Tutorial Session and Further Study">
-        <div className="rounded-xl border border-primary/25 p-4 space-y-2"><h3 className="font-semibold">Continue with the matching practical video</h3><p className="leading-7">Pause when code is introduced, type the example yourself, and resume only after you understand what each line does.</p><a className="font-semibold text-primary underline" href={'https://www.youtube.com/watch?v=vLnPwxZdW4Y&t='+tutorialStart+'s'} target="_blank" rel="noreferrer">Watch: {tutorialTitle} ↗</a></div><p className="leading-8 text-foreground/90">{chapter.research}</p>
+        <div className="rounded-xl border border-primary/25 p-4 space-y-2"><h3 className="font-semibold">Continue with the matching practical video</h3><a className="font-semibold text-primary underline" href={'https://www.youtube.com/watch?v=vLnPwxZdW4Y&t='+tutorialStart+'s'} target="_blank" rel="noreferrer">Watch: {tutorialTitle} ↗</a></div><p className="leading-8 text-foreground/90">{chapter.research}</p>
         <p className="text-sm leading-7 text-muted-foreground">Use authoritative C++ documentation and your institution’s prescribed textbook. Record the sources you consult and distinguish researched facts from your own implementation decisions.</p>
       </Section>
 
