@@ -27,6 +27,11 @@ export function useCourseTimeTracking(courseId, { ready = true } = {}) {
   const [showCheckin, setShowCheckin]   = useState(false);
   const [timeReady, setTimeReady] = useState(false);
   const [timeLoadError, setTimeLoadError] = useState(false);
+  const [timeMet, setTimeMet] = useState(false);
+  const timeSpentRef = useRef(0);
+  const timeRequiredRef = useRef(0);
+  timeSpentRef.current = timeSpent;
+  timeRequiredRef.current = timeRequired;
 
   const timeTickRef      = useRef(0);
   const sinceCheckinRef  = useRef(0);
@@ -50,6 +55,7 @@ export function useCourseTimeTracking(courseId, { ready = true } = {}) {
     setTrackingEnabled(false);
     setTimeReady(false);
     setTimeLoadError(false);
+    setTimeMet(false);
     setTimeSpent(0);
     setTimeRequired(0);
     setTimeEnforce(false);
@@ -63,6 +69,7 @@ export function useCourseTimeTracking(courseId, { ready = true } = {}) {
         if (!d) { setTimeLoadError(true); setTimeReady(true); return; }
         setTimeSpent(Number(d.spent_seconds || 0));
         setTimeRequired(Number(d.required_seconds || 0));
+        setTimeMet(Boolean(d.met));
         setTimeEnforce(Boolean(d.enforce));
         setTrackingEnabled(Boolean(d.enforce) && Number(d.required_seconds || 0) > 0 && Number(d.spent_seconds || 0) < Number(d.required_seconds || 0));
         setTimeReady(true);
@@ -86,7 +93,8 @@ export function useCourseTimeTracking(courseId, { ready = true } = {}) {
         if (d && typeof d.total_seconds === 'number') {
           const total = Math.min(Number(timeRequired || 0), d.total_seconds);
           setTimeSpent(total);
-          if (d.met === true || (timeRequired > 0 && total >= timeRequired)) setTrackingEnabled(false);
+          setTimeMet(Boolean(d.met));
+          if (d.met === true) setTrackingEnabled(false);
         }
         return d;
       })
@@ -100,7 +108,7 @@ export function useCourseTimeTracking(courseId, { ready = true } = {}) {
     if (!courseId || !ready || !trackingEnabled) return;
     const id = setInterval(() => {
       if (!pageVisibleRef.current || showCheckinRef.current) return;
-      const remaining = Math.max(0, timeRequired - timeSpent);
+      const remaining = Math.max(0, timeRequiredRef.current - timeSpentRef.current);
       if (remaining <= 0) {
         // The browser may reach the visual cap a second or two before the
         // server's last heartbeat has credited the same elapsed interval.
@@ -115,9 +123,9 @@ export function useCourseTimeTracking(courseId, { ready = true } = {}) {
       }
       timeTickRef.current += 1;
       sinceCheckinRef.current += 1;
-      setTimeSpent(t => Math.min(timeRequired, t + 1));
+      setTimeSpent(t => Math.min(timeRequiredRef.current, t + 1));
 
-      if (timeSpent + 1 >= timeRequired) {
+      if (timeSpentRef.current + 1 >= timeRequiredRef.current) {
         const delta = timeTickRef.current;
         timeTickRef.current = 0;
         sinceCheckinRef.current = 0;
@@ -139,7 +147,7 @@ export function useCourseTimeTracking(courseId, { ready = true } = {}) {
       }
     }, 1000);
     return () => clearInterval(id);
-  }, [courseId, ready, trackingEnabled, sendHeartbeat, timeRequired, timeSpent]);
+  }, [courseId, ready, trackingEnabled, sendHeartbeat]);
 
   // Flush using an authenticated keepalive request. sendBeacon cannot set
   // the Bearer header required by the protected endpoint.
@@ -162,5 +170,5 @@ export function useCourseTimeTracking(courseId, { ready = true } = {}) {
 
   const confirmContinue = useCallback(() => setShowCheckin(false), []);
 
-  return { timeSpent: Math.min(timeSpent, timeRequired || timeSpent), timeRequired, timeEnforce, showCheckin, confirmContinue, timeReady, timeLoadError };
+  return { timeSpent: Math.min(timeSpent, timeRequired || timeSpent), timeRequired, timeEnforce, timeMet, showCheckin, confirmContinue, timeReady, timeLoadError };
 }
