@@ -25,6 +25,8 @@ export function useCourseTimeTracking(courseId, { ready = true } = {}) {
   const [timeEnforce, setTimeEnforce]   = useState(false);
   const [trackingEnabled, setTrackingEnabled] = useState(false);
   const [showCheckin, setShowCheckin]   = useState(false);
+  const [timeReady, setTimeReady] = useState(false);
+  const [timeLoadError, setTimeLoadError] = useState(false);
 
   const timeTickRef      = useRef(0);
   const sinceCheckinRef  = useRef(0);
@@ -46,6 +48,8 @@ export function useCourseTimeTracking(courseId, { ready = true } = {}) {
     let cancelled = false;
     // Clear the previous course's display immediately while the next policy loads.
     setTrackingEnabled(false);
+    setTimeReady(false);
+    setTimeLoadError(false);
     setTimeSpent(0);
     setTimeRequired(0);
     setTimeEnforce(false);
@@ -59,9 +63,10 @@ export function useCourseTimeTracking(courseId, { ready = true } = {}) {
         setTimeSpent(Number(d.spent_seconds || 0));
         setTimeRequired(Number(d.required_seconds || 0));
         setTimeEnforce(Boolean(d.enforce));
-        setTrackingEnabled(Boolean(d.enforce) && Number(d.required_seconds || 0) > 0);
+        setTrackingEnabled(Boolean(d.enforce) && Number(d.required_seconds || 0) > 0 && Number(d.spent_seconds || 0) < Number(d.required_seconds || 0));
+        setTimeReady(true);
       })
-      .catch(() => {});
+      .catch(() => { if (!cancelled) { setTimeLoadError(true); setTimeReady(true); } });
     return () => { cancelled = true; };
   }, [courseId, authedFetch]);
 
@@ -73,16 +78,19 @@ export function useCourseTimeTracking(courseId, { ready = true } = {}) {
   }, []);
 
   const sendHeartbeat = useCallback((delta) => {
-    if (delta <= 0 || !courseId || !trackingEnabled) return;
-    authedFetch(`/api/courses/${courseId}/time`, { method: 'POST', body: JSON.stringify({ seconds: delta }) })
+    if (delta <= 0 || !courseId || !trackingEnabled) return Promise.resolve(null);
+    return authedFetch(`/api/courses/${courseId}/time`, { method: 'POST', body: JSON.stringify({ seconds: delta }) })
       .then(r => r.ok ? r.json() : null)
       .then(d => {
-        // Re-sync to the server's real authoritative total after every
-        // heartbeat, so the displayed number can't drift far from the truth.
-        if (d && typeof d.total_seconds === 'number') setTimeSpent(d.total_seconds);
+        if (d && typeof d.total_seconds === 'number') {
+          const total = Math.min(Number(timeRequired || 0), d.total_seconds);
+          setTimeSpent(total);
+          if (d.met === true || (timeRequired > 0 && total >= timeRequired)) setTrackingEnabled(false);
+        }
+        return d;
       })
-      .catch(() => { /* will retry on next heartbeat */ });
-  }, [courseId, authedFetch, trackingEnabled]);
+      .catch(() => null);
+  }, [courseId, authedFetch, trackingEnabled, timeRequired]);
 
   // Local ticker: increments the displayed time every second while visible,
   // sends a heartbeat every 30s, and pauses for an engagement check-in every
@@ -91,10 +99,24 @@ export function useCourseTimeTracking(courseId, { ready = true } = {}) {
     if (!courseId || !ready || !trackingEnabled) return;
     const id = setInterval(() => {
       if (!pageVisibleRef.current || showCheckinRef.current) return;
+      const remaining = Math.max(0, timeRequired - timeSpent);
+      if (remaining <= 0) {
+        const delta = timeTickRef.current;
+        timeTickRef.current = 0;
+        if (delta > 0) sendHeartbeat(delta);
+        return;
+      }
       timeTickRef.current += 1;
       sinceCheckinRef.current += 1;
-      setTimeSpent(t => t + 1);
+      setTimeSpent(t => Math.min(timeRequired, t + 1));
 
+      if (timeSpent + 1 >= timeRequired) {
+        const delta = timeTickRef.current;
+        timeTickRef.current = 0;
+        sinceCheckinRef.current = 0;
+        sendHeartbeat(delta);
+        return;
+      }
       if (sinceCheckinRef.current >= CHECKIN_INTERVAL_SECS) {
         const delta = timeTickRef.current;
         timeTickRef.current = 0;
@@ -110,27 +132,28 @@ export function useCourseTimeTracking(courseId, { ready = true } = {}) {
       }
     }, 1000);
     return () => clearInterval(id);
-  }, [courseId, ready, trackingEnabled, sendHeartbeat]);
+  }, [courseId, ready, trackingEnabled, sendHeartbeat, timeRequired, timeSpent]);
 
-  // Flush any accumulated time when leaving the page
+  // Flush using an authenticated keepalive request. sendBeacon cannot set
+  // the Bearer header required by the protected endpoint.
   useEffect(() => {
     return () => {
       const delta = timeTickRef.current;
       if (!courseId || delta <= 0 || !trackingEnabled) return;
       try {
         const token = sessionStorage.getItem('auth_token');
-        const url = `${API_BASE}/api/courses/${courseId}/time`;
-        const body = JSON.stringify({ seconds: delta });
-        if (navigator.sendBeacon) {
-          navigator.sendBeacon(url, new Blob([body], { type: 'application/json' }));
-        } else {
-          fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` }, body, keepalive: true }).catch(() => {});
-        }
+        if (!token) return;
+        fetch(`${API_BASE}/api/courses/${courseId}/time`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+          body: JSON.stringify({ seconds: Math.min(delta, Math.max(0, timeRequired - timeSpent)) }),
+          keepalive: true,
+        }).catch(() => {});
       } catch (_) {}
     };
-  }, [courseId, trackingEnabled]);
+  }, [courseId, trackingEnabled, timeRequired, timeSpent]);
 
   const confirmContinue = useCallback(() => setShowCheckin(false), []);
 
-  return { timeSpent, timeRequired, timeEnforce, showCheckin, confirmContinue };
+  return { timeSpent: Math.min(timeSpent, timeRequired || timeSpent), timeRequired, timeEnforce, showCheckin, confirmContinue, timeReady, timeLoadError };
 }
