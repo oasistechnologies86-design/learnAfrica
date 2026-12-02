@@ -433,8 +433,9 @@ export function LessonPage() {
   const isYouTube = !!getYouTubeVideoId(youtubeUrl);
   const resources  = lesson.resources || [];
 
-  // Compact lesson navigation controls, with the completion action centered.
+  // Desktop controls stay comfortably sized; the mobile bottom bar uses its own compact sizing.
   const navBtnClass = "h-11 min-w-[124px] px-4 border-primary text-primary hover:bg-primary hover:text-primary-foreground transition-all duration-200 flex items-center justify-center gap-2 shrink-0 text-sm font-semibold shadow-sm";
+  const mobileNavBtnClass = "h-9 min-w-0 w-full px-1.5 sm:px-2 border-primary text-primary hover:bg-primary hover:text-primary-foreground transition-colors flex items-center justify-center gap-1 sm:gap-1.5 text-[10px] sm:text-xs font-semibold shadow-sm";
 
   return (
     <div className="flex min-h-screen flex-col bg-background font-sans antialiased text-foreground lg:h-[calc(100dvh-4rem)] lg:min-h-0 lg:overflow-hidden">
@@ -445,9 +446,9 @@ export function LessonPage() {
         <div className="mx-auto w-full max-w-[1600px] px-3 sm:px-5 lg:px-7">
           {/* Mobile: back arrow, centred lesson count/progress, contents icon. */}
           <div className="grid min-h-14 grid-cols-[40px_minmax(0,1fr)_40px] items-center gap-3 py-2 lg:hidden">
-            <button type="button" onClick={() => setShowSidebar(false)} aria-label="Close course contents"
+            <button type="button" onClick={() => setShowSidebar(open => !open)} aria-label={showSidebar ? "Close course contents" : "Open course contents"}
               className="inline-flex h-10 w-10 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-primary">
-              <ChevronLeft className="h-5 w-5" />
+              {showSidebar ? <X className="h-5 w-5 text-destructive" /> : <ChevronLeft className="h-5 w-5" />}
             </button>
             <div className="mx-auto w-full max-w-[220px] text-center">
               <p className="text-sm font-bold leading-tight text-foreground">Lesson {currentIndex + 1} of {allLessons.length || 1}</p>
@@ -707,7 +708,7 @@ export function LessonPage() {
                   {(lesson.description || lesson.text_content || lesson.textContent || lesson.content) ? (
                     <div className="rounded-2xl border border-border bg-card/60 p-3 sm:p-6 shadow-sm text-left">
                       {lesson.description && <p className="mb-5 max-w-none text-left text-sm sm:text-base leading-relaxed text-muted-foreground">{lesson.description}</p>}
-                      {(lesson.text_content || lesson.textContent || lesson.content) && <RichTextViewer html={lesson.text_content || lesson.textContent || lesson.content || ''} className="max-w-none px-3 py-4 sm:p-6 text-left text-sm sm:text-base [&_*]:!text-left" />}
+                      {(lesson.text_content || lesson.textContent || lesson.content) && <RichTextViewer html={lesson.text_content || lesson.textContent || lesson.content || ''} className="max-w-none px-3 py-4 sm:p-6 text-left text-sm sm:text-base" />}
                     </div>
                   ) : (
                     <div className="rounded-xl border border-dashed border-border px-5 py-10 text-center">
@@ -814,7 +815,7 @@ export function LessonPage() {
               </div>
               <div className="max-w-2xl mx-auto py-5 sm:py-6 px-4">
                 <div className="text-left mb-5">
-                  <div className="h-10 w-10 mx-auto rounded-lg bg-primary/10 flex items-center justify-center mb-3">
+                  <div className="h-10 w-10 rounded-lg bg-primary/10 flex items-center justify-center mb-3">
                     <HelpCircle className="h-5 w-5 text-primary" />
                   </div>
                   <p className="text-xs font-bold uppercase tracking-[0.18em] text-primary mb-2">
@@ -974,19 +975,19 @@ export function LessonPage() {
                 <div className="flex items-center justify-between gap-4">
 
                 {/* Previous */}
-                <div className="flex-1 flex justify-start">
+                <div className="min-w-0 flex-1 flex justify-start">
                   {prevLesson && (
-                    <Link to={`/learn/course/${courseId}/lesson/${prevLesson.id}`}>
-                      <Button variant="outline" className={navBtnClass}>
-                        <ChevronLeft className="h-5 w-5" />
-                        <span>Previous</span>
+                    <Link className="w-full min-w-0" to={`/learn/course/${courseId}/lesson/${prevLesson.id}`}>
+                      <Button variant="outline" className={mobileNavBtnClass}>
+                        <ChevronLeft className="h-4 w-4 shrink-0" />
+                        <span className="truncate">Previous</span>
                       </Button>
                     </Link>
                   )}
                 </div>
 
                 {/* Custom lessons have their single completion action at the end of the content. */}
-                <div className="flex-1 flex justify-center">
+                <div className="min-w-0 flex-1 flex justify-center">
                   {lesson.type === 'custom' || isQuizLesson ? null : !currentLessonFinished ? (
                     <Button onClick={handleMarkComplete} disabled={isSaving}
                       className="w-full max-w-[148px] h-9 px-2 font-bold uppercase tracking-wide text-[10px] sm:text-xs shadow-md active:scale-95 transition-all flex items-center justify-center gap-1.5">
@@ -1005,12 +1006,12 @@ export function LessonPage() {
                 </div>
 
                 {/* Next */}
-                <div className="flex-1 flex justify-end">
-                  <Button variant="outline" className={navBtnClass}
+                <div className="min-w-0 flex-1 flex justify-end">
+                  <Button variant="outline" className={mobileNavBtnClass}
                     onClick={() => nextLesson && navigate(`/learn/course/${courseId}/lesson/${nextLesson.id}`)}
                     disabled={!currentLessonFinished || !nextLesson}>
-                    <span>Next</span>
-                    <ChevronRight className="h-5 w-5" />
+                    <span className="truncate">Next</span>
+                    <ChevronRight className="h-4 w-4 shrink-0" />
                   </Button>
                 </div>
 
