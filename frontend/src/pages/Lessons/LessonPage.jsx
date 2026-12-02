@@ -452,7 +452,7 @@ export function LessonPage() {
               <p className="truncate text-xs font-bold text-foreground sm:text-sm">{lesson.courseTitle || 'Course lessons'}</p>
               <div className="mt-1.5 flex items-center gap-2">
                 <div className="h-1.5 min-w-0 flex-1 overflow-hidden rounded-full bg-muted">
-                  <div className="h-full rounded-full bg-primary transition-all duration-500" style={{ width: `${allLessons.length ? Math.round(((currentIndex + (currentLessonFinished ? 1 : 0)) / allLessons.length) * 100) : 0}%` }} />
+                  <div className="h-full rounded-full bg-primary transition-all duration-500" style={{ width: `${allLessons.length ? Math.round((allLessons.filter(l => l.is_completed || l.isCompleted).length / allLessons.length) * 100) : 0}%` }} />
                 </div>
                 <span className="shrink-0 text-[10px] font-bold tabular-nums text-muted-foreground sm:text-xs">Lesson {currentIndex + 1} of {allLessons.length || 1}</span>
               </div>
@@ -556,6 +556,7 @@ export function LessonPage() {
                       preload="metadata"
                       onLoadedMetadata={e => {
                         if (videoStartSeconds > 0) e.currentTarget.currentTime = videoStartSeconds;
+                        setVideoPlayback({ currentTime: videoStartSeconds, duration: e.currentTarget.duration || 0 });
                       }}
                       onPlay={e => {
                         const video = e.currentTarget;
@@ -565,7 +566,13 @@ export function LessonPage() {
                         }
                       }}
                       onTimeUpdate={e => {
-                        if (videoEndSeconds > 0 && e.currentTarget.currentTime >= videoEndSeconds) {
+                        const current = e.currentTarget.currentTime || 0;
+                        const duration = e.currentTarget.duration || 0;
+                        setVideoPlayback(previous => {
+                          const next = { currentTime: Math.floor(current), duration: Math.floor(duration) };
+                          return previous.currentTime === next.currentTime && previous.duration === next.duration ? previous : next;
+                        });
+                        if (videoEndSeconds > 0 && current >= videoEndSeconds) {
                           e.currentTarget.pause();
                           e.currentTarget.currentTime = videoEndSeconds;
                         }
@@ -589,6 +596,7 @@ export function LessonPage() {
                     {lesson.type !== 'custom' && !isQuizLesson && (
                       <div className="w-full max-w-4xl mx-auto mb-8">
                         <div className="flex flex-wrap items-center gap-3 text-xs font-bold uppercase tracking-widest text-muted-foreground mb-3">
+                          <span>{lesson.courseTitle || 'Course'} · {lesson.type === 'video' || embedUrl ? 'Video' : 'Lesson'}</span>
                           {lesson.duration && (
                             <div className="flex items-center gap-1.5">
                               <Clock className="h-3.5 w-3.5" />
