@@ -92,3 +92,9 @@ def test_transactions_tables_are_created_once_per_database_process():
     ]
     assert len(create_statements) == 4
     assert len(db.statements) == first_count
+
+if __name__ == "__main__":
+    test_existing_column_check_is_cached_across_request_connections()
+    test_missing_column_is_altered_once_then_cached()
+    test_transactions_tables_are_created_once_per_database_process()
+    print("ALL DATABASE SCHEMA CACHE CHECKS PASSED")
