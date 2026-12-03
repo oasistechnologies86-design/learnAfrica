@@ -2666,6 +2666,7 @@ def create_app() -> Flask:
         except Exception:
             cd['hours_required_seconds'] = 0
 
+        cd['instructor_avatar'] = _public_avatar_url(cd.get('instructor_avatar'))
         cd['thumbnail'] = default_thumbnail_for(cd)
         return jsonify({'course': cd})
     
@@ -3386,6 +3387,7 @@ def create_app() -> Flask:
             out = []
             for r in rows:
                 d = dict(r)
+                d['avatar'] = _public_avatar_url(d.get('avatar'))
                 out.append(d)
             return jsonify({'instructors': out})
         except Exception as e:
@@ -3405,6 +3407,7 @@ def create_app() -> Flask:
             if not r:
                 return jsonify({'error': 'Instructor not found'}), 404
             d = dict(r)
+            d['avatar'] = _public_avatar_url(d.get('avatar'))
             courses = db.execute(
                 "SELECT c.id, c.title, c.description, c.category, c.difficulty, c.price, c.is_free,"
                 " COALESCE(e.cnt,0) AS student_count, COALESCE(rv.avg_r,0) AS rating"
@@ -4137,6 +4140,7 @@ def create_app() -> Flask:
             cd['hours_required_seconds'] = int(tot['t'] or 0) if tot else 0
         except Exception:
             cd['hours_required_seconds'] = 0
+        cd['instructor_avatar'] = _public_avatar_url(cd.get('instructor_avatar'))
         cd['thumbnail'] = default_thumbnail_for(cd)
         return jsonify({'course': cd})
 
