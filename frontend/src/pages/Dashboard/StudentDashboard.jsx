@@ -1,4 +1,4 @@
-import { useMemo, Suspense, lazy, useState, useCallback, useEffect } from 'react';
+import { useMemo, Suspense, lazy, useState, useCallback, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { Link } from 'react-router-dom';
 import StatsCard from '@/components/dashboard/StatsCard';
@@ -12,7 +12,7 @@ import {
   Award, Download, Trophy, BookOpen, Target, Receipt, Settings, User,
   Flame, Compass, CheckCircle2, Star, Zap, Loader2,
   ArrowRight, ArrowLeft, ChevronDown, ChevronUp,
-  Eye, EyeOff, Pencil, Check, X, Printer, Headphones, Video, Music2
+  Eye, Pencil, Check, X, Printer, Headphones, Video, Music2, Play, Pause
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { API_BASE, publicFetch } from '@/lib/api';
@@ -401,58 +401,281 @@ function StudentTutorialCard({ userId }) {
   const dismissedKey = 'la-student-tutorial-dismissed:' + (userId || 'guest');
   const [tutorial, setTutorial] = useState(null);
   const [dismissed, setDismissed] = useState(false);
+  const [panelOpen, setPanelOpen] = useState(false);
+  const [view, setView] = useState('menu');
   const [activeAudioId, setActiveAudioId] = useState('');
-  const [loadedAudioUrl, setLoadedAudioUrl] = useState('');
+  const [isPlaying, setIsPlaying] = useState(false);
+  const [isLoadingAudio, setIsLoadingAudio] = useState(false);
+  const [currentTime, setCurrentTime] = useState(0);
+  const [duration, setDuration] = useState(0);
+  const [audioError, setAudioError] = useState('');
+  const audioRef = useRef(null);
+
   useEffect(() => {
     try { setDismissed(window.localStorage.getItem(dismissedKey) === '1'); } catch { setDismissed(false); }
   }, [dismissedKey]);
+
   useEffect(() => {
     let active = true;
     publicFetch('/api/student-tutorial').then(r => r.ok ? r.json() : null)
-      .then(data => { if (active && data?.enabled) setTutorial(data); }).catch(() => {});
+      .then(data => { if (active && data?.enabled) setTutorial(data); })
+      .catch(() => {});
     return () => { active = false; };
   }, []);
-  const reopen = () => { try { window.localStorage.removeItem(dismissedKey); } catch {} setDismissed(false); };
-  const dismiss = () => { try { window.localStorage.setItem(dismissedKey, '1'); } catch {} setDismissed(true); };
-  if (!tutorial?.enabled) return null;
-  if (dismissed) return (
-    <div className="flex flex-col gap-3 rounded-2xl border border-primary/15 bg-card px-4 py-3 shadow-sm sm:flex-row sm:items-center sm:justify-between">
-      <div className="flex items-center gap-3"><span className="flex h-9 w-9 items-center justify-center rounded-xl bg-primary/10 text-primary"><BookOpen className="h-4 w-4" /></span><div><p className="text-sm font-semibold">Quick-start guide hidden</p><p className="text-xs text-muted-foreground">You can bring it back whenever you need help.</p></div></div>
-      <button type="button" onClick={reopen} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border-2 border-primary bg-primary px-5 py-2.5 text-sm font-bold text-primary-foreground sm:w-auto"><Eye className="h-4 w-4" /> Show guide</button>
+
+  const audioItems = Array.isArray(tutorial?.audio_items) && tutorial.audio_items.length ? tutorial.audio_items
+    : (tutorial?.format === 'audio' && tutorial.media_url ? [{ id:'legacy-audio', title:tutorial.title, media_url:tutorial.media_url }] : []);
+  const videoItems = Array.isArray(tutorial?.video_items) && tutorial.video_items.length ? tutorial.video_items
+    : (tutorial?.format === 'video' && tutorial.media_url ? [{ id:'legacy-video', title:tutorial.title, media_url:tutorial.media_url }] : []);
+  const availableAudio = audioItems.filter(item => typeof item?.media_url === 'string' && item.media_url.trim());
+  const availableVideo = videoItems.filter(item => typeof item?.media_url === 'string' && item.media_url.trim());
+  const defaultAudio = availableAudio.find(x => x.id === tutorial?.default_audio_id) || availableAudio.find(x => x.is_default) || availableAudio[0];
+  const selectedAudio = availableAudio.find(x => x.id === activeAudioId) || defaultAudio;
+
+  const embed = value => {
+    try {
+      const u = new URL(value);
+      const id = u.hostname.includes('youtu.be') ? u.pathname.slice(1)
+        : (u.hostname.includes('youtube.com') ? (u.searchParams.get('v') || u.pathname.split('/').filter(Boolean).pop()) : '');
+      return id ? 'https://www.youtube-nocookie.com/embed/' + id : '';
+    } catch { return ''; }
+  };
+
+  const stopAudio = useCallback(() => {
+    const audio = audioRef.current;
+    if (audio) {
+      audio.pause();
+      audio.currentTime = 0;
+      audio.removeAttribute('src');
+      audio.load();
+    }
+    setIsPlaying(false);
+    setIsLoadingAudio(false);
+    setCurrentTime(0);
+    setDuration(0);
+    setAudioError('');
+  }, []);
+
+  useEffect(() => () => {
+    const audio = audioRef.current;
+    if (audio) {
+      audio.pause();
+      audio.removeAttribute('src');
+      audio.load();
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!panelOpen) return undefined;
+    const handleKeyDown = event => {
+      if (event.key === 'Escape') {
+        stopAudio();
+        setPanelOpen(false);
+        setView('menu');
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [panelOpen, stopAudio]);
+
+  const reopen = () => {
+    try { window.localStorage.removeItem(dismissedKey); } catch {}
+    setDismissed(false);
+  };
+  const dismiss = () => {
+    stopAudio();
+    setPanelOpen(false);
+    setView('menu');
+    try { window.localStorage.setItem(dismissedKey, '1'); } catch {}
+    setDismissed(true);
+  };
+  const closePanel = () => {
+    stopAudio();
+    setPanelOpen(false);
+    setView('menu');
+  };
+  const openView = nextView => {
+    stopAudio();
+    setView(nextView);
+  };
+  const backToMenu = () => {
+    stopAudio();
+    setView('menu');
+  };
+  const selectAudio = id => {
+    stopAudio();
+    setActiveAudioId(id || '');
+  };
+
+  const toggleAudio = async () => {
+    const audio = audioRef.current;
+    if (!audio || !selectedAudio?.media_url) return;
+    setAudioError('');
+    if (!audio.paused) {
+      audio.pause();
+      setIsPlaying(false);
+      return;
+    }
+    if (audio.getAttribute('src') !== selectedAudio.media_url) {
+      audio.pause();
+      audio.currentTime = 0;
+      audio.src = selectedAudio.media_url;
+      audio.load();
+    }
+    setIsLoadingAudio(true);
+    try {
+      await audio.play();
+      setIsPlaying(true);
+    } catch {
+      setIsPlaying(false);
+      setIsLoadingAudio(false);
+      setAudioError('Unable to play this audio. Tap Play to try again.');
+    }
+  };
+
+  const formatTime = value => {
+    const seconds = Number.isFinite(value) ? Math.max(0, Math.floor(value)) : 0;
+    return Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0');
+  };
+
+  if (!tutorial?.enabled || (!availableAudio.length && !availableVideo.length)) return null;
+
+  const helper = (
+    <div className="pointer-events-none fixed inset-x-0 bottom-[calc(1rem+env(safe-area-inset-bottom))] z-[55] flex flex-col items-end gap-2 px-3 sm:bottom-4 sm:right-4 sm:left-auto sm:px-0">
+      {panelOpen && (
+        <section
+          role="dialog"
+          aria-modal="false"
+          aria-labelledby="student-guide-title"
+          className="pointer-events-auto flex max-h-[min(68dvh,34rem)] w-full flex-col overflow-hidden rounded-2xl border border-border bg-card text-card-foreground sm:w-[296px] sm:max-h-[min(70vh,36rem)]"
+        >
+          <header className="flex shrink-0 items-start justify-between gap-3 border-b border-border p-4">
+            <div className="min-w-0">
+              {view === 'menu' ? (
+                <>
+                  <h2 id="student-guide-title" className="truncate text-base font-bold">{tutorial.title || 'Quick start'}</h2>
+                  <p className="mt-1 line-clamp-2 text-xs text-muted-foreground">{tutorial.description || "Choose how you'd like to learn."}</p>
+                </>
+              ) : (
+                <>
+                  <button type="button" onClick={backToMenu} aria-label="Back to guide options" className="mb-1 inline-flex min-h-8 items-center gap-1 rounded-md text-xs font-medium text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+                    <ArrowLeft className="h-4 w-4" /> Back
+                  </button>
+                  <h2 id="student-guide-title" className="text-base font-bold">{view === 'listen' ? 'Audio guide' : 'Video guide'}</h2>
+                </>
+              )}
+            </div>
+            <button type="button" onClick={closePanel} aria-label="Close quick-start guide" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+              <X className="h-5 w-5" />
+            </button>
+          </header>
+
+          <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-3 sm:p-4">
+            {view === 'menu' && (
+              <div className="space-y-1">
+                {availableAudio.length > 0 && (
+                  <button type="button" onClick={() => openView('listen')} className="flex min-h-[68px] w-full items-center gap-3 rounded-xl p-2 text-left transition-colors hover:bg-muted/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+                    <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary"><Headphones className="h-5 w-5" /></span>
+                    <span className="min-w-0 flex-1"><span className="block text-sm font-semibold">Listen</span><span className="block text-xs text-muted-foreground">Audio guide</span></span>
+                    <ArrowRight className="h-4 w-4 shrink-0 text-muted-foreground" />
+                  </button>
+                )}
+                {availableVideo.length > 0 && (
+                  <button type="button" onClick={() => openView('watch')} className="flex min-h-[68px] w-full items-center gap-3 rounded-xl p-2 text-left transition-colors hover:bg-muted/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+                    <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary"><Video className="h-5 w-5" /></span>
+                    <span className="min-w-0 flex-1"><span className="block text-sm font-semibold">Watch</span><span className="block text-xs text-muted-foreground">Video guide</span></span>
+                    <ArrowRight className="h-4 w-4 shrink-0 text-muted-foreground" />
+                  </button>
+                )}
+              </div>
+            )}
+
+            {view === 'listen' && selectedAudio && (
+              <div className="space-y-4">
+                <div className="rounded-xl border border-border bg-muted/30 p-3">
+                  <p className="truncate text-sm font-semibold">{selectedAudio.title || 'Audio guide'}</p>
+                  <div className="mt-4 flex items-center gap-3">
+                    <button type="button" onClick={toggleAudio} aria-label={isPlaying ? 'Pause audio guide' : 'Play audio guide'} className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground transition-opacity hover:opacity-90 disabled:opacity-70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2">
+                      {isLoadingAudio ? <Loader2 className="h-5 w-5 animate-spin" /> : isPlaying ? <Pause className="h-5 w-5" /> : <Play className="ml-0.5 h-5 w-5" />}
+                    </button>
+                    <div className="min-w-0 flex-1">
+                      <div className="h-1.5 overflow-hidden rounded-full bg-muted">
+                        <div className="h-full rounded-full bg-primary transition-[width]" style={{ width: duration ? (currentTime / duration * 100) + '%' : '0%' }} />
+                      </div>
+                      <div className="mt-1 flex justify-between text-[11px] tabular-nums text-muted-foreground"><span>{formatTime(currentTime)}</span><span>{formatTime(duration)}</span></div>
+                    </div>
+                  </div>
+                  {audioError && <p role="alert" className="mt-2 text-xs text-destructive">{audioError}</p>}
+                  <audio
+                    ref={audioRef}
+                    preload="none"
+                    onTimeUpdate={event => setCurrentTime(event.currentTarget.currentTime || 0)}
+                    onLoadedMetadata={event => setDuration(Number.isFinite(event.currentTarget.duration) ? event.currentTarget.duration : 0)}
+                    onWaiting={() => setIsLoadingAudio(true)}
+                    onCanPlay={() => setIsLoadingAudio(false)}
+                    onPlaying={() => { setIsLoadingAudio(false); setIsPlaying(true); }}
+                    onPause={() => { setIsPlaying(false); setIsLoadingAudio(false); }}
+                    onEnded={() => { const audio = audioRef.current; if (audio) audio.currentTime = 0; setCurrentTime(0); setIsPlaying(false); setIsLoadingAudio(false); }}
+                    className="hidden"
+                  />
+                </div>
+                {availableAudio.length > 1 && (
+                  <div className="flex flex-wrap gap-2">
+                    {availableAudio.map((item, index) => (
+                      <button key={item.id || item.media_url || index} type="button" onClick={() => selectAudio(item.id || '')} aria-pressed={(selectedAudio?.id || '') === (item.id || '')} className={cn('inline-flex min-h-10 items-center gap-1.5 rounded-full border px-3 py-2 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary', (selectedAudio?.id || '') === (item.id || '') ? 'border-primary bg-primary/10 text-primary' : 'border-border bg-background text-muted-foreground hover:bg-muted')}>
+                        <Music2 className="h-3.5 w-3.5" />{item.title || ('Audio ' + (index + 1))}
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
+
+            {view === 'watch' && (
+              <div className="space-y-3">
+                {availableVideo.map((item, index) => {
+                  const src = embed(item.media_url);
+                  return (
+                    <div key={item.id || item.media_url || index} className="overflow-hidden rounded-xl border border-border bg-background">
+                      {src ? (
+                        <div className="aspect-video bg-black">
+                          <iframe title={item.title || 'Student tutorial'} src={src} className="h-full w-full" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowFullScreen loading="lazy" />
+                        </div>
+                      ) : (
+                        <video className="aspect-video w-full bg-black object-contain" controls preload="none" playsInline src={item.media_url}>Video playback is not supported.</video>
+                      )}
+                      <p className="p-3 text-sm font-semibold">{item.title || ('Video guide ' + (index + 1))}</p>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+
+          {view === 'menu' && (
+            <footer className="shrink-0 border-t border-border px-4 py-2">
+              <button type="button" onClick={dismiss} className="flex min-h-10 w-full items-center justify-center rounded-lg text-xs font-medium text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">Hide this helper</button>
+            </footer>
+          )}
+        </section>
+      )}
+
+      <div className="pointer-events-auto flex justify-end">
+        {dismissed ? (
+          <button type="button" onClick={reopen} title="Show guide" aria-label="Show guide" className="flex h-11 w-11 items-center justify-center rounded-full border border-border bg-primary text-primary-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2">
+            <BookOpen className="h-5 w-5" />
+          </button>
+        ) : (
+          <button type="button" onClick={() => { if (panelOpen) closePanel(); else { setView('menu'); setPanelOpen(true); } }} aria-label={panelOpen ? 'Close quick-start guide' : 'Open quick-start guide'} aria-expanded={panelOpen} className="inline-flex h-11 items-center justify-center gap-2 rounded-full bg-primary px-4 text-sm font-semibold text-primary-foreground transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2">
+            {panelOpen ? <><X className="h-4 w-4" /> Close</> : <><Play className="h-4 w-4" /> Guide</>}
+          </button>
+        )}
+      </div>
     </div>
   );
-  const audioItems = Array.isArray(tutorial.audio_items) && tutorial.audio_items.length ? tutorial.audio_items
-    : (tutorial.format === 'audio' && tutorial.media_url ? [{ id:'legacy-audio', title:tutorial.title, media_url:tutorial.media_url }] : []);
-  const videoItems = Array.isArray(tutorial.video_items) && tutorial.video_items.length ? tutorial.video_items
-    : (tutorial.format === 'video' && tutorial.media_url ? [{ id:'legacy-video', title:tutorial.title, media_url:tutorial.media_url }] : []);
-  const defaultAudio = audioItems.find(x => x.id === tutorial.default_audio_id) || audioItems.find(x => x.is_default) || audioItems[0];
-  const selectedAudio = audioItems.find(x => x.id === activeAudioId) || defaultAudio;
-  const embed = value => {
-    try { const u = new URL(value); const id = u.hostname.includes('youtu.be') ? u.pathname.slice(1) : (u.hostname.includes('youtube.com') ? (u.searchParams.get('v') || u.pathname.split('/').filter(Boolean).pop()) : ''); return id ? 'https://www.youtube-nocookie.com/embed/' + id : ''; } catch { return ''; }
-  };
-  return (
-    <section aria-labelledby="student-guide-title" className="relative isolate overflow-hidden rounded-2xl border border-primary/20 bg-gradient-to-br from-primary/[0.07] via-card to-accent/[0.06] shadow-sm">
-      <div className="relative p-4 sm:p-5 lg:p-6">
-        <div className="flex items-center justify-between gap-3">
-          <div className="flex min-w-0 items-center gap-3"><span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-primary text-primary-foreground"><BookOpen className="h-5 w-5" /></span><div className="min-w-0"><p className="text-[10px] font-bold uppercase tracking-[0.17em] text-primary">Your quick-start guide</p><h2 id="student-guide-title" className="text-lg font-bold">{tutorial.title || 'How LearnAfrica Works'}</h2>{tutorial.description && <p className="mt-1 text-xs text-muted-foreground">{tutorial.description}</p>}</div></div>
-          <button type="button" onClick={dismiss} className="inline-flex min-h-10 shrink-0 items-center gap-2 rounded-xl border border-border bg-background/80 px-3 py-2 text-xs font-semibold text-muted-foreground hover:text-primary"><EyeOff className="h-4 w-4" /> Hide</button>
-        </div>
-        {tutorial.display_order === 'video' ? <>{videoItems.length > 0 && <div className="mt-4"><div className="mb-3 flex items-center gap-2"><span className="flex h-9 w-9 items-center justify-center rounded-xl bg-primary/10 text-primary"><Video className="h-4 w-4" /></span><div><p className="text-sm font-bold">Watch the video guide</p><p className="text-xs text-muted-foreground">See the steps in action.</p></div></div><div className="grid gap-3 sm:grid-cols-2">{videoItems.map((item,i) => { const src=embed(item.media_url); return <div key={item.id || item.media_url || i} className="overflow-hidden rounded-xl border border-border bg-background shadow-sm">{src ? <div className="aspect-video bg-black"><iframe title={item.title || 'Student tutorial'} src={src} className="h-full w-full" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowFullScreen loading="lazy" /></div> : <video className="aspect-video w-full bg-black object-contain" controls preload="none" playsInline src={item.media_url}>Video playback is not supported.</video>}<p className="p-3 text-sm font-semibold">{'Video guide ' + (i+1)}</p></div>; })}</div></div>}{audioItems.length > 0 && <div className="mt-5 rounded-2xl border border-primary/20 bg-background/90 p-3 shadow-sm sm:p-4">
-          <div className="flex items-center gap-3"><span className="flex h-12 w-12 items-center justify-center rounded-xl bg-primary/10 text-primary sm:h-14 sm:w-14"><Headphones className="h-7 w-7" /></span><div><p className="text-sm font-bold">Listen to the student guide</p><p className="text-xs text-muted-foreground">Press play and follow along as you explore LearnAfrica.</p></div></div>
-          {selectedAudio && <div className="mt-3 rounded-xl bg-muted/40 p-3"><div className="mb-2 flex items-center justify-between gap-2"><p className="truncate text-sm font-semibold">Audio guide</p></div>{loadedAudioUrl === selectedAudio.media_url ? <audio key={selectedAudio.media_url} className="w-full" controls preload="none" src={selectedAudio.media_url}>Audio playback is not supported by this browser.</audio> : <button type="button" onClick={() => setLoadedAudioUrl(selectedAudio.media_url)} className="inline-flex min-h-11 items-center justify-center rounded-xl border border-primary bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground">Load audio player</button>}</div>}
-          {audioItems.length > 1 && <div className="mt-3 flex flex-wrap gap-2">{audioItems.map((item,i) => <button key={item.id || item.media_url} type="button" onClick={() => setActiveAudioId(item.id || '')} className={cn('inline-flex items-center gap-2 rounded-full border px-3 py-2 text-xs font-medium', (selectedAudio?.id || '') === (item.id || '') ? 'border-primary bg-primary/10 text-primary' : 'border-border bg-background text-muted-foreground')}><Music2 className="h-3.5 w-3.5" />{'Audio ' + (i+1)}</button>)}</div>}
-        </div>}</> : <>{audioItems.length > 0 && <div className="mt-5 rounded-2xl border border-primary/20 bg-background/90 p-3 shadow-sm sm:p-4">
-          <div className="flex items-center gap-3"><span className="flex h-12 w-12 items-center justify-center rounded-xl bg-primary/10 text-primary sm:h-14 sm:w-14"><Headphones className="h-7 w-7" /></span><div><p className="text-sm font-bold">Listen to the student guide</p><p className="text-xs text-muted-foreground">Press play and follow along as you explore LearnAfrica.</p></div></div>
-          {selectedAudio && <div className="mt-3 rounded-xl bg-muted/40 p-3"><div className="mb-2 flex items-center justify-between gap-2"><p className="truncate text-sm font-semibold">Audio guide</p></div>{loadedAudioUrl === selectedAudio.media_url ? <audio key={selectedAudio.media_url} className="w-full" controls preload="none" src={selectedAudio.media_url}>Audio playback is not supported by this browser.</audio> : <button type="button" onClick={() => setLoadedAudioUrl(selectedAudio.media_url)} className="inline-flex min-h-11 items-center justify-center rounded-xl border border-primary bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground">Load audio player</button>}</div>}
-          {audioItems.length > 1 && <div className="mt-3 flex flex-wrap gap-2">{audioItems.map((item,i) => <button key={item.id || item.media_url} type="button" onClick={() => setActiveAudioId(item.id || '')} className={cn('inline-flex items-center gap-2 rounded-full border px-3 py-2 text-xs font-medium', (selectedAudio?.id || '') === (item.id || '') ? 'border-primary bg-primary/10 text-primary' : 'border-border bg-background text-muted-foreground')}><Music2 className="h-3.5 w-3.5" />{item.title || ('Audio ' + (i+1))}</button>)}</div>}
-        </div>}{videoItems.length > 0 && <div className="mt-4"><div className="mb-3 flex items-center gap-2"><span className="flex h-9 w-9 items-center justify-center rounded-xl bg-primary/10 text-primary"><Video className="h-4 w-4" /></span><div><p className="text-sm font-bold">Watch the video guide</p><p className="text-xs text-muted-foreground">See the steps in action.</p></div></div><div className="grid gap-3 sm:grid-cols-2">{videoItems.map((item,i) => { const src=embed(item.media_url); return <div key={item.id || item.media_url || i} className="overflow-hidden rounded-xl border border-border bg-background shadow-sm">{src ? <div className="aspect-video bg-black"><iframe title={item.title || 'Student tutorial'} src={src} className="h-full w-full" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowFullScreen loading="lazy" /></div> : <video className="aspect-video w-full bg-black object-contain" controls preload="none" playsInline src={item.media_url}>Video playback is not supported.</video>}<p className="p-3 text-sm font-semibold">{item.title || ('Video guide ' + (i+1))}</p></div>; })}</div></div>}</>}
-        {!audioItems.length && !videoItems.length && <p className="mt-4 rounded-xl border border-dashed border-border p-4 text-sm text-muted-foreground">Your student audio and video guides will appear here.</p>}
-        <div className="mt-4 border-t border-primary/10 pt-3 text-[11px] text-muted-foreground">You can hide this guide and bring it back whenever you need it.</div>
-      </div>
-    </section>
-  );
-}
 
+  return createPortal(helper, document.body);
+}
 // ── Main Dashboard ─────────────────────────────────────────────────────────
 export default function StudentDashboard() {
   const { user, courses, isLoading } = useAuth();
