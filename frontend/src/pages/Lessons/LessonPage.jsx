@@ -1079,9 +1079,8 @@ export function LessonPage() {
           desktopContentsOpen ? 'lg:w-80 lg:translate-x-0' : 'lg:w-0 lg:translate-x-full lg:overflow-hidden lg:border-0'
         )}>
           <div className="flex flex-col h-full shadow-2xl lg:shadow-none">
-            <div className="border-b p-4 lg:hidden"><h3 className="font-bold tracking-tight">Course Content</h3></div>
-            <div className="shrink-0 p-4 pb-2">
-              <div className="mb-3 flex items-center gap-3 rounded-xl border border-border bg-background/70 p-3">
+            <div className="shrink-0 px-4 pt-4 pb-1">
+              <div className="mb-2 flex items-center gap-3 rounded-xl border border-border bg-background/70 p-3">
                 <div className="relative h-14 w-14 shrink-0">
                   <svg viewBox="0 0 48 48" className="h-14 w-14 -rotate-90" aria-label={`Course progress ${allLessons.length ? Math.round(allLessons.filter(l => l.is_completed || l.isCompleted).length / allLessons.length * 100) : 0}%`}>
                     <circle cx="24" cy="24" r="19" fill="none" stroke="currentColor" strokeWidth="4" className="text-muted/80" />
@@ -1094,11 +1093,11 @@ export function LessonPage() {
                   <p className="text-xs text-muted-foreground">{allLessons.filter(l => l.is_completed || l.isCompleted).length} of {allLessons.length} lessons completed</p>
                 </div>
               </div>
-              <h3 className="font-black text-3xs uppercase tracking-[0.2em] px-2 hidden lg:block text-muted-foreground">
-                Course content
+              <h3 className="px-2 text-[10px] font-black uppercase tracking-[0.2em] text-muted-foreground">
+                Course Content
               </h3>
             </div>
-            <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pb-4 pt-2">
+            <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pb-4 pt-1">
               {sections.length > 0 ? (
                 <SidebarContent
                   sections={sections}
