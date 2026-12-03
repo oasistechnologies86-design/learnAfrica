@@ -748,9 +748,11 @@ def create_app() -> Flask:
         if row is None:
             return {}
         d = dict(row)
-        for k, v in d.items():
+        for k, v in list(d.items()):
             if hasattr(v, 'isoformat'):  # datetime, date
                 d[k] = v.isoformat()
+            elif k in ('avatar', 'instructor_avatar', 'user_avatar', 'fresh_instructor_avatar'):
+                d[k] = _public_avatar_url(v)
         return d
 
     def safe_list(rows):
@@ -2212,7 +2214,7 @@ def create_app() -> Flask:
                 if not original_id:
                     original_id = row['from_instructor_id']
                 db.execute("UPDATE courses SET instructor_id=?,instructor_name=?,instructor_avatar=?,original_instructor_id=?,updated_at=CURRENT_TIMESTAMP WHERE id=?",
-                    (recipient['id'], recipient['name'], recipient['avatar'], original_id, row['course_id']))
+                    (recipient['id'], recipient['name'], _public_avatar_url(recipient['avatar']), original_id, row['course_id']))
                 db.execute("UPDATE live_sessions SET instructor_id=? WHERE course_id=?", (recipient['id'], row['course_id']))
                 db.execute("UPDATE coupons SET created_by=? WHERE course_id=? AND created_by=?", (recipient['id'], row['course_id'], row['from_instructor_id']))
                 if earnings_action == 'reassign_unpaid':
@@ -3743,7 +3745,7 @@ def create_app() -> Flask:
                           has_resources,thumbnail,rating,num_reviews,min_time_seconds,enforce_min_time,weeks_required,course_code,is_visible)
                           VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,0)''',
                        (cid, d['title'], d['description'], g.current_user['user_id'],
-                        ins['name'], ins['avatar'],
+                        ins['name'], _public_avatar_url(ins['avatar']),
                         d['category'], d['difficulty'], d.get('duration','TBD'),
                         price, 1 if price == 0 else 0,
                         int(bool(d.get('hasCertificate'))),
