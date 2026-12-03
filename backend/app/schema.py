@@ -195,12 +195,16 @@ def full_user(db, uid: str, use_postgres: bool) -> dict:
         (uid,)
     ).fetchall()
 
+    avatar_value = str(_safe_get(u, 'avatar') or '').strip()
+    if avatar_value.lower().startswith('data:image/'):
+        avatar_value = '/placeholder-user.jpg'
+
     result = {
         'id':               u['id'],
         'name':             u['name'],
         'email':            u['email'],
         'role':             u['role'],
-        'avatar':           (_safe_get(u, 'avatar') or ''),
+        'avatar':           avatar_value,
         'phone':            (_safe_get(u, 'phone') or ''),
         'bio':              (_safe_get(u, 'bio') or ''),
         'location':         (_safe_get(u, 'location') or ''),
