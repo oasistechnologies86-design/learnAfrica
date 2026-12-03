@@ -541,7 +541,7 @@ function StudentTutorialCard({ userId }) {
   if (!tutorial?.enabled || (!availableAudio.length && !availableVideo.length)) return null;
 
   const helper = (
-    <div className="pointer-events-none fixed inset-x-0 bottom-[calc(4.75rem+env(safe-area-inset-bottom))] z-[90] flex flex-col items-end gap-2 px-3 sm:bottom-4 sm:right-4 sm:left-auto sm:px-0">
+    <div className="pointer-events-none fixed inset-x-0 bottom-[calc(1rem+env(safe-area-inset-bottom))] z-[55] flex flex-col items-end gap-2 px-3 sm:bottom-4 sm:right-4 sm:left-auto sm:px-0">
       {panelOpen && (
         <section
           role="dialog"
