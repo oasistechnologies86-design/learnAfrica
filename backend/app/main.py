@@ -2452,8 +2452,29 @@ def create_app() -> Flask:
         base_sql += ' ORDER BY real_enrollments DESC'
 
         rows = db.execute(base_sql, tuple(params)).fetchall()
-        # Fetch all tags and outcomes in bulk to avoid N+1 queries
+        # Load course metadata in three bounded queries instead of issuing
+        # three extra database reads for every course (N+1 query pattern).
         all_ids = [r['id'] for r in rows]
+        tags_by_course, outcomes_by_course, seconds_by_course = {}, {}, {}
+        if all_ids:
+            placeholders = ','.join(['?'] * len(all_ids))
+            for item in db.execute(
+                f'SELECT course_id, tag FROM course_tags WHERE course_id IN ({placeholders})',
+                tuple(all_ids)
+            ).fetchall():
+                tags_by_course.setdefault(item['course_id'], []).append(item['tag'])
+            for item in db.execute(
+                f'SELECT course_id, outcome FROM course_outcomes WHERE course_id IN ({placeholders})',
+                tuple(all_ids)
+            ).fetchall():
+                outcomes_by_course.setdefault(item['course_id'], []).append(item['outcome'])
+            for item in db.execute(
+                f'SELECT course_id, COALESCE(SUM(duration_seconds),0) AS total_seconds '
+                f'FROM lessons WHERE course_id IN ({placeholders}) GROUP BY course_id',
+                tuple(all_ids)
+            ).fetchall():
+                seconds_by_course[item['course_id']] = int(item['total_seconds'] or 0)
+
         courses = []
         for r in rows:
             cd = safe_dict(r)
@@ -2476,23 +2497,10 @@ def create_app() -> Flask:
             cd.pop('fresh_instructor_bio', None)
             cd.pop('fresh_instructor_location', None)
             cd.pop('fresh_instructor_website', None)
-            cd['tags'] = [
-                x['tag'] for x in
-                db.execute('SELECT tag FROM course_tags WHERE course_id=?', (cd['id'],)).fetchall()
-            ]
-            cd['learningOutcomes'] = [
-                x['outcome'] for x in
-                db.execute('SELECT outcome FROM course_outcomes WHERE course_id=?', (cd['id'],)).fetchall()
-            ]
-            # Auto-sum total lesson seconds for "Hours required"
-            try:
-                tot = db.execute(
-                    'SELECT COALESCE(SUM(duration_seconds),0) as t FROM lessons WHERE course_id=?',
-                    (cd['id'],)
-                ).fetchone()
-                cd['hours_required_seconds'] = int(tot['t'] or 0) if tot else 0
-            except Exception:
-                cd['hours_required_seconds'] = 0
+            cd['tags'] = tags_by_course.get(cd['id'], [])
+            cd['learningOutcomes'] = outcomes_by_course.get(cd['id'], [])
+            # Auto-sum total lesson seconds for "Hours required".
+            cd['hours_required_seconds'] = seconds_by_course.get(cd['id'], 0)
             courses.append(cd)
         # Ensure every course has a thumbnail (auto-generated for those without)
         for _cd in courses:
