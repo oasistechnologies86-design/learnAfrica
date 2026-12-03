@@ -614,7 +614,7 @@ function StudentTutorialCard({ userId }) {
                     onWaiting={() => setIsLoadingAudio(true)}
                     onCanPlay={() => setIsLoadingAudio(false)}
                     onPlaying={() => { setIsLoadingAudio(false); setIsPlaying(true); }}
-                    onPause={() => setIsPlaying(false)}
+                    onPause={() => { setIsPlaying(false); setIsLoadingAudio(false); }}
                     onEnded={() => { const audio = audioRef.current; if (audio) audio.currentTime = 0; setCurrentTime(0); setIsPlaying(false); setIsLoadingAudio(false); }}
                     className="hidden"
                   />
