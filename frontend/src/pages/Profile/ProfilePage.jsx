@@ -162,6 +162,7 @@ export default function ProfilePage() {
   const [isEditing,    setIsEditing]    = useState(false);
   const [isSaving,     setIsSaving]     = useState(false);
   const [previewImage, setPreviewImage] = useState(null);
+  const [selectedAvatarFile, setSelectedAvatarFile] = useState(null);
   const [formData,     setFormData]     = useState({
     name: '', email: '', phone: '', bio: '', location: '', website: '', specialisation: '',
   });
@@ -287,6 +288,7 @@ export default function ProfilePage() {
       window.LearnAfricaDialog.alert('Image too large (max 5MB)');
       return;
     }
+    setSelectedAvatarFile(file);
     const reader = new FileReader();
     reader.onloadend = () => setPreviewImage(reader.result);
     reader.readAsDataURL(file);
@@ -301,7 +303,24 @@ export default function ProfilePage() {
     }
     setIsSaving(true);
     try {
-      // Specialisation goes to both legacy and primary column for backward compat
+      let avatarUrl = user?.avatar || '';
+      if (selectedAvatarFile) {
+        const uploadForm = new FormData();
+        uploadForm.append('file', selectedAvatarFile);
+        const token = sessionStorage.getItem('auth_token');
+        const uploadResponse = await fetch(`${API_BASE}/api/upload/avatar`, {
+          method: 'POST',
+          headers: { Authorization: `Bearer ${token}` },
+          body: uploadForm,
+        });
+        const uploadData = await uploadResponse.json();
+        if (!uploadResponse.ok) {
+          throw new Error(uploadData.error || 'Failed to upload profile image.');
+        }
+        avatarUrl = uploadData.url || '';
+      }
+      // Specialisation goes to both legacy and primary column for backward compat.
+      // The image is uploaded as a file and only its URL is saved in the profile.
       await updateUser({
         name: formData.name,
         phone: formData.phone,
@@ -310,8 +329,10 @@ export default function ProfilePage() {
         website: formData.website,
         instructor_title: formData.specialisation,
         instructor_field: formData.specialisation,
-        avatar: previewImage || user?.avatar
+        avatar: avatarUrl
       });
+      setPreviewImage(null);
+      setSelectedAvatarFile(null);
       setIsEditing(false);
     } catch (err) { console.error('Profile save failed:', err); }
     finally { setIsSaving(false); }
