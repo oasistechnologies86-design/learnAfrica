@@ -2214,7 +2214,7 @@ def create_app() -> Flask:
             return jsonify({'error': 'This request is no longer awaiting Admin review.'}), 409
         if decision == 'approve' and row['recipient_status'] != 'accepted':
             return jsonify({'error': 'The selected recipient must accept before Admin can approve the transfer.'}), 409
-        course = db.execute("SELECT id, instructor_id FROM courses WHERE id=?", (row['course_id'],)).fetchone()
+        course = db.execute("SELECT * FROM courses WHERE id=?", (row['course_id'],)).fetchone()
         recipient = _transfer_recipient(db, row['to_instructor_id'])
         if decision == 'approve':
             if not course or course['instructor_id'] != row['from_instructor_id']:
