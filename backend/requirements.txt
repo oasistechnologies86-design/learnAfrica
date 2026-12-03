@@ -11,11 +11,6 @@ python-socketio==5.17.0
 eventlet==0.41.2
 
 # Production server
-# NOTE: gunicorn is intentionally kept on the 23.x line. gunicorn 26.x REMOVED
-# the built-in eventlet worker (`--worker-class eventlet`), which is what
-# render.yaml starts the app with. Upgrading gunicorn without first migrating
-# off eventlet (e.g. to gevent or a threaded worker) would crash the web
-# service on boot. gunicorn 23.0.0 has no known advisories.
 gunicorn==23.0.0
 
 # Authentication
