@@ -541,14 +541,16 @@ function StudentTutorialCard({ userId }) {
   if (!tutorial?.enabled || (!availableAudio.length && !availableVideo.length)) return null;
 
   const helper = (
-    <div className="pointer-events-none fixed inset-x-0 bottom-[calc(1rem+env(safe-area-inset-bottom))] z-[55] flex flex-col items-end gap-2 px-3 sm:bottom-4 sm:right-4 sm:left-auto sm:px-0">
+    <div className="pointer-events-none fixed inset-0 z-[80]">
       {panelOpen && (
-        <section
-          role="dialog"
-          aria-modal="false"
-          aria-labelledby="student-guide-title"
-          className="pointer-events-auto flex max-h-[min(68dvh,34rem)] w-full flex-col overflow-hidden rounded-2xl border border-border bg-card text-card-foreground sm:w-[296px] sm:max-h-[min(70vh,36rem)]"
-        >
+        <div className="pointer-events-auto absolute inset-0 flex items-center justify-center p-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] sm:p-6">
+          <button type="button" aria-label="Close guide" onClick={closePanel} className="absolute inset-0 cursor-default bg-slate-950/60 backdrop-blur-[3px]" />
+          <section
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="student-guide-title"
+            className="relative z-10 flex max-h-[min(82dvh,42rem)] w-full max-w-lg flex-col overflow-hidden rounded-2xl border border-border bg-card text-card-foreground shadow-2xl sm:max-h-[min(84vh,44rem)]"
+          >
           <header className="flex shrink-0 items-start justify-between gap-3 border-b border-border p-4">
             <div className="min-w-0">
               {view === 'menu' ? (
@@ -657,16 +659,17 @@ function StudentTutorialCard({ userId }) {
               <button type="button" onClick={dismiss} className="flex min-h-10 w-full items-center justify-center rounded-lg text-xs font-medium text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">Hide this helper</button>
             </footer>
           )}
-        </section>
+          </section>
+        </div>
       )}
 
-      <div className="pointer-events-auto flex justify-end">
+      <div className="pointer-events-auto absolute bottom-[calc(1rem+env(safe-area-inset-bottom))] right-4 sm:bottom-6 sm:right-6">
         {dismissed ? (
           <button type="button" onClick={reopen} title="Show guide" aria-label="Show guide" className="flex h-11 w-11 items-center justify-center rounded-full border border-border bg-primary text-primary-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2">
             <BookOpen className="h-5 w-5" />
           </button>
         ) : (
-          <button type="button" onClick={() => { if (panelOpen) closePanel(); else { setView('menu'); setPanelOpen(true); } }} aria-label={panelOpen ? 'Close quick-start guide' : 'Open quick-start guide'} aria-expanded={panelOpen} className="inline-flex h-11 items-center justify-center gap-2 rounded-full bg-primary px-4 text-sm font-semibold text-primary-foreground transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2">
+          <button type="button" onClick={() => { if (panelOpen) closePanel(); else { setView('menu'); setPanelOpen(true); } }} aria-label={panelOpen ? 'Close quick-start guide' : 'Open quick-start guide'} aria-expanded={panelOpen} className="inline-flex h-11 items-center justify-center gap-2 rounded-full border border-white/25 bg-primary px-5 text-sm font-semibold text-primary-foreground shadow-[0_0_0_1px_rgba(16,185,129,0.18),0_6px_24px_rgba(16,185,129,0.32)] transition-all hover:-translate-y-0.5 hover:shadow-[0_0_0_1px_rgba(16,185,129,0.3),0_8px_30px_rgba(16,185,129,0.42)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2">
             {panelOpen ? <><X className="h-4 w-4" /> Close</> : <><Play className="h-4 w-4" /> Guide</>}
           </button>
         )}
