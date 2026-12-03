@@ -176,7 +176,13 @@ def full_user(db, uid: str, use_postgres: bool) -> dict:
     """
     ph = '%s' if use_postgres else '?'
     u = db.execute(
-        'SELECT * FROM users WHERE id=' + ph, (uid,)
+        "SELECT id, name, email, role, "
+        "CASE WHEN LOWER(COALESCE(avatar, '')) LIKE 'data:image/%' "
+        "THEN '/placeholder-user.jpg' ELSE avatar END AS avatar, "
+        "phone, bio, location, website, instructor_title, instructor_field, "
+        "instructor_status, payment_method, payment_details "
+        "FROM users WHERE id=" + ph,
+        (uid,)
     ).fetchone()
     if not u:
         return {}
