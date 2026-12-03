@@ -30,6 +30,7 @@ os.environ.setdefault('SECRET_KEY', 'test-secret-not-for-production')
 from app import create_app  # noqa: E402
 from app.main import socketio  # noqa: E402,F401
 from app.database import init_db, get_db  # noqa: E402
+from app.schema import full_user  # noqa: E402
 from app import email_service  # noqa: E402
 from app.sanitize import sanitize_html, contains_html_or_script, matches_extension  # noqa: E402
 from werkzeug.security import generate_password_hash  # noqa: E402
@@ -118,6 +119,10 @@ with app.app_context():
     db = get_db()
     _stored_avatar = db.execute("SELECT avatar FROM users WHERE id='ins1'").fetchone()['avatar']
 check('rejected inline avatar leaves stored profile image unchanged', _stored_avatar == _LEGACY_AVATAR)
+with app.app_context():
+    db = get_db()
+    _auth_user = full_user(db, 'ins1', False)
+check('authenticated user payload replaces legacy base64 avatar', _auth_user.get('avatar') == '/placeholder-user.jpg')
 
 
 # ── 1. Paid content withheld from non-enrolled viewers ───────────────────────
