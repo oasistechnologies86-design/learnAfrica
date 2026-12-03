@@ -1,5 +1,10 @@
 import eventlet
-eventlet.monkey_patch()
+
+# Match Gunicorn's EventletWorker setup: keep os unpatched. Gunicorn's master
+# uses os.write() for its signal wakeup pipe; replacing it with eventlet.green
+# os.write can raise "do not call blocking functions from the mainloop" while
+# the arbiter is handling a restart or shutdown.
+eventlet.monkey_patch(os=False)
 
 import os, sys, traceback
 from dotenv import load_dotenv

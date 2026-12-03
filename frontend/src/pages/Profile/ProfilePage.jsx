@@ -22,6 +22,43 @@ const authedFetch = (url) => {
   return fetch(`${API_BASE}${url}`, { headers: { Authorization: `Bearer ${token}` } });
 };
 
+/**
+ * Keep profile pictures small before they enter Storage. GIFs are preserved
+ * as-is so animated avatars do not silently become still images.
+ */
+async function compressAvatarForUpload(file) {
+  if (!file || file.type === 'image/gif' || typeof createImageBitmap !== 'function') {
+    return file;
+  }
+  let bitmap;
+  try {
+    bitmap = await createImageBitmap(file);
+    const maxDimension = 512;
+    const scale = Math.min(1, maxDimension / Math.max(bitmap.width, bitmap.height));
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+    canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+    const context = canvas.getContext('2d');
+    if (!context) return file;
+    context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+    const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/webp', 0.82));
+    // Some browsers may fall back to PNG when WebP encoding is unavailable.
+    // Keep the original file unless the encoded MIME type matches the suffix.
+    if (!blob || blob.type !== 'image/webp' || blob.size >= file.size) return file;
+    const baseName = file.name.replace(/\\.[^.]+$/, '') || 'profile-avatar';
+    return new File([blob], `${baseName}.webp`, {
+      type: blob.type,
+      lastModified: Date.now(),
+    });
+  } catch {
+    // Keep the existing upload path working on browsers that cannot decode or
+    // encode a particular image format.
+    return file;
+  } finally {
+    bitmap?.close?.();
+  }
+}
+
 // ── Read-only identity display ────────────────────────────────────────────────
 function IdentityField({ label, value }) {
   return (
@@ -162,6 +199,7 @@ export default function ProfilePage() {
   const [isEditing,    setIsEditing]    = useState(false);
   const [isSaving,     setIsSaving]     = useState(false);
   const [previewImage, setPreviewImage] = useState(null);
+  const [selectedAvatarFile, setSelectedAvatarFile] = useState(null);
   const [formData,     setFormData]     = useState({
     name: '', email: '', phone: '', bio: '', location: '', website: '', specialisation: '',
   });
@@ -287,6 +325,7 @@ export default function ProfilePage() {
       window.LearnAfricaDialog.alert('Image too large (max 5MB)');
       return;
     }
+    setSelectedAvatarFile(file);
     const reader = new FileReader();
     reader.onloadend = () => setPreviewImage(reader.result);
     reader.readAsDataURL(file);
@@ -301,8 +340,26 @@ export default function ProfilePage() {
     }
     setIsSaving(true);
     try {
-      // Specialisation goes to both legacy and primary column for backward compat
-      await updateUser({
+      let avatarUrl = user?.avatar || '';
+      if (selectedAvatarFile) {
+        const uploadForm = new FormData();
+        const optimizedAvatar = await compressAvatarForUpload(selectedAvatarFile);
+        uploadForm.append('file', optimizedAvatar);
+        const token = sessionStorage.getItem('auth_token');
+        const uploadResponse = await fetch(`${API_BASE}/api/upload/avatar`, {
+          method: 'POST',
+          headers: { Authorization: `Bearer ${token}` },
+          body: uploadForm,
+        });
+        const uploadData = await uploadResponse.json();
+        if (!uploadResponse.ok) {
+          throw new Error(uploadData.error || 'Failed to upload profile image.');
+        }
+        avatarUrl = uploadData.url || '';
+      }
+      // Specialisation goes to both legacy and primary column for backward compat.
+      // The image is uploaded as a file and only its URL is saved in the profile.
+      const profileUpdate = {
         name: formData.name,
         phone: formData.phone,
         bio: formData.bio,
@@ -310,8 +367,11 @@ export default function ProfilePage() {
         website: formData.website,
         instructor_title: formData.specialisation,
         instructor_field: formData.specialisation,
-        avatar: previewImage || user?.avatar
-      });
+      };
+      if (selectedAvatarFile) profileUpdate.avatar = avatarUrl;
+      await updateUser(profileUpdate);
+      setPreviewImage(null);
+      setSelectedAvatarFile(null);
       setIsEditing(false);
     } catch (err) { console.error('Profile save failed:', err); }
     finally { setIsSaving(false); }

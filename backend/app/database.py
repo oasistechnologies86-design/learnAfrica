@@ -8,9 +8,29 @@ Supports TWO databases:
 Both are accessed through the same get_db() interface so ALL routes work
 identically regardless of which database is being used.
 """
-import os, re
+import os, re, hashlib
 import sqlite3 as _sq
-from flask import g
+from flask import g, current_app, has_app_context
+
+# Process-local schema safety-net cache. The production worker uses one database
+# per process; cache successful checks so request handlers do not repeatedly
+# query information_schema for columns that have already been verified.
+_SCHEMA_COLUMN_CACHE = set()
+_TRANSACTION_TABLES_READY = set()
+
+
+def _schema_cache_scope(is_pg):
+    if has_app_context():
+        if is_pg:
+            dsn = str(current_app.config.get('DATABASE_URL') or os.environ.get('DATABASE_URL', ''))
+            identity = hashlib.sha256(dsn.encode('utf-8')).hexdigest() if dsn else 'default-postgres'
+            return ('postgres', identity)
+        return ('sqlite', str(current_app.config.get('DATABASE') or os.environ.get('DATABASE_PATH', 'default-sqlite')))
+    if is_pg:
+        dsn = str(os.environ.get('DATABASE_URL', ''))
+        identity = hashlib.sha256(dsn.encode('utf-8')).hexdigest() if dsn else 'default-postgres'
+        return ('postgres', identity)
+    return ('sqlite', str(os.environ.get('DATABASE_PATH', 'default-sqlite')))
 
 # ── Row class ─────────────────────────────────────────────────────────────────
 class _Row(dict):
@@ -237,31 +257,37 @@ def close_db(e=None):
 
 
 def ensure_column(db, table, column, sql_type):
-    """Ensure a column exists on a table — used as a safety net if migrations
-    haven't run yet on production. Idempotent and safe to call repeatedly."""
+    """Ensure a column exists, caching successful checks for this DB/process."""
     try:
-        # Use information_schema (works on Postgres) or pragma (sqlite)
-        is_pg = bool(os.environ.get('DATABASE_URL'))
+        is_pg = (
+            bool(current_app.config.get('USE_POSTGRES'))
+            if has_app_context() else bool(os.environ.get('DATABASE_URL'))
+        )
+        cache_key = (_schema_cache_scope(is_pg), str(table), str(column))
+        if cache_key in _SCHEMA_COLUMN_CACHE:
+            return True
+
         if is_pg:
             r = db.execute(
                 "SELECT 1 FROM information_schema.columns WHERE table_name=? AND column_name=?",
                 (table, column)
             ).fetchone()
             if r:
+                _SCHEMA_COLUMN_CACHE.add(cache_key)
                 return True
-            # Add it
-            db.execute(f'ALTER TABLE {table} ADD COLUMN {column} {sql_type}')
-            db.commit()
-            return True
         else:
             cols = [row[1] for row in db.execute(f"PRAGMA table_info({table})").fetchall()]
             if column in cols:
+                _SCHEMA_COLUMN_CACHE.add(cache_key)
                 return True
-            db.execute(f'ALTER TABLE {table} ADD COLUMN {column} {sql_type}')
-            db.commit()
-            return True
-    except Exception as e:
-        # Best-effort — rollback and report False so callers can decide
+
+        # Add a missing column, then cache only after the DDL commits.
+        db.execute(f'ALTER TABLE {table} ADD COLUMN {column} {sql_type}')
+        db.commit()
+        _SCHEMA_COLUMN_CACHE.add(cache_key)
+        return True
+    except Exception:
+        # Best-effort — rollback and report False so callers can decide.
         try:
             if hasattr(db, '_conn'):
                 db._conn.rollback()
@@ -273,73 +299,81 @@ def ensure_column(db, table, column, sql_type):
 def ensure_transactions_table(db):
     """Ensure the transactions + time_tracking tables AND every needed column exist.
     Safety net for prod DBs where migrations didn't run all the way through."""
-    try:
-        # Create tables if they're missing entirely
-        db.execute("""CREATE TABLE IF NOT EXISTS transactions (
-            id TEXT PRIMARY KEY,
-            receipt_id TEXT UNIQUE NOT NULL,
-            type TEXT NOT NULL DEFAULT 'purchase',
-            user_id TEXT,
-            user_name TEXT,
-            user_email TEXT,
-            course_id TEXT,
-            course_title TEXT,
-            instructor_id TEXT,
-            amount REAL NOT NULL DEFAULT 0,
-            currency TEXT DEFAULT 'GHS',
-            instructor_share REAL DEFAULT 0,
-            platform_share REAL DEFAULT 0,
-            status TEXT NOT NULL DEFAULT 'pending',
-            provider TEXT DEFAULT 'stub',
-            provider_ref TEXT,
-            payment_method TEXT,
-            payment_details TEXT,
-            deleted_by_user INTEGER DEFAULT 0,
-            notes TEXT,
-            payout_status TEXT DEFAULT 'pending',
-            payout_transaction_id TEXT,
-            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-            updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-        )""")
-        db.execute("""CREATE TABLE IF NOT EXISTS time_tracking (
-            user_id TEXT NOT NULL,
-            course_id TEXT NOT NULL,
-            total_seconds INTEGER NOT NULL DEFAULT 0,
-            last_seen TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-            PRIMARY KEY (user_id, course_id)
-        )""")
-        # Manual payout requests. Used while the Paystack account is a Starter
-        # Business (which cannot use Paystack Transfers): the instructor taps
-        # "Request payment", an admin marks it sent after paying from their own
-        # account, and the earnings are marked paid.
-        db.execute("""CREATE TABLE IF NOT EXISTS payout_requests (
-            id TEXT PRIMARY KEY,
-            instructor_id TEXT NOT NULL,
-            amount REAL NOT NULL DEFAULT 0,
-            currency TEXT DEFAULT 'GHS',
-            status TEXT NOT NULL DEFAULT 'requested',
-            method TEXT,
-            details TEXT,
-            requested_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-            processed_at TIMESTAMP,
-            processed_by TEXT,
-            reference TEXT,
-            admin_note TEXT
-        )""")
-        db.execute("""CREATE TABLE IF NOT EXISTS instructor_revenue_splits (
-            instructor_id TEXT PRIMARY KEY,
-            instructor_share REAL NOT NULL,
-            admin_share REAL NOT NULL,
-            updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-            updated_by TEXT
-        )""")
-        db.commit()
-    except Exception:
+    is_pg = (
+        bool(current_app.config.get('USE_POSTGRES'))
+        if has_app_context() else bool(os.environ.get('DATABASE_URL'))
+    )
+    cache_scope = _schema_cache_scope(is_pg)
+    if cache_scope not in _TRANSACTION_TABLES_READY:
         try:
-            if hasattr(db, '_conn'): db._conn.rollback()
-        except Exception: pass
+            # Create tables once per process after a successful verification.
+            db.execute("""CREATE TABLE IF NOT EXISTS transactions (
+                id TEXT PRIMARY KEY,
+                receipt_id TEXT UNIQUE NOT NULL,
+                type TEXT NOT NULL DEFAULT 'purchase',
+                user_id TEXT,
+                user_name TEXT,
+                user_email TEXT,
+                course_id TEXT,
+                course_title TEXT,
+                instructor_id TEXT,
+                amount REAL NOT NULL DEFAULT 0,
+                currency TEXT DEFAULT 'GHS',
+                instructor_share REAL DEFAULT 0,
+                platform_share REAL DEFAULT 0,
+                status TEXT NOT NULL DEFAULT 'pending',
+                provider TEXT DEFAULT 'stub',
+                provider_ref TEXT,
+                payment_method TEXT,
+                payment_details TEXT,
+                deleted_by_user INTEGER DEFAULT 0,
+                notes TEXT,
+                payout_status TEXT DEFAULT 'pending',
+                payout_transaction_id TEXT,
+                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+            )""")
+            db.execute("""CREATE TABLE IF NOT EXISTS time_tracking (
+                user_id TEXT NOT NULL,
+                course_id TEXT NOT NULL,
+                total_seconds INTEGER NOT NULL DEFAULT 0,
+                last_seen TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                PRIMARY KEY (user_id, course_id)
+            )""")
+            # Manual payout requests. Used while the Paystack account is a Starter
+            # Business (which cannot use Paystack Transfers): the instructor taps
+            # "Request payment", an admin marks it sent after paying from their own
+            # account, and the earnings are marked paid.
+            db.execute("""CREATE TABLE IF NOT EXISTS payout_requests (
+                id TEXT PRIMARY KEY,
+                instructor_id TEXT NOT NULL,
+                amount REAL NOT NULL DEFAULT 0,
+                currency TEXT DEFAULT 'GHS',
+                status TEXT NOT NULL DEFAULT 'requested',
+                method TEXT,
+                details TEXT,
+                requested_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                processed_at TIMESTAMP,
+                processed_by TEXT,
+                reference TEXT,
+                admin_note TEXT
+            )""")
+            db.execute("""CREATE TABLE IF NOT EXISTS instructor_revenue_splits (
+                instructor_id TEXT PRIMARY KEY,
+                instructor_share REAL NOT NULL,
+                admin_share REAL NOT NULL,
+                updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                updated_by TEXT
+            )""")
+            db.commit()
+            _TRANSACTION_TABLES_READY.add(cache_scope)
+        except Exception:
+            try:
+                if hasattr(db, '_conn'): db._conn.rollback()
+            except Exception: pass
 
-    # Now separately ensure each column exists on the transactions table.
+    # Successful ensure_column checks are cached, so these compatibility
+    # guards become zero-query no-ops after the first successful check.
     # `ensure_column` is idempotent — safe to call every time.
     for col, sql_type in [
         ('type',                  "TEXT NOT NULL DEFAULT 'purchase'"),
@@ -1084,6 +1118,42 @@ MIGRATIONS = [
 ]
 
 
+def _postgres_migration_target(statement):
+    """Return the schema object changed by a supported additive migration."""
+    column_match = re.match(
+        r'^\s*ALTER\s+TABLE\s+([A-Za-z_][\w]*)\s+ADD\s+COLUMN'
+        r'(?:\s+IF\s+NOT\s+EXISTS)?\s+(?:"([^"]+)"|([A-Za-z_][\w]*))',
+        statement,
+        re.IGNORECASE,
+    )
+    if column_match:
+        column = column_match.group(2) or column_match.group(3)
+        return ('column', (column_match.group(1).lower(), column.lower()))
+
+    index_match = re.match(
+        r'^\s*CREATE\s+(?:UNIQUE\s+)?INDEX\s+'
+        r'(?:IF\s+NOT\s+EXISTS\s+)?([A-Za-z_][\w]*)\s+ON\s+([A-Za-z_][\w]*)',
+        statement,
+        re.IGNORECASE,
+    )
+    if index_match:
+        return ('index', index_match.group(1).lower())
+    return None
+
+
+def _pending_postgres_migrations(migrations, existing_columns, existing_indexes):
+    """Skip additive DDL whose target is already present in the live schema."""
+    pending = []
+    for statement in migrations:
+        target = _postgres_migration_target(statement)
+        if target and target[0] == 'column' and target[1] in existing_columns:
+            continue
+        if target and target[0] == 'index' and target[1] in existing_indexes:
+            continue
+        pending.append(statement)
+    return pending
+
+
 # ── init_db ───────────────────────────────────────────────────────────────────
 def init_db(app):
     """
@@ -1107,16 +1177,56 @@ def init_db(app):
                 conn.rollback()
                 # Table already exists — fine
 
-        # Postgres migrations (ADD COLUMN IF NOT EXISTS)
-        for m in MIGRATIONS:
+        # Read the current schema once. Re-running hundreds of no-op
+        # ALTER TABLE ... ADD COLUMN IF NOT EXISTS statements on every worker
+        # restart emits DDL notifications and repeatedly reloads PostgREST's
+        # schema cache. Only execute migrations whose target is actually absent.
+        existing_columns = None
+        existing_indexes = None
+        try:
+            cur.execute(
+                "SELECT table_name, column_name FROM information_schema.columns "
+                "WHERE table_schema = current_schema()"
+            )
+            existing_columns = {
+                (str(row[0]).lower(), str(row[1]).lower())
+                for row in cur.fetchall()
+            }
+            cur.execute(
+                "SELECT indexname FROM pg_indexes WHERE schemaname = current_schema()"
+            )
+            existing_indexes = {str(row[0]).lower() for row in cur.fetchall()}
+        except Exception as e:
+            conn.rollback()
+            print(
+                f'⚠ Could not inspect existing migration targets '
+                f'({type(e).__name__}); falling back to idempotent migrations'
+            )
+
+        pending_migrations = (
+            _pending_postgres_migrations(MIGRATIONS, existing_columns, existing_indexes)
+            if existing_columns is not None and existing_indexes is not None
+            else MIGRATIONS
+        )
+        skipped_migrations = len(MIGRATIONS) - len(pending_migrations)
+        if skipped_migrations:
+            print(f'ℹ Skipped {skipped_migrations} already-applied schema migrations')
+
+        for m in pending_migrations:
             try:
-                # Only add IF NOT EXISTS if migration doesn't already have it
+                # Preserve compatibility with older migration statements that
+                # do not explicitly include IF NOT EXISTS.
                 if 'IF NOT EXISTS' in m.upper():
                     pg_m = m
                 else:
                     pg_m = m.replace('ADD COLUMN ', 'ADD COLUMN IF NOT EXISTS ')
                 cur.execute(pg_m)
                 conn.commit()
+                target = _postgres_migration_target(m)
+                if target and target[0] == 'column' and existing_columns is not None:
+                    existing_columns.add(target[1])
+                elif target and target[0] == 'index' and existing_indexes is not None:
+                    existing_indexes.add(target[1])
                 print(f'✅ Migration OK: {pg_m[:80]}')
             except Exception as e:
                 conn.rollback()

@@ -339,6 +339,39 @@ def _instructor_profile_complete(db, user_id):
         return False
 
 
+def _public_avatar_url(value):
+    """Keep legacy inline avatar blobs out of public API payloads.
+
+    New uploads are stored as Storage URLs. Old data URLs remain untouched in
+    the database until a separately backed-up migration is approved.
+    """
+    avatar = str(value or '').strip()
+    if avatar.lower().startswith('data:image/'):
+        return '/placeholder-user.jpg'
+    return avatar
+
+
+def _course_columns(alias=''):
+    """Project course fields without transferring legacy inline avatar blobs."""
+    prefix = f'{alias}.' if alias else ''
+    fields = [
+        'id', 'title', 'description', 'instructor_id', 'instructor_name',
+        'category', 'difficulty', 'duration', 'duration_weeks', 'price',
+        'is_free', 'has_certificate', 'has_lifetime_access', 'has_resources',
+        'thumbnail', 'rating', 'num_reviews', 'enrollments', 'is_published',
+        'is_visible', 'visibility_updated_at', 'created_at', 'updated_at',
+        'min_time_seconds', 'enforce_min_time', 'course_code', 'weeks_required',
+        'status',
+    ]
+    columns = [prefix + field for field in fields]
+    columns.insert(
+        5,
+        f"CASE WHEN LOWER(COALESCE({prefix}instructor_avatar, '')) LIKE 'data:image/%' "
+        f"THEN '/placeholder-user.jpg' ELSE {prefix}instructor_avatar END AS instructor_avatar"
+    )
+    return ', '.join(columns)
+
+
 def default_thumbnail_for(course):
     """Return an auto-generated thumbnail for a course that has no image set.
     Uses an inline SVG data URI — self-contained, no network call, always renders.
@@ -736,9 +769,11 @@ def create_app() -> Flask:
         if row is None:
             return {}
         d = dict(row)
-        for k, v in d.items():
+        for k, v in list(d.items()):
             if hasattr(v, 'isoformat'):  # datetime, date
                 d[k] = v.isoformat()
+            elif k in ('avatar', 'instructor_avatar', 'user_avatar', 'fresh_instructor_avatar'):
+                d[k] = _public_avatar_url(v)
         return d
 
     def safe_list(rows):
@@ -1845,6 +1880,8 @@ def create_app() -> Flask:
             fields, vals = [], []
             for f in ('name','avatar','bio','location','website','instructor_title','instructor_field'):
                 if f in d:
+                    if f == 'avatar' and isinstance(d[f], str) and d[f].strip().lower().startswith('data:image/'):
+                        return jsonify({'error': 'Please upload profile images using the avatar upload feature. Inline image data is no longer accepted.'}), 400
                     fields.append(f'{f}=?'); vals.append(d[f])
             # Contact phone is required whenever the profile submits it; it cannot be cleared.
             if 'phone' in d:
@@ -2198,7 +2235,7 @@ def create_app() -> Flask:
                 if not original_id:
                     original_id = row['from_instructor_id']
                 db.execute("UPDATE courses SET instructor_id=?,instructor_name=?,instructor_avatar=?,original_instructor_id=?,updated_at=CURRENT_TIMESTAMP WHERE id=?",
-                    (recipient['id'], recipient['name'], recipient['avatar'], original_id, row['course_id']))
+                    (recipient['id'], recipient['name'], _public_avatar_url(recipient['avatar']), original_id, row['course_id']))
                 db.execute("UPDATE live_sessions SET instructor_id=? WHERE course_id=?", (recipient['id'], row['course_id']))
                 db.execute("UPDATE coupons SET created_by=? WHERE course_id=? AND created_by=?", (recipient['id'], row['course_id'], row['from_instructor_id']))
                 if earnings_action == 'reassign_unpaid':
@@ -2399,9 +2436,10 @@ def create_app() -> Flask:
         difficulty = (request.args.get('difficulty') or '').strip()
 
         base_sql = (
-            'SELECT c.*, COALESCE(e.cnt, 0) as real_enrollments,'
+            f'SELECT {_course_columns("c")}, COALESCE(e.cnt, 0) as real_enrollments,'
             ' COALESCE(u.name, c.instructor_name) as fresh_instructor_name,'
-            ' COALESCE(u.avatar, c.instructor_avatar) as fresh_instructor_avatar,'
+            " CASE WHEN LOWER(COALESCE(u.avatar, c.instructor_avatar, '')) LIKE 'data:image/%' "
+            "THEN '/placeholder-user.jpg' ELSE COALESCE(u.avatar, c.instructor_avatar) END as fresh_instructor_avatar,"
             ' COALESCE(u.instructor_title, \'Instructor\') as fresh_instructor_title,'
             " COALESCE(u.instructor_field, u.instructor_title, '') as fresh_specialization,"
             " COALESCE(u.bio, '') as fresh_instructor_bio,"
@@ -2438,8 +2476,29 @@ def create_app() -> Flask:
         base_sql += ' ORDER BY real_enrollments DESC'
 
         rows = db.execute(base_sql, tuple(params)).fetchall()
-        # Fetch all tags and outcomes in bulk to avoid N+1 queries
+        # Load course metadata in three bounded queries instead of issuing
+        # three extra database reads for every course (N+1 query pattern).
         all_ids = [r['id'] for r in rows]
+        tags_by_course, outcomes_by_course, seconds_by_course = {}, {}, {}
+        if all_ids:
+            placeholders = ','.join(['?'] * len(all_ids))
+            for item in db.execute(
+                f'SELECT course_id, tag FROM course_tags WHERE course_id IN ({placeholders})',
+                tuple(all_ids)
+            ).fetchall():
+                tags_by_course.setdefault(item['course_id'], []).append(item['tag'])
+            for item in db.execute(
+                f'SELECT course_id, outcome FROM course_outcomes WHERE course_id IN ({placeholders})',
+                tuple(all_ids)
+            ).fetchall():
+                outcomes_by_course.setdefault(item['course_id'], []).append(item['outcome'])
+            for item in db.execute(
+                f'SELECT course_id, COALESCE(SUM(duration_seconds),0) AS total_seconds '
+                f'FROM lessons WHERE course_id IN ({placeholders}) GROUP BY course_id',
+                tuple(all_ids)
+            ).fetchall():
+                seconds_by_course[item['course_id']] = int(item['total_seconds'] or 0)
+
         courses = []
         for r in rows:
             cd = safe_dict(r)
@@ -2448,6 +2507,7 @@ def create_app() -> Flask:
                 cd['instructor_name'] = cd['fresh_instructor_name']
             if cd.get('fresh_instructor_avatar'):
                 cd['instructor_avatar'] = cd['fresh_instructor_avatar']
+            cd['instructor_avatar'] = _public_avatar_url(cd.get('instructor_avatar'))
             cd['instructor_title']          = cd.get('fresh_instructor_title') or 'Instructor'
             cd['instructor_specialization'] = cd.get('fresh_specialization') or ''
             cd['instructor_field']          = cd['instructor_specialization']
@@ -2461,23 +2521,10 @@ def create_app() -> Flask:
             cd.pop('fresh_instructor_bio', None)
             cd.pop('fresh_instructor_location', None)
             cd.pop('fresh_instructor_website', None)
-            cd['tags'] = [
-                x['tag'] for x in
-                db.execute('SELECT tag FROM course_tags WHERE course_id=?', (cd['id'],)).fetchall()
-            ]
-            cd['learningOutcomes'] = [
-                x['outcome'] for x in
-                db.execute('SELECT outcome FROM course_outcomes WHERE course_id=?', (cd['id'],)).fetchall()
-            ]
-            # Auto-sum total lesson seconds for "Hours required"
-            try:
-                tot = db.execute(
-                    'SELECT COALESCE(SUM(duration_seconds),0) as t FROM lessons WHERE course_id=?',
-                    (cd['id'],)
-                ).fetchone()
-                cd['hours_required_seconds'] = int(tot['t'] or 0) if tot else 0
-            except Exception:
-                cd['hours_required_seconds'] = 0
+            cd['tags'] = tags_by_course.get(cd['id'], [])
+            cd['learningOutcomes'] = outcomes_by_course.get(cd['id'], [])
+            # Auto-sum total lesson seconds for "Hours required".
+            cd['hours_required_seconds'] = seconds_by_course.get(cd['id'], 0)
             courses.append(cd)
         # Ensure every course has a thumbnail (auto-generated for those without)
         for _cd in courses:
@@ -2489,19 +2536,20 @@ def create_app() -> Flask:
         db = get_db()
         ensure_column(db, 'lessons', 'video_start_seconds', 'INTEGER DEFAULT 0')
         ensure_column(db, 'lessons', 'video_end_seconds', 'INTEGER DEFAULT 0')
-        c = db.execute('SELECT * FROM courses WHERE id=?',(cid,)).fetchone()
+        c = db.execute(f'SELECT {_course_columns()} FROM courses WHERE id=?', (cid,)).fetchone()
         if not c: return jsonify({'error': 'Course not found'}), 404
         cd = safe_dict(c)
         # Always fetch fresh instructor data (in case admin updated profile)
         try:
             inst = db.execute(
-                'SELECT name, avatar, bio, location, website, instructor_title, instructor_field'
+                "SELECT name, CASE WHEN LOWER(COALESCE(avatar, '')) LIKE 'data:image/%' "
+                "THEN '/placeholder-user.jpg' ELSE avatar END AS avatar, bio, location, website, instructor_title, instructor_field"
                 ' FROM users WHERE id=?',
                 (cd.get('instructor_id'),)
             ).fetchone()
             if inst:
                 cd['instructor_name']     = inst['name'] or cd.get('instructor_name', '')
-                cd['instructor_avatar']   = inst['avatar'] or cd.get('instructor_avatar', '')
+                cd['instructor_avatar']   = _public_avatar_url(inst['avatar'] or cd.get('instructor_avatar', ''))
                 cd['instructor_bio']      = inst['bio'] or ''
                 cd['instructor_location'] = inst['location'] or ''
                 cd['instructor_website']  = inst['website'] or ''
@@ -2651,6 +2699,7 @@ def create_app() -> Flask:
         except Exception:
             cd['hours_required_seconds'] = 0
 
+        cd['instructor_avatar'] = _public_avatar_url(cd.get('instructor_avatar'))
         cd['thumbnail'] = default_thumbnail_for(cd)
         return jsonify({'course': cd})
     
@@ -3361,7 +3410,8 @@ def create_app() -> Flask:
         try:
             db = get_db()
             rows = db.execute(
-                "SELECT id, name, avatar, bio, location, website, instructor_title,"
+                "SELECT id, name, CASE WHEN LOWER(COALESCE(avatar, '')) LIKE 'data:image/%' "
+                "THEN '/placeholder-user.jpg' ELSE avatar END AS avatar, bio, location, website, instructor_title,"
                 " instructor_field FROM users"
                 " WHERE role IN ('instructor','admin','superadmin')"
                 " AND instructor_status='approved'"
@@ -3371,6 +3421,7 @@ def create_app() -> Flask:
             out = []
             for r in rows:
                 d = dict(r)
+                d['avatar'] = _public_avatar_url(d.get('avatar'))
                 out.append(d)
             return jsonify({'instructors': out})
         except Exception as e:
@@ -3382,7 +3433,8 @@ def create_app() -> Flask:
         try:
             db = get_db()
             r = db.execute(
-                "SELECT id, name, avatar, bio, location, website, instructor_title,"
+                "SELECT id, name, CASE WHEN LOWER(COALESCE(avatar, '')) LIKE 'data:image/%' "
+                "THEN '/placeholder-user.jpg' ELSE avatar END AS avatar, bio, location, website, instructor_title,"
                 " instructor_field FROM users"
                 " WHERE id=? AND role IN ('instructor','admin','superadmin')"
                 " AND instructor_status='approved' AND COALESCE(is_active,1)=1",
@@ -3390,6 +3442,7 @@ def create_app() -> Flask:
             if not r:
                 return jsonify({'error': 'Instructor not found'}), 404
             d = dict(r)
+            d['avatar'] = _public_avatar_url(d.get('avatar'))
             courses = db.execute(
                 "SELECT c.id, c.title, c.description, c.category, c.difficulty, c.price, c.is_free,"
                 " COALESCE(e.cnt,0) AS student_count, COALESCE(rv.avg_r,0) AS rating"
@@ -3717,7 +3770,7 @@ def create_app() -> Flask:
                           has_resources,thumbnail,rating,num_reviews,min_time_seconds,enforce_min_time,weeks_required,course_code,is_visible)
                           VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,0)''',
                        (cid, d['title'], d['description'], g.current_user['user_id'],
-                        ins['name'], ins['avatar'],
+                        ins['name'], _public_avatar_url(ins['avatar']),
                         d['category'], d['difficulty'], d.get('duration','TBD'),
                         price, 1 if price == 0 else 0,
                         int(bool(d.get('hasCertificate'))),
@@ -3859,7 +3912,7 @@ def create_app() -> Flask:
         """Instructors can preview any course they own (or admins any course)."""
         try:
             db = get_db()
-            course = db.execute('SELECT * FROM courses WHERE id=?', (cid,)).fetchone()
+            course = db.execute(f'SELECT {_course_columns()} FROM courses WHERE id=?', (cid,)).fetchone()
             if not course:
                 return jsonify({'error': 'Course not found'}), 404
             if (course['instructor_id'] != g.current_user['user_id'] and
@@ -3908,7 +3961,7 @@ def create_app() -> Flask:
         """Preview any lesson without enrollment - instructor/admin only."""
         try:
             db = get_db()
-            course = db.execute('SELECT * FROM courses WHERE id=?', (cid,)).fetchone()
+            course = db.execute(f'SELECT {_course_columns()} FROM courses WHERE id=?', (cid,)).fetchone()
             if not course:
                 return jsonify({'error': 'Course not found'}), 404
             if (course['instructor_id'] != g.current_user['user_id'] and
@@ -4029,12 +4082,12 @@ def create_app() -> Flask:
         ensure_column(db, 'quizzes', 'attempts_enabled', 'INTEGER')
         ensure_column(db, 'quizzes', 'extra_attempt_price', 'REAL DEFAULT 0')
         ensure_column(db, 'quizzes', 'pass_score', 'INTEGER DEFAULT 70')
-        course = db.execute('SELECT * FROM courses WHERE id=? AND instructor_id=?',
+        course = db.execute(f'SELECT {_course_columns()} FROM courses WHERE id=? AND instructor_id=?',
                             (cid, g.current_user['user_id'])).fetchone()
         if not course:
             # Admins can see any course
             if g.current_user['role'] in ('admin','superadmin'):
-                course = db.execute('SELECT * FROM courses WHERE id=?', (cid,)).fetchone()
+                course = db.execute(f'SELECT {_course_columns()} FROM courses WHERE id=?', (cid,)).fetchone()
             if not course:
                 return jsonify({'error': 'Course not found'}), 404
     
@@ -4122,6 +4175,7 @@ def create_app() -> Flask:
             cd['hours_required_seconds'] = int(tot['t'] or 0) if tot else 0
         except Exception:
             cd['hours_required_seconds'] = 0
+        cd['instructor_avatar'] = _public_avatar_url(cd.get('instructor_avatar'))
         cd['thumbnail'] = default_thumbnail_for(cd)
         return jsonify({'course': cd})
 

@@ -513,7 +513,8 @@ def _upgrade_demo_courses(app, db, use_pg, ph):
         print('  ℹ Skipping demo upgrade - no superadmin')
         return
     aid = admin['id']
-    aavatar = admin['avatar'] if admin['avatar'] else '/placeholder-user.jpg'
+    # Do not copy an inline/base64 user avatar into every demo course row.
+    aavatar = admin['avatar'] if admin['avatar'] and not str(admin['avatar']).startswith('data:image/') else '/placeholder-user.jpg'
 
     # Backfill tags + outcomes for the 3 known demo courses
     demo_data = {
@@ -1064,7 +1065,9 @@ def seed_demo_courses(app, db):
         "SELECT avatar FROM users WHERE id=" + ph,
         (aid,)
     ).fetchone()
-    aavatar = (admin_full['avatar'] if admin_full and admin_full['avatar'] else '/placeholder-user.jpg')
+    # Seed course rows with a URL/placeholder only; never duplicate legacy base64 blobs.
+    _seed_avatar = admin_full['avatar'] if admin_full and admin_full['avatar'] else ''
+    aavatar = _seed_avatar if not str(_seed_avatar).startswith('data:image/') else '/placeholder-user.jpg'
 
     for course_data in courses:
         cid = str(uuid.uuid4())

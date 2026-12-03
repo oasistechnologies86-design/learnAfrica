@@ -30,6 +30,7 @@ os.environ.setdefault('SECRET_KEY', 'test-secret-not-for-production')
 from app import create_app  # noqa: E402
 from app.main import socketio  # noqa: E402,F401
 from app.database import init_db, get_db  # noqa: E402
+from app.schema import full_user  # noqa: E402
 from app import email_service  # noqa: E402
 from app.sanitize import sanitize_html, contains_html_or_script, matches_extension  # noqa: E402
 from werkzeug.security import generate_password_hash  # noqa: E402
@@ -89,6 +90,39 @@ c = app.test_client()
 def login(email, pw='Pass12345!'):
     r = c.post('/api/auth/login', json={'email': email, 'password': pw})
     return (r.get_json() or {}).get('token')
+
+
+# ── Avatar egress regression: legacy base64 must not be returned or re-saved ─
+_LEGACY_AVATAR = 'data:image/png;base64,' + ('A' * 12000)
+with app.app_context():
+    db = get_db()
+    db.execute("UPDATE users SET avatar=? WHERE id='ins1'", (_LEGACY_AVATAR,))
+    db.execute("UPDATE courses SET instructor_avatar=? WHERE id='paid1'", (_LEGACY_AVATAR,))
+    db.commit()
+
+r = c.get('/api/courses')
+_course = next((x for x in (r.get_json() or {}).get('courses', []) if x.get('id') == 'paid1'), {})
+check('course catalogue replaces legacy base64 instructor avatar', _course.get('instructor_avatar') == '/placeholder-user.jpg')
+check('course catalogue does not include legacy avatar payload', 'data:image/png;base64' not in str(r.get_json() or {}))
+r = c.get('/api/courses/paid1')
+_detail = (r.get_json() or {}).get('course', {})
+check('course detail replaces legacy base64 instructor avatar', _detail.get('instructor_avatar') == '/placeholder-user.jpg')
+r = c.get('/api/instructors')
+_directory = (r.get_json() or {}).get('instructors', [])
+_ins = next((x for x in _directory if x.get('id') == 'ins1'), {})
+check('public instructor directory replaces legacy base64 avatar', _ins.get('avatar') == '/placeholder-user.jpg')
+_ins_tok = login('ins@example.com')
+r = c.put('/api/users/profile', json={'avatar': _LEGACY_AVATAR},
+          headers={'Authorization': f'Bearer {_ins_tok}'})
+check('profile update rejects new inline base64 avatar writes', r.status_code == 400, r.status_code)
+with app.app_context():
+    db = get_db()
+    _stored_avatar = db.execute("SELECT avatar FROM users WHERE id='ins1'").fetchone()['avatar']
+check('rejected inline avatar leaves stored profile image unchanged', _stored_avatar == _LEGACY_AVATAR)
+with app.app_context():
+    db = get_db()
+    _auth_user = full_user(db, 'ins1', False)
+check('authenticated user payload replaces legacy base64 avatar', _auth_user.get('avatar') == '/placeholder-user.jpg')
 
 
 # ── 1. Paid content withheld from non-enrolled viewers ───────────────────────
