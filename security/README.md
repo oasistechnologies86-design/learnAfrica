@@ -1,29 +1,32 @@
-# LearnAfrica database security hardening — prepared only
+# LearnAfrica database security hardening
 
-## Current confirmed findings
-- 56 public application tables; none had RLS enabled at the last inspection.
-- `anon` and `authenticated` had broad privileges across the public tables.
-- No public RLS policies were present.
-- The backend connects with `DATABASE_URL`; code sets `USE_POSTGRES` from that variable.
-- Backend uploads use `SUPABASE_SERVICE_KEY`.
-- Repository search did not find frontend Supabase client usage. This does not rule out external consumers or integrations.
-- The storage bucket `learnafrica-uploads` is public and contains existing course/blog/signature/resource media. This proposal does not change bucket visibility or objects.
+## Production change applied — 3 December 2026
 
-## Proposed change
-The SQL in `20261203_public_schema_hardening.sql` enables RLS on public base tables and removes direct `anon`/`authenticated` privileges on public tables, sequences, and functions. It also removes matching default privileges for future objects created by `postgres`.
+The public-schema hardening migration in `20261203_public_schema_hardening.sql` was applied to Supabase project `wydfytrizemuhaehmgwo`.
 
-It deliberately retains `postgres` and `service_role` access. It does not create broad user-facing policies. The current app serves website data through backend routes, so direct PostgREST access should not be necessary for the first-party frontend, subject to confirming no external clients depend on it.
+### Verified results
+- All 56 public application tables have row-level security enabled.
+- Direct table, sequence, and function privileges were revoked from `anon` and `authenticated`.
+- `anon` and `authenticated` no longer have SELECT permission on `public.users`.
+- `postgres` and `service_role` retain SELECT access to `public.users`.
+- The Supabase critical security advisor now reports zero findings.
+- Supabase performance and health advisors report no lints.
+- No customer rows were modified or deleted by the migration.
 
-## Important limitation
-The migration has **not** been applied to Supabase and has not been integration-tested against production. Repository inspection cannot establish every external consumer or prove the live Render `DATABASE_URL` role. Do not apply until that is confirmed.
+The backend uses `DATABASE_URL` for direct PostgreSQL access and `SUPABASE_SERVICE_KEY` for Storage. The first-party frontend repository inspection did not find direct Supabase/PostgREST client calls. Supavisor still showed pooled connections authenticated as `postgres` after the change. Full authenticated production regression testing is still required before claiming every app workflow has been validated.
 
-## Required pre-apply checks
-1. Confirm Render's database connection role without exposing the password/connection string.
-2. Check for external apps, scripts, analytics, admin tools, and integrations using the Supabase anon key or authenticated PostgREST.
-3. Capture a recoverable database backup and verify restore availability.
-4. Verify role/default-privilege assumptions and migration SQL in a disposable staging project.
-5. Run the full app regression checklist after applying: signup, login/session verify, course list/detail, lesson access/progress, quizzes, discussions/reviews, instructor flows, admin operations, Paystack/payment callbacks, certificates/badges, password reset, notifications, and uploads.
-6. Re-run Supabase security advisors and inspect denied/failed requests.
+## Storage status — deliberately unchanged
+- `learnafrica-uploads` remains a public bucket because application records use public URLs for avatars, thumbnails, course resources, and tutorial media.
+- It contains 15 existing objects (approximately 7.06 MB): JPEG, PNG, and MP3.
+- Storage tables have RLS enabled and no user-facing policies. Backend uploads use the service key.
+- MIME allowlisting was not enabled: the course-resource uploader intentionally sends several document/media formats as `application/octet-stream`, so an incomplete allowlist would break valid uploads.
+- A storage upload-size limit is not configured. The backend enforces upload limits, but the bucket-level limit remains a separate hardening task.
+
+## Remaining verification
+1. Exercise signup, login/session verification, course list/detail, lesson access/progress, quizzes, discussions/reviews, instructor/admin operations, payment callbacks, certificates/badges, password reset, notifications, and Storage uploads in production.
+2. Verify external clients or scripts do not depend on direct `anon`/`authenticated` PostgREST access. First-party source inspection did not find such usage.
+3. Consider a dedicated least-privilege database role for the backend instead of using the `postgres` role.
+4. Review public Storage objects and decide whether any should be moved to a private bucket with signed URLs.
 
 ## Rollback
-See `20261203_public_schema_hardening_rollback.sql`. It restores broad grants and is intentionally labelled high-risk because it reopens exposure. RLS remains enabled after this rollback; disabling RLS is a separate, explicitly authorized emergency action.
+See `20261203_public_schema_hardening_rollback.sql`. It restores broad API-role grants and therefore reopens the exposure. It is for a confirmed outage only. RLS remains enabled after that script; do not disable RLS as a routine rollback.
