@@ -12,7 +12,7 @@ import {
   Award, Download, Trophy, BookOpen, Target, Receipt, Settings, User,
   Flame, Compass, CheckCircle2, Star, Zap, Loader2,
   ArrowRight, ArrowLeft, ChevronDown, ChevronUp,
-  Eye, EyeOff, Pencil, Check, X, Printer, Headphones, Video, Music2
+  Eye, EyeOff, Pencil, Check, X, Printer, Headphones, Video, Music2, Play, Pause
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { API_BASE, publicFetch } from '@/lib/api';
@@ -595,8 +595,8 @@ function StudentTutorialCard({ userId }) {
                 <div className="rounded-xl border border-border bg-muted/30 p-3">
                   <p className="truncate text-sm font-semibold">{selectedAudio.title || 'Audio guide'}</p>
                   <div className="mt-4 flex items-center gap-3">
-                    <button type="button" onClick={toggleAudio} disabled={isLoadingAudio} aria-label={isPlaying ? 'Pause audio guide' : 'Play audio guide'} className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground transition-opacity hover:opacity-90 disabled:opacity-70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2">
-                      {isLoadingAudio ? <Loader2 className="h-5 w-5 animate-spin" /> : isPlaying ? <span aria-hidden="true" className="text-lg font-bold">Ⅱ</span> : <span aria-hidden="true" className="ml-0.5 text-lg">▶</span>}
+                    <button type="button" onClick={toggleAudio} aria-label={isPlaying ? 'Pause audio guide' : 'Play audio guide'} className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground transition-opacity hover:opacity-90 disabled:opacity-70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2">
+                      {isLoadingAudio ? <Loader2 className="h-5 w-5 animate-spin" /> : isPlaying ? <Pause className="h-5 w-5" /> : <Play className="ml-0.5 h-5 w-5" />}
                     </button>
                     <div className="min-w-0 flex-1">
                       <div className="h-1.5 overflow-hidden rounded-full bg-muted">
@@ -667,7 +667,7 @@ function StudentTutorialCard({ userId }) {
           </button>
         ) : (
           <button type="button" onClick={() => { if (panelOpen) closePanel(); else { setView('menu'); setPanelOpen(true); } }} aria-label={panelOpen ? 'Close quick-start guide' : 'Open quick-start guide'} aria-expanded={panelOpen} className="inline-flex h-11 items-center justify-center gap-2 rounded-full bg-primary px-4 text-sm font-semibold text-primary-foreground transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2">
-            {panelOpen ? <><X className="h-4 w-4" /> Close</> : <><span aria-hidden="true" className="text-base">▶</span> Guide</>}
+            {panelOpen ? <><X className="h-4 w-4" /> Close</> : <><Play className="h-4 w-4" /> Guide</>}
           </button>
         )}
       </div>
