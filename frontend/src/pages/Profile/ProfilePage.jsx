@@ -321,7 +321,7 @@ export default function ProfilePage() {
       }
       // Specialisation goes to both legacy and primary column for backward compat.
       // The image is uploaded as a file and only its URL is saved in the profile.
-      await updateUser({
+      const profileUpdate = {
         name: formData.name,
         phone: formData.phone,
         bio: formData.bio,
@@ -329,8 +329,9 @@ export default function ProfilePage() {
         website: formData.website,
         instructor_title: formData.specialisation,
         instructor_field: formData.specialisation,
-        avatar: avatarUrl
-      });
+      };
+      if (selectedAvatarFile) profileUpdate.avatar = avatarUrl;
+      await updateUser(profileUpdate);
       setPreviewImage(null);
       setSelectedAvatarFile(null);
       setIsEditing(false);
