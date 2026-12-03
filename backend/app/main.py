@@ -339,6 +339,18 @@ def _instructor_profile_complete(db, user_id):
         return False
 
 
+def _public_avatar_url(value):
+    """Keep legacy inline avatar blobs out of public API payloads.
+
+    New uploads are stored as Storage URLs. Old data URLs remain untouched in
+    the database until a separately backed-up migration is approved.
+    """
+    avatar = str(value or '').strip()
+    if avatar.lower().startswith('data:image/'):
+        return '/placeholder-user.jpg'
+    return avatar
+
+
 def default_thumbnail_for(course):
     """Return an auto-generated thumbnail for a course that has no image set.
     Uses an inline SVG data URI — self-contained, no network call, always renders.
@@ -1845,6 +1857,8 @@ def create_app() -> Flask:
             fields, vals = [], []
             for f in ('name','avatar','bio','location','website','instructor_title','instructor_field'):
                 if f in d:
+                    if f == 'avatar' and isinstance(d[f], str) and d[f].strip().lower().startswith('data:image/'):
+                        return jsonify({'error': 'Please upload profile images using the avatar upload feature. Inline image data is no longer accepted.'}), 400
                     fields.append(f'{f}=?'); vals.append(d[f])
             # Contact phone is required whenever the profile submits it; it cannot be cleared.
             if 'phone' in d:
@@ -2448,6 +2462,7 @@ def create_app() -> Flask:
                 cd['instructor_name'] = cd['fresh_instructor_name']
             if cd.get('fresh_instructor_avatar'):
                 cd['instructor_avatar'] = cd['fresh_instructor_avatar']
+            cd['instructor_avatar'] = _public_avatar_url(cd.get('instructor_avatar'))
             cd['instructor_title']          = cd.get('fresh_instructor_title') or 'Instructor'
             cd['instructor_specialization'] = cd.get('fresh_specialization') or ''
             cd['instructor_field']          = cd['instructor_specialization']
@@ -2501,7 +2516,7 @@ def create_app() -> Flask:
             ).fetchone()
             if inst:
                 cd['instructor_name']     = inst['name'] or cd.get('instructor_name', '')
-                cd['instructor_avatar']   = inst['avatar'] or cd.get('instructor_avatar', '')
+                cd['instructor_avatar']   = _public_avatar_url(inst['avatar'] or cd.get('instructor_avatar', ''))
                 cd['instructor_bio']      = inst['bio'] or ''
                 cd['instructor_location'] = inst['location'] or ''
                 cd['instructor_website']  = inst['website'] or ''
