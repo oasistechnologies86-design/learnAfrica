@@ -351,6 +351,27 @@ def _public_avatar_url(value):
     return avatar
 
 
+def _course_columns(alias=''):
+    """Project course fields without transferring legacy inline avatar blobs."""
+    prefix = f'{alias}.' if alias else ''
+    fields = [
+        'id', 'title', 'description', 'instructor_id', 'instructor_name',
+        'category', 'difficulty', 'duration', 'duration_weeks', 'price',
+        'is_free', 'has_certificate', 'has_lifetime_access', 'has_resources',
+        'thumbnail', 'rating', 'num_reviews', 'enrollments', 'is_published',
+        'is_visible', 'visibility_updated_at', 'created_at', 'updated_at',
+        'min_time_seconds', 'enforce_min_time', 'course_code', 'weeks_required',
+        'status',
+    ]
+    columns = [prefix + field for field in fields]
+    columns.insert(
+        5,
+        f"CASE WHEN LOWER(COALESCE({prefix}instructor_avatar, '')) LIKE 'data:image/%' "
+        f"THEN '/placeholder-user.jpg' ELSE {prefix}instructor_avatar END AS instructor_avatar"
+    )
+    return ', '.join(columns)
+
+
 def default_thumbnail_for(course):
     """Return an auto-generated thumbnail for a course that has no image set.
     Uses an inline SVG data URI — self-contained, no network call, always renders.
@@ -2193,7 +2214,7 @@ def create_app() -> Flask:
             return jsonify({'error': 'This request is no longer awaiting Admin review.'}), 409
         if decision == 'approve' and row['recipient_status'] != 'accepted':
             return jsonify({'error': 'The selected recipient must accept before Admin can approve the transfer.'}), 409
-        course = db.execute("SELECT * FROM courses WHERE id=?", (row['course_id'],)).fetchone()
+        course = db.execute("SELECT id, instructor_id FROM courses WHERE id=?", (row['course_id'],)).fetchone()
         recipient = _transfer_recipient(db, row['to_instructor_id'])
         if decision == 'approve':
             if not course or course['instructor_id'] != row['from_instructor_id']:
@@ -2415,9 +2436,10 @@ def create_app() -> Flask:
         difficulty = (request.args.get('difficulty') or '').strip()
 
         base_sql = (
-            'SELECT c.*, COALESCE(e.cnt, 0) as real_enrollments,'
+            f'SELECT {_course_columns("c")}, COALESCE(e.cnt, 0) as real_enrollments,'
             ' COALESCE(u.name, c.instructor_name) as fresh_instructor_name,'
-            ' COALESCE(u.avatar, c.instructor_avatar) as fresh_instructor_avatar,'
+            " CASE WHEN LOWER(COALESCE(u.avatar, c.instructor_avatar, '')) LIKE 'data:image/%' "
+            "THEN '/placeholder-user.jpg' ELSE COALESCE(u.avatar, c.instructor_avatar) END as fresh_instructor_avatar,"
             ' COALESCE(u.instructor_title, \'Instructor\') as fresh_instructor_title,'
             " COALESCE(u.instructor_field, u.instructor_title, '') as fresh_specialization,"
             " COALESCE(u.bio, '') as fresh_instructor_bio,"
@@ -2514,13 +2536,14 @@ def create_app() -> Flask:
         db = get_db()
         ensure_column(db, 'lessons', 'video_start_seconds', 'INTEGER DEFAULT 0')
         ensure_column(db, 'lessons', 'video_end_seconds', 'INTEGER DEFAULT 0')
-        c = db.execute('SELECT * FROM courses WHERE id=?',(cid,)).fetchone()
+        c = db.execute(f'SELECT {_course_columns()} FROM courses WHERE id=?', (cid,)).fetchone()
         if not c: return jsonify({'error': 'Course not found'}), 404
         cd = safe_dict(c)
         # Always fetch fresh instructor data (in case admin updated profile)
         try:
             inst = db.execute(
-                'SELECT name, avatar, bio, location, website, instructor_title, instructor_field'
+                "SELECT name, CASE WHEN LOWER(COALESCE(avatar, '')) LIKE 'data:image/%' "
+                "THEN '/placeholder-user.jpg' ELSE avatar END AS avatar, bio, location, website, instructor_title, instructor_field"
                 ' FROM users WHERE id=?',
                 (cd.get('instructor_id'),)
             ).fetchone()
@@ -3387,7 +3410,8 @@ def create_app() -> Flask:
         try:
             db = get_db()
             rows = db.execute(
-                "SELECT id, name, avatar, bio, location, website, instructor_title,"
+                "SELECT id, name, CASE WHEN LOWER(COALESCE(avatar, '')) LIKE 'data:image/%' "
+                "THEN '/placeholder-user.jpg' ELSE avatar END AS avatar, bio, location, website, instructor_title,"
                 " instructor_field FROM users"
                 " WHERE role IN ('instructor','admin','superadmin')"
                 " AND instructor_status='approved'"
@@ -3409,7 +3433,8 @@ def create_app() -> Flask:
         try:
             db = get_db()
             r = db.execute(
-                "SELECT id, name, avatar, bio, location, website, instructor_title,"
+                "SELECT id, name, CASE WHEN LOWER(COALESCE(avatar, '')) LIKE 'data:image/%' "
+                "THEN '/placeholder-user.jpg' ELSE avatar END AS avatar, bio, location, website, instructor_title,"
                 " instructor_field FROM users"
                 " WHERE id=? AND role IN ('instructor','admin','superadmin')"
                 " AND instructor_status='approved' AND COALESCE(is_active,1)=1",
@@ -3887,7 +3912,7 @@ def create_app() -> Flask:
         """Instructors can preview any course they own (or admins any course)."""
         try:
             db = get_db()
-            course = db.execute('SELECT * FROM courses WHERE id=?', (cid,)).fetchone()
+            course = db.execute(f'SELECT {_course_columns()} FROM courses WHERE id=?', (cid,)).fetchone()
             if not course:
                 return jsonify({'error': 'Course not found'}), 404
             if (course['instructor_id'] != g.current_user['user_id'] and
@@ -3936,7 +3961,7 @@ def create_app() -> Flask:
         """Preview any lesson without enrollment - instructor/admin only."""
         try:
             db = get_db()
-            course = db.execute('SELECT * FROM courses WHERE id=?', (cid,)).fetchone()
+            course = db.execute(f'SELECT {_course_columns()} FROM courses WHERE id=?', (cid,)).fetchone()
             if not course:
                 return jsonify({'error': 'Course not found'}), 404
             if (course['instructor_id'] != g.current_user['user_id'] and
@@ -4057,12 +4082,12 @@ def create_app() -> Flask:
         ensure_column(db, 'quizzes', 'attempts_enabled', 'INTEGER')
         ensure_column(db, 'quizzes', 'extra_attempt_price', 'REAL DEFAULT 0')
         ensure_column(db, 'quizzes', 'pass_score', 'INTEGER DEFAULT 70')
-        course = db.execute('SELECT * FROM courses WHERE id=? AND instructor_id=?',
+        course = db.execute(f'SELECT {_course_columns()} FROM courses WHERE id=? AND instructor_id=?',
                             (cid, g.current_user['user_id'])).fetchone()
         if not course:
             # Admins can see any course
             if g.current_user['role'] in ('admin','superadmin'):
-                course = db.execute('SELECT * FROM courses WHERE id=?', (cid,)).fetchone()
+                course = db.execute(f'SELECT {_course_columns()} FROM courses WHERE id=?', (cid,)).fetchone()
             if not course:
                 return jsonify({'error': 'Course not found'}), 404
     
