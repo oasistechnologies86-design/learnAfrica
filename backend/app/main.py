@@ -366,7 +366,7 @@ def _course_columns(alias=''):
     columns = [prefix + field for field in fields]
     columns.insert(
         5,
-        f"CASE WHEN LOWER(COALESCE({prefix}instructor_avatar, '')) LIKE 'data:image/%' "
+        f"CASE WHEN SUBSTR(LOWER(COALESCE({prefix}instructor_avatar, '')), 1, 11) = 'data:image/' "
         f"THEN '/placeholder-user.jpg' ELSE {prefix}instructor_avatar END AS instructor_avatar"
     )
     return ', '.join(columns)
@@ -754,7 +754,7 @@ def create_app() -> Flask:
         return jsonify({'error': 'Internal server error', 'detail': error_detail}), 500
 
     # ── SocketIO ───────────────────────────────────────────────────────────────
-    _mode = 'eventlet' if os.environ.get('FLASK_ENV') == 'production' else 'threading'
+    _mode = 'threading'
     socketio = SocketIO(app, cors_allowed_origins=_origins, async_mode=_mode)
 
     # ── Database teardown ──────────────────────────────────────────────────────
@@ -2438,7 +2438,7 @@ def create_app() -> Flask:
         base_sql = (
             f'SELECT {_course_columns("c")}, COALESCE(e.cnt, 0) as real_enrollments,'
             ' COALESCE(u.name, c.instructor_name) as fresh_instructor_name,'
-            " CASE WHEN LOWER(COALESCE(u.avatar, c.instructor_avatar, '')) LIKE 'data:image/%' "
+            " CASE WHEN SUBSTR(LOWER(COALESCE(u.avatar, c.instructor_avatar, '')), 1, 11) = 'data:image/' "
             "THEN '/placeholder-user.jpg' ELSE COALESCE(u.avatar, c.instructor_avatar) END as fresh_instructor_avatar,"
             ' COALESCE(u.instructor_title, \'Instructor\') as fresh_instructor_title,'
             " COALESCE(u.instructor_field, u.instructor_title, '') as fresh_specialization,"
@@ -2542,7 +2542,7 @@ def create_app() -> Flask:
         # Always fetch fresh instructor data (in case admin updated profile)
         try:
             inst = db.execute(
-                "SELECT name, CASE WHEN LOWER(COALESCE(avatar, '')) LIKE 'data:image/%' "
+                "SELECT name, CASE WHEN SUBSTR(LOWER(COALESCE(avatar, '')), 1, 11) = 'data:image/' "
                 "THEN '/placeholder-user.jpg' ELSE avatar END AS avatar, bio, location, website, instructor_title, instructor_field"
                 ' FROM users WHERE id=?',
                 (cd.get('instructor_id'),)
@@ -3410,7 +3410,7 @@ def create_app() -> Flask:
         try:
             db = get_db()
             rows = db.execute(
-                "SELECT id, name, CASE WHEN LOWER(COALESCE(avatar, '')) LIKE 'data:image/%' "
+                "SELECT id, name, CASE WHEN SUBSTR(LOWER(COALESCE(avatar, '')), 1, 11) = 'data:image/' "
                 "THEN '/placeholder-user.jpg' ELSE avatar END AS avatar, bio, location, website, instructor_title,"
                 " instructor_field FROM users"
                 " WHERE role IN ('instructor','admin','superadmin')"
@@ -3433,7 +3433,7 @@ def create_app() -> Flask:
         try:
             db = get_db()
             r = db.execute(
-                "SELECT id, name, CASE WHEN LOWER(COALESCE(avatar, '')) LIKE 'data:image/%' "
+                "SELECT id, name, CASE WHEN SUBSTR(LOWER(COALESCE(avatar, '')), 1, 11) = 'data:image/' "
                 "THEN '/placeholder-user.jpg' ELSE avatar END AS avatar, bio, location, website, instructor_title,"
                 " instructor_field FROM users"
                 " WHERE id=? AND role IN ('instructor','admin','superadmin')"
