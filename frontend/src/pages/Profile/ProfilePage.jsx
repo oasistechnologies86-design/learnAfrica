@@ -42,10 +42,12 @@ async function compressAvatarForUpload(file) {
     if (!context) return file;
     context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
     const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/webp', 0.82));
-    if (!blob || blob.size >= file.size) return file;
+    // Some browsers may fall back to PNG when WebP encoding is unavailable.
+    // Keep the original file unless the encoded MIME type matches the suffix.
+    if (!blob || blob.type !== 'image/webp' || blob.size >= file.size) return file;
     const baseName = file.name.replace(/\\.[^.]+$/, '') || 'profile-avatar';
     return new File([blob], `${baseName}.webp`, {
-      type: 'image/webp',
+      type: blob.type,
       lastModified: Date.now(),
     });
   } catch {
