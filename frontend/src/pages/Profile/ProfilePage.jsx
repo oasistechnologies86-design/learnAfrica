@@ -22,6 +22,41 @@ const authedFetch = (url) => {
   return fetch(`${API_BASE}${url}`, { headers: { Authorization: `Bearer ${token}` } });
 };
 
+/**
+ * Keep profile pictures small before they enter Storage. GIFs are preserved
+ * as-is so animated avatars do not silently become still images.
+ */
+async function compressAvatarForUpload(file) {
+  if (!file || file.type === 'image/gif' || typeof createImageBitmap !== 'function') {
+    return file;
+  }
+  let bitmap;
+  try {
+    bitmap = await createImageBitmap(file);
+    const maxDimension = 512;
+    const scale = Math.min(1, maxDimension / Math.max(bitmap.width, bitmap.height));
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+    canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+    const context = canvas.getContext('2d');
+    if (!context) return file;
+    context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+    const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/webp', 0.82));
+    if (!blob || blob.size >= file.size) return file;
+    const baseName = file.name.replace(/\\.[^.]+$/, '') || 'profile-avatar';
+    return new File([blob], `${baseName}.webp`, {
+      type: 'image/webp',
+      lastModified: Date.now(),
+    });
+  } catch {
+    // Keep the existing upload path working on browsers that cannot decode or
+    // encode a particular image format.
+    return file;
+  } finally {
+    bitmap?.close?.();
+  }
+}
+
 // ── Read-only identity display ────────────────────────────────────────────────
 function IdentityField({ label, value }) {
   return (
@@ -306,7 +341,8 @@ export default function ProfilePage() {
       let avatarUrl = user?.avatar || '';
       if (selectedAvatarFile) {
         const uploadForm = new FormData();
-        uploadForm.append('file', selectedAvatarFile);
+        const optimizedAvatar = await compressAvatarForUpload(selectedAvatarFile);
+        uploadForm.append('file', optimizedAvatar);
         const token = sessionStorage.getItem('auth_token');
         const uploadResponse = await fetch(`${API_BASE}/api/upload/avatar`, {
           method: 'POST',
