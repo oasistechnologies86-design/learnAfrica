@@ -8,9 +8,29 @@ Supports TWO databases:
 Both are accessed through the same get_db() interface so ALL routes work
 identically regardless of which database is being used.
 """
-import os, re
+import os, re, hashlib
 import sqlite3 as _sq
-from flask import g
+from flask import g, current_app, has_app_context
+
+# Process-local schema safety-net cache. The production worker uses one database
+# per process; cache successful checks so request handlers do not repeatedly
+# query information_schema for columns that have already been verified.
+_SCHEMA_COLUMN_CACHE = set()
+_TRANSACTION_TABLES_READY = set()
+
+
+def _schema_cache_scope(is_pg):
+    if has_app_context():
+        if is_pg:
+            dsn = str(current_app.config.get('DATABASE_URL') or os.environ.get('DATABASE_URL', ''))
+            identity = hashlib.sha256(dsn.encode('utf-8')).hexdigest() if dsn else 'default-postgres'
+            return ('postgres', identity)
+        return ('sqlite', str(current_app.config.get('DATABASE') or os.environ.get('DATABASE_PATH', 'default-sqlite')))
+    if is_pg:
+        dsn = str(os.environ.get('DATABASE_URL', ''))
+        identity = hashlib.sha256(dsn.encode('utf-8')).hexdigest() if dsn else 'default-postgres'
+        return ('postgres', identity)
+    return ('sqlite', str(os.environ.get('DATABASE_PATH', 'default-sqlite')))
 
 # ── Row class ─────────────────────────────────────────────────────────────────
 class _Row(dict):
@@ -237,31 +257,37 @@ def close_db(e=None):
 
 
 def ensure_column(db, table, column, sql_type):
-    """Ensure a column exists on a table — used as a safety net if migrations
-    haven't run yet on production. Idempotent and safe to call repeatedly."""
+    """Ensure a column exists, caching successful checks for this DB/process."""
     try:
-        # Use information_schema (works on Postgres) or pragma (sqlite)
-        is_pg = bool(os.environ.get('DATABASE_URL'))
+        is_pg = (
+            bool(current_app.config.get('USE_POSTGRES'))
+            if has_app_context() else bool(os.environ.get('DATABASE_URL'))
+        )
+        cache_key = (_schema_cache_scope(is_pg), str(table), str(column))
+        if cache_key in _SCHEMA_COLUMN_CACHE:
+            return True
+
         if is_pg:
             r = db.execute(
                 "SELECT 1 FROM information_schema.columns WHERE table_name=? AND column_name=?",
                 (table, column)
             ).fetchone()
             if r:
+                _SCHEMA_COLUMN_CACHE.add(cache_key)
                 return True
-            # Add it
-            db.execute(f'ALTER TABLE {table} ADD COLUMN {column} {sql_type}')
-            db.commit()
-            return True
         else:
             cols = [row[1] for row in db.execute(f"PRAGMA table_info({table})").fetchall()]
             if column in cols:
+                _SCHEMA_COLUMN_CACHE.add(cache_key)
                 return True
-            db.execute(f'ALTER TABLE {table} ADD COLUMN {column} {sql_type}')
-            db.commit()
-            return True
-    except Exception as e:
-        # Best-effort — rollback and report False so callers can decide
+
+        # Add a missing column, then cache only after the DDL commits.
+        db.execute(f'ALTER TABLE {table} ADD COLUMN {column} {sql_type}')
+        db.commit()
+        _SCHEMA_COLUMN_CACHE.add(cache_key)
+        return True
+    except Exception:
+        # Best-effort — rollback and report False so callers can decide.
         try:
             if hasattr(db, '_conn'):
                 db._conn.rollback()
@@ -273,8 +299,14 @@ def ensure_column(db, table, column, sql_type):
 def ensure_transactions_table(db):
     """Ensure the transactions + time_tracking tables AND every needed column exist.
     Safety net for prod DBs where migrations didn't run all the way through."""
-    try:
-        # Create tables if they're missing entirely
+    is_pg = (
+        bool(current_app.config.get('USE_POSTGRES'))
+        if has_app_context() else bool(os.environ.get('DATABASE_URL'))
+    )
+    cache_scope = _schema_cache_scope(is_pg)
+    if cache_scope not in _TRANSACTION_TABLES_READY:
+      try:
+        # Create tables once per process after a successful verification.
         db.execute("""CREATE TABLE IF NOT EXISTS transactions (
             id TEXT PRIMARY KEY,
             receipt_id TEXT UNIQUE NOT NULL,
@@ -334,12 +366,14 @@ def ensure_transactions_table(db):
             updated_by TEXT
         )""")
         db.commit()
-    except Exception:
+        _TRANSACTION_TABLES_READY.add(cache_scope)
+      except Exception:
         try:
             if hasattr(db, '_conn'): db._conn.rollback()
         except Exception: pass
 
-    # Now separately ensure each column exists on the transactions table.
+    # Successful ensure_column checks are cached, so these compatibility
+    # guards become zero-query no-ops after the first successful check.
     # `ensure_column` is idempotent — safe to call every time.
     for col, sql_type in [
         ('type',                  "TEXT NOT NULL DEFAULT 'purchase'"),
