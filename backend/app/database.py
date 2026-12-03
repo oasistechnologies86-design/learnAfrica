@@ -1118,6 +1118,42 @@ MIGRATIONS = [
 ]
 
 
+def _postgres_migration_target(statement):
+    """Return the schema object changed by a supported additive migration."""
+    column_match = re.match(
+        r'^\s*ALTER\s+TABLE\s+([A-Za-z_][\w]*)\s+ADD\s+COLUMN'
+        r'(?:\s+IF\s+NOT\s+EXISTS)?\s+(?:"([^"]+)"|([A-Za-z_][\w]*))',
+        statement,
+        re.IGNORECASE,
+    )
+    if column_match:
+        column = column_match.group(2) or column_match.group(3)
+        return ('column', (column_match.group(1).lower(), column.lower()))
+
+    index_match = re.match(
+        r'^\s*CREATE\s+(?:UNIQUE\s+)?INDEX\s+'
+        r'(?:IF\s+NOT\s+EXISTS\s+)?([A-Za-z_][\w]*)\s+ON\s+([A-Za-z_][\w]*)',
+        statement,
+        re.IGNORECASE,
+    )
+    if index_match:
+        return ('index', index_match.group(1).lower())
+    return None
+
+
+def _pending_postgres_migrations(migrations, existing_columns, existing_indexes):
+    """Skip additive DDL whose target is already present in the live schema."""
+    pending = []
+    for statement in migrations:
+        target = _postgres_migration_target(statement)
+        if target and target[0] == 'column' and target[1] in existing_columns:
+            continue
+        if target and target[0] == 'index' and target[1] in existing_indexes:
+            continue
+        pending.append(statement)
+    return pending
+
+
 # ── init_db ───────────────────────────────────────────────────────────────────
 def init_db(app):
     """
@@ -1141,16 +1177,56 @@ def init_db(app):
                 conn.rollback()
                 # Table already exists — fine
 
-        # Postgres migrations (ADD COLUMN IF NOT EXISTS)
-        for m in MIGRATIONS:
+        # Read the current schema once. Re-running hundreds of no-op
+        # ALTER TABLE ... ADD COLUMN IF NOT EXISTS statements on every worker
+        # restart emits DDL notifications and repeatedly reloads PostgREST's
+        # schema cache. Only execute migrations whose target is actually absent.
+        existing_columns = None
+        existing_indexes = None
+        try:
+            cur.execute(
+                "SELECT table_name, column_name FROM information_schema.columns "
+                "WHERE table_schema = current_schema()"
+            )
+            existing_columns = {
+                (str(row[0]).lower(), str(row[1]).lower())
+                for row in cur.fetchall()
+            }
+            cur.execute(
+                "SELECT indexname FROM pg_indexes WHERE schemaname = current_schema()"
+            )
+            existing_indexes = {str(row[0]).lower() for row in cur.fetchall()}
+        except Exception as e:
+            conn.rollback()
+            print(
+                f'⚠ Could not inspect existing migration targets '
+                f'({type(e).__name__}); falling back to idempotent migrations'
+            )
+
+        pending_migrations = (
+            _pending_postgres_migrations(MIGRATIONS, existing_columns, existing_indexes)
+            if existing_columns is not None and existing_indexes is not None
+            else MIGRATIONS
+        )
+        skipped_migrations = len(MIGRATIONS) - len(pending_migrations)
+        if skipped_migrations:
+            print(f'ℹ Skipped {skipped_migrations} already-applied schema migrations')
+
+        for m in pending_migrations:
             try:
-                # Only add IF NOT EXISTS if migration doesn't already have it
+                # Preserve compatibility with older migration statements that
+                # do not explicitly include IF NOT EXISTS.
                 if 'IF NOT EXISTS' in m.upper():
                     pg_m = m
                 else:
                     pg_m = m.replace('ADD COLUMN ', 'ADD COLUMN IF NOT EXISTS ')
                 cur.execute(pg_m)
                 conn.commit()
+                target = _postgres_migration_target(m)
+                if target and target[0] == 'column' and existing_columns is not None:
+                    existing_columns.add(target[1])
+                elif target and target[0] == 'index' and existing_indexes is not None:
+                    existing_indexes.add(target[1])
                 print(f'✅ Migration OK: {pg_m[:80]}')
             except Exception as e:
                 conn.rollback()
