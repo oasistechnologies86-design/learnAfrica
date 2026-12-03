@@ -6,6 +6,8 @@ from app.database import (
     _TRANSACTION_TABLES_READY,
     ensure_column,
     ensure_transactions_table,
+    _pending_postgres_migrations,
+    _postgres_migration_target,
 )
 
 
@@ -93,8 +95,33 @@ def test_transactions_tables_are_created_once_per_database_process():
     assert len(create_statements) == 4
     assert len(db.statements) == first_count
 
+def test_postgres_startup_skips_existing_columns_and_indexes():
+    migrations = [
+        "ALTER TABLE users ADD COLUMN IF NOT EXISTS phone TEXT",
+        'ALTER TABLE instructor_guide ADD COLUMN IF NOT EXISTS "order" INTEGER DEFAULT 0',
+        "CREATE UNIQUE INDEX IF NOT EXISTS idx_issued_badges_badge_id ON issued_badges(badge_id)",
+        "UPDATE instructor_applications SET country='GH' WHERE country IS NULL",
+        "ALTER TABLE courses ADD COLUMN IF NOT EXISTS new_visibility_flag INTEGER DEFAULT 1",
+    ]
+    existing_columns = {
+        ("users", "phone"),
+        ("instructor_guide", "order"),
+    }
+    existing_indexes = {"idx_issued_badges_badge_id"}
+
+    assert _postgres_migration_target(migrations[1]) == ("column", ("instructor_guide", "order"))
+    assert _postgres_migration_target(migrations[2]) == ("index", "idx_issued_badges_badge_id")
+    assert _pending_postgres_migrations(
+        migrations, existing_columns, existing_indexes
+    ) == [
+        migrations[3],
+        migrations[4],
+    ]
+
+
 if __name__ == "__main__":
     test_existing_column_check_is_cached_across_request_connections()
     test_missing_column_is_altered_once_then_cached()
     test_transactions_tables_are_created_once_per_database_process()
+    test_postgres_startup_skips_existing_columns_and_indexes()
     print("ALL DATABASE SCHEMA CACHE CHECKS PASSED")
