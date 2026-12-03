@@ -305,72 +305,72 @@ def ensure_transactions_table(db):
     )
     cache_scope = _schema_cache_scope(is_pg)
     if cache_scope not in _TRANSACTION_TABLES_READY:
-      try:
-        # Create tables once per process after a successful verification.
-        db.execute("""CREATE TABLE IF NOT EXISTS transactions (
-            id TEXT PRIMARY KEY,
-            receipt_id TEXT UNIQUE NOT NULL,
-            type TEXT NOT NULL DEFAULT 'purchase',
-            user_id TEXT,
-            user_name TEXT,
-            user_email TEXT,
-            course_id TEXT,
-            course_title TEXT,
-            instructor_id TEXT,
-            amount REAL NOT NULL DEFAULT 0,
-            currency TEXT DEFAULT 'GHS',
-            instructor_share REAL DEFAULT 0,
-            platform_share REAL DEFAULT 0,
-            status TEXT NOT NULL DEFAULT 'pending',
-            provider TEXT DEFAULT 'stub',
-            provider_ref TEXT,
-            payment_method TEXT,
-            payment_details TEXT,
-            deleted_by_user INTEGER DEFAULT 0,
-            notes TEXT,
-            payout_status TEXT DEFAULT 'pending',
-            payout_transaction_id TEXT,
-            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-            updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-        )""")
-        db.execute("""CREATE TABLE IF NOT EXISTS time_tracking (
-            user_id TEXT NOT NULL,
-            course_id TEXT NOT NULL,
-            total_seconds INTEGER NOT NULL DEFAULT 0,
-            last_seen TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-            PRIMARY KEY (user_id, course_id)
-        )""")
-        # Manual payout requests. Used while the Paystack account is a Starter
-        # Business (which cannot use Paystack Transfers): the instructor taps
-        # "Request payment", an admin marks it sent after paying from their own
-        # account, and the earnings are marked paid.
-        db.execute("""CREATE TABLE IF NOT EXISTS payout_requests (
-            id TEXT PRIMARY KEY,
-            instructor_id TEXT NOT NULL,
-            amount REAL NOT NULL DEFAULT 0,
-            currency TEXT DEFAULT 'GHS',
-            status TEXT NOT NULL DEFAULT 'requested',
-            method TEXT,
-            details TEXT,
-            requested_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-            processed_at TIMESTAMP,
-            processed_by TEXT,
-            reference TEXT,
-            admin_note TEXT
-        )""")
-        db.execute("""CREATE TABLE IF NOT EXISTS instructor_revenue_splits (
-            instructor_id TEXT PRIMARY KEY,
-            instructor_share REAL NOT NULL,
-            admin_share REAL NOT NULL,
-            updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-            updated_by TEXT
-        )""")
-        db.commit()
-        _TRANSACTION_TABLES_READY.add(cache_scope)
-      except Exception:
         try:
-            if hasattr(db, '_conn'): db._conn.rollback()
-        except Exception: pass
+            # Create tables once per process after a successful verification.
+            db.execute("""CREATE TABLE IF NOT EXISTS transactions (
+                id TEXT PRIMARY KEY,
+                receipt_id TEXT UNIQUE NOT NULL,
+                type TEXT NOT NULL DEFAULT 'purchase',
+                user_id TEXT,
+                user_name TEXT,
+                user_email TEXT,
+                course_id TEXT,
+                course_title TEXT,
+                instructor_id TEXT,
+                amount REAL NOT NULL DEFAULT 0,
+                currency TEXT DEFAULT 'GHS',
+                instructor_share REAL DEFAULT 0,
+                platform_share REAL DEFAULT 0,
+                status TEXT NOT NULL DEFAULT 'pending',
+                provider TEXT DEFAULT 'stub',
+                provider_ref TEXT,
+                payment_method TEXT,
+                payment_details TEXT,
+                deleted_by_user INTEGER DEFAULT 0,
+                notes TEXT,
+                payout_status TEXT DEFAULT 'pending',
+                payout_transaction_id TEXT,
+                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+            )""")
+            db.execute("""CREATE TABLE IF NOT EXISTS time_tracking (
+                user_id TEXT NOT NULL,
+                course_id TEXT NOT NULL,
+                total_seconds INTEGER NOT NULL DEFAULT 0,
+                last_seen TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                PRIMARY KEY (user_id, course_id)
+            )""")
+            # Manual payout requests. Used while the Paystack account is a Starter
+            # Business (which cannot use Paystack Transfers): the instructor taps
+            # "Request payment", an admin marks it sent after paying from their own
+            # account, and the earnings are marked paid.
+            db.execute("""CREATE TABLE IF NOT EXISTS payout_requests (
+                id TEXT PRIMARY KEY,
+                instructor_id TEXT NOT NULL,
+                amount REAL NOT NULL DEFAULT 0,
+                currency TEXT DEFAULT 'GHS',
+                status TEXT NOT NULL DEFAULT 'requested',
+                method TEXT,
+                details TEXT,
+                requested_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                processed_at TIMESTAMP,
+                processed_by TEXT,
+                reference TEXT,
+                admin_note TEXT
+            )""")
+            db.execute("""CREATE TABLE IF NOT EXISTS instructor_revenue_splits (
+                instructor_id TEXT PRIMARY KEY,
+                instructor_share REAL NOT NULL,
+                admin_share REAL NOT NULL,
+                updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                updated_by TEXT
+            )""")
+            db.commit()
+            _TRANSACTION_TABLES_READY.add(cache_scope)
+        except Exception:
+            try:
+                if hasattr(db, '_conn'): db._conn.rollback()
+            except Exception: pass
 
     # Successful ensure_column checks are cached, so these compatibility
     # guards become zero-query no-ops after the first successful check.
