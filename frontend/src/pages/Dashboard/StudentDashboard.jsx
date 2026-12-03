@@ -578,14 +578,14 @@ function StudentTutorialCard({ userId }) {
                 {availableAudio.length > 0 && (
                   <button type="button" onClick={() => openView('listen')} className="flex min-h-[68px] w-full items-center gap-3 rounded-xl p-2 text-left transition-colors hover:bg-muted/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
                     <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary"><Headphones className="h-5 w-5" /></span>
-                    <span className="min-w-0 flex-1"><span className="block text-sm font-semibold">Listen</span><span className="block text-xs text-muted-foreground">Audio guide</span></span>
+                    <span className="min-w-0 flex-1"><span className="block text-sm font-semibold">Listen to the Guide</span><span className="block text-xs text-muted-foreground">Audio Guide</span></span>
                     <ArrowRight className="h-4 w-4 shrink-0 text-muted-foreground" />
                   </button>
                 )}
                 {availableVideo.length > 0 && (
                   <button type="button" onClick={() => openView('watch')} className="flex min-h-[68px] w-full items-center gap-3 rounded-xl p-2 text-left transition-colors hover:bg-muted/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
                     <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary"><Video className="h-5 w-5" /></span>
-                    <span className="min-w-0 flex-1"><span className="block text-sm font-semibold">Watch</span><span className="block text-xs text-muted-foreground">Video guide</span></span>
+                    <span className="min-w-0 flex-1"><span className="block text-sm font-semibold">Watch the Guide</span><span className="block text-xs text-muted-foreground">Video Guide</span></span>
                     <ArrowRight className="h-4 w-4 shrink-0 text-muted-foreground" />
                   </button>
                 )}
@@ -595,7 +595,7 @@ function StudentTutorialCard({ userId }) {
             {view === 'listen' && selectedAudio && (
               <div className="space-y-4">
                 <div className="rounded-xl border border-border bg-muted/30 p-3">
-                  <p className="truncate text-sm font-semibold">{selectedAudio.title || 'Audio guide'}</p>
+                  <p className="text-sm font-semibold">Audio Guide</p>
                   <div className="mt-4 flex items-center gap-3">
                     <button type="button" onClick={toggleAudio} aria-label={isPlaying ? 'Pause audio guide' : 'Play audio guide'} className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground transition-opacity hover:opacity-90 disabled:opacity-70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2">
                       {isLoadingAudio ? <Loader2 className="h-5 w-5 animate-spin" /> : isPlaying ? <Pause className="h-5 w-5" /> : <Play className="ml-0.5 h-5 w-5" />}
@@ -625,7 +625,7 @@ function StudentTutorialCard({ userId }) {
                   <div className="flex flex-wrap gap-2">
                     {availableAudio.map((item, index) => (
                       <button key={item.id || item.media_url || index} type="button" onClick={() => selectAudio(item.id || '')} aria-pressed={(selectedAudio?.id || '') === (item.id || '')} className={cn('inline-flex min-h-10 items-center gap-1.5 rounded-full border px-3 py-2 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary', (selectedAudio?.id || '') === (item.id || '') ? 'border-primary bg-primary/10 text-primary' : 'border-border bg-background text-muted-foreground hover:bg-muted')}>
-                        <Music2 className="h-3.5 w-3.5" />{item.title || ('Audio ' + (index + 1))}
+                        <Music2 className="h-3.5 w-3.5" />{'Audio Guide ' + (index + 1)}
                       </button>
                     ))}
                   </div>
@@ -641,12 +641,12 @@ function StudentTutorialCard({ userId }) {
                     <div key={item.id || item.media_url || index} className="overflow-hidden rounded-xl border border-border bg-background">
                       {src ? (
                         <div className="aspect-video bg-black">
-                          <iframe title={item.title || 'Student tutorial'} src={src} className="h-full w-full" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowFullScreen loading="lazy" />
+                          <iframe title="LearnAfrica video guide" src={src} className="h-full w-full" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowFullScreen loading="lazy" />
                         </div>
                       ) : (
                         <video className="aspect-video w-full bg-black object-contain" controls preload="none" playsInline src={item.media_url}>Video playback is not supported.</video>
                       )}
-                      <p className="p-3 text-sm font-semibold">{item.title || ('Video guide ' + (index + 1))}</p>
+                      <p className="p-3 text-sm font-semibold">{availableVideo.length > 1 ? 'Video Guide ' + (index + 1) : 'Video Guide'}</p>
                     </div>
                   );
                 })}
