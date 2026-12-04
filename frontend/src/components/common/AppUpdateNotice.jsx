@@ -223,7 +223,13 @@ export default function AppUpdateNotice() {
     checkVersion();
     const interval = window.setInterval(checkVersion, 60000);
     const onVisible = () => { if (document.visibilityState === 'visible') checkVersion(); };
-    const onChunkLoadFailure = () => revealWhenSafe();
+    // A failed lazy-chunk request is not proof that a new build exists.
+    // It can also happen when the learner is offline or has a transient
+    // connection issue. Only show the update notice after version.json
+    // confirms that the published build differs from this build.
+    const onChunkLoadFailure = () => {
+      if (navigator.onLine) checkVersion();
+    };
     window.addEventListener('online', checkVersion);
     window.addEventListener('learnafrica:chunk-load-failed', onChunkLoadFailure);
     document.addEventListener('visibilitychange', onVisible);
