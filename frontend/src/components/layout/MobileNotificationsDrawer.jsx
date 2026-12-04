@@ -223,7 +223,7 @@ export default function MobileNotificationsDrawer({
 
               <div className="relative p-6 rounded-3xl bg-muted/5 border border-border/40 overflow-hidden">
                 <div className={cn("absolute -top-10 -right-10 h-32 w-32 blur-[60px] opacity-10", notificationColors[selectedNotification.type])} />
-                <p className="text-sm text-foreground/90 leading-relaxed font-medium text-center relative z-10">
+                <p className="text-sm text-foreground/90 leading-relaxed font-medium text-left whitespace-pre-wrap relative z-10">
                   {selectedNotification.message}
                 </p>
               </div>
