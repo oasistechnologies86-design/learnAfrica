@@ -57,7 +57,7 @@ export default function LogoutButton({
         <div
           data-logout-confirm
           className="fixed inset-0 z-[10000] flex items-center justify-center overflow-y-auto p-4 animate-in fade-in duration-200"
-          style={{ backgroundImage: "linear-gradient(90deg, rgba(2,6,23,.94), rgba(2,6,23,.72)), url('/hero-graduation-female.jpg')", backgroundSize: 'cover', backgroundPosition: 'center' }}
+          style={{ backgroundColor: 'rgba(2,6,23,.82)' }}
           onClick={() => !busy && setConfirming(false)}
         >
           <div

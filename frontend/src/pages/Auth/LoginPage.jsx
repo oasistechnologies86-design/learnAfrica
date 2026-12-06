@@ -1,12 +1,13 @@
 import { useState, useEffect, useRef } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
-import { Eye, EyeOff, Mail, Lock, Loader2 } from 'lucide-react';
+import { Eye, EyeOff, Mail, Lock } from 'lucide-react';
 import { AuthCard } from '@/components/auth/AuthCard';
 import { Field } from '@/components/auth/Field';
 import { SocialButtons } from '@/components/auth/SocialButtons';
 import { useAuth } from '@/context/AuthContext';
 import { safeInternalPath } from '@/lib/navigation';
 import { cn } from '@/lib/utils';
+import { AuthSuccess } from '@/components/auth/AuthSuccess';
 
 /**
  * The login form. Behaviour is unchanged from the original page: same
@@ -20,6 +21,8 @@ export function LoginPage() {
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState('');
   const [isLoading, setIsLoading] = useState(false);
+  const [success, setSuccess] = useState(false);
+  const [destination, setDestination] = useState('/dashboard');
   const { login, loginWithGoogle, sessionError, clearSessionError } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
@@ -37,13 +40,20 @@ export function LoginPage() {
     }
   }, [sessionError, clearSessionError]);
 
+  useEffect(() => {
+    if (location.state?.showAuthSuccess) setSuccess(true);
+  }, [location.state]);
+
   const handleGoogle = async (credential) => {
     setError('');
     setIsLoading(true);
+    // Arm the public-route guard before AuthContext publishes the new user.
+    navigate('/login', { replace: true, state: { authFlowInProgress: true } });
     try {
       const u = await loginWithGoogle(credential);
-      if (returnUrl) navigate(returnUrl);
-      else navigate(u?.role === 'instructor' ? '/instructor' : '/dashboard');
+      setDestination(returnUrl || (u?.requires_registration_payment ? '/instructor/registration-payment' : ['admin', 'superadmin'].includes(u?.role) ? '/admin' : u?.role === 'instructor' ? '/instructor' : '/dashboard'));
+      navigate('/login', { replace: true, state: { showAuthSuccess: true } });
+      setSuccess(true);
     } catch (err) {
       setError(err?.message || 'Google sign-in failed. Please try again.');
     } finally {
@@ -72,16 +82,15 @@ export function LoginPage() {
     }
 
     setIsLoading(true);
+    // Arm the public-route guard before AuthContext publishes the new user.
+    navigate('/login', { replace: true, state: { authFlowInProgress: true } });
     try {
       const u = await login({ email, password });
-      if (returnUrl) {
-        navigate(returnUrl);
-      } else if (u?.requires_registration_payment) {
-        // Pending instructor who still owes the registration fee → checkout.
-        navigate('/instructor/registration-payment');
-      } else {
-        navigate('/dashboard');
-      }
+      // Keep the real session and role checks; only delay navigation until the
+      // user confirms the success screen.
+      setDestination(returnUrl || (u?.requires_registration_payment ? '/instructor/registration-payment' : ['admin', 'superadmin'].includes(u?.role) ? '/admin' : u?.role === 'instructor' ? '/instructor' : '/dashboard'));
+      navigate('/login', { replace: true, state: { showAuthSuccess: true } });
+      setSuccess(true);
     } catch (err) {
       // Translate technical errors into friendly user messages
       const raw = String(err?.message || err || '').toLowerCase();
@@ -116,6 +125,10 @@ export function LoginPage() {
       setIsLoading(false);
     }
   };
+
+  if (success) {
+    return <AuthCard view="login"><AuthSuccess destination={destination} /></AuthCard>;
+  }
 
   const form = (
     <div className="w-full space-y-6">
@@ -206,7 +219,7 @@ export function LoginPage() {
             'disabled:pointer-events-none disabled:opacity-60 sm:h-11'
           )}
         >
-          {isLoading && <Loader2 className="h-4 w-4 animate-spin" />}
+          {isLoading && <span className="wave" aria-hidden="true"><i /><i /><i /></span>}
           {isLoading ? 'Signing in…' : 'Sign in'}
         </button>
       </form>

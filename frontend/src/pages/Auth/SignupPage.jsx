@@ -1,7 +1,7 @@
 import { useState, useMemo, useEffect, useRef } from 'react'
 import { createPortal } from 'react-dom'
-import { Link, useNavigate, useSearchParams } from 'react-router-dom'
-import { Eye, EyeOff, Mail, Lock, User, GraduationCap, X, Check, BookOpen, ArrowRight, IdCard, ShieldCheck, Loader2, CreditCard } from 'lucide-react'
+import { Link, useNavigate, useSearchParams, useLocation } from 'react-router-dom'
+import { Eye, EyeOff, Mail, Lock, User, GraduationCap, X, Check, BookOpen, ArrowRight, IdCard, ShieldCheck, CreditCard } from 'lucide-react'
 import { AuthCard } from '@/components/auth/AuthCard'
 import { Field } from '@/components/auth/Field'
 import { PhoneField } from '@/components/common/PhoneField'
@@ -10,6 +10,7 @@ import { isValidIntlPhone } from '@/lib/payoutDetails'
 import { API_BASE } from '@/lib/api'
 import { cn } from '@/lib/utils'
 import { InstructorProfileFields } from '@/components/instructor/InstructorProfileFields'
+import { AuthSuccess } from '@/components/auth/AuthSuccess'
 import {
   fetchCountryConfig, fetchRequirements, isValidIdNumber, normalizeIdNumber,
 } from '@/lib/countries'
@@ -45,12 +46,14 @@ export function SignupPage() {
   })
   // Step 0 = choose account type; 'student' | 'instructor' selects the form.
   const [roleChoice, setRoleChoice] = useState(null)
+  const [selectedRole, setSelectedRole] = useState(null)
   const [showPassword, setShowPassword] = useState(false)
   const [showConfirmPassword, setShowConfirmPassword] = useState(false)
   const [passwordFocused, setPasswordFocused] = useState(false)
   const [errors, setErrors] = useState({})
   const formRef = useRef(null)
   const [isLoading, setIsLoading] = useState(false)
+  const [success, setSuccess] = useState(false)
   const [acceptTerms, setAcceptTerms] = useState(false)
   const [acceptVerification, setAcceptVerification] = useState(false)
   // Country-aware instructor identity. Kept in a single object so the shared
@@ -67,7 +70,12 @@ export function SignupPage() {
   const [modal, setModal] = useState(null) // 'terms' | 'privacy' | 'cookies' | null
   const { signup } = useAuth()
   const navigate = useNavigate()
+  const location = useLocation()
   const [searchParams] = useSearchParams()
+
+  useEffect(() => {
+    if (location.state?.showAuthSuccess) setSuccess(true)
+  }, [location.state])
 
   // Deep link: /signup?type=instructor|student preselects the account type.
   useEffect(() => {
@@ -220,7 +228,8 @@ export function SignupPage() {
         return
       }
 
-      // For students: sign up immediately
+      // For students: arm the success route before AuthContext publishes the new user.
+      navigate('/signup', { replace: true, state: { authFlowInProgress: true } })
       const result = await signup({
         name:     formData.name,
         email:    formData.email,
@@ -235,12 +244,17 @@ export function SignupPage() {
         navigate('/verify-email', { state: { email: result.email || formData.email } })
         return
       }
-      navigate('/dashboard')
+      navigate('/signup', { replace: true, state: { showAuthSuccess: true } })
+      setSuccess(true)
     } catch (err) {
       setErrors({ general: err.message || 'Sign up failed. Please try again.' })
     } finally {
       setIsLoading(false)
     }
+  }
+
+  if (success) {
+    return <AuthCard view="signup"><AuthSuccess created destination="/dashboard" /></AuthCard>
   }
 
   // Show the requirements panel when the user focuses the password field or has typed something
@@ -268,13 +282,15 @@ export function SignupPage() {
     ]
 
     const chooseRole = (id) => {
+      if (selectedRole) return
+      setSelectedRole(id)
       setFormData(prev => ({ ...prev, isInstructor: id === 'instructor' }))
-      setRoleChoice(id)
+      window.setTimeout(() => setRoleChoice(id), 260)
     }
 
     return (
       <AuthCard
-        view="signup"
+        view="choose"
         onSwitch={() => navigate('/login')}
       >
         <div className="w-full space-y-4 sm:space-y-6">
@@ -295,12 +311,14 @@ export function SignupPage() {
                 <button
                   key={opt.id}
                   type="button"
+                  disabled={!!selectedRole}
                   aria-label={opt.action}
                   onClick={() => chooseRole(opt.id)}
                   className={cn(
                     'group flex min-h-[250px] min-w-0 w-full flex-col items-start rounded-2xl border border-border bg-card p-5 text-left shadow-sm transition-all duration-200 hover:-translate-y-1 hover:border-primary/50 hover:shadow-xl sm:min-h-[285px] sm:p-6',
                     'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2',
-                    'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2',
+                    selectedRole === opt.id && 'la-role-selected',
+                    selectedRole && selectedRole !== opt.id && 'la-role-muted',
                     'active:translate-y-0',
                     isInstructor
                       ? 'bg-gradient-to-br from-primary/[0.10] via-card to-card'
@@ -678,7 +696,7 @@ export function SignupPage() {
             'disabled:pointer-events-none disabled:opacity-60 sm:h-11'
           )}
         >
-          {isLoading && <Loader2 className="h-4 w-4 animate-spin" />}
+          {isLoading && <span className="wave" aria-hidden="true"><i /><i /><i /></span>}
           {isLoading ? 'Creating account…' : (formData.isInstructor ? 'Continue to instructor setup' : 'Create account')}
         </button>
       </form>

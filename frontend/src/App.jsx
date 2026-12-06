@@ -125,6 +125,7 @@ function CatalogRoute({ children }) {
 
 function PublicOnlyRoute({ children }) {
   const { isAuthenticated, isLoading, user } = useAuth();
+  const location = useLocation();
   // Fast path: with no stored token the visitor is definitely logged out, so
   // render the login/signup form immediately instead of flashing a spinner
   // while the (token-less) session bootstrap runs.
@@ -132,6 +133,9 @@ function PublicOnlyRoute({ children }) {
   if (!hasToken) return children;
   if (isLoading) return <RouteLoadingScreen />;
   if (isAuthenticated) {
+    // Successful login/signup deliberately stays on the auth route for the
+    // confirmation screen; the user chooses when to enter the dashboard.
+    if (location.state?.authFlowInProgress || location.state?.showAuthSuccess) return children;
     if (['admin','superadmin'].includes(user?.role)) return <Navigate to="/admin" replace />;
     if (user?.role === 'instructor') return <Navigate to="/instructor" replace />;
     return <Navigate to="/dashboard" replace />;
