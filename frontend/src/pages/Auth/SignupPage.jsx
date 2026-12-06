@@ -283,7 +283,7 @@ export function SignupPage() {
 
     return (
       <AuthCard
-        view="signup"
+        view="choose"
         onSwitch={() => navigate('/login')}
       >
         <div className="w-full space-y-4 sm:space-y-6">
