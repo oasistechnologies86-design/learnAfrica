@@ -135,7 +135,7 @@ function PublicOnlyRoute({ children }) {
   if (isAuthenticated) {
     // Successful login/signup deliberately stays on the auth route for the
     // confirmation screen; the user chooses when to enter the dashboard.
-    if (location.state?.showAuthSuccess) return children;
+    if (location.state?.authFlowInProgress || location.state?.showAuthSuccess) return children;
     if (['admin','superadmin'].includes(user?.role)) return <Navigate to="/admin" replace />;
     if (user?.role === 'instructor') return <Navigate to="/instructor" replace />;
     return <Navigate to="/dashboard" replace />;
