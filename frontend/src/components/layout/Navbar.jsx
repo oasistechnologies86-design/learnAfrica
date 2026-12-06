@@ -125,7 +125,7 @@ export default function Navbar({ authMode = false } = {}) {
     ? location.pathname === '/'
     : location.pathname.startsWith(href);
 
-  if (isLoading && !authMode) return <div className="h-16 bg-background border-b border-border" />
+  if (isLoading && !authMode) return <div className="h-16 bg-background border-b border-border" />;
 
   // Authentication pages keep the site's header treatment, with only the two
   // requested actions. Homepage navigation and the mobile menu stay hidden.
