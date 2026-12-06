@@ -52,7 +52,7 @@ export function AuthCard({ children, view = 'login' }) {
             aria-label="LearnAfrica account access"
             className={cn(
               'la-auth-card w-full overflow-hidden rounded-3xl border p-5 shadow-2xl backdrop-blur-2xl sm:p-7 lg:p-9',
-              view === 'signup' ? 'max-w-5xl' : 'max-w-2xl',
+              view === 'signup' ? 'max-w-[56rem]' : 'max-w-2xl',
               !reduce && 'animate-in fade-in slide-in-from-bottom-2 duration-500'
             )}
           >
