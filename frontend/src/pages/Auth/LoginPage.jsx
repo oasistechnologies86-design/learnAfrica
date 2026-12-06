@@ -40,14 +40,19 @@ export function LoginPage() {
     }
   }, [sessionError, clearSessionError]);
 
+  useEffect(() => {
+    if (location.state?.showAuthSuccess) setSuccess(true);
+  }, [location.state]);
+
   const handleGoogle = async (credential) => {
     setError('');
     setIsLoading(true);
     // Arm the public-route guard before AuthContext publishes the new user.
-    navigate('/login', { replace: true, state: { showAuthSuccess: true } });
+    navigate('/login', { replace: true, state: { authFlowInProgress: true } });
     try {
       const u = await loginWithGoogle(credential);
       setDestination(returnUrl || (u?.requires_registration_payment ? '/instructor/registration-payment' : ['admin', 'superadmin'].includes(u?.role) ? '/admin' : u?.role === 'instructor' ? '/instructor' : '/dashboard'));
+      navigate('/login', { replace: true, state: { showAuthSuccess: true } });
       setSuccess(true);
     } catch (err) {
       setError(err?.message || 'Google sign-in failed. Please try again.');
