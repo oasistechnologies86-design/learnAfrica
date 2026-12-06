@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { createPortal } from 'react-dom';
 import { ArrowRight, Check, LogOut } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '@/context/AuthContext';
@@ -22,9 +23,12 @@ export function AuthSuccess({ created = false, onContinue, destination = '/dashb
 
   return (
     <div className="la-auth-success relative mx-auto flex w-full max-w-md flex-col items-center py-5">
-      <div className="la-auth-confetti" aria-hidden="true">
-        {confetti.map((piece, i) => <i key={i} style={{ '--x': piece.x, '--y': piece.y, '--hue': piece.hue }} />)}
-      </div>
+      {createPortal(
+        <div className="la-auth-confetti" aria-hidden="true">
+          {confetti.map((piece, i) => <i key={i} style={{ '--x': piece.x, '--y': piece.y, '--hue': piece.hue }} />)}
+        </div>,
+        document.body
+      )}
       <div className="la-auth-success-ring"><Check aria-hidden="true" /></div>
       <p className="mb-2 text-[11px] font-bold uppercase tracking-[.2em] text-primary">LearnAfrica account</p>
       <h1 className="mb-2 text-2xl font-bold tracking-tight">{created ? 'Account created!' : "You’re signed in"}</h1>
@@ -36,7 +40,7 @@ export function AuthSuccess({ created = false, onContinue, destination = '/dashb
         <LogOut className="h-4 w-4" /> Logout
       </button>
 
-      {confirmLogout && (
+      {confirmLogout && createPortal(
         <div className="la-auth-logout-backdrop" onMouseDown={(e) => { if (e.target === e.currentTarget && !busy) setConfirmLogout(false); }}>
           <section role="dialog" aria-modal="true" aria-labelledby="la-auth-logout-title" className="la-auth-logout-dialog">
             <div className="mx-auto mb-4 grid h-14 w-14 place-items-center rounded-2xl bg-red-500/10 text-red-500"><LogOut className="h-7 w-7" /></div>
@@ -46,7 +50,8 @@ export function AuthSuccess({ created = false, onContinue, destination = '/dashb
             <button type="button" disabled={busy} onClick={finishLogout} className="inline-flex h-11 w-full items-center justify-center rounded-xl bg-primary px-4 text-sm font-bold text-primary-foreground disabled:opacity-60">{busy ? 'Logging out…' : 'Yes, log out'}</button>
             <button type="button" disabled={busy} onClick={() => setConfirmLogout(false)} className="mt-2 inline-flex h-11 w-full items-center justify-center rounded-xl border border-border bg-background px-4 text-sm font-semibold text-foreground disabled:opacity-60">Stay signed in</button>
           </section>
-        </div>
+        </div>,
+        document.body
       )}
     </div>
   );
