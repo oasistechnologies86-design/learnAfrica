@@ -69,16 +69,14 @@
 .la-auth-card select:focus {
   outline: none;
 }
-.la-auth-card .fw:focus-within > svg,
-.la-auth-card .fw:focus-within > .i { color: var(--primary); transform: scale(1.08); }
-.la-auth-card .fw > svg,
-.la-auth-card .fw > .i { transition: color .2s ease, transform .2s ease; }
-.la-auth-card .opt { transition: transform .24s ease, border-color .24s ease, box-shadow .24s ease, opacity .24s ease; }
-.la-auth-card .opt:hover { transform: translateY(-5px); }
-.la-auth-card .opt .oico { transition: transform .25s ease; }
-.la-auth-card .opt:hover .oico { transform: scale(1.08) rotate(-4deg); }
-.la-auth-card .btn { position: relative; overflow: hidden; }
-.la-auth-card .btn:disabled { cursor: wait; }
+.la-auth-card .relative:focus-within > svg { color: var(--primary); transform: scale(1.08); }
+.la-auth-card .relative > svg { transition: color .2s ease, transform .2s ease; }
+.la-auth-card button.group { transition: transform .24s ease, border-color .24s ease, box-shadow .24s ease, opacity .24s ease; }
+.la-auth-card button.group:hover { transform: translateY(-5px); }
+.la-auth-card button.group > span:first-child { transition: transform .25s ease; }
+.la-auth-card button.group:hover > span:first-child { transform: scale(1.08) rotate(-4deg); }
+.la-auth-card form button[type='submit'] { position: relative; overflow: hidden; }
+.la-auth-card form button[type='submit']:disabled { cursor: wait; }
 .la-auth-card .wave { display: inline-flex; align-items: center; gap: 3px; height: 18px; margin-right: 8px; }
 .la-auth-card .wave i { width: 3px; height: 6px; border-radius: 4px; background: currentColor; animation: la-auth-wave .7s ease-in-out infinite alternate; }
 .la-auth-card .wave i:nth-child(2) { animation-delay: .14s; }
