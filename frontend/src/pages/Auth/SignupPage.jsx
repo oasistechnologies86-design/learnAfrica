@@ -10,6 +10,7 @@ import { isValidIntlPhone } from '@/lib/payoutDetails'
 import { API_BASE } from '@/lib/api'
 import { cn } from '@/lib/utils'
 import { InstructorProfileFields } from '@/components/instructor/InstructorProfileFields'
+import { AuthSuccess } from '@/components/auth/AuthSuccess'
 import {
   fetchCountryConfig, fetchRequirements, isValidIdNumber, normalizeIdNumber,
 } from '@/lib/countries'
