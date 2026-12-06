@@ -7,20 +7,20 @@
 .la-auth-overlay {
   position: fixed;
   inset: 0;
-  z-index: -2;
+  z-index: 0;
   pointer-events: none;
 }
 .la-auth-overlay--horizontal {
   background: linear-gradient(90deg, rgba(2,6,23,.97), rgba(2,6,23,.84), rgba(2,6,23,.62));
 }
 .la-auth-overlay--vertical {
-  z-index: -1;
+  z-index: 0;
   background: linear-gradient(180deg, rgba(2,6,23,.24), transparent 38%, rgba(2,6,23,.46));
 }
 .la-auth-sky {
   position: fixed;
   inset: 0;
-  z-index: -1;
+  z-index: 1;
   overflow: hidden;
   pointer-events: none;
 }
