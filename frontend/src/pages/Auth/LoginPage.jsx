@@ -81,6 +81,7 @@ export function LoginPage() {
       // Keep the real session and role checks; only delay navigation until the
       // user confirms the success screen.
       setDestination(returnUrl || (u?.requires_registration_payment ? '/instructor/registration-payment' : ['admin', 'superadmin'].includes(u?.role) ? '/admin' : u?.role === 'instructor' ? '/instructor' : '/dashboard'));
+      navigate('/login', { replace: true, state: { showAuthSuccess: true } });
       setSuccess(true);
     } catch (err) {
       // Translate technical errors into friendly user messages
