@@ -1,6 +1,6 @@
 import { useState, useMemo, useEffect, useRef } from 'react'
 import { createPortal } from 'react-dom'
-import { Link, useNavigate, useSearchParams } from 'react-router-dom'
+import { Link, useNavigate, useSearchParams, useLocation } from 'react-router-dom'
 import { Eye, EyeOff, Mail, Lock, User, GraduationCap, X, Check, BookOpen, ArrowRight, IdCard, ShieldCheck, CreditCard } from 'lucide-react'
 import { AuthCard } from '@/components/auth/AuthCard'
 import { Field } from '@/components/auth/Field'
@@ -70,7 +70,12 @@ export function SignupPage() {
   const [modal, setModal] = useState(null) // 'terms' | 'privacy' | 'cookies' | null
   const { signup } = useAuth()
   const navigate = useNavigate()
+  const location = useLocation()
   const [searchParams] = useSearchParams()
+
+  useEffect(() => {
+    if (location.state?.showAuthSuccess) setSuccess(true)
+  }, [location.state])
 
   // Deep link: /signup?type=instructor|student preselects the account type.
   useEffect(() => {
@@ -224,7 +229,7 @@ export function SignupPage() {
       }
 
       // For students: arm the success route before AuthContext publishes the new user.
-      navigate('/signup', { replace: true, state: { showAuthSuccess: true } })
+      navigate('/signup', { replace: true, state: { authFlowInProgress: true } })
       const result = await signup({
         name:     formData.name,
         email:    formData.email,
@@ -239,6 +244,7 @@ export function SignupPage() {
         navigate('/verify-email', { state: { email: result.email || formData.email } })
         return
       }
+      navigate('/signup', { replace: true, state: { showAuthSuccess: true } })
       setSuccess(true)
     } catch (err) {
       setErrors({ general: err.message || 'Sign up failed. Please try again.' })
