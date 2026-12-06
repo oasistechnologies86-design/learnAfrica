@@ -223,7 +223,8 @@ export function SignupPage() {
         return
       }
 
-      // For students: sign up immediately
+      // For students: arm the success route before AuthContext publishes the new user.
+      navigate('/signup', { replace: true, state: { showAuthSuccess: true } })
       const result = await signup({
         name:     formData.name,
         email:    formData.email,
@@ -238,7 +239,6 @@ export function SignupPage() {
         navigate('/verify-email', { state: { email: result.email || formData.email } })
         return
       }
-      navigate('/signup', { replace: true, state: { showAuthSuccess: true } })
       setSuccess(true)
     } catch (err) {
       setErrors({ general: err.message || 'Sign up failed. Please try again.' })
