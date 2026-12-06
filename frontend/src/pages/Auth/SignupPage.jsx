@@ -51,6 +51,7 @@ export function SignupPage() {
   const [errors, setErrors] = useState({})
   const formRef = useRef(null)
   const [isLoading, setIsLoading] = useState(false)
+  const [success, setSuccess] = useState(false)
   const [acceptTerms, setAcceptTerms] = useState(false)
   const [acceptVerification, setAcceptVerification] = useState(false)
   // Country-aware instructor identity. Kept in a single object so the shared
@@ -235,12 +236,16 @@ export function SignupPage() {
         navigate('/verify-email', { state: { email: result.email || formData.email } })
         return
       }
-      navigate('/dashboard')
+      setSuccess(true)
     } catch (err) {
       setErrors({ general: err.message || 'Sign up failed. Please try again.' })
     } finally {
       setIsLoading(false)
     }
+  }
+
+  if (success) {
+    return <AuthCard view="signup"><AuthSuccess created destination="/dashboard" /></AuthCard>
   }
 
   // Show the requirements panel when the user focuses the password field or has typed something
