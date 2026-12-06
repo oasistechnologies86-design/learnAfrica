@@ -238,6 +238,7 @@ export function SignupPage() {
         navigate('/verify-email', { state: { email: result.email || formData.email } })
         return
       }
+      navigate('/signup', { replace: true, state: { showAuthSuccess: true } })
       setSuccess(true)
     } catch (err) {
       setErrors({ general: err.message || 'Sign up failed. Please try again.' })
