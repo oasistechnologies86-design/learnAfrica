@@ -46,6 +46,7 @@ export function SignupPage() {
   })
   // Step 0 = choose account type; 'student' | 'instructor' selects the form.
   const [roleChoice, setRoleChoice] = useState(null)
+  const [selectedRole, setSelectedRole] = useState(null)
   const [showPassword, setShowPassword] = useState(false)
   const [showConfirmPassword, setShowConfirmPassword] = useState(false)
   const [passwordFocused, setPasswordFocused] = useState(false)
@@ -274,8 +275,10 @@ export function SignupPage() {
     ]
 
     const chooseRole = (id) => {
+      if (selectedRole) return
+      setSelectedRole(id)
       setFormData(prev => ({ ...prev, isInstructor: id === 'instructor' }))
-      setRoleChoice(id)
+      window.setTimeout(() => setRoleChoice(id), 260)
     }
 
     return (
@@ -301,12 +304,14 @@ export function SignupPage() {
                 <button
                   key={opt.id}
                   type="button"
+                  disabled={!!selectedRole}
                   aria-label={opt.action}
                   onClick={() => chooseRole(opt.id)}
                   className={cn(
                     'group flex min-h-[250px] min-w-0 w-full flex-col items-start rounded-2xl border border-border bg-card p-5 text-left shadow-sm transition-all duration-200 hover:-translate-y-1 hover:border-primary/50 hover:shadow-xl sm:min-h-[285px] sm:p-6',
                     'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2',
-                    'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2',
+                    selectedRole === opt.id && 'la-role-selected',
+                    selectedRole && selectedRole !== opt.id && 'la-role-muted',
                     'active:translate-y-0',
                     isInstructor
                       ? 'bg-gradient-to-br from-primary/[0.10] via-card to-card'
