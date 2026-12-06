@@ -19,8 +19,6 @@
  * statement builder and the small drawing helpers are pure JS with no DOM
  * access, so they also run in Node (used by scripts/verify-pdf.mjs).
  */
-import { jsPDF } from 'jspdf';
-import html2canvas from 'html2canvas-pro';
 import { formatMoney } from './money.js';
 import { formatPaymentMethod } from './paymentMethod.js';
 
@@ -135,6 +133,12 @@ export async function drawCapturedDocument({
   scale = 3,
 } = {}) {
   if (!element) throw new Error('Nothing to capture.');
+  // Load the heavy PDF dependencies only when a certificate or badge is
+  // actually exported, keeping them out of the initial application bundle.
+  const [{ jsPDF }, { default: html2canvas }] = await Promise.all([
+    import('jspdf'),
+    import('html2canvas-pro'),
+  ]);
   if (document.fonts?.ready) { try { await document.fonts.ready; } catch { /* non-fatal */ } }
 
   let saved = [];
@@ -229,6 +233,9 @@ const STATUS_COLOR = {
  * tx: the shaped transaction from GET /api/transactions/<id>
  */
 export async function drawStatementPdf(tx) {
+  // Statements are also generated on demand; defer jsPDF until the user
+  // requests a statement download or print.
+  const { jsPDF } = await import('jspdf');
   const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
   let pageNo = 1;
   statementHeader(doc, tx, pageNo);

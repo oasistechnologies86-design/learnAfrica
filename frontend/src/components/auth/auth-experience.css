@@ -38,20 +38,22 @@
   50% { opacity: .85; transform: scale(1.45); }
 }
 .la-auth-shell > header {
-  border-color: rgba(255,255,255,.13) !important;
-  background: rgba(2,6,23,.42) !important;
-  color: #f8fafc !important;
+  border-color: var(--border) !important;
+  background: color-mix(in oklab, var(--background) 88%, transparent) !important;
+  color: var(--foreground) !important;
   backdrop-filter: blur(18px);
 }
 .la-auth-shell > header a,
-.la-auth-shell > header button { color: #f8fafc !important; }
-.la-auth-shell > header a,
 .la-auth-shell > header button {
-  border-color: rgba(255,255,255,.24) !important;
-  background: rgba(255,255,255,.07) !important;
+  color: var(--foreground) !important;
+  border-color: var(--input) !important;
+  background: color-mix(in oklab, var(--card) 88%, transparent) !important;
 }
 .la-auth-shell > header a:hover,
-.la-auth-shell > header button:hover { background: rgba(255,255,255,.14) !important; }
+.la-auth-shell > header button:hover {
+  border-color: color-mix(in oklab, var(--primary) 50%, var(--input)) !important;
+  background: color-mix(in oklab, var(--primary) 12%, var(--card)) !important;
+}
 .la-auth-card {
   transition: max-width .38s cubic-bezier(.2,.8,.2,1), height .38s cubic-bezier(.2,.8,.2,1);
   border-color: rgba(255,255,255,.72);
