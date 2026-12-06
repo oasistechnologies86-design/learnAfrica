@@ -684,7 +684,7 @@ export function SignupPage() {
             'disabled:pointer-events-none disabled:opacity-60 sm:h-11'
           )}
         >
-          {isLoading && <Loader2 className="h-4 w-4 animate-spin" />}
+          {isLoading && <span className="wave" aria-hidden="true"><i /><i /><i /></span>}
           {isLoading ? 'Creating account…' : (formData.isInstructor ? 'Continue to instructor setup' : 'Create account')}
         </button>
       </form>
