@@ -43,10 +43,11 @@ export function LoginPage() {
   const handleGoogle = async (credential) => {
     setError('');
     setIsLoading(true);
+    // Arm the public-route guard before AuthContext publishes the new user.
+    navigate('/login', { replace: true, state: { showAuthSuccess: true } });
     try {
       const u = await loginWithGoogle(credential);
       setDestination(returnUrl || (u?.requires_registration_payment ? '/instructor/registration-payment' : ['admin', 'superadmin'].includes(u?.role) ? '/admin' : u?.role === 'instructor' ? '/instructor' : '/dashboard'));
-      navigate('/login', { replace: true, state: { showAuthSuccess: true } });
       setSuccess(true);
     } catch (err) {
       setError(err?.message || 'Google sign-in failed. Please try again.');
@@ -76,6 +77,8 @@ export function LoginPage() {
     }
 
     setIsLoading(true);
+    // Arm the public-route guard before AuthContext publishes the new user.
+    navigate('/login', { replace: true, state: { showAuthSuccess: true } });
     try {
       const u = await login({ email, password });
       // Keep the real session and role checks; only delay navigation until the
