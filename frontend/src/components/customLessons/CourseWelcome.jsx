@@ -1,4 +1,4 @@
-import { Compass, Target, MessageCircle, Rocket, Clock, ExternalLink, ArrowRight } from 'lucide-react';
+import { Compass, Target, MessageCircle, Rocket, Clock, ExternalLink, ArrowRight, Megaphone } from 'lucide-react';
 
 export default function CourseWelcome({ student, lesson, layoutVariant = 'default' }) {
   const firstName = (student?.name || 'there').split(' ')[0];
@@ -19,6 +19,18 @@ export default function CourseWelcome({ student, lesson, layoutVariant = 'defaul
             out of what's ahead.
           </p>
         </header>
+
+        <div className="la-zip-welcome-notice" role="note">
+          <div className="la-zip-welcome-notice-icon"><Megaphone aria-hidden="true" /></div>
+          <p>
+            <strong>Reading Completion Requirement:</strong> Scroll to the very bottom of this lesson and click the{' '}
+            <a href="#completion-module" onClick={(event) => {
+              event.preventDefault();
+              document.getElementById('completion-module')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            }}>“Mark as Complete”</a>{' '}
+            button to record your progress.
+          </p>
+        </div>
 
         <article className="la-zip-welcome-reading">
           <section className="la-zip-welcome-section">
