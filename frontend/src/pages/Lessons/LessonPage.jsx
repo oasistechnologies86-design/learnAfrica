@@ -454,7 +454,7 @@ export function LessonPage() {
       <div className="la-body flex flex-1 lg:overflow-hidden lg:min-h-0">
 
         {/* ── MAIN (scrollable) ── */}
-        <main id="la-main" className={cn("la-main la-lesson-reading-pane min-w-0 flex-1 overflow-visible px-4 sm:px-6 lg:px-8 py-6 lg:overflow-y-auto lg:overscroll-contain lg:min-h-0")}>
+        <main id="la-main" className={cn("la-main la-lesson-reading-pane min-w-0 flex-1 overflow-visible px-4 sm:px-6 lg:px-8 py-6 lg:overflow-y-auto lg:overscroll-contain lg:min-h-0", lesson?.type === "custom" && "la-custom-lesson-main")}>
 
           {/* CUSTOM PAGE lesson - plug in a pre-built React component.
               For custom pages, we render the lesson meta (title + duration + completed

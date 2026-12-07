@@ -1539,3 +1539,10 @@ html.dark .la-zip-welcome-layout #reading-column .custom-lesson-reading-active {
     zoom: 1 !important;
   }
 }
+
+
+/* Custom lesson journey header sits flush against the lesson toolbar.
+   Remove the generic main-pane vertical padding only for custom lessons. */
+#la-main.la-custom-lesson-main {
+  padding: 0 !important;
+}
