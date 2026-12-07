@@ -167,8 +167,8 @@ function SidebarContent({ sections, allLessons, lessonId, courseId, onClose }) {
                   onClick={e => { if (isLocked) e.preventDefault(); else onClose?.(); }}
                   className={cn(
                     'rl-row flex items-center gap-3 rounded-xl p-3 text-sm transition-all group ml-4',
-                    isCurrent  ? 'bg-primary text-primary-foreground shadow-lg'
-                      : isLocked ? 'opacity-50 cursor-not-allowed'
+                    isCurrent  ? 'cur bg-primary text-primary-foreground shadow-lg'
+                      : isLocked ? 'lock opacity-50 cursor-not-allowed'
                       : 'hover:bg-accent'
                   )}>
                   <div className={cn(
