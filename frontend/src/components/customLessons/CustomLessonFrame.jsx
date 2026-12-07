@@ -85,7 +85,7 @@ function makeSentenceRange(sentence, nodes) {
 
 export default function CustomLessonFrame({
   lesson, children, mode = 'student', studentId, onComplete,
-  isCompleted = false, isSaving = false, navigationOpen = false
+  isCompleted = false, isSaving = false, navigationOpen = false, variant = 'default'
 }) {
   const readingRef = React.useRef(null);
   const contentRef = React.useRef(null);
@@ -100,6 +100,7 @@ export default function CustomLessonFrame({
   const manualScrollUntilRef = React.useRef(0);
   const speechStartTimerRef = React.useRef(null);
   const wasPlayingBeforeSeekRef = React.useRef(false);
+  const editorialMode = variant === 'editorial';
   const canComplete = mode === 'student' && typeof onComplete === 'function';
   const canRemember = mode === 'student' && Boolean(studentId) && Boolean(lesson?.id);
   const storageKey = canRemember ? `learnafrica:custom-reading:${studentId}:${lesson.id}` : null;
@@ -112,6 +113,8 @@ export default function CustomLessonFrame({
   const [speechSupported, setSpeechSupported] = React.useState(false);
   const [savedPosition, setSavedPosition] = React.useState(false);
   const [readerStatus, setReaderStatus] = React.useState('Ready to read.');
+  const [readerExpanded, setReaderExpanded] = React.useState(false);
+  const [readingProgress, setReadingProgress] = React.useState(0);
 
   const getScrollContainer = () => {
     const article = readingRef.current;
@@ -145,6 +148,33 @@ export default function CustomLessonFrame({
     if (isDocumentScroll) window.scrollBy({ top: adjustment, behavior: 'smooth' });
     else container.scrollTo({ top: container.scrollTop + adjustment, behavior: 'smooth' });
   };
+
+  React.useEffect(() => {
+    const updateProgress = () => {
+      const container = getScrollContainer();
+      if (!container) return;
+      const isDocumentScroll = container === document.scrollingElement || container === document.documentElement;
+      const top = isDocumentScroll ? window.scrollY : container.scrollTop;
+      const viewport = isDocumentScroll ? window.innerHeight : container.clientHeight;
+      const total = Math.max(1, container.scrollHeight - viewport);
+      setReadingProgress(Math.max(0, Math.min(100, Math.round((top / total) * 100))));
+    };
+    const attach = () => {
+      const container = getScrollContainer();
+      if (!container) return () => {};
+      const isDocumentScroll = container === document.scrollingElement || container === document.documentElement;
+      const target = isDocumentScroll ? window : container;
+      target.addEventListener('scroll', updateProgress, { passive: true });
+      window.addEventListener('resize', updateProgress);
+      updateProgress();
+      return () => {
+        target.removeEventListener('scroll', updateProgress);
+        window.removeEventListener('resize', updateProgress);
+      };
+    };
+    const cleanup = attach();
+    return cleanup;
+  }, [lesson?.id]);
 
   const advanceReading = () => {
     const container = getScrollContainer();
@@ -449,15 +479,33 @@ export default function CustomLessonFrame({
   const heroTitle = lesson?.title || 'Explore, understand and apply what you learn.';
 
   return (
-    <div className="custom-lesson-page" data-custom-lesson-mode={mode}>
-      <section className="custom-lesson-hero" aria-label="Lesson introduction">
+    <div className={`custom-lesson-page ${editorialMode ? 'la-editorial-lesson' : ''}`} data-custom-lesson-mode={mode}>
+      {editorialMode && (
+        <section className="la-reading-journey" aria-label="Reading progress">
+          <div className="la-reading-journey__meta">
+            <span>YOUR READING JOURNEY</span>
+            <strong>{readingProgress}% read</strong>
+          </div>
+          <div className="la-reading-journey__track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow={readingProgress}>
+            <span className="la-reading-journey__fill" style={{ width: `${readingProgress}%` }} />
+            <span className="la-reading-journey__traveller" style={{ left: `${readingProgress}%` }} aria-hidden="true">✦</span>
+          </div>
+          <p>Keep moving through the reading. Your completion control is waiting at the end.</p>
+        </section>
+      )}
+      {!editorialMode && <section className="custom-lesson-hero" aria-label="Lesson introduction">
         <img className="custom-lesson-hero-photo" src="https://images.pexels.com/photos/5965650/pexels-photo-5965650.jpeg?auto=compress&cs=tinysrgb&w=2000"
           alt="A student studying outdoors on a laptop with a notebook beside her" loading="eager" />
         <div className="custom-lesson-hero-copy"><h1>{heroTitle}</h1></div>
-      </section>
-      <section className="custom-lesson-reader-controls" aria-label="Read lesson aloud">
+      </section>}
+      <section className={`custom-lesson-reader-controls ${editorialMode ? `la-editorial-reader ${readerExpanded ? 'is-expanded' : ''} ${navigationOpen ? 'is-navigation-open' : ''}` : ''}`} aria-label="Read lesson aloud">
         <div className="custom-lesson-reader-heading">
           <span><Volume2 aria-hidden="true" /> Listen to this lesson</span>
+          {editorialMode && (
+            <button type="button" className="la-editorial-reader__toggle" onClick={() => setReaderExpanded(value => !value)} aria-expanded={readerExpanded}>
+              {readerExpanded ? 'Close controls' : 'Audio controls'}
+            </button>
+          )}
           {savedPosition && mode === 'student' && <small>Your last reading position is saved on this device.</small>}
         </div>
         {speechSupported ? (
@@ -507,7 +555,7 @@ export default function CustomLessonFrame({
           <p className="custom-lesson-reader-note">Audio reading is not supported by this browser. You can still read the lesson normally.</p>
         )}
       </section>
-      <article ref={readingRef} className="custom-lesson-system" aria-label={lesson?.title || 'Custom lesson'}>
+      <article ref={readingRef} className={`custom-lesson-system ${editorialMode ? 'la-editorial-reading' : ''}`} aria-label={lesson?.title || 'Custom lesson'}>
         <div ref={contentRef} className="custom-lesson-reading-content">{children}</div>
         {canComplete && (
           <section className="custom-lesson-completion" aria-label="Complete this lesson">
