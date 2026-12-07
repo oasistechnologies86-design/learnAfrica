@@ -812,13 +812,13 @@ export function LessonPage() {
                       variant={saveStatus === 'success' ? 'outline' : 'default'}
                       className={cn(
                         'rl-save font-bold uppercase tracking-wider text-2xs sm:text-xs h-10 px-8 flex items-center gap-2 transition-all duration-300',
-                        saveStatus === 'success' && 'border-success text-success hover:bg-success/5',
+                        saveStatus === 'success' && 'ok border-success text-success hover:bg-success/5',
                         !userNotes.trim() && 'opacity-50 cursor-not-allowed grayscale'
                       )}>
                       {saveStatus === 'saving' ? (
                         <><div className="h-3 w-3 border-2 border-current border-t-transparent rounded-full animate-spin" /><span>Syncing...</span></>
                       ) : saveStatus === 'success' ? (
-                        <><CheckCircle className="h-3.5 w-3.5" /><span>Changes Saved</span></>
+                        <><CheckCircle className="h-3.5 w-3.5" /><span>Saved</span></>
                       ) : (
                         <><Save className="h-3.5 w-3.5" /><span>Save Session Notes</span></>
                       )}
