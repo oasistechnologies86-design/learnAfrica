@@ -43,7 +43,7 @@ function collectReadingSentences(root) {
     const sentences = markedSentences.map((element) => {
       const sentenceNodes = nodes.filter(item => element.contains(item.node));
       if (!sentenceNodes.length) return null;
-      const text = (element.textContent || '').trim().replace(/\\s+/g, ' ');
+      const text = (element.textContent || '').trim().replace(/\s+/g, ' ');
       if (!text) return null;
       const block = element.closest('h1, h2, h3, h4, h5, h6, p, li, blockquote');
       return {
