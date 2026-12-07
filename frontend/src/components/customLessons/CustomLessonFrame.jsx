@@ -60,12 +60,12 @@ function collectReadingSentences(root) {
 const READER_PREFERENCES_KEY = 'learnafrica:custom-reading-preferences:v1';
 
 function readReaderPreferences() {
-  const defaults = { rate: 0.8 };
+  const defaults = { rate: 1 };
   if (typeof window === 'undefined') return defaults;
   try {
     const saved = JSON.parse(window.localStorage.getItem(READER_PREFERENCES_KEY) || '{}');
     return {
-      rate: [0.8, 1, 1.2].includes(Number(saved.rate)) ? Number(saved.rate) : defaults.rate,
+      rate: [0.8, 1, 1.2, 1.5].includes(Number(saved.rate)) ? Number(saved.rate) : defaults.rate,
     };
   } catch {
     return defaults;
@@ -120,7 +120,10 @@ export default function CustomLessonFrame({
     const article = readingRef.current;
     if (!article) return null;
     const main = article.closest('main');
-    if (main && main.scrollHeight > main.clientHeight) return main;
+    if (main && main.scrollHeight > main.clientHeight) {
+      const overflowY = window.getComputedStyle(main).overflowY;
+      if (overflowY === 'auto' || overflowY === 'scroll') return main;
+    }
     return document.scrollingElement || document.documentElement;
   };
 
@@ -428,10 +431,12 @@ export default function CustomLessonFrame({
   const handlePlay = () => {
     if (!speechSupported) {
       setReaderStatus('Audio reading is not available in this browser. Try opening LearnAfrica in Chrome.');
+      setReaderExpanded(true);
       return;
     }
     if (!sentencesRef.current.length) {
       setReaderStatus('No lesson text was found to read aloud.');
+      setReaderExpanded(true);
       return;
     }
     if (isPaused) {
@@ -480,32 +485,31 @@ export default function CustomLessonFrame({
 
   return (
     <div className={`custom-lesson-page ${editorialMode ? 'la-editorial-lesson' : ''}`} data-custom-lesson-mode={mode}>
-      {editorialMode && (
-        <section className="la-reading-journey" aria-label="Reading progress">
-          <div className="la-reading-journey__meta">
-            <span>YOUR READING JOURNEY</span>
-            <strong>{readingProgress}% read</strong>
-          </div>
-          <div className="la-reading-journey__track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow={readingProgress}>
-            <span className="la-reading-journey__fill" style={{ width: `${readingProgress}%` }} />
-            <span className="la-reading-journey__traveller" style={{ left: `${readingProgress}%` }} aria-hidden="true">✦</span>
-          </div>
-          <p>Keep moving through the reading. Your completion control is waiting at the end.</p>
-        </section>
+      <section className="la-prototype-journey" aria-label="Your lesson reading journey">
+        <div className="la-prototype-journey__art" aria-hidden="true"><span className="la-prototype-moon" /><span className="la-prototype-stars">✦ · ✧ · ✦ · ✧ · ✦</span><span className="la-prototype-road" />
+          <span className="la-prototype-traveller" style={{ left: Math.max(3, Math.min(94, readingProgress)) + "%" }}><span className="la-prototype-lantern" /><svg viewBox="0 0 36 54" role="presentation"><circle cx="18" cy="7" r="5" /><path d="M18 13 L18 31 M18 18 L8 27 M18 18 L27 25 M18 31 L10 46 M18 31 L26 46" /></svg></span>
+          <span className="la-prototype-flag" style={{ bottom: readingProgress >= 96 ? "18px" : "4px" }}><svg viewBox="0 0 28 38" role="presentation"><path d="M5 2V36" /><path d="M6 4H25L19 11L25 18H6Z" /></svg></span></div>
+        <div className="la-prototype-journey__progress"><div className="la-prototype-journey__labels"><span>YOUR LEARNING JOURNEY</span><strong>{readingProgress}%</strong></div><div className="la-prototype-journey__track"><span style={{ width: readingProgress + "%" }} /></div></div>
+      </section>
+      {!editorialMode && (
+        <header className="la-custom-lesson-heading">
+          <span>READ</span>
+          <h1>{heroTitle}</h1>
+          {lesson?.description && <p>{lesson.description}</p>}
+        </header>
       )}
-      {!editorialMode && <section className="custom-lesson-hero" aria-label="Lesson introduction">
-        <img className="custom-lesson-hero-photo" src="https://images.pexels.com/photos/5965650/pexels-photo-5965650.jpeg?auto=compress&cs=tinysrgb&w=2000"
-          alt="A student studying outdoors on a laptop with a notebook beside her" loading="eager" />
-        <div className="custom-lesson-hero-copy"><h1>{heroTitle}</h1></div>
-      </section>}
-      <section className={`custom-lesson-reader-controls ${editorialMode ? `la-editorial-reader ${readerExpanded ? 'is-expanded' : ''} ${navigationOpen ? 'is-navigation-open' : ''}` : ''}`} aria-label="Read lesson aloud">
+      <div className={`la-audio-dock ${navigationOpen ? "is-navigation-open" : ""}`}>
+  <div className="la-audio-capsule">
+    <button type="button" className="la-audio-quick-play" onClick={isPlaying ? handlePause : handlePlay} aria-label={isPlaying ? "Pause narration" : "Play narration"}>{isPlaying ? <Pause aria-hidden="true" /> : <Play aria-hidden="true" />}</button>
+    <button type="button" className="la-audio-capsule-trigger" onClick={() => setReaderExpanded(value => !value)} aria-expanded={readerExpanded} aria-controls="la-audio-reader-panel">
+      <span className="la-audio-wave" aria-hidden="true"><i /><i /><i /></span>
+      <span className="la-audio-capsule-copy"><strong>{isPlaying ? "Reading lesson aloud" : "Play Audio Narration"}</strong><small>{sentences.length ? "Part " + Math.min(currentSentence + 1, sentences.length) + " of " + sentences.length : "Open audio controls"}</small></span>
+      <span className={`la-audio-chevron ${readerExpanded ? "is-open" : ""}`} aria-hidden="true">⌃</span>
+    </button>
+  </div>
+  <section id="la-audio-reader-panel" className={`custom-lesson-reader-controls la-audio-reader-panel ${readerExpanded ? "is-open" : ""}`} aria-label="Read lesson aloud" hidden={!readerExpanded}>
         <div className="custom-lesson-reader-heading">
           <span><Volume2 aria-hidden="true" /> Listen to this lesson</span>
-          {editorialMode && (
-            <button type="button" className="la-editorial-reader__toggle" onClick={() => setReaderExpanded(value => !value)} aria-expanded={readerExpanded}>
-              {readerExpanded ? 'Close controls' : 'Audio controls'}
-            </button>
-          )}
           {savedPosition && mode === 'student' && <small>Your last reading position is saved on this device.</small>}
         </div>
         {speechSupported ? (
@@ -527,14 +531,19 @@ export default function CustomLessonFrame({
               <button type="button" onClick={handleRestart} disabled={!sentences.length} aria-label="Restart reading from the beginning">
                 <RotateCcw aria-hidden="true" /> Restart
               </button>
-              <label className="custom-lesson-reader-speed">
-                <span>Speed</span>
-                <BrandedSelect value={rate} onChange={handleRateChange} aria-label="Reading speed">
-                  <option value="0.8">Slow</option>
-                  <option value="1">Normal</option>
-                  <option value="1.2">Fast</option>
-                </BrandedSelect>
-              </label>
+            </div>
+            <label className="custom-lesson-reader-speed">
+              <span>Reading speed</span>
+              <BrandedSelect value={rate} onChange={handleRateChange} aria-label="Reading speed">
+                <option value="0.8">Slow (0.8x)</option>
+                <option value="1">Normal (1.0x)</option>
+                <option value="1.2">Fast (1.2x)</option>
+                <option value="1.5">Faster (1.5x)</option>
+              </BrandedSelect>
+            </label>
+            <div className="la-audio-sentence-nav">
+              <button type="button" onClick={() => { const next = Math.max(0, currentSentenceRef.current - 1); currentSentenceRef.current = next; setCurrentSentence(next); if (isPlaying) playFrom(next); }} disabled={!sentences.length || currentSentence <= 0}>← Previous sentence</button>
+              <button type="button" onClick={() => { const next = Math.min(sentences.length - 1, currentSentenceRef.current + 1); currentSentenceRef.current = next; setCurrentSentence(next); if (isPlaying) playFrom(next); }} disabled={!sentences.length || currentSentence >= sentences.length - 1}>Next sentence →</button>
             </div>
             <div className="custom-lesson-reader-timeline">
               <span>Reading progress</span>
@@ -555,6 +564,7 @@ export default function CustomLessonFrame({
           <p className="custom-lesson-reader-note">Audio reading is not supported by this browser. You can still read the lesson normally.</p>
         )}
       </section>
+      </div>
       <article ref={readingRef} className={`custom-lesson-system ${editorialMode ? 'la-editorial-reading' : ''}`} aria-label={lesson?.title || 'Custom lesson'}>
         <div ref={contentRef} className="custom-lesson-reading-content">{children}</div>
         {canComplete && (
