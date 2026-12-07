@@ -996,14 +996,14 @@ button:disabled,
 @media (min-width: 1024px) {
   .la-lesson-workspace { height: calc(100dvh - 4rem); }
   .la-lesson-reading-pane { min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
-  .la-lesson-contents { width: 300px; min-width: 300px; overflow: hidden; }
+  .la-lesson-contents { width: 320px; min-width: 320px; overflow: hidden; }
   .la-lesson-contents > div { min-height: 0; }
-  .la-lesson-reading-pane > .custom-lesson-content { width: 100%; max-width: 920px; margin-inline: auto; }
-  .la-lesson-reading-pane > :not(.custom-lesson-content) { max-width: 920px; margin-inline: auto; }
+  .la-lesson-reading-pane > .custom-lesson-content { width: 100%; max-width: 960px; margin-inline: auto; }
+  .la-lesson-reading-pane > :not(.custom-lesson-content) { max-width: 960px; margin-inline: auto; }
 }
 @media (max-width: 1023px) {
   .la-lesson-reading-pane { padding-bottom: max(6rem, env(safe-area-inset-bottom)); }
-  .la-lesson-contents { top: 8.5rem; }
+  .la-lesson-contents { top: 9.5rem; }
 }
 .custom-lesson-page .custom-lesson-reader-controls {
   position: fixed; right: 1.25rem; bottom: max(1.25rem, env(safe-area-inset-bottom));
