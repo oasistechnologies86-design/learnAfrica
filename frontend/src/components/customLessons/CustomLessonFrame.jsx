@@ -266,11 +266,11 @@ export default function CustomLessonFrame({
     const heading = root.querySelector('h1');
     if (!heading) return undefined;
     const intro = heading.parentElement?.querySelector('p') || heading;
-    const notice = document.createElement('aside');
+    const notice = document.createElement('div');
     notice.className = 'la-reader-completion-notice';
     notice.setAttribute('role', 'note');
     notice.setAttribute('data-reading-requirement', 'true');
-    notice.innerHTML = '<span class="la-reader-completion-megaphone" aria-hidden="true"><svg id="mega-icon" class="mega-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5v3a1.5 1.5 0 0 0 1.5 1.5H7l5.8 3.6A1 1 0 0 0 14.3 17.7V6.3a1 1 0 0 0-1.5-.9L7 9H4.5A1.5 1.5 0 0 0 3 10.5Z" fill="currentColor" fill-opacity=".18"/><path d="M6.8 15l1.3 4.2a1.2 1.2 0 0 0 2.3-.7L9.3 15"/><path class="mega-arc mega-arc-1" d="M17.5 9.2a4.2 4.2 0 0 1 0 5.6"/><path class="mega-arc mega-arc-2" d="M19.8 6.8a7.5 7.5 0 0 1 0 10.4"/></svg></span><p><strong>Reading Completion Requirement:</strong> Scroll to the very bottom of this lesson and click the <a href="#completion-module">“Mark as Complete”</a> button to record your progress.</p>';
+    notice.innerHTML = '<div class="la-reader-completion-megaphone w-12 h-12 rounded-xl bg-red-600 dark:bg-red-500 text-white flex items-center justify-center shadow-sm shadow-red-600/25 shrink-0 mt-0.5" aria-hidden="true"><svg id="mega-icon" class="w-6 h-6 mega-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5v3a1.5 1.5 0 0 0 1.5 1.5H7l5.8 3.6A1 1 0 0 0 14.3 17.7V6.3a1 1 0 0 0-1.5-.9L7 9H4.5A1.5 1.5 0 0 0 3 10.5Z" fill="currentColor" fill-opacity=".18"/><path d="M6.8 15l1.3 4.2a1.2 1.2 0 0 0 2.3-.7L9.3 15"/><path class="mega-arc mega-arc-1" d="M17.5 9.2a4.2 4.2 0 0 1 0 5.6"/><path class="mega-arc mega-arc-2" d="M19.8 6.8a7.5 7.5 0 0 1 0 10.4"/></svg></div><div class="min-w-0"><p class="text-sm sm:text-[15px] leading-relaxed text-red-800 dark:text-red-200 font-medium"><strong>Reading Completion Requirement:</strong> Scroll to the very bottom of this lesson and click the <a href="#completion-module">“Mark as Complete”</a> button to record your progress.</p></div>';
     const link = notice.querySelector('a');
     const nudge = (event) => {
       event.preventDefault();
