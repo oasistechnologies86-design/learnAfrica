@@ -551,6 +551,44 @@ export default function CustomLessonFrame({
     };
   }, [lesson?.id, storageKey, clearSentenceHighlight, highlightSentence]);
 
+  // Make the reading text itself navigable, matching the reference's
+  // click-to-select sentence behavior without wrapping or rewriting lesson HTML.
+  React.useEffect(() => {
+    const root = contentRef.current;
+    if (!zipWelcomeMode || !root) return undefined;
+    const handleContentClick = (event) => {
+      if (event.target.closest('a, button, input, textarea, select, video, audio, [contenteditable="true"]')) return;
+      let caret = null;
+      if (document.caretRangeFromPoint) caret = document.caretRangeFromPoint(event.clientX, event.clientY);
+      else if (document.caretPositionFromPoint) {
+        const position = document.caretPositionFromPoint(event.clientX, event.clientY);
+        if (position) {
+          caret = document.createRange();
+          caret.setStart(position.offsetNode, position.offset);
+          caret.collapse(true);
+        }
+      }
+      if (!caret || caret.startContainer.nodeType !== Node.TEXT_NODE) return;
+      const nodeRecord = sentenceNodesRef.current.find(item => item.node === caret.startContainer);
+      if (!nodeRecord) return;
+      const absoluteOffset = nodeRecord.start + caret.startOffset;
+      const index = sentencesRef.current.findIndex(sentence =>
+        absoluteOffset >= sentence.start && absoluteOffset <= sentence.end
+      );
+      if (index < 0) return;
+      currentSentenceRef.current = index;
+      setCurrentSentence(index);
+      setSavedPosition(false);
+      if (isPlaying) playFrom(index);
+      else {
+        highlightSentence(index);
+        showReaderToast(`Selected part ${index + 1} — press Play to listen`);
+      }
+    };
+    root.addEventListener('click', handleContentClick);
+    return () => root.removeEventListener('click', handleContentClick);
+  }, [zipWelcomeMode, sentences, isPlaying, playFrom, highlightSentence, showReaderToast]);
+
   React.useEffect(() => {
     if (storageKey && sentences.length) {
       try {
