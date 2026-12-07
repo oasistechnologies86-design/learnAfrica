@@ -1563,3 +1563,42 @@ html:has(.la-zip-welcome-layout) { font-size: 93.75% !important; }
     zoom: 1 !important;
   }
 }
+
+
+/* Final responsive header spacing: retain the reference's mobile/tablet
+   inset, compact 56px header and 274px journey illustration cap. */
+@media (min-width: 1024px) {
+  .la-zip-welcome-layout .la-original-header-journey-row {
+    gap: 0;
+    padding: 0 1.25rem 0 2rem;
+  }
+  .la-zip-welcome-layout .la-original-journey-art {
+    margin-left: 1.75rem;
+    margin-right: .75rem;
+  }
+  .la-zip-welcome-layout .la-original-progress-card { margin-right: .75rem !important; }
+}
+@media (max-width: 1023px) {
+  .la-zip-welcome-layout .custom-lesson-page.la-zip-welcome .la-original-journey-header {
+    height: 56px !important;
+  }
+  .la-zip-welcome-layout .la-head-inner { height: 56px !important; }
+  .la-zip-welcome-layout .la-original-header-journey-row {
+    gap: 0;
+    padding: 0 1.25rem;
+  }
+  .la-zip-welcome-layout .la-original-journey-art {
+    flex: 1 1 auto;
+    max-width: 274px;
+    margin: 0 .25rem 0 0;
+  }
+  .la-zip-welcome-layout .la-original-journey-art #journey-svg {
+    max-width: 274px !important;
+    height: 2.5rem !important;
+    max-height: 2.5rem;
+  }
+  .la-zip-welcome-layout .la-original-progress-card { margin-right: .5rem !important; }
+}
+@media (min-width: 640px) and (max-width: 1023px) {
+  .la-zip-welcome-layout .la-original-header-journey-row { padding: 0 2rem; }
+}
