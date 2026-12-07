@@ -902,3 +902,14 @@ audio-drawer {
 #audio-dock-container { z-index: 70 !important; }
 #audio-capsule { border-color: var(--primary) !important; border-width: 2px !important; }
 #audio-drawer { border-color: color-mix(in oklab, var(--primary) 48%, var(--border)) !important; }
+
+/* Match the reference's audio panel scale: enlarged on desktop only. */
+#audio-drawer {
+  border-color: var(--border) !important;
+}
+@media (min-width: 1024px) {
+  #audio-drawer { zoom: 1.22 !important; }
+}
+@media (max-width: 1023px) {
+  #audio-drawer { zoom: 1 !important; }
+}
