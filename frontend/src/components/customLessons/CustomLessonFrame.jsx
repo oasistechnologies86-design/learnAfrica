@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import { BrandedSelect } from '@/components/common/BrandedSelect';
 import { Play, Pause, Square, RotateCcw, Volume2 } from 'lucide-react';
 import journeyOriginalSvg from './assets/journey-original.svg?raw';
+import dragonHeaderOriginalSvg from './assets/dragon-header-original.svg?raw';
 
 const EXCLUDED_READING_NODES = 'button, script, style, textarea, input, select, option, svg, pre, code, [aria-hidden="true"], .custom-lesson-reader-controls, .custom-lesson-completion, .custom-lesson-content-end';
 
@@ -153,32 +154,7 @@ export default function CustomLessonFrame({
     else container.scrollTo({ top: container.scrollTop + adjustment, behavior: 'smooth' });
   };
 
-  React.useEffect(() => {
-    const updateProgress = () => {
-      const container = getScrollContainer();
-      if (!container) return;
-      const isDocumentScroll = container === document.scrollingElement || container === document.documentElement;
-      const top = isDocumentScroll ? window.scrollY : container.scrollTop;
-      const viewport = isDocumentScroll ? window.innerHeight : container.clientHeight;
-      const total = Math.max(1, container.scrollHeight - viewport);
-      setReadingProgress(Math.max(0, Math.min(100, Math.round((top / total) * 100))));
-    };
-    const attach = () => {
-      const container = getScrollContainer();
-      if (!container) return () => {};
-      const isDocumentScroll = container === document.scrollingElement || container === document.documentElement;
-      const target = isDocumentScroll ? window : container;
-      target.addEventListener('scroll', updateProgress, { passive: true });
-      window.addEventListener('resize', updateProgress);
-      updateProgress();
-      return () => {
-        target.removeEventListener('scroll', updateProgress);
-        window.removeEventListener('resize', updateProgress);
-      };
-    };
-    const cleanup = attach();
-    return cleanup;
-  }, [lesson?.id]);
+
 
   React.useEffect(() => {
     const article = readingRef.current;
