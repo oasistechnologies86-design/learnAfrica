@@ -208,7 +208,9 @@ export default function CustomLessonFrame({
       const startY = bounds.top - containerTop + scrollY - viewportHeight * 0.3;
       const completionTarget = article.querySelector('.custom-lesson-completion button') || article.querySelector('.custom-lesson-completion');
       let endY = maxScroll;
-      if (completionTarget) {
+      if (zipWelcomeMode) {
+        endY = Math.min(maxScroll, bounds.bottom - containerTop + scrollY - viewportHeight * 0.85);
+      } else if (completionTarget) {
         const target = completionTarget.getBoundingClientRect();
         endY = Math.min(maxScroll, target.top - containerTop + scrollY - viewportHeight * 0.85);
       }
