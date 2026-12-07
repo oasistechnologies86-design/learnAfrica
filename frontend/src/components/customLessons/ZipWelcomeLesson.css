@@ -884,3 +884,16 @@
   .la-zip-welcome-layout #capsule-menu-trigger { gap: .4rem; }
   .la-zip-welcome-layout .la-read-wrap { padding-left: 1rem; padding-right: 1rem; }
 }
+
+/* Keep the floating narration capsule accessible even while the course
+   contents drawer is open; the modal itself remains above all page layers. */
+audio-dock-container {
+  z-index: 70 !important;
+}
+audio-capsule {
+  border-color: var(--primary) !important;
+  border-width: 2px !important;
+}
+audio-drawer {
+  border-color: color-mix(in oklab, var(--primary) 48%, var(--border)) !important;
+}
