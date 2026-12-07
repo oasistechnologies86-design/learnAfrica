@@ -665,7 +665,7 @@ export default function CustomLessonFrame({
           <div className="custom-lesson-content-end" aria-hidden="true" />
         </div>
       ) : (
-        <article ref={readingRef} className="custom-lesson-system" aria-label={lesson?.title || 'Custom lesson'}>
+        <article ref={readingRef} className={`custom-lesson-system ${editorialMode ? 'la-editorial-reading' : ''}`} aria-label={lesson?.title || 'Custom lesson'}>
           <div ref={contentRef} className="custom-lesson-reading-content">{children}</div>
           {canComplete && (
             <section className="custom-lesson-completion" aria-label="Complete this lesson">
