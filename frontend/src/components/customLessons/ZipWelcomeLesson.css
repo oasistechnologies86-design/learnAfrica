@@ -1226,3 +1226,32 @@
   .la-reader-completion-notice { gap: .75rem; padding: .875rem; }
   .la-reader-completion-megaphone { width: 2.5rem; height: 2.5rem; }
 }
+
+.la-zip-welcome-layout .la-original-dragon-art {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  pointer-events: none;
+}
+.la-zip-welcome-layout .la-original-dragon-art > svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  opacity: .72;
+}
+.la-zip-welcome-layout .la-original-journey-art { z-index: 1; }
+.la-zip-welcome-layout .la-original-progress-card { z-index: 4; }
+html:has(.la-zip-welcome-layout) { scrollbar-width: none; scrollbar-color: transparent transparent; }
+html:has(.la-zip-welcome-layout).is-scrolling { scrollbar-width: thin; scrollbar-color: var(--primary) transparent; }
+html:has(.la-zip-welcome-layout)::-webkit-scrollbar { width: 6px; height: 6px; }
+html:has(.la-zip-welcome-layout)::-webkit-scrollbar-thumb { border-radius: 999px; background: transparent; }
+html:has(.la-zip-welcome-layout).is-scrolling::-webkit-scrollbar-thumb { background: var(--primary); }
+html.is-resizing .la-zip-welcome-layout *,
+html.is-resizing .la-zip-welcome-layout *::before,
+html.is-resizing .la-zip-welcome-layout *::after {
+  transition: none !important;
+  animation-play-state: paused !important;
+}
