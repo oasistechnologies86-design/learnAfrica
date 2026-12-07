@@ -707,3 +707,13 @@
 .la-zip-welcome-layout .rd-empty svg { display: block; margin: 0 auto .75rem; color: color-mix(in oklab, var(--mfg) 30%, transparent); }
 .la-zip-welcome-layout .rd-empty p { margin: 0; font-size: .875rem; font-weight: 600; }
 .la-zip-welcome-layout .rd-empty p + p { margin-top: .25rem; font-size: .75rem; font-weight: 400; color: var(--mfg); }
+
+.la-zip-welcome-layout .rl-pad.rl-wrap { padding: 2rem 1rem 1.5rem; }
+.la-zip-welcome-layout .rl-save.ok { background: var(--bg); border-color: var(--ok); color: var(--ok); }
+.la-zip-welcome-layout .rl-save.ok:hover:not(:disabled) { background: color-mix(in oklab, var(--ok) 5%, var(--bg)); }
+@media (min-width: 640px) {
+  .la-zip-welcome-layout .rl-pad.rl-wrap { padding: 2rem 1.5rem 1.5rem; }
+}
+@media (min-width: 1024px) {
+  .la-zip-welcome-layout .rl-pad.rl-wrap { padding: 2rem 2rem 1.5rem; }
+}
