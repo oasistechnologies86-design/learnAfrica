@@ -574,7 +574,7 @@ export default function CustomLessonFrame({
       )}
       {typeof document !== "undefined" && createPortal(
       <div id={zipWelcomeMode ? 'audio-dock-container' : undefined} className={`la-audio-dock ${navigationOpen ? "is-navigation-open" : ""} ${audioDockLeft ? "is-docked-left" : ""}`}>
-  <div id={zipWelcomeMode ? 'audio-capsule' : undefined} className={zipWelcomeMode ? "inline-flex items-center gap-2.5 rounded-full bg-card/95 backdrop-blur-xl border-2 border-primary shadow-lg pl-2.5 pr-4 py-2 transition-all" : "la-audio-capsule"}>
+  <div id={zipWelcomeMode ? 'audio-capsule' : undefined} className={zipWelcomeMode ? `inline-flex items-center gap-2.5 rounded-full bg-card/95 backdrop-blur-xl border-2 border-primary shadow-lg pl-2.5 pr-4 py-2 transition-all ${isPlaying ? "narrating" : ""}` : "la-audio-capsule"}>
     <button type="button" id={zipWelcomeMode ? 'capsule-quick-toggle' : undefined} className={zipWelcomeMode ? "w-8 h-8 rounded-full bg-primary hover:bg-primary/90 text-primary-foreground flex items-center justify-center shadow-sm transition shrink-0" : "la-audio-quick-play"} onClick={isPlaying ? handlePause : handlePlay} aria-label={isPlaying ? "Pause narration" : "Play narration"} title="Play or pause narration">{isPlaying ? <Pause aria-hidden="true" className="h-3.5 w-3.5" /> : <Play aria-hidden="true" className="h-3.5 w-3.5 ml-0.5" />}</button>
     <button type="button" id={zipWelcomeMode ? 'capsule-menu-trigger' : undefined} className={zipWelcomeMode ? "flex items-center gap-2.5 text-left group" : "la-audio-capsule-trigger"} onClick={() => setReaderExpanded(value => !value)} aria-expanded={readerExpanded} aria-controls={zipWelcomeMode ? "audio-drawer" : "la-audio-reader-panel"}>
       {zipWelcomeMode ? (
@@ -609,7 +609,7 @@ export default function CustomLessonFrame({
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-baseline gap-2 min-w-0">
                   <span id="audio-modal-title" className="text-[12.5px] font-semibold tracking-tight truncate">Audio narration</span>
-                  <span id="narration-badge" className="text-[10.5px] text-muted-foreground truncate">{isPlaying ? 'Playing' : 'Ready'}</span>
+                  <span id="narration-badge" className="text-[10.5px] text-muted-foreground truncate">{isPlaying ? 'Reading aloud...' : isPaused ? 'Paused' : 'Ready'}</span>
                 </div>
                 <button type="button" onClick={() => setReaderExpanded(false)} title="Close audio panel" aria-label="Close audio panel" className="p-1 -mr-1 rounded-md text-muted-foreground hover:text-foreground hover:bg-muted transition shrink-0">×</button>
               </div>
@@ -634,7 +634,7 @@ export default function CustomLessonFrame({
               <div className="space-y-1">
                 <div className="flex items-center justify-between text-[11px]">
                   <span className="font-medium text-muted-foreground">Reading position</span>
-                  <span className="text-muted-foreground"><span id="audio-sentence-label">Part {sentences.length ? Math.min(currentSentence + 1, sentences.length) : 0} of {sentences.length}</span> <span className="opacity-50">·</span> <span id="audio-pct-label">{sentences.length > 1 ? Math.round((Math.min(currentSentence, sentences.length - 1) / (sentences.length - 1)) * 100) : 0}%</span></span>
+                  <span className="text-muted-foreground"><span id="audio-sentence-label">Part {sentences.length ? Math.min(currentSentence + 1, sentences.length) : 0} of {sentences.length}</span> <span className="opacity-50">·</span> <span id="audio-pct-label">{sentences.length ? Math.round((Math.min(currentSentence + 1, sentences.length) / sentences.length) * 100) : 0}%</span></span>
                 </div>
                 <input id="audio-scrubber" type="range" min="0" max={Math.max(0, sentences.length - 1)} step="1"
                   value={Math.min(currentSentence, Math.max(0, sentences.length - 1))}
@@ -654,7 +654,17 @@ export default function CustomLessonFrame({
               </div>
 
               <div id="sentence-jump-drawer" className="sentence-drawer max-h-36 overflow-y-auto rounded-lg border border-border divide-y divide-border" aria-label="Jump to lesson section or sentence">
-                {showSentenceList && <div className="la-audio-sentence-list">{sentences.map((sentence, index) => <button type="button" key={index} className={index === currentSentence ? "is-current" : ""} onClick={() => { setCurrentSentence(index); currentSentenceRef.current = index; if (isPlaying) playFrom(index); else highlightSentence(index); }}><span>{index + 1}</span><span>{sentence.text}</span></button>)}</div>}
+                {showSentenceList && <div className="la-audio-sentence-list">{sentences.map((sentence, index) => {
+                  const kind = sentence.kind || 'body';
+                  return (
+                    <button type="button" key={index} data-drawer-idx={index} className={index === currentSentence ? "is-current" : ""} onClick={() => { setCurrentSentence(index); currentSentenceRef.current = index; if (isPlaying) playFrom(index); else highlightSentence(index); }}>
+                      <span className={`drawer-num tabular-nums text-[10px] w-4 shrink-0 mt-px ${index === currentSentence ? 'font-semibold text-primary' : 'text-muted-foreground'}`}>{String(index + 1).padStart(2, '0')}</span>
+                      {kind === 'heading' && <span className="drawer-kind text-[8.5px] font-semibold uppercase tracking-wide px-1 py-px rounded bg-primary/10 text-primary shrink-0 mt-0.5">Title</span>}
+                      {kind === 'notice' && <span className="drawer-kind text-[8.5px] font-semibold uppercase tracking-wide px-1 py-px rounded bg-red-600/10 text-red-700 dark:text-red-300 shrink-0 mt-0.5">Notice</span>}
+                      <span className={`drawer-text line-clamp-2 leading-snug ${index === currentSentence ? 'font-semibold text-primary' : kind === 'heading' ? 'font-medium text-foreground' : 'text-muted-foreground'}`}>{sentence.text}</span>
+                    </button>
+                  );
+                })}</div>}
               </div>
 
               <div className="flex items-center justify-between gap-2 pt-2 border-t border-border text-[10.5px] text-muted-foreground">
