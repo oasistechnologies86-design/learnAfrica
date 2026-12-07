@@ -829,7 +829,7 @@ export function LessonPage() {
 
               {/* Discussion - real DiscussionBoard */}
               {activeTab === 'discussion' && (
-                <DiscussionBoard courseId={courseId} lessonId={lessonId} />
+                <DiscussionBoard courseId={courseId} lessonId={lessonId} layoutVariant={isEditorialWelcomeLesson ? "zip-welcome" : "default"} />
               )}
             </div>
             </>
