@@ -142,6 +142,7 @@ export default function CustomLessonFrame({
   const currentSentenceRef = React.useRef(0);
   const speechStartTimerRef = React.useRef(null);
   const speechPauseTimerRef = React.useRef(null);
+  const speechFallbackTimerRef = React.useRef(null);
   const preferredVoiceRef = React.useRef(null);
   const sentenceDrawerRef = React.useRef(null);
   const readerToastTimerRef = React.useRef(null);
@@ -641,7 +642,7 @@ export default function CustomLessonFrame({
 
   const speakAt = React.useCallback((index, session) => {
     const sentence = sentencesRef.current[index];
-    if (!sentence || typeof window === 'undefined' || !window.speechSynthesis) {
+    if (!sentence || typeof window === 'undefined') {
       setIsPlaying(false);
       setIsPaused(false);
       return;
@@ -654,6 +655,29 @@ export default function CustomLessonFrame({
       .replace(/[‘’]/g, "'")
       .replace(/^Reading Completion Requirement:\s*/i, 'Reading Completion Requirement. ')
       .trim();
+    const hasNativeSpeech = 'speechSynthesis' in window && typeof window.SpeechSynthesisUtterance === 'function';
+    if (!hasNativeSpeech) {
+      setReaderStatus('Following the lesson text. Speech audio is unavailable in this browser.');
+      if (speechFallbackTimerRef.current) window.clearTimeout(speechFallbackTimerRef.current);
+      const duration = Math.max(1500, (spokenText.length * 52) / Math.max(.75, rateRef.current));
+      speechFallbackTimerRef.current = window.setTimeout(() => {
+        speechFallbackTimerRef.current = null;
+        if (session !== sessionRef.current) return;
+        if (index + 1 < sentencesRef.current.length) {
+          const pauseMs = Math.round((sentence.kind === 'heading' ? 680 : sentence.kind === 'notice' ? 750 : 380) / Math.max(.75, rateRef.current));
+          speechPauseTimerRef.current = window.setTimeout(() => {
+            speechPauseTimerRef.current = null;
+            if (session === sessionRef.current) speakAt(index + 1, session);
+          }, pauseMs);
+        } else {
+          setIsPlaying(false);
+          setIsPaused(false);
+          setReaderStatus('Finished following the lesson text.');
+          showReaderToast('Finished reading the entire lesson');
+        }
+      }, duration);
+      return;
+    }
     const utterance = new window.SpeechSynthesisUtterance(/[.!?]$/.test(spokenText) ? spokenText : `${spokenText}.`);
     utterance.rate = rateRef.current;
     utterance.pitch = 1;
@@ -691,9 +715,16 @@ export default function CustomLessonFrame({
       if (session !== sessionRef.current || event.error === 'canceled' || event.error === 'interrupted') return;
       if (speechStartTimerRef.current) window.clearTimeout(speechStartTimerRef.current);
       speechStartTimerRef.current = null;
-      setIsPlaying(false);
-      setIsPaused(false);
-      setReaderStatus('Your device stopped the audio. Please check its text-to-speech voice settings and try again.');
+      if (speechFallbackTimerRef.current) window.clearTimeout(speechFallbackTimerRef.current);
+      setReaderStatus('Following the lesson text. Speech audio was unavailable.');
+      const duration = Math.max(1500, (spokenText.length * 52) / Math.max(.75, rateRef.current));
+      speechFallbackTimerRef.current = window.setTimeout(() => {
+        speechFallbackTimerRef.current = null;
+        if (session === sessionRef.current) {
+          if (index + 1 < sentencesRef.current.length) speakAt(index + 1, session);
+          else { setIsPlaying(false); setIsPaused(false); setReaderStatus('Finished following the lesson text.'); }
+        }
+      }, duration);
     };
     try {
       // Resume and speak immediately inside the Play tap. Some mobile browsers
@@ -721,14 +752,16 @@ export default function CustomLessonFrame({
   }, [highlightSentence, showReaderToast]);
 
   const playFrom = React.useCallback((index) => {
-    if (typeof window === 'undefined' || !window.speechSynthesis || !sentencesRef.current.length) return;
+    if (typeof window === 'undefined' || !sentencesRef.current.length) return;
     sessionRef.current += 1;
     const session = sessionRef.current;
     if (speechStartTimerRef.current) window.clearTimeout(speechStartTimerRef.current);
     if (speechPauseTimerRef.current) window.clearTimeout(speechPauseTimerRef.current);
     speechStartTimerRef.current = null;
     speechPauseTimerRef.current = null;
-    window.speechSynthesis.cancel();
+    window.speechSynthesis?.cancel();
+    if (speechFallbackTimerRef.current) window.clearTimeout(speechFallbackTimerRef.current);
+    speechFallbackTimerRef.current = null;
     setIsPaused(false);
     setIsPlaying(true);
     setReaderStatus('Starting audio...');
@@ -743,7 +776,9 @@ export default function CustomLessonFrame({
     if (speechPauseTimerRef.current) window.clearTimeout(speechPauseTimerRef.current);
     speechStartTimerRef.current = null;
     speechPauseTimerRef.current = null;
-    if (typeof window !== 'undefined' && window.speechSynthesis) window.speechSynthesis.cancel();
+    if (speechFallbackTimerRef.current) window.clearTimeout(speechFallbackTimerRef.current);
+    speechFallbackTimerRef.current = null;
+    if (typeof window !== 'undefined') window.speechSynthesis?.cancel();
     setIsPlaying(false);
     setIsPaused(false);
     setReaderStatus('Reading stopped.');
@@ -766,9 +801,7 @@ export default function CustomLessonFrame({
   }, []);
 
   React.useEffect(() => {
-    const supported = typeof window !== 'undefined'
-      && 'speechSynthesis' in window
-      && typeof window.SpeechSynthesisUtterance === 'function';
+    const supported = typeof window !== 'undefined' && typeof document !== 'undefined';
     setSpeechSupported(supported);
     const result = collectReadingSentences(contentRef.current);
     sentencesRef.current = result.sentences;
@@ -865,11 +898,6 @@ export default function CustomLessonFrame({
   }, [currentSentence, readerExpanded, showSentenceList]);
 
   const handlePlay = () => {
-    if (!speechSupported) {
-      setReaderStatus('Audio reading is not available in this browser. Try opening LearnAfrica in Chrome.');
-      setReaderExpanded(true);
-      return;
-    }
     if (!sentencesRef.current.length) {
       setReaderStatus('No lesson text was found to read aloud.');
       setReaderExpanded(true);
@@ -901,7 +929,12 @@ export default function CustomLessonFrame({
     currentSentenceRef.current = 0;
     setCurrentSentence(0);
     setSavedPosition(false);
-    playFrom(0);
+    scrollSentenceIntoView(0);
+    if (isPlaying) playFrom(0);
+    else {
+      highlightSentence(0);
+      if (isPaused) setReaderStatus('Paused at the beginning. Press Play to continue.');
+    }
   };
   const handleSeek = (event) => {
     const next = Number(event.target.value);
@@ -909,11 +942,9 @@ export default function CustomLessonFrame({
     setCurrentSentence(next);
     setSavedPosition(false);
     scrollSentenceIntoView(next);
+    if (isPlaying) playFrom(next);
   };
-  const finishSeek = () => {
-    if (wasPlayingBeforeSeekRef.current) playFrom(currentSentenceRef.current);
-    wasPlayingBeforeSeekRef.current = false;
-  };
+  const finishSeek = () => { wasPlayingBeforeSeekRef.current = false; };
   const handleRateChange = (event) => {
     const nextRate = Number(event.target.value);
     rateRef.current = nextRate;
@@ -1025,11 +1056,6 @@ export default function CustomLessonFrame({
                 </div>
                 <input id="audio-scrubber" type="range" min="0" max={Math.max(0, sentences.length - 1)} step="1"
                   value={Math.min(currentSentence, Math.max(0, sentences.length - 1))}
-                  onPointerDown={() => { wasPlayingBeforeSeekRef.current = isPlaying; }}
-                  onPointerUp={finishSeek}
-                  onPointerCancel={finishSeek}
-                  onKeyDown={() => { wasPlayingBeforeSeekRef.current = isPlaying; }}
-                  onKeyUp={finishSeek}
                   onChange={handleSeek} disabled={!sentences.length}
                   aria-label="Lesson reading position" className="reader-slider w-full" />
                 <div className="flex items-center justify-between gap-2 text-[10.5px] text-muted-foreground">
@@ -1040,11 +1066,11 @@ export default function CustomLessonFrame({
                 </div>
               </div>
 
-              <div ref={sentenceDrawerRef} id="sentence-jump-drawer" className="sentence-drawer max-h-36 overflow-y-auto rounded-lg border border-border divide-y divide-border" aria-label="Jump to lesson section or sentence">
+              <div ref={sentenceDrawerRef} id="sentence-jump-drawer" className={`sentence-drawer max-h-36 overflow-y-auto rounded-lg border border-border divide-y divide-border ${showSentenceList ? "" : "hidden"}`} aria-label="Jump to lesson section or sentence">
                 {showSentenceList && <div className="la-audio-sentence-list">{sentences.map((sentence, index) => {
                   const kind = sentence.kind || 'body';
                   return (
-                    <button type="button" key={index} data-drawer-idx={index} className={index === currentSentence ? "is-current" : ""} onClick={() => { setCurrentSentence(index); currentSentenceRef.current = index; if (isPlaying) playFrom(index); else { highlightSentence(index); showReaderToast(`Selected part ${index + 1} — press Play to listen`); } }}>
+                    <button type="button" key={index} data-drawer-idx={index} className={index === currentSentence ? "is-current" : ""} onClick={() => { currentSentenceRef.current = index; setCurrentSentence(index); setSavedPosition(false); playFrom(index); }}>
                       <span className={`drawer-num tabular-nums text-[10px] w-4 shrink-0 mt-px ${index === currentSentence ? 'font-semibold text-primary' : 'text-muted-foreground'}`}>{String(index + 1).padStart(2, '0')}</span>
                       {kind === 'heading' && <span className="drawer-kind text-[8.5px] font-semibold uppercase tracking-wide px-1 py-px rounded bg-primary/10 text-primary shrink-0 mt-0.5">Title</span>}
                       {kind === 'notice' && <span className="drawer-kind notice text-[8.5px] font-semibold uppercase tracking-wide px-1 py-px rounded bg-red-600/10 text-red-700 dark:text-red-300 shrink-0 mt-0.5">Notice</span>}
@@ -1098,7 +1124,7 @@ export default function CustomLessonFrame({
                 </div>
                 <div className="custom-lesson-reader-timeline">
                   <span>Reading progress</span>
-                  <input type="range" min="0" max={Math.max(0, sentences.length - 1)} step="1" value={Math.min(currentSentence, Math.max(0, sentences.length - 1))} onPointerDown={() => { wasPlayingBeforeSeekRef.current = isPlaying; }} onPointerUp={finishSeek} onPointerCancel={finishSeek} onKeyDown={() => { wasPlayingBeforeSeekRef.current = isPlaying; }} onKeyUp={finishSeek} onChange={handleSeek} disabled={!sentences.length} aria-label="Move to a sentence in the lesson" />
+                  <input type="range" min="0" max={Math.max(0, sentences.length - 1)} step="1" value={Math.min(currentSentence, Math.max(0, sentences.length - 1))} onChange={handleSeek} disabled={!sentences.length} aria-label="Move to a sentence in the lesson" />
                   <small>{sentences.length ? `Sentence ${Math.min(currentSentence + 1, sentences.length)} of ${sentences.length}` : 'No reading text found'}</small>
                 </div>
                 <p className="custom-lesson-reader-note">The highlighted sentence follows the narration. Move the progress bar to jump to another sentence.</p>
