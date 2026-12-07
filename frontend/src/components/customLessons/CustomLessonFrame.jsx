@@ -4,6 +4,7 @@ import { BrandedSelect } from '@/components/common/BrandedSelect';
 import { Play, Pause, Square, RotateCcw, Volume2 } from 'lucide-react';
 import journeyOriginalSvg from './assets/journey-original.svg?raw';
 import dragonHeaderOriginalSvg from './assets/dragon-header-original.svg?raw';
+import './ZipWelcomeLesson.css';
 
 const EXCLUDED_READING_NODES = 'button, script, style, textarea, input, select, option, svg, pre, code, [aria-hidden="true"], .custom-lesson-reader-controls, .custom-lesson-completion, .custom-lesson-content-end';
 
@@ -559,7 +560,7 @@ export default function CustomLessonFrame({
       <div id={zipWelcomeMode ? 'audio-dock-container' : undefined} className={`la-audio-dock ${navigationOpen ? "is-navigation-open" : ""} ${audioDockLeft ? "is-docked-left" : ""}`}>
   <div id={zipWelcomeMode ? 'audio-capsule' : undefined} className="la-audio-capsule">
     <button type="button" id={zipWelcomeMode ? 'capsule-quick-toggle' : undefined} className="la-audio-quick-play" onClick={isPlaying ? handlePause : handlePlay} aria-label={isPlaying ? "Pause narration" : "Play narration"}>{isPlaying ? <Pause aria-hidden="true" /> : <Play aria-hidden="true" />}</button>
-    <button type="button" id={zipWelcomeMode ? 'capsule-menu-trigger' : undefined} className="la-audio-capsule-trigger" onClick={() => setReaderExpanded(value => !value)} aria-expanded={readerExpanded} aria-controls="la-audio-reader-panel">
+    <button type="button" id={zipWelcomeMode ? 'capsule-menu-trigger' : undefined} className="la-audio-capsule-trigger" onClick={() => setReaderExpanded(value => !value)} aria-expanded={readerExpanded} aria-controls={zipWelcomeMode ? "audio-drawer" : "la-audio-reader-panel"}>
       <span className="la-audio-wave" aria-hidden="true"><i /><i /><i /></span>
       <span className="la-audio-capsule-copy"><strong>{isPlaying ? "Reading lesson aloud" : "Play Audio Narration"}</strong><small>{sentences.length ? "Part " + Math.min(currentSentence + 1, sentences.length) + " of " + sentences.length : "Open audio controls"}</small></span>
       <span className={`la-audio-chevron ${readerExpanded ? "is-open" : ""}`} aria-hidden="true">⌃</span>
@@ -567,9 +568,9 @@ export default function CustomLessonFrame({
   </div>
   {readerExpanded && typeof document !== 'undefined' && createPortal(
       <div id={zipWelcomeMode ? 'audio-modal-backdrop' : undefined} className="la-audio-modal-backdrop" role="presentation" onMouseDown={event => { if (event.target === event.currentTarget) setReaderExpanded(false); }}>
-      <section id={zipWelcomeMode ? 'audio-drawer' : 'la-audio-reader-panel'} className="custom-lesson-reader-controls la-audio-reader-panel la-audio-modal" role="dialog" aria-modal="true" aria-labelledby="la-audio-modal-title" aria-label="Read lesson aloud">
+      <section id={zipWelcomeMode ? 'audio-drawer' : 'la-audio-reader-panel'} className="custom-lesson-reader-controls la-audio-reader-panel la-audio-modal" role="dialog" aria-modal="true" aria-labelledby={zipWelcomeMode ? "audio-modal-title" : "la-audio-modal-title"} aria-label="Read lesson aloud">
         <div className="custom-lesson-reader-heading">
-          <span id="la-audio-modal-title"><Volume2 aria-hidden="true" /> Listen to this lesson</span>
+          <span id={zipWelcomeMode ? "audio-modal-title" : "la-audio-modal-title"}><Volume2 aria-hidden="true" /> Listen to this lesson</span>
           <button type="button" className="la-audio-modal-close" onClick={() => setReaderExpanded(false)} aria-label="Close audio controls">×</button>
           {savedPosition && mode === 'student' && <small>Your last reading position is saved on this device.</small>}
         </div>
