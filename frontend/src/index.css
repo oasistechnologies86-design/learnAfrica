@@ -1305,3 +1305,57 @@ button:disabled,
   max-width:155px; min-height:28px; padding:4px 8px; border:1px solid var(--border);
   border-radius:7px; color:var(--foreground); background:var(--background); font-size:10px;
 }
+
+
+/* Source-faithful journey header from LearnAfrica_Audio_Reader_Offline.html. */
+.custom-lesson-page .la-original-journey-header {
+  position:relative; display:flex; align-items:center; justify-content:flex-end;
+  width:100%; max-width:720px; height:56px; margin:0 auto 1.1rem;
+  padding:0 12px 0 0; overflow:hidden; isolation:isolate;
+  border-bottom:1px solid color-mix(in srgb,var(--foreground) 15%,transparent);
+  background:var(--background);
+}
+.custom-lesson-page .la-original-journey-art {
+  position:absolute; inset:0; display:flex; align-items:center; z-index:0;
+  pointer-events:none; overflow:hidden;
+}
+.custom-lesson-page .la-original-journey-art > svg {
+  display:block; width:100%; height:100%; flex:1 1 auto; min-width:0;
+}
+.custom-lesson-page .la-original-journey-art #journey-svg {
+  position:relative; width:auto; height:52px; max-width:274px; min-width:0;
+  flex:1 1 auto; margin-right:4px;
+}
+.custom-lesson-page .la-original-progress-card {
+  position:relative; z-index:2; display:inline-flex; flex:none; align-items:center; gap:10px;
+  margin-right:4px; padding:6px 14px; border:2px solid var(--primary);
+  border-radius:16px; color:var(--foreground); background:color-mix(in srgb,var(--card) 96%,transparent);
+  box-shadow:0 3px 12px color-mix(in srgb,var(--primary) 16%,transparent);
+  backdrop-filter:blur(4px); font-size:12px; font-weight:800; white-space:nowrap;
+}
+.custom-lesson-page .la-original-progress-ring { width:24px; height:24px; flex:none; transform:rotate(-90deg); }
+.custom-lesson-page .la-original-ring-track { color:color-mix(in srgb,var(--primary) 20%,transparent); }
+.custom-lesson-page .la-original-ring-value { color:var(--primary); transition:stroke-dashoffset 150ms linear; }
+.custom-lesson-page .la-original-global-read-track { width:100%; height:3px; background:color-mix(in srgb,var(--primary) 12%,var(--background)); }
+.custom-lesson-page .la-original-global-read-track > span { display:block; height:100%; background:var(--primary); transition:width 100ms linear; }
+@keyframes la-original-star-twinkle { 0%,100% { opacity:.35; } 50% { opacity:1; } }
+@keyframes la-original-leg-swing-a { 0%,100% { transform:rotate(18deg); } 50% { transform:rotate(-18deg); } }
+@keyframes la-original-leg-swing-b { 0%,100% { transform:rotate(-18deg); } 50% { transform:rotate(18deg); } }
+@keyframes la-original-lamp-glow { 0%,100% { opacity:.72; } 50% { opacity:1; } }
+.custom-lesson-page #journey-svg .star-tw { animation:la-original-star-twinkle 2.4s ease-in-out infinite; }
+.custom-lesson-page #journey-svg .lamp-light-glow { animation:la-original-lamp-glow 1.8s ease-in-out infinite; }
+.custom-lesson-page #journey-svg.is-walking:not(.is-done) .leg-a { transform-origin:0 48px; animation:la-original-leg-swing-a 600ms ease-in-out infinite; }
+.custom-lesson-page #journey-svg.is-walking:not(.is-done) .leg-b { transform-origin:2px 48px; animation:la-original-leg-swing-b 600ms ease-in-out infinite; }
+.custom-lesson-page #journey-svg .pose-win { opacity:0; }
+.custom-lesson-page #journey-svg.is-done .pose-walk { opacity:0; }
+.custom-lesson-page #journey-svg.is-done .pose-win { opacity:1; }
+@media (max-width:640px) {
+  .custom-lesson-page .la-original-journey-header { height:54px; margin-bottom:.85rem; padding-right:7px; }
+  .custom-lesson-page .la-original-journey-art #journey-svg { max-width:190px; height:48px; }
+  .custom-lesson-page .la-original-progress-card { gap:6px; padding:5px 9px; font-size:10px; }
+  .custom-lesson-page .la-original-progress-ring { width:20px; height:20px; }
+}
+@media (prefers-reduced-motion:reduce) {
+  .custom-lesson-page #journey-svg *,
+  .custom-lesson-page .la-original-global-read-track > span { animation:none !important; transition:none !important; }
+}
