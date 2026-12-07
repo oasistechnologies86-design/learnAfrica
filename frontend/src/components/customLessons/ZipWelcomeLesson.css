@@ -717,3 +717,9 @@
 @media (min-width: 1024px) {
   .la-zip-welcome-layout .rl-pad.rl-wrap { padding: 2rem 2rem 1.5rem; }
 }
+
+#audio-drawer #audio-modal-title { color: var(--foreground); font-size: 12.5px; font-weight: 600; letter-spacing: -.01em; }
+#audio-drawer #narration-badge { display: inline-flex; align-items: center; padding: 2px 6px; border-radius: 999px; background: var(--muted); color: var(--muted-foreground); font-size: 10.5px; line-height: 1.2; }
+#audio-drawer #dock-position-status { color: var(--foreground); font-weight: 600; }
+#audio-drawer #dock-corner-btn,
+#audio-drawer #sentence-list-toggle-btn { color: var(--primary); font-size: 10.5px; font-weight: 600; }
