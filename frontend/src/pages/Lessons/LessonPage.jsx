@@ -577,7 +577,10 @@ export function LessonPage() {
               {/* Video is constrained to the same column as the rest of the lesson
                   (max-width of 720px on desktop) and centred, so it no longer dominates wide desktops.
                   aspect-video keeps a responsive 16:9 frame. */}
-              <div className="w-full mx-auto max-w-[900px] lg:max-w-[760px]">
+              <div className={cn(
+                "w-full mx-auto max-w-[900px]",
+                desktopContentsOpen ? "lg:max-w-[760px]" : "lg:max-w-[1120px]"
+              )}>
                 <div className="aspect-video w-full bg-slate-950 relative shadow-inner rounded-none overflow-hidden">
                   {isYouTube ? (
                     <BoundedYouTubePlayer
