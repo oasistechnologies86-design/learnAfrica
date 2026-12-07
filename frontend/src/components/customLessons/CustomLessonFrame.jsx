@@ -2,6 +2,7 @@ import React from 'react';
 import { createPortal } from 'react-dom';
 import { BrandedSelect } from '@/components/common/BrandedSelect';
 import { Play, Pause, Square, RotateCcw, Volume2 } from 'lucide-react';
+import journeyOriginalSvg from './assets/journey-original.svg?raw';
 
 const EXCLUDED_READING_NODES = 'button, script, style, textarea, input, select, option, svg, pre, code, [aria-hidden="true"], .custom-lesson-reader-controls, .custom-lesson-completion, .custom-lesson-content-end';
 
@@ -178,6 +179,58 @@ export default function CustomLessonFrame({
     const cleanup = attach();
     return cleanup;
   }, [lesson?.id]);
+
+  React.useEffect(() => {
+    const article = readingRef.current;
+    if (!article) return undefined;
+    const updateSourceProgress = () => {
+      const container = getScrollContainer();
+      if (!container) return;
+      const isDocumentScroll = container === document.scrollingElement || container === document.documentElement;
+      const scrollY = isDocumentScroll ? window.scrollY : container.scrollTop;
+      const viewportHeight = isDocumentScroll ? window.innerHeight : container.clientHeight;
+      const containerTop = isDocumentScroll ? 0 : container.getBoundingClientRect().top;
+      const maxScroll = Math.max(0, container.scrollHeight - viewportHeight);
+      const bounds = article.getBoundingClientRect();
+      const startY = bounds.top - containerTop + scrollY - viewportHeight * 0.3;
+      const completion = article.querySelector('.custom-lesson-completion');
+      let endY = maxScroll;
+      if (completion) {
+        const target = completion.getBoundingClientRect();
+        endY = Math.min(maxScroll, target.top - containerTop + scrollY - viewportHeight * 0.85);
+      }
+      const total = Math.max(1, endY - startY);
+      const pct = Math.max(0, Math.min(100, ((scrollY - startY) / total) * 100));
+      const rounded = Math.round(pct);
+      setReadingProgress(rounded);
+      const svg = article.parentElement?.querySelector('#journey-svg');
+      const traveler = svg?.querySelector('#journey-traveler');
+      const sky = svg?.querySelector('#journey-sky');
+      const trail = svg?.querySelector('#trail-clip-rect');
+      if (traveler) {
+        const x = 392 + (pct / 100) * (512 - 392);
+        traveler.setAttribute('transform', `translate(${x.toFixed(2)} 0)`);
+        if (trail) trail.setAttribute('width', String(Math.max(0, x - 380 + 4).toFixed(2)));
+      }
+      if (sky) sky.style.opacity = String((1 - pct / 100).toFixed(3));
+      if (svg) {
+        svg.classList.toggle('is-done', pct >= 100);
+        svg.classList.toggle('is-walking', pct > 0 && pct < 100);
+      }
+      const ring = article.parentElement?.querySelector('#la-original-ring-progress');
+      if (ring) ring.style.strokeDashoffset = String((59.69 - (rounded / 100) * 59.69).toFixed(2));
+    };
+    const container = getScrollContainer();
+    const isDocumentScroll = container === document.scrollingElement || container === document.documentElement;
+    const target = isDocumentScroll ? window : container;
+    target?.addEventListener('scroll', updateSourceProgress, { passive: true });
+    window.addEventListener('resize', updateSourceProgress);
+    updateSourceProgress();
+    return () => {
+      target?.removeEventListener('scroll', updateSourceProgress);
+      window.removeEventListener('resize', updateSourceProgress);
+    };
+  }, [lesson?.id, canComplete]);
 
   const advanceReading = () => {
     const container = getScrollContainer();
@@ -485,12 +538,17 @@ export default function CustomLessonFrame({
 
   return (
     <div className={`custom-lesson-page ${editorialMode ? 'la-editorial-lesson' : ''}`} data-custom-lesson-mode={mode}>
-      <section className="la-prototype-journey" aria-label="Your lesson reading journey">
-        <div className="la-prototype-journey__art" aria-hidden="true"><span className="la-prototype-moon" /><span className="la-prototype-stars">✦ · ✧ · ✦ · ✧ · ✦</span><span className="la-prototype-road" />
-          <span className="la-prototype-traveller" style={{ left: Math.max(3, Math.min(94, readingProgress)) + "%" }}><span className="la-prototype-lantern" /><svg viewBox="0 0 36 54" role="presentation"><circle cx="18" cy="7" r="5" /><path d="M18 13 L18 31 M18 18 L8 27 M18 18 L27 25 M18 31 L10 46 M18 31 L26 46" /></svg></span>
-          <span className="la-prototype-flag" style={{ bottom: readingProgress >= 96 ? "18px" : "4px" }}><svg viewBox="0 0 28 38" role="presentation"><path d="M5 2V36" /><path d="M6 4H25L19 11L25 18H6Z" /></svg></span></div>
-        <div className="la-prototype-journey__progress"><div className="la-prototype-journey__labels"><span>YOUR LEARNING JOURNEY</span><strong>{readingProgress}%</strong></div><div className="la-prototype-journey__track"><span style={{ width: readingProgress + "%" }} /></div></div>
+      <section className="la-original-journey-header" aria-label="Your lesson reading journey">
+        <div className="la-original-journey-art" aria-hidden="true" dangerouslySetInnerHTML={{ __html: journeyOriginalSvg }} />
+        <div className="la-original-progress-card" aria-live="polite">
+          <svg className="la-original-progress-ring" viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="12" cy="12" r="9.5" fill="none" stroke="currentColor" strokeWidth="2.5" className="la-original-ring-track" />
+            <circle id="la-original-ring-progress" cx="12" cy="12" r="9.5" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeDasharray="59.69" strokeDashoffset="59.69" className="la-original-ring-value" />
+          </svg>
+          <span id="la-original-progress-metric">{readingProgress}% Read</span>
+        </div>
       </section>
+      <div className="la-original-global-read-track" aria-hidden="true"><span style={{ width: readingProgress + "%" }} /></div>
       {!editorialMode && (
         <header className="la-custom-lesson-heading">
           <span>READ</span>
