@@ -310,6 +310,122 @@ export default function CustomLessonFrame({
     };
   }, [readerExpanded]);
 
+  // Rebuild the journey SVG's road, footprints and sky for the actual
+  // available width. This mirrors the uploaded HTML's desktop viewBox logic:
+  // the traveler walks a longer road instead of stretching a tiny illustration.
+  React.useEffect(() => {
+    if (!zipWelcomeMode) return undefined;
+    const svg = readingRef.current?.closest('.custom-lesson-page')?.querySelector('#journey-svg');
+    if (!svg) return undefined;
+    const namespace = 'http://www.w3.org/2000/svg';
+    const originalViewBox = '152 0 400 76';
+    const roads = Array.from(svg.querySelectorAll('path[d^="M150 70"]'));
+    const originalRoads = roads.map(path => path.getAttribute('d'));
+    const trailRect = svg.querySelector('#trail-clip-rect');
+    const trailGroup = trailRect?.closest('clipPath') ? svg.querySelector('g[clip-path="url(#trail-clip)"]') : null;
+    const originalTrail = trailGroup?.innerHTML || '';
+    const sky = svg.querySelector('#journey-sky');
+    const oldPrints = Array.from(svg.querySelectorAll('g[fill="#6B736E"]'))
+      .find(group => group.id !== 'journey-sky' && !group.hasAttribute('clip-path'));
+    const moon = sky?.querySelector('path:not(.star-tw)');
+    let extraSky = null;
+    let busy = false;
+    let lastKey = '';
+    const random = seed => {
+      const value = Math.sin(seed * 9301.7 + 49297.3) * 233280.7;
+      return value - Math.floor(value);
+    };
+    const createSvg = (tag, attributes) => {
+      const node = document.createElementNS(namespace, tag);
+      Object.entries(attributes).forEach(([key, value]) => node.setAttribute(key, String(value)));
+      return node;
+    };
+    const layout = () => {
+      if (busy) return;
+      const rect = svg.getBoundingClientRect();
+      const width = rect.width;
+      if (!width || !rect.height || window.innerWidth < 50) return;
+      const key = [width.toFixed(1), rect.height.toFixed(1), window.innerWidth >= 1024].join('|');
+      if (key === lastKey) return;
+      lastKey = key;
+      busy = true;
+      try {
+        const desktop = window.innerWidth >= 1024 && width > 300;
+        if (extraSky) { extraSky.remove(); extraSky = null; }
+        if (oldPrints) oldPrints.style.display = desktop ? 'none' : '';
+        if (moon) {
+          const moonTransform = desktop ? ' translate(378 19) scale(1.4) translate(-378 -19)' : '';
+          moon.setAttribute('transform', 'translate(-14 0)' + moonTransform);
+          moon.setAttribute('stroke-width', desktop ? '1.2' : '0.8');
+        }
+        if (!desktop) {
+          svg.setAttribute('viewBox', originalViewBox);
+          roads.forEach((path, index) => path.setAttribute('d', originalRoads[index]));
+          if (trailGroup) trailGroup.innerHTML = originalTrail;
+          if (trailRect) trailRect.setAttribute('x', '380');
+          svg.dataset.journeyStart = '392';
+          svg.dataset.journeyEnd = '512';
+          svg.dataset.journeyTrailStart = '380';
+        } else {
+          const scale = Math.max(.55, rect.height / 76);
+          const viewBoxWidth = width / scale;
+          const x0 = 552 - viewBoxWidth;
+          svg.setAttribute('viewBox', `${x0.toFixed(2)} 0 ${viewBoxWidth.toFixed(2)} 76`);
+          roads.forEach((path, index) => path.setAttribute('d',
+            originalRoads[index]
+              .replace(/M150 /g, `M${(x0 - 10).toFixed(1)} `)
+              .replace(/L150 /g, `L${(x0 - 10).toFixed(1)} `)
+          ));
+          const start = x0 + 34;
+          const end = 512;
+          svg.dataset.journeyStart = String(start);
+          svg.dataset.journeyEnd = String(end);
+          svg.dataset.journeyTrailStart = String(start - 8);
+          if (trailRect) trailRect.setAttribute('x', String(start - 8));
+          if (trailGroup) {
+            let footprints = '';
+            for (let x = start - 2, index = 0; x < end + 2; x += 12, index += 1) {
+              footprints += `<ellipse cx="${x.toFixed(1)}" cy="${index % 2 ? '70.4' : '69.2'}" rx="3.4" ry="1.2" />`;
+            }
+            trailGroup.innerHTML = footprints;
+          }
+          if (sky) {
+            extraSky = createSvg('g', { fill: '#6B736E' });
+            const count = Math.floor((152 - x0) / 22);
+            for (let index = 0; index < count; index += 1) {
+              const cx = x0 + 6 + random(index + 1) * (152 - x0 - 12);
+              const cy = 6 + random(index + 77) * 36;
+              const radius = .6 + random(index + 191) * .7;
+              const star = createSvg('circle', { cx: cx.toFixed(1), cy: cy.toFixed(1), r: radius.toFixed(2) });
+              if (index % 4 === 0) {
+                star.setAttribute('class', 'star-tw');
+                star.style.animationDelay = `${(random(index + 5) * 3).toFixed(1)}s`;
+              }
+              extraSky.appendChild(star);
+            }
+            sky.appendChild(extraSky);
+          }
+        }
+      } finally {
+        busy = false;
+      }
+      window.dispatchEvent(new Event('resize'));
+    };
+    const resizeObserver = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(layout) : null;
+    resizeObserver?.observe(svg);
+    window.addEventListener('resize', layout, { passive: true });
+    window.addEventListener('orientationchange', layout);
+    layout();
+    return () => {
+      resizeObserver?.disconnect();
+      window.removeEventListener('resize', layout);
+      window.removeEventListener('orientationchange', layout);
+      delete svg.dataset.journeyStart;
+      delete svg.dataset.journeyEnd;
+      delete svg.dataset.journeyTrailStart;
+    };
+  }, [zipWelcomeMode, lesson?.id]);
+
   React.useEffect(() => {
     const article = readingRef.current;
     if (!article) return undefined;
@@ -347,11 +463,14 @@ export default function CustomLessonFrame({
       const trail = svg?.querySelector('#trail-clip-rect');
       let isMoving = false;
       if (traveler) {
-        const x = 392 + (pct / 100) * (512 - 392);
+        const start = Number(svg?.dataset.journeyStart || 392);
+        const end = Number(svg?.dataset.journeyEnd || 512);
+        const trailStart = Number(svg?.dataset.journeyTrailStart || 380);
+        const x = start + (pct / 100) * (end - start);
         isMoving = lastJourneyX !== null && Math.abs(x - lastJourneyX) > 0.12;
         traveler.setAttribute('transform', `translate(${x.toFixed(2)} 0)`);
         lastJourneyX = x;
-        if (trail) trail.setAttribute('width', String(Math.max(0, x - 380 + 4).toFixed(2)));
+        if (trail) trail.setAttribute('width', String(Math.max(0, x - trailStart + 4).toFixed(2)));
       }
       if (sky) sky.style.opacity = String((1 - pct / 100).toFixed(3));
       if (svg) {
