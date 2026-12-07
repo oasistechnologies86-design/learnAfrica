@@ -120,7 +120,10 @@ export default function CustomLessonFrame({
     const article = readingRef.current;
     if (!article) return null;
     const main = article.closest('main');
-    if (main && main.scrollHeight > main.clientHeight) return main;
+    if (main && main.scrollHeight > main.clientHeight) {
+      const overflowY = window.getComputedStyle(main).overflowY;
+      if (overflowY === 'auto' || overflowY === 'scroll') return main;
+    }
     return document.scrollingElement || document.documentElement;
   };
 
