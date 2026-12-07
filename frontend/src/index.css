@@ -1359,3 +1359,12 @@ button:disabled,
   .custom-lesson-page #journey-svg *,
   .custom-lesson-page .la-original-global-read-track > span { animation:none !important; transition:none !important; }
 }
+
+.custom-lesson-page .la-original-dragon-art {
+  position:absolute; inset:0; z-index:0; pointer-events:none; overflow:hidden;
+}
+.custom-lesson-page .la-original-dragon-art > svg {
+  display:block; width:100%; height:100%;
+}
+.custom-lesson-page .la-original-journey-art { z-index:1; }
+.dark .custom-lesson-page .la-original-dragon-art > svg { opacity:.22; }
