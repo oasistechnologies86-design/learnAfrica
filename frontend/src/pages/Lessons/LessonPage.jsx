@@ -379,6 +379,8 @@ export function LessonPage() {
   const isQuizLesson = lesson?.type === 'quiz';
   const isLastLesson = currentIndex === allLessons.length - 1 && allLessons.length > 0;
   const isEditorialWelcomeLesson = String(courseId) === '70d18cfa-6322-430f-ad72-093fbb192d5d' && String(lesson?.id || '') === 'b4fe4263-27cb-442c-9977-e00ff9189f20';
+  // Apply the ZIP reference reader shell consistently to every registered custom lesson.
+  const isCustomLesson = lesson?.type === 'custom';
   const courseTitle = lesson?.courseTitle || (isEditorialWelcomeLesson ? 'Introduction to Web Development' : '');
 
   const handleMarkComplete = async () => {
@@ -451,7 +453,7 @@ export function LessonPage() {
   const mobileNavBtnClass = "rl-nb h-9 min-w-0 w-full px-1.5 sm:px-2 border-2 border-primary text-primary hover:bg-primary hover:text-primary-foreground transition-colors flex items-center justify-center gap-1 sm:gap-1.5 text-[10px] sm:text-xs font-semibold shadow-sm";
 
   return (
-    <div className={cn("la-lesson-workspace flex min-h-screen flex-col bg-background font-sans antialiased text-foreground lg:h-[calc(100dvh-4rem)] lg:min-h-0 lg:overflow-hidden", isEditorialWelcomeLesson && "la-zip-welcome-layout la-shell")}>
+    <div className={cn("la-lesson-workspace flex min-h-screen flex-col bg-background font-sans antialiased text-foreground lg:h-[calc(100dvh-4rem)] lg:min-h-0 lg:overflow-hidden", isCustomLesson && "la-zip-welcome-layout la-shell")}>
       <EngagementCheckinModal show={showCheckin} onContinue={confirmContinue} />
 
       {/* Lesson toolbar follows the mobile and desktop reference screenshots. */}
@@ -550,9 +552,9 @@ export function LessonPage() {
                           isCompleted={!!currentLessonFinished}
                           isSaving={isSaving}
                           navigationOpen={showSidebar}
-                          variant={isEditorialWelcomeLesson ? "zip-welcome" : "default"}
+                          variant={isCustomLesson ? "zip-welcome" : "default"}
                         >
-                          <Component student={user} lesson={lesson} layoutVariant={isEditorialWelcomeLesson ? "zip-welcome" : "default"} />
+                          <Component student={user} lesson={lesson} layoutVariant={isCustomLesson ? "zip-welcome" : "default"} />
                         </CustomLessonFrame>
                       );
                     })()}
@@ -829,7 +831,7 @@ export function LessonPage() {
 
               {/* Discussion - real DiscussionBoard */}
               {activeTab === 'discussion' && (
-                <DiscussionBoard courseId={courseId} lessonId={lessonId} layoutVariant={isEditorialWelcomeLesson ? "zip-welcome" : "default"} />
+                <DiscussionBoard courseId={courseId} lessonId={lessonId} layoutVariant={isCustomLesson ? "zip-welcome" : "default"} />
               )}
             </div>
             </>
