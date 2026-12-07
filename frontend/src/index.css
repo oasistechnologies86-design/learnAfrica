@@ -1038,3 +1038,58 @@ button:disabled,
 @media (prefers-reduced-motion: reduce) {
   .custom-lesson-page *, .custom-lesson-page *::before, .custom-lesson-page *::after { animation-duration:.01ms !important; animation-iteration-count:1 !important; scroll-behavior:auto !important; }
 }
+
+
+/* Shared lesson toolbar dimensions from the supplied offline lesson prototype.
+   These rules apply to every lesson type; custom-only artwork remains scoped
+   to the custom lesson component and is not introduced on video or quiz pages. */
+.la-lesson-toolbar {
+  background: color-mix(in oklab, var(--background) 96%, transparent);
+  border-color: var(--border);
+}
+.la-lesson-toolbar > div > .grid {
+  min-height: 2.75rem !important;
+  padding-top: .2rem !important;
+  padding-bottom: .2rem !important;
+  gap: .5rem !important;
+}
+.la-lesson-toolbar > div > .grid > button,
+.la-lesson-toolbar > div > .grid > span {
+  width: 2.15rem !important;
+  height: 2.15rem !important;
+}
+.la-lesson-toolbar > div > .grid p {
+  font-size: .8rem !important;
+  line-height: 1.15 !important;
+}
+.la-lesson-toolbar > div > .grid > div > div {
+  height: .3rem !important;
+  margin-top: .35rem !important;
+}
+.la-lesson-toolbar > div > .hidden.min-h-14 {
+  min-height: 2.75rem !important;
+  padding-top: .2rem !important;
+  padding-bottom: .2rem !important;
+  gap: .8rem !important;
+}
+.la-lesson-toolbar > div > .hidden.min-h-14 > div.h-1\.5 {
+  height: .3rem !important;
+}
+.la-lesson-toolbar > div > .hidden.min-h-14 > button {
+  height: 2rem !important;
+  padding-left: .55rem !important;
+  padding-right: .55rem !important;
+}
+@media (max-width: 1023px) {
+  .la-lesson-toolbar {
+    border-bottom: 0 !important;
+    box-shadow: none !important;
+    background: var(--background) !important;
+  }
+  .la-lesson-contents {
+    border-top: 0 !important;
+    border-left: 0 !important;
+    border-radius: 0 !important;
+    background: var(--card) !important;
+  }
+}
