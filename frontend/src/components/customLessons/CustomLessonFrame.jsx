@@ -248,13 +248,16 @@ export default function CustomLessonFrame({
       const maxScroll = Math.max(0, container.scrollHeight - viewportHeight);
       const bounds = article.getBoundingClientRect();
       const startY = bounds.top - containerTop + scrollY - viewportHeight * 0.3;
-      const completionTarget = article.querySelector('.custom-lesson-completion button') || article.querySelector('.custom-lesson-completion');
+      const completionTarget = article.closest('.la-read-wrap')?.querySelector('.custom-lesson-completion button')
+        || article.closest('.la-read-wrap')?.querySelector('.custom-lesson-completion')
+        || article.querySelector('.custom-lesson-completion button')
+        || article.querySelector('.custom-lesson-completion');
       let endY = maxScroll;
-      if (zipWelcomeMode) {
-        endY = Math.min(maxScroll, bounds.bottom - containerTop + scrollY - viewportHeight * 0.85);
-      } else if (completionTarget) {
+      if (completionTarget) {
         const target = completionTarget.getBoundingClientRect();
         endY = Math.min(maxScroll, target.top - containerTop + scrollY - viewportHeight * 0.85);
+      } else if (zipWelcomeMode) {
+        endY = Math.min(maxScroll, bounds.bottom - containerTop + scrollY - viewportHeight * 0.85);
       }
       const total = Math.max(1, endY - startY);
       const pct = Math.max(0, Math.min(100, ((scrollY - startY) / total) * 100));
@@ -600,6 +603,7 @@ export default function CustomLessonFrame({
     currentSentenceRef.current = next;
     setCurrentSentence(next);
     setSavedPosition(false);
+    scrollSentenceIntoView(next);
   };
   const finishSeek = () => {
     if (wasPlayingBeforeSeekRef.current) playFrom(currentSentenceRef.current);
@@ -680,7 +684,7 @@ export default function CustomLessonFrame({
   </div>
   {readerExpanded && typeof document !== 'undefined' && createPortal(
       <div id={zipWelcomeMode ? 'audio-modal-backdrop' : undefined} className="la-audio-modal-backdrop" role="presentation" onMouseDown={event => { if (event.target === event.currentTarget) setReaderExpanded(false); }}>
-      <section id={zipWelcomeMode ? 'audio-drawer' : 'la-audio-reader-panel'} className={zipWelcomeMode ? "w-full max-w-[320px] rounded-xl bg-card border border-border shadow-xl p-3 space-y-2.5 text-foreground" : "custom-lesson-reader-controls la-audio-reader-panel la-audio-modal"} role="dialog" aria-modal="true" aria-labelledby={zipWelcomeMode ? "audio-modal-title" : "la-audio-modal-title"} aria-label="Read lesson aloud">
+      <section id={zipWelcomeMode ? 'audio-drawer' : 'la-audio-reader-panel'} className={zipWelcomeMode ? "custom-lesson-reader-controls w-full max-w-[320px] rounded-xl bg-card border border-border shadow-xl p-3 space-y-2.5 text-foreground" : "custom-lesson-reader-controls la-audio-reader-panel la-audio-modal"} role="dialog" aria-modal="true" aria-labelledby={zipWelcomeMode ? "audio-modal-title" : "la-audio-modal-title"} aria-label="Read lesson aloud">
         {zipWelcomeMode ? (
           speechSupported ? (
             <>
