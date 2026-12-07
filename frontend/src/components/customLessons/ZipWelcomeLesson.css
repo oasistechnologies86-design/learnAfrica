@@ -1454,3 +1454,41 @@ html:has(.la-zip-welcome-layout) { font-size: 93.75% !important; }
   }
   .la-zip-welcome-layout #read-progress-metric { font-size: 1.05rem !important; }
 }
+
+
+/* Reference typography uses a 15px root, relaxed 1.625 body leading, and
+   Newsreader only for the primary display headings. */
+.la-zip-welcome-layout #reading-column {
+  font-size: 1rem;
+  line-height: 1.625;
+}
+.la-zip-welcome-layout #reading-column h1,
+.la-zip-welcome-layout #reading-column h2 {
+  font-family: "Newsreader", Georgia, serif;
+  font-weight: 500;
+  text-align: left;
+}
+.la-zip-welcome-layout #reading-column h1 {
+  font-size: 1.875rem;
+  line-height: 1.12;
+  letter-spacing: -.02em;
+}
+.la-zip-welcome-layout #reading-column h2 {
+  font-size: 1.5rem;
+  line-height: 1.2;
+  letter-spacing: -.015em;
+}
+.la-zip-welcome-layout #reading-column h3,
+.la-zip-welcome-layout #reading-column h4 {
+  font-family: "Inter", system-ui, sans-serif;
+  font-weight: 600;
+  letter-spacing: normal;
+  line-height: 1.5;
+}
+.la-zip-welcome-layout #read-progress-metric {
+  font-family: var(--font-mono, "JetBrains Mono", ui-monospace, monospace) !important;
+}
+@media (min-width: 640px) {
+  .la-zip-welcome-layout #reading-column h1 { font-size: 3rem; }
+  .la-zip-welcome-layout #reading-column h2 { font-size: 27px; }
+}
