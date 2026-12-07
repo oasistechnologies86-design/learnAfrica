@@ -1029,7 +1029,11 @@ button:disabled,
 .custom-lesson-page .custom-lesson-reader-controls:hover .custom-lesson-reader-note,
 .custom-lesson-page .custom-lesson-reader-controls:hover .custom-lesson-reader-status { display:flex; }
 @media (max-width: 640px) {
-  .custom-lesson-page .custom-lesson-reader-controls { right:.75rem; bottom:max(.75rem,env(safe-area-inset-bottom)); width:min(360px,calc(100vw - 1.5rem)); }
+  .custom-lesson-page .custom-lesson-reader-controls { right:.75rem; bottom:max(.75rem,env(safe-area-inset-bottom)); width:min(360px,calc(100vw - 1.5rem)); border-radius:1.25rem; }
+  .custom-lesson-page .custom-lesson-reader-actions,
+  .custom-lesson-page .custom-lesson-reader-timeline,
+  .custom-lesson-page .custom-lesson-reader-note,
+  .custom-lesson-page .custom-lesson-reader-status { display:flex; }
 }
 @media (prefers-reduced-motion: reduce) {
   .custom-lesson-page *, .custom-lesson-page *::before, .custom-lesson-page *::after { animation-duration:.01ms !important; animation-iteration-count:1 !important; scroll-behavior:auto !important; }
