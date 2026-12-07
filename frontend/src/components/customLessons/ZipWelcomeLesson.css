@@ -1627,3 +1627,12 @@ html.dark #audio-capsule { border-color: var(--border) !important; }
 #mega-icon .mega-arc { animation: none !important; }
 #mega-icon.ring .mega-arc { animation: laReferenceMegaArc .8s ease-out both !important; }
 #mega-icon.ring .mega-arc-2 { animation-delay: .15s !important; }
+
+@media (prefers-reduced-motion: reduce) {
+  #mega-icon,
+  #mega-icon.ring,
+  #mega-icon .mega-arc,
+  #mega-icon.ring .mega-arc {
+    animation: none !important;
+  }
+}
