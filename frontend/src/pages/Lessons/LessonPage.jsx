@@ -379,6 +379,7 @@ export function LessonPage() {
   const isQuizLesson = lesson?.type === 'quiz';
   const isLastLesson = currentIndex === allLessons.length - 1 && allLessons.length > 0;
   const isEditorialWelcomeLesson = String(courseId) === '70d18cfa-6322-430f-ad72-093fbb192d5d' && String(lesson?.id || '') === 'b4fe4263-27cb-442c-9977-e00ff9189f20';
+  const courseTitle = lesson?.courseTitle || (isEditorialWelcomeLesson ? 'Introduction to Web Development' : '');
 
   const handleMarkComplete = async () => {
     if (currentLessonFinished || isQuizLesson) return false;
@@ -493,9 +494,9 @@ export function LessonPage() {
             <Link to={`/courses/${courseId}`} className="rl-bl inline-flex shrink-0 items-center gap-2 text-xs font-semibold text-muted-foreground hover:text-primary">
               <ChevronLeft className="h-4 w-4" /><span>Back to Course</span>
             </Link>
-            {lesson.courseTitle && <>
+            {courseTitle && <>
               <span className="rl-vd h-5 w-px bg-border" />
-              <p className="rl-ct max-w-[220px] shrink-0 truncate text-xs font-bold text-foreground">{lesson.courseTitle}</p>
+              <p className="rl-ct max-w-[220px] shrink-0 truncate text-xs font-bold text-foreground">{courseTitle}</p>
             </>}
             <div className="rl-bar rl-bar-d h-1.5 min-w-[100px] max-w-[220px] flex-1 overflow-hidden rounded-full bg-muted">
               <div className="rl-fill h-full rounded-full bg-primary transition-all duration-500"
