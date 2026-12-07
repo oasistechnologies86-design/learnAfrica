@@ -38,7 +38,7 @@ function flattenOptions(children) {
 export function BrandedSelect({
   children, value, defaultValue, onChange, className = '', containerClassName = '', disabled = false,
   id, name, required = false, placeholder, 'aria-label': ariaLabel,
-  'aria-invalid': ariaInvalid, title,
+  'aria-invalid': ariaInvalid, title, menuZIndex = 10050,
 }) {
   const rootRef = useRef(null);
   const triggerRef = useRef(null);
@@ -143,7 +143,7 @@ export function BrandedSelect({
   const menu = open && menuPosition && typeof document !== 'undefined' ? createPortal(
     <div ref={menuRef}
       className="fixed z-[10050] flex flex-col overflow-hidden rounded-xl border border-border bg-card text-card-foreground shadow-2xl"
-      style={{ top: menuPosition.top, left: menuPosition.left, width: menuPosition.width, maxHeight: menuPosition.maxHeight }}>
+      style={{ top: menuPosition.top, left: menuPosition.left, width: menuPosition.width, maxHeight: menuPosition.maxHeight, zIndex: menuZIndex }}>
       {searchable && (
         <div className="shrink-0 border-b border-border p-2">
           <div className="flex items-center gap-2 rounded-lg border border-input bg-background px-2.5">

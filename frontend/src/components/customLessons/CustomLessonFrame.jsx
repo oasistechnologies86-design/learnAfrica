@@ -1105,12 +1105,12 @@ const dragonHeaderArt = (
         >
           <section
             id="audio-drawer"
-            className="custom-lesson-reader-controls w-full max-w-[320px] rounded-xl bg-card border border-border shadow-xl p-3 space-y-2.5 text-foreground"
+            className="la-audio-panel custom-lesson-reader-controls w-full max-w-[380px] rounded-xl bg-card border border-border shadow-xl p-4 space-y-4 text-foreground"
             role="dialog"
             aria-modal="true"
             aria-labelledby="audio-modal-title"
           >
-            <div className="flex items-center justify-between gap-2">
+            <div className="la-audio-panel-header flex items-center justify-between gap-2 pb-2 border-b border-border">
               <div className="flex items-baseline gap-2 min-w-0">
                 <span id="audio-modal-title" className="text-[12.5px] font-semibold tracking-tight truncate">Audio narration</span>
                 <span id="narration-badge" className="text-[10.5px] text-muted-foreground truncate">{isPlaying ? 'Reading aloud...' : isPaused ? 'Paused' : readerStatus === 'Ready to read.' ? 'Ready' : readerStatus}</span>
@@ -1120,16 +1120,16 @@ const dragonHeaderArt = (
 
             {speechSupported ? (
               <>
-                <div className="grid grid-cols-4 gap-1.5 custom-lesson-reader-actions">
+                <div className="la-audio-transport-grid grid grid-cols-2 sm:grid-cols-4 gap-2 custom-lesson-reader-actions">
                   <button id="audio-btn-play" type="button" onClick={handlePlay} disabled={!sentences.length || isPlaying} title="Play narration" aria-label="Play narration"><svg className="w-3 h-3 fill-current" viewBox="0 0 24 24" aria-hidden="true"><polygon points="6 4 20 12 6 20 6 4" /></svg><span>Play</span></button>
                   <button id="audio-btn-pause" type="button" onClick={handlePause} disabled={!isPlaying} title="Pause narration" aria-label="Pause narration"><svg className="w-3 h-3 fill-current" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="4" width="4" height="16" /><rect x="14" y="4" width="4" height="16" /></svg><span>Pause</span></button>
                   <button id="audio-btn-stop" type="button" onClick={stopReading} disabled={!isPlaying && !isPaused} title="Stop narration" aria-label="Stop narration"><svg className="w-3 h-3 fill-current" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="5" width="14" height="14" /></svg><span>Stop</span></button>
                   <button id="audio-btn-restart" type="button" onClick={handleRestart} disabled={!sentences.length} title="Restart from beginning" aria-label="Restart from beginning"><svg className="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><polyline points="1 4 1 10 7 10" /><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10" /></svg><span>Restart</span></button>
                 </div>
 
-                <div className="flex items-center justify-between gap-2">
-                  <label htmlFor="audio-rate" className="text-[11px] font-medium text-muted-foreground">Reading speed</label>
-                  <BrandedSelect id="audio-rate" value={rate} onChange={handleRateChange} aria-label="Reading speed">
+                <div className="la-audio-speed-row flex items-center justify-between gap-3">
+                  <label htmlFor="audio-rate" className="text-xs font-semibold text-muted-foreground">Reading speed</label>
+                  <BrandedSelect id="audio-rate" value={rate} onChange={handleRateChange} aria-label="Reading speed" menuZIndex={10070}>
                     <option value="0.8">Slow (0.8x)</option>
                     <option value="1">Normal (1.0x)</option>
                     <option value="1.2">Fast (1.2x)</option>
@@ -1137,8 +1137,8 @@ const dragonHeaderArt = (
                   </BrandedSelect>
                 </div>
 
-                <div className="space-y-1">
-                  <div className="flex items-center justify-between text-[11px]">
+                <div className="la-audio-position space-y-2">
+                  <div className="flex items-center justify-between text-xs">
                     <span className="font-medium text-muted-foreground">Reading position</span>
                     <span className="text-muted-foreground"><span id="audio-sentence-label">Part {sentences.length ? Math.min(currentSentence + 1, sentences.length) : 0} of {sentences.length}</span> <span className="opacity-50">·</span> <span id="audio-pct-label">{sentences.length ? Math.round((Math.min(currentSentence + 1, sentences.length) / sentences.length) * 100) : 0}%</span></span>
                   </div>
@@ -1190,7 +1190,7 @@ const dragonHeaderArt = (
                   )}
                 </div>
 
-                <div className="flex items-center justify-between gap-2 pt-2 border-t border-border text-[10.5px] text-muted-foreground">
+                <div className="la-audio-panel-footer flex items-center justify-between gap-2 pt-3 border-t border-border text-xs text-muted-foreground">
                   <span>Floating button position: <span id="dock-position-status" className="font-medium text-foreground">{audioDockLeft ? 'Bottom Left' : 'Bottom Right'}</span></span>
                   <button
                     id="dock-corner-btn"
