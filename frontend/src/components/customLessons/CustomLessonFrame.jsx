@@ -720,8 +720,18 @@ export default function CustomLessonFrame({
       speechFallbackTimerRef.current = window.setTimeout(() => {
         speechFallbackTimerRef.current = null;
         if (session === sessionRef.current) {
-          if (index + 1 < sentencesRef.current.length) speakAt(index + 1, session);
-          else { setIsPlaying(false); setIsPaused(false); setReaderStatus('Finished following the lesson text.'); }
+          if (index + 1 < sentencesRef.current.length) {
+            const pauseMs = Math.round((sentence.kind === 'heading' ? 680 : sentence.kind === 'notice' ? 750 : 380) / Math.max(.75, rateRef.current));
+            speechPauseTimerRef.current = window.setTimeout(() => {
+              speechPauseTimerRef.current = null;
+              if (session === sessionRef.current) speakAt(index + 1, session);
+            }, pauseMs);
+          } else {
+            setIsPlaying(false);
+            setIsPaused(false);
+            setReaderStatus('Finished following the lesson text.');
+            showReaderToast('Finished reading the entire lesson');
+          }
         }
       }, duration);
     };
@@ -734,12 +744,29 @@ export default function CustomLessonFrame({
       speechStartTimerRef.current = window.setTimeout(() => {
         if (session !== sessionRef.current) return;
         // Some mobile speech engines accept the request but never start it.
-        setIsPlaying(false);
-        setIsPaused(false);
-        setReaderStatus('Audio did not start on this device. Check that text-to-speech is enabled, then press Play again.');
-        // Ignore any late events from this request after the timeout.
-        sessionRef.current += 1;
+        // Fall back to the reference's timed sentence progression instead of
+        // leaving the learner with a dead Play control.
+        const fallbackSession = sessionRef.current + 1;
+        sessionRef.current = fallbackSession;
         window.speechSynthesis.cancel();
+        setReaderStatus('Following the lesson text. Audio did not start on this device.');
+        const duration = Math.max(1500, (spokenText.length * 52) / Math.max(.75, rateRef.current));
+        speechFallbackTimerRef.current = window.setTimeout(() => {
+          speechFallbackTimerRef.current = null;
+          if (fallbackSession !== sessionRef.current) return;
+          if (index + 1 < sentencesRef.current.length) {
+            const pauseMs = Math.round((sentence.kind === 'heading' ? 680 : sentence.kind === 'notice' ? 750 : 380) / Math.max(.75, rateRef.current));
+            speechPauseTimerRef.current = window.setTimeout(() => {
+              speechPauseTimerRef.current = null;
+              if (fallbackSession === sessionRef.current) speakAt(index + 1, fallbackSession);
+            }, pauseMs);
+          } else {
+            setIsPlaying(false);
+            setIsPaused(false);
+            setReaderStatus('Finished following the lesson text.');
+            showReaderToast('Finished reading the entire lesson');
+          }
+        }, duration);
       }, 7000);
     } catch {
       if (speechStartTimerRef.current) window.clearTimeout(speechStartTimerRef.current);
