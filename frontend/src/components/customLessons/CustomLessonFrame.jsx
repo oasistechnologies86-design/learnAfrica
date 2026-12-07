@@ -171,17 +171,18 @@ export default function CustomLessonFrame({
       const maxScroll = Math.max(0, container.scrollHeight - viewportHeight);
       const bounds = article.getBoundingClientRect();
       const startY = bounds.top - containerTop + scrollY - viewportHeight * 0.3;
-      const completion = article.querySelector('.custom-lesson-completion');
+      const completionTarget = article.querySelector('.custom-lesson-completion button') || article.querySelector('.custom-lesson-completion');
       let endY = maxScroll;
-      if (completion) {
-        const target = completion.getBoundingClientRect();
+      if (completionTarget) {
+        const target = completionTarget.getBoundingClientRect();
         endY = Math.min(maxScroll, target.top - containerTop + scrollY - viewportHeight * 0.85);
       }
       const total = Math.max(1, endY - startY);
       const pct = Math.max(0, Math.min(100, ((scrollY - startY) / total) * 100));
       const rounded = Math.round(pct);
       setReadingProgress(rounded);
-      const svg = article.parentElement?.querySelector('#journey-svg');
+      const frame = article.closest('.custom-lesson-page');
+      const svg = frame?.querySelector('#journey-svg');
       const traveler = svg?.querySelector('#journey-traveler');
       const sky = svg?.querySelector('#journey-sky');
       const trail = svg?.querySelector('#trail-clip-rect');
@@ -205,7 +206,7 @@ export default function CustomLessonFrame({
           walkTimer = window.setTimeout(() => svg.classList.remove('is-walking'), 720);
         }
       }
-      const ring = article.parentElement?.querySelector('#la-original-ring-progress');
+      const ring = frame?.querySelector('#la-original-ring-progress');
       if (ring) ring.style.strokeDashoffset = String((59.69 - (rounded / 100) * 59.69).toFixed(2));
     };
     const container = getScrollContainer();
@@ -213,8 +214,14 @@ export default function CustomLessonFrame({
     const target = isDocumentScroll ? window : container;
     target?.addEventListener('scroll', updateSourceProgress, { passive: true });
     window.addEventListener('resize', updateSourceProgress);
+    const resizeObserver = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(updateSourceProgress) : null;
+    resizeObserver?.observe(article);
+    if (contentRef.current) resizeObserver?.observe(contentRef.current);
+    const frameId = window.requestAnimationFrame(updateSourceProgress);
     updateSourceProgress();
     return () => {
+      window.cancelAnimationFrame(frameId);
+      resizeObserver?.disconnect();
       window.clearTimeout(walkTimer);
       target?.removeEventListener('scroll', updateSourceProgress);
       window.removeEventListener('resize', updateSourceProgress);
