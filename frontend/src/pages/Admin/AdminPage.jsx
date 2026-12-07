@@ -4260,10 +4260,10 @@ function AdminBlogTab() {
     catch (error) { setStatus({ type: 'error', msg: error.message }); }
   };
   return (
-    <div className="space-y-4">
+    <div className="w-full min-w-0 max-w-full space-y-4 overflow-x-hidden">
       <div className="flex flex-wrap items-center justify-between gap-3"><div><h2 className="text-lg font-bold flex items-center gap-2"><FileText className="h-5 w-5" /> Blog</h2><p className="text-sm text-muted-foreground">Create articles with formatting, images, categories, tags and SEO details.</p></div><Button onClick={startCreate} className="gap-2"><Plus className="h-4 w-4" /> New post</Button></div>
       {status && <div role="status" className={cn('rounded-lg px-3 py-2 text-sm', status.type === 'error' ? 'bg-destructive/10 text-destructive' : 'bg-success/10 text-success')}>{status.msg}</div>}
-      {showForm && <Card data-update-protected><CardHeader><CardTitle>{editingId ? 'Edit article' : 'Create article'}</CardTitle></CardHeader><CardContent className="space-y-4 p-4 pt-0">
+      {showForm && <Card data-update-protected className="min-w-0 max-w-full overflow-hidden"><CardHeader className="px-4 sm:px-6"><CardTitle>{editingId ? 'Edit article' : 'Create article'}</CardTitle></CardHeader><CardContent className="min-w-0 space-y-4 p-3 pt-0 sm:p-4 sm:pt-0">
         <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
           <label className="space-y-1 text-sm font-medium">Article title<Input value={form.title} onChange={e => field('title', e.target.value)} placeholder="Article title" /></label>
           <label className="space-y-1 text-sm font-medium">URL slug<Input value={form.slug} onChange={e => field('slug', e.target.value)} placeholder="article-url-slug" /></label>
@@ -4272,16 +4272,16 @@ function AdminBlogTab() {
           <label className="space-y-1 text-sm font-medium">Tags<Input value={form.tags} onChange={e => field('tags', e.target.value)} placeholder="technology, learning, careers" /><span className="text-xs text-muted-foreground">Separate tags with commas.</span></label>
           <label className="space-y-1 text-sm font-medium">Author name<Input value={form.author_name} onChange={e => field('author_name', e.target.value)} placeholder="Author display name" /></label>
         </div>
-        <section className="space-y-2 rounded-xl border border-border p-3"><h3 className="text-sm font-semibold">Cover image</h3>
+        <section className="min-w-0 space-y-2 rounded-xl border border-border p-3"><h3 className="text-sm font-semibold">Cover image</h3>
           <label className="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-border px-3 py-2 text-sm hover:bg-muted">{uploading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Plus className="h-4 w-4" />}{uploading ? 'Uploading…' : 'Upload image'}<input type="file" accept="image/png,image/jpeg,image/gif,image/webp" className="sr-only" disabled={uploading} onChange={uploadCover} /></label>
-          <span className="ml-2 text-xs text-muted-foreground">PNG, JPG, GIF or WebP, up to 5 MB.</span>
+          <span className="mt-2 block text-xs text-muted-foreground">PNG, JPG, GIF or WebP, up to 5 MB.</span>
           <label className="block space-y-1 text-sm font-medium">Or paste image URL<Input value={form.cover} onChange={e => field('cover', e.target.value)} placeholder="https://…" /></label>
           <label className="block space-y-1 text-sm font-medium">Image alt text<Input value={form.cover_alt} onChange={e => field('cover_alt', e.target.value)} placeholder="Describe what the image shows" /></label>
-          {form.cover && <div className="rounded-lg border border-border p-2"><img src={coverCandidates[coverCandidateIndex] || form.cover} alt={form.cover_alt || 'Cover preview'} className="max-h-64 w-full rounded bg-muted object-contain"
-              onError={() => coverCandidateIndex < coverCandidates.length - 1 ? setCoverCandidateState({ source: form.cover, index: coverCandidateIndex + 1 }) : setStatus({ type: 'error', msg: 'This image could not be loaded. Check its sharing permissions or try another URL.' })} /><p className="mt-2 break-all text-xs text-muted-foreground">{form.cover}</p></div>}
+          {form.cover && <div className="min-w-0 max-w-full overflow-hidden rounded-lg border border-border p-2"><img src={coverCandidates[coverCandidateIndex] || form.cover} alt={form.cover_alt || 'Cover preview'} className="max-h-64 w-full rounded bg-muted object-contain"
+              onError={() => coverCandidateIndex < coverCandidates.length - 1 ? setCoverCandidateState({ source: form.cover, index: coverCandidateIndex + 1 }) : setStatus({ type: 'error', msg: 'This image could not be loaded. Check its sharing permissions or try another URL.' })} /><p className="mt-2 break-all text-xs text-muted-foreground [overflow-wrap:anywhere]">{form.cover}</p></div>}
         </section>
-        <section className="space-y-2"><h3 className="text-sm font-semibold">Article body</h3><BlogRichTextEditor value={form.body} onChange={value => field('body', value)} /></section>
-        <section className="space-y-3 rounded-xl border border-border p-3"><h3 className="text-sm font-semibold">Search and social preview</h3>
+        <section className="min-w-0 space-y-2"><h3 className="text-sm font-semibold">Article body</h3><BlogRichTextEditor value={form.body} onChange={value => field('body', value)} /></section>
+        <section className="min-w-0 space-y-3 rounded-xl border border-border p-3"><h3 className="text-sm font-semibold">Search and social preview</h3>
           <label className="block space-y-1 text-sm font-medium">SEO title<Input value={form.seo_title} onChange={e => field('seo_title', e.target.value)} maxLength={70} placeholder="Leave blank to use article title" /></label>
           <label className="block space-y-1 text-sm font-medium">SEO description<textarea value={form.seo_description} onChange={e => field('seo_description', e.target.value)} rows={2} maxLength={180} className="w-full rounded-lg border border-input bg-background px-3 py-2 text-sm" placeholder="Search result description." /></label>
           <label className="block space-y-1 text-sm font-medium">Social sharing image URL<Input value={form.og_image} onChange={e => field('og_image', e.target.value)} placeholder="Leave blank to use cover image" /></label>
@@ -4289,9 +4289,9 @@ function AdminBlogTab() {
         <div className="flex flex-wrap items-center gap-2">
           <Button type="button" variant="outline" onClick={() => setPreviewOpen(open => !open)}>{previewOpen ? 'Hide preview' : 'Preview article'}</Button>
         </div>
-        {previewOpen && <section aria-label="Article preview" className="rounded-xl border border-border bg-background p-4 sm:p-6">
+        {previewOpen && <section aria-label="Article preview" className="min-w-0 max-w-full overflow-hidden rounded-xl border border-border bg-background p-3 sm:p-6">
           <p className="mb-4 text-xs font-semibold uppercase tracking-wider text-primary">Preview · Not published yet</p>
-          <article className="mx-auto max-w-3xl">
+          <article className="mx-auto w-full min-w-0 max-w-3xl break-words [overflow-wrap:anywhere]">
             {form.category && <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-primary">{form.category}</p>}
             <h1 className="text-2xl font-bold leading-tight sm:text-3xl">{form.title || 'Untitled article'}</h1>
             {form.excerpt && <p className="mt-3 text-base leading-7 text-muted-foreground">{form.excerpt}</p>}
@@ -4306,7 +4306,7 @@ function AdminBlogTab() {
         <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={form.is_published} onChange={e => field('is_published', e.target.checked)} /> Published (visible publicly)</label>
         <div className="flex flex-wrap gap-2"><Button onClick={save} disabled={busy || uploading}>{busy ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}{editingId ? 'Save changes' : 'Create post'}</Button><Button variant="outline" onClick={() => { setShowForm(false); setEditingId(null); }}>Cancel</Button></div>
       </CardContent></Card>}
-      {loading ? <div className="py-10 text-center text-muted-foreground"><Loader2 className="mr-2 inline h-5 w-5 animate-spin" /> Loading…</div> : posts.length === 0 ? <p className="py-6 text-sm text-muted-foreground">No posts yet.</p> : <Card><CardContent className="divide-y divide-border p-0">{posts.map(post => <div key={post.id} className="flex items-center justify-between gap-3 p-4"><div className="min-w-0"><p className="truncate font-medium">{post.title}</p><p className="break-all text-xs text-muted-foreground">/blog/{post.slug} · {post.category || 'Uncategorised'} · {post.is_published ? 'Published' : 'Draft'}</p></div><div className="flex shrink-0 gap-1"><button type="button" aria-label={'Edit ' + post.title} onClick={() => startEdit(post)} className="rounded p-2 text-muted-foreground hover:bg-muted hover:text-primary"><Edit2 className="h-4 w-4" /></button><button type="button" aria-label={'Delete ' + post.title} onClick={() => remove(post.id)} className="rounded p-2 text-muted-foreground hover:bg-destructive/10 hover:text-destructive"><Trash2 className="h-4 w-4" /></button></div></div>)}</CardContent></Card>}
+      {loading ? <div className="py-10 text-center text-muted-foreground"><Loader2 className="mr-2 inline h-5 w-5 animate-spin" /> Loading…</div> : posts.length === 0 ? <p className="py-6 text-sm text-muted-foreground">No posts yet.</p> : <Card className="min-w-0 max-w-full overflow-hidden"><CardContent className="min-w-0 divide-y divide-border p-0">{posts.map(post => <div key={post.id} className="flex min-w-0 flex-col justify-between gap-3 p-3 sm:flex-row sm:items-center sm:p-4"><div className="min-w-0"><p className="truncate font-medium">{post.title}</p><p className="break-all text-xs text-muted-foreground">/blog/{post.slug} · {post.category || 'Uncategorised'} · {post.is_published ? 'Published' : 'Draft'}</p></div><div className="flex shrink-0 self-end gap-1 sm:self-auto"><button type="button" aria-label={'Edit ' + post.title} onClick={() => startEdit(post)} className="rounded p-2 text-muted-foreground hover:bg-muted hover:text-primary"><Edit2 className="h-4 w-4" /></button><button type="button" aria-label={'Delete ' + post.title} onClick={() => remove(post.id)} className="rounded p-2 text-muted-foreground hover:bg-destructive/10 hover:text-destructive"><Trash2 className="h-4 w-4" /></button></div></div>)}</CardContent></Card>}
     </div>
   );
 }
