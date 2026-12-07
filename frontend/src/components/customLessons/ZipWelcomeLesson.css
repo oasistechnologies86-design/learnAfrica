@@ -808,7 +808,7 @@
 }
 .la-zip-welcome-layout #audio-dock-container {
   z-index: 70 !important;
-  max-width: min(100vw - 1.5rem, 360px);
+  max-width: min(calc(100vw - 1.5rem), 360px);
 }
 .la-zip-welcome-layout #audio-capsule {
   border: 2px solid var(--pri) !important;
