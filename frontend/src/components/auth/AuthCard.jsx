@@ -46,7 +46,7 @@ export function AuthCard({ children, view = 'login' }) {
 
       <Navbar authMode />
 
-      <div className="relative z-10 mx-auto flex min-h-[calc(100vh-4rem)] w-full max-w-6xl flex-1 flex-col px-3 py-4 sm:px-6 sm:py-6">
+      <div className="relative z-10 mx-auto flex min-h-0 w-full max-w-6xl flex-1 flex-col px-3 py-3 sm:px-6 sm:py-5">
         <div className="flex flex-1 items-start justify-center pb-4 lg:items-center">
           <section
             aria-label="LearnAfrica account access"
