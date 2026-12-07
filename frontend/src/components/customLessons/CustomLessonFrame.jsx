@@ -56,7 +56,16 @@ function collectReadingSentences(root) {
     }
     blockOffset += blockText.length + 1;
   }
-  return { sentences: parts, nodes };
+  const sentences = parts.map((part) => {
+    const sourceNode = nodes.find(item => item.start <= part.start && item.end > part.start)?.node;
+    const marked = sourceNode?.parentElement?.closest('[data-kind]');
+    const block = sourceNode?.parentElement?.closest('h1, h2, h3, h4, h5, h6, p, li, blockquote');
+    const inferredKind = block?.matches('h1, h2, h3, h4, h5, h6') ? 'heading'
+      : block?.tagName === 'BLOCKQUOTE' ? 'callout'
+      : 'body';
+    return { ...part, kind: marked?.dataset?.kind || inferredKind };
+  });
+  return { sentences, nodes };
 }
 
 
