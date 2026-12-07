@@ -528,16 +528,16 @@ export default function CustomLessonFrame({
               <button type="button" onClick={handleRestart} disabled={!sentences.length} aria-label="Restart reading from the beginning">
                 <RotateCcw aria-hidden="true" /> Restart
               </button>
-              <label className="custom-lesson-reader-speed">
-                <span>Speed</span>
-                <BrandedSelect value={rate} onChange={handleRateChange} aria-label="Reading speed">
-                  <option value="0.8">Slow</option>
-                  <option value="1">Normal</option>
-                  <option value="1.2">Fast</option>
-                  <option value="1.5">Faster</option>
-                </BrandedSelect>
-              </label>
             </div>
+            <label className="custom-lesson-reader-speed">
+              <span>Reading speed</span>
+              <BrandedSelect value={rate} onChange={handleRateChange} aria-label="Reading speed">
+                <option value="0.8">Slow (0.8x)</option>
+                <option value="1">Normal (1.0x)</option>
+                <option value="1.2">Fast (1.2x)</option>
+                <option value="1.5">Faster (1.5x)</option>
+              </BrandedSelect>
+            </label>
             <div className="la-audio-sentence-nav">
               <button type="button" onClick={() => { const next = Math.max(0, currentSentenceRef.current - 1); currentSentenceRef.current = next; setCurrentSentence(next); if (isPlaying) playFrom(next); }} disabled={!sentences.length || currentSentence <= 0}>← Previous sentence</button>
               <button type="button" onClick={() => { const next = Math.min(sentences.length - 1, currentSentenceRef.current + 1); currentSentenceRef.current = next; setCurrentSentence(next); if (isPlaying) playFrom(next); }} disabled={!sentences.length || currentSentence >= sentences.length - 1}>Next sentence →</button>
