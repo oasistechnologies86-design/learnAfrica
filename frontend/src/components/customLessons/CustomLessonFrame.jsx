@@ -428,10 +428,12 @@ export default function CustomLessonFrame({
   const handlePlay = () => {
     if (!speechSupported) {
       setReaderStatus('Audio reading is not available in this browser. Try opening LearnAfrica in Chrome.');
+      setReaderExpanded(true);
       return;
     }
     if (!sentencesRef.current.length) {
       setReaderStatus('No lesson text was found to read aloud.');
+      setReaderExpanded(true);
       return;
     }
     if (isPaused) {
@@ -480,19 +482,6 @@ export default function CustomLessonFrame({
 
   return (
     <div className={`custom-lesson-page ${editorialMode ? 'la-editorial-lesson' : ''}`} data-custom-lesson-mode={mode}>
-      {editorialMode && (
-        <section className="la-reading-journey" aria-label="Reading progress">
-          <div className="la-reading-journey__meta">
-            <span>YOUR READING JOURNEY</span>
-            <strong>{readingProgress}% read</strong>
-          </div>
-          <div className="la-reading-journey__track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow={readingProgress}>
-            <span className="la-reading-journey__fill" style={{ width: `${readingProgress}%` }} />
-            <span className="la-reading-journey__traveller" style={{ left: `${readingProgress}%` }} aria-hidden="true">✦</span>
-          </div>
-          <p>Keep moving through the reading. Your completion control is waiting at the end.</p>
-        </section>
-      )}
       <section className="la-prototype-journey" aria-label="Your lesson reading journey">
         <div className="la-prototype-journey__art" aria-hidden="true"><span className="la-prototype-moon" /><span className="la-prototype-stars">✦　·　✧　·　✦　·　✧　·　✦</span><span className="la-prototype-road" />
           <span className="la-prototype-traveller" style={{ left: Math.max(3, Math.min(94, readingProgress)) + "%" }}><span className="la-prototype-lantern" /><svg viewBox="0 0 36 54" role="presentation"><circle cx="18" cy="7" r="5" /><path d="M18 13 L18 31 M18 18 L8 27 M18 18 L27 25 M18 31 L10 46 M18 31 L26 46" /></svg></span>
@@ -548,6 +537,10 @@ export default function CustomLessonFrame({
                   <option value="1.5">Faster</option>
                 </BrandedSelect>
               </label>
+            </div>
+            <div className="la-audio-sentence-nav">
+              <button type="button" onClick={() => { const next = Math.max(0, currentSentenceRef.current - 1); currentSentenceRef.current = next; setCurrentSentence(next); if (isPlaying) playFrom(next); }} disabled={!sentences.length || currentSentence <= 0}>← Previous sentence</button>
+              <button type="button" onClick={() => { const next = Math.min(sentences.length - 1, currentSentenceRef.current + 1); currentSentenceRef.current = next; setCurrentSentence(next); if (isPlaying) playFrom(next); }} disabled={!sentences.length || currentSentence >= sentences.length - 1}>Next sentence →</button>
             </div>
             <div className="custom-lesson-reader-timeline">
               <span>Reading progress</span>
