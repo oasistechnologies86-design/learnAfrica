@@ -515,7 +515,7 @@ export default function CustomLessonFrame({
       <span className={`la-audio-chevron ${readerExpanded ? "is-open" : ""}`} aria-hidden="true">⌃</span>
     </button>
   </div>
-  <section id="la-audio-reader-panel" className={`custom-lesson-reader-controls la-audio-reader-panel ${readerExpanded ? "is-open" : ""}`} aria-label="Read lesson aloud">
+  <section id="la-audio-reader-panel" className={`custom-lesson-reader-controls la-audio-reader-panel ${readerExpanded ? "is-open" : ""}`} aria-label="Read lesson aloud" hidden={!readerExpanded}>
         <div className="custom-lesson-reader-heading">
           <span><Volume2 aria-hidden="true" /> Listen to this lesson</span>
           {savedPosition && mode === 'student' && <small>Your last reading position is saved on this device.</small>}
