@@ -1536,3 +1536,30 @@ html:has(.la-zip-welcome-layout) { font-size: 93.75% !important; }
     zoom: 1 !important;
   }
 }
+
+
+/* Audio controls are rendered in a body portal, so their reference geometry
+   must be applied globally rather than through the lesson-shell ancestor. */
+#audio-capsule { border-width: 2px !important; }
+@media (min-width: 1024px) {
+  #audio-dock-container { bottom: 1.5rem !important; }
+  #audio-dock-container:not(.is-navigation-open) { right: 1rem !important; }
+  #audio-dock-container.is-navigation-open { right: 21rem !important; }
+  #audio-dock-container.is-docked-left { right: auto !important; left: 1rem !important; }
+  #audio-drawer { max-width: 340px !important; zoom: 1.22 !important; }
+}
+@media (max-width: 1023px) {
+  #audio-dock-container,
+  #audio-dock-container.is-navigation-open {
+    right: 1rem !important;
+    bottom: 5.5rem !important;
+    left: auto !important;
+    max-width: calc(100vw - 2rem) !important;
+  }
+  #audio-dock-container.is-docked-left { right: auto !important; left: 1rem !important; }
+  #audio-drawer {
+    max-width: 320px !important;
+    max-height: min(82dvh, 620px) !important;
+    zoom: 1 !important;
+  }
+}
