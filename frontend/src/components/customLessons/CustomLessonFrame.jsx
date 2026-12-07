@@ -347,9 +347,45 @@ export default function CustomLessonFrame({
     const oldPrints = Array.from(svg.querySelectorAll('g[fill="#6B736E"]'))
       .find(group => group.id !== 'journey-sky' && !group.hasAttribute('clip-path'));
     const moon = sky?.querySelector('path:not(.star-tw)');
+    const dragonHost = readingRef.current?.closest('.custom-lesson-page')?.querySelector('.la-original-dragon-art');
+    const dragonSvg = dragonHost?.querySelector('svg.dragon-header-art');
+    const dragonFrame = dragonSvg?.querySelector(':scope > g[stroke]');
+    let framePieces = [];
     let extraSky = null;
     let busy = false;
     let lastKey = '';
+    const buildFiligreeFrame = () => {
+      if (!dragonHost || !dragonSvg || !dragonFrame) return;
+      framePieces.forEach(piece => piece.remove());
+      framePieces = [];
+      const hostRect = dragonHost.getBoundingClientRect();
+      const height = hostRect.height;
+      const width = hostRect.width;
+      if (!height || !width) return;
+      dragonSvg.setAttribute('preserveAspectRatio', 'none');
+      dragonFrame.style.display = 'none';
+      const cap = 44 * height / 76;
+      const makePiece = (viewBox, preserve, left, pieceWidth) => {
+        const piece = document.createElementNS(namespace, 'svg');
+        piece.setAttribute('viewBox', viewBox);
+        piece.setAttribute('preserveAspectRatio', preserve);
+        piece.setAttribute('fill', 'none');
+        piece.setAttribute('class', 'dragon-header-art la-frame-piece');
+        piece.style.position = 'absolute';
+        piece.style.top = '0';
+        piece.style.height = '100%';
+        piece.style.left = `${left}px`;
+        piece.style.width = `${pieceWidth}px`;
+        const group = dragonFrame.cloneNode(true);
+        group.style.display = '';
+        piece.appendChild(group);
+        dragonHost.insertBefore(piece, dragonSvg.nextSibling);
+        framePieces.push(piece);
+      };
+      makePiece('0 0 44 76', 'xMinYMid meet', 0, cap);
+      makePiece('676 0 44 76', 'xMaxYMid meet', width - cap, cap);
+      makePiece('44 0 632 76', 'none', cap, Math.max(0, width - 2 * cap));
+    };
     const random = seed => {
       const value = Math.sin(seed * 9301.7 + 49297.3) * 233280.7;
       return value - Math.floor(value);
@@ -428,10 +464,12 @@ export default function CustomLessonFrame({
       } finally {
         busy = false;
       }
+      buildFiligreeFrame();
       window.dispatchEvent(new Event('resize'));
     };
     const resizeObserver = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(layout) : null;
     resizeObserver?.observe(svg);
+    if (dragonHost) resizeObserver?.observe(dragonHost);
     window.addEventListener('resize', layout, { passive: true });
     window.addEventListener('orientationchange', layout);
     layout();
