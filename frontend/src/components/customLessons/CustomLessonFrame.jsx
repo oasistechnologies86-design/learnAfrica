@@ -255,6 +255,47 @@ export default function CustomLessonFrame({
     return () => window.speechSynthesis.removeEventListener?.('voiceschanged', resolvePreferredVoice);
   }, []);
 
+  // The reference places a crimson reading requirement directly after the
+  // lesson introduction. Add it only when the custom lesson has not supplied
+  // its own equivalent, leaving the lesson's actual text/content untouched.
+  React.useEffect(() => {
+    if (!zipWelcomeMode || !contentRef.current) return undefined;
+    const root = contentRef.current;
+    if (root.querySelector('[data-reading-requirement], .la-zip-welcome-notice, [role="note"]')
+      || /Reading Completion Requirement/i.test(root.textContent || '')) return undefined;
+    const heading = root.querySelector('h1');
+    if (!heading) return undefined;
+    const intro = heading.parentElement?.querySelector('p') || heading;
+    const notice = document.createElement('aside');
+    notice.className = 'la-reader-completion-notice';
+    notice.setAttribute('role', 'note');
+    notice.setAttribute('data-reading-requirement', 'true');
+    notice.innerHTML = '<span class="la-reader-completion-megaphone" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5v3a1.5 1.5 0 0 0 1.5 1.5H7l5.8 3.6A1 1 0 0 0 14.3 17.7V6.3a1 1 0 0 0-1.5-.9L7 9H4.5A1.5 1.5 0 0 0 3 10.5Z" fill="currentColor" fill-opacity=".18"/><path d="M6.8 15l1.3 4.2a1.2 1.2 0 0 0 2.3-.7L9.3 15"/><path class="mega-arc mega-arc-1" d="M17.5 9.2a4.2 4.2 0 0 1 0 5.6"/><path class="mega-arc mega-arc-2" d="M19.8 6.8a7.5 7.5 0 0 1 0 10.4"/></svg></span><p><strong>Reading Completion Requirement:</strong> Scroll to the very bottom of this lesson and click the <a href="#completion-module">“Mark as Complete”</a> button to record your progress.</p>';
+    const link = notice.querySelector('a');
+    const nudge = (event) => {
+      event.preventDefault();
+      document.getElementById('completion-module')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      const button = document.getElementById('complete-toggle-btn');
+      button?.classList.remove('nudge');
+      requestAnimationFrame(() => button?.classList.add('nudge'));
+    };
+    link?.addEventListener('click', nudge);
+    intro.insertAdjacentElement('afterend', notice);
+    return () => {
+      link?.removeEventListener('click', nudge);
+      notice.remove();
+    };
+  }, [zipWelcomeMode, lesson?.id]);
+
+  React.useEffect(() => {
+    if (!zipWelcomeMode || !isCompleted) return undefined;
+    const module = document.getElementById('completion-module');
+    if (!module) return undefined;
+    module.classList.add('celebrate');
+    const timer = window.setTimeout(() => module.classList.remove('celebrate'), 1400);
+    return () => window.clearTimeout(timer);
+  }, [zipWelcomeMode, isCompleted]);
+
   React.useEffect(() => {
     if (!readerExpanded || typeof document === 'undefined') return undefined;
     const previousOverflow = document.body.style.overflow;
