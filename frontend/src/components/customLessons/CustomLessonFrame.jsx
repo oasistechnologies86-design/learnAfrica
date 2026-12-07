@@ -159,6 +159,8 @@ export default function CustomLessonFrame({
   React.useEffect(() => {
     const article = readingRef.current;
     if (!article) return undefined;
+    let lastJourneyX = null;
+    let walkTimer = null;
     const updateSourceProgress = () => {
       const container = getScrollContainer();
       if (!container) return;
@@ -183,15 +185,25 @@ export default function CustomLessonFrame({
       const traveler = svg?.querySelector('#journey-traveler');
       const sky = svg?.querySelector('#journey-sky');
       const trail = svg?.querySelector('#trail-clip-rect');
+      let isMoving = false;
       if (traveler) {
         const x = 392 + (pct / 100) * (512 - 392);
+        isMoving = lastJourneyX !== null && Math.abs(x - lastJourneyX) > 0.12;
         traveler.setAttribute('transform', `translate(${x.toFixed(2)} 0)`);
+        lastJourneyX = x;
         if (trail) trail.setAttribute('width', String(Math.max(0, x - 380 + 4).toFixed(2)));
       }
       if (sky) sky.style.opacity = String((1 - pct / 100).toFixed(3));
       if (svg) {
         svg.classList.toggle('is-done', pct >= 100);
-        svg.classList.toggle('is-walking', pct > 0 && pct < 100);
+        if (pct >= 100) {
+          svg.classList.remove('is-walking');
+          window.clearTimeout(walkTimer);
+        } else if (isMoving) {
+          svg.classList.add('is-walking');
+          window.clearTimeout(walkTimer);
+          walkTimer = window.setTimeout(() => svg.classList.remove('is-walking'), 720);
+        }
       }
       const ring = article.parentElement?.querySelector('#la-original-ring-progress');
       if (ring) ring.style.strokeDashoffset = String((59.69 - (rounded / 100) * 59.69).toFixed(2));
@@ -203,6 +215,7 @@ export default function CustomLessonFrame({
     window.addEventListener('resize', updateSourceProgress);
     updateSourceProgress();
     return () => {
+      window.clearTimeout(walkTimer);
       target?.removeEventListener('scroll', updateSourceProgress);
       window.removeEventListener('resize', updateSourceProgress);
     };
