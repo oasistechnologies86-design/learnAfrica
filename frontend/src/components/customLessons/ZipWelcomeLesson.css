@@ -731,3 +731,43 @@
 .dark #audio-drawer .drawer-kind.notice { color: #fca5a5; }
 
 .la-zip-welcome-layout .la-original-ring-track { stroke: var(--bd) !important; }
+
+
+/* Small action feedback toast used by the reference reader controls. */
+.la-reader-toast {
+  position: fixed;
+  top: 8rem;
+  left: 50%;
+  z-index: 10060;
+  display: inline-flex;
+  max-width: min( calc(100vw - 2rem), 34rem );
+  align-items: center;
+  gap: .5rem;
+  padding: .5rem 1rem;
+  border: 1px solid color-mix(in oklab, var(--primary-foreground, #fff) 12%, transparent);
+  border-radius: 999px;
+  background: var(--primary);
+  color: var(--primary-foreground, #fff);
+  box-shadow: 0 12px 30px rgba(0,0,0,.2);
+  font-size: .75rem;
+  font-weight: 600;
+  line-height: 1.35;
+  pointer-events: none;
+  opacity: 0;
+  transform: translate(-50%, -.5rem);
+  transition: opacity .25s ease, transform .25s ease;
+}
+.la-reader-toast.is-visible {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+.la-reader-toast-dot {
+  width: .375rem;
+  height: .375rem;
+  flex: none;
+  border-radius: 999px;
+  background: #6ee7b7;
+}
+@media (prefers-reduced-motion: reduce) {
+  .la-reader-toast { transition: none; }
+}

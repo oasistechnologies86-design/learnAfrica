@@ -23,15 +23,40 @@ function collectReadingSentences(root) {
   let previousBlock = null;
   while ((current = walker.nextNode())) {
     const value = current.nodeValue || '';
-    if (!value.trim()) continue;
+    if (!value) continue;
     const block = current.parentElement.closest('h1, h2, h3, h4, h5, h6, p, li, blockquote') || current.parentElement;
     if (previousBlock && block !== previousBlock) fullText += '\n';
     previousBlock = block;
-    if (fullText && !fullText.endsWith('\n') && value && !/\s$/.test(fullText) && !/^\s/.test(value)) fullText += ' ';
+    // Preserve the source's exact inline spacing. Text nodes split by <strong>,
+    // <em>, links, etc. are still one continuous sentence; synthetic spaces
+    // here change both the spoken text and the highlighted range.
+
     const start = fullText.length;
     nodes.push({ node: current, start, end: start + value.length });
     fullText += value;
   }
+  // When lesson content provides the same explicit sentence markers as the
+  // supplied HTML reference, preserve their order and boundaries exactly.
+  const markedSentences = Array.from(root.querySelectorAll('.lesson-sentence[data-s]'))
+    .sort((a, b) => Number(a.dataset.s) - Number(b.dataset.s));
+  if (markedSentences.length) {
+    const sentences = markedSentences.map((element) => {
+      const sentenceNodes = nodes.filter(item => element.contains(item.node));
+      if (!sentenceNodes.length) return null;
+      const text = (element.textContent || '').trim().replace(/\s+/g, ' ');
+      if (!text) return null;
+      const block = element.closest('h1, h2, h3, h4, h5, h6, p, li, blockquote');
+      return {
+        text,
+        start: sentenceNodes[0].start,
+        end: sentenceNodes[sentenceNodes.length - 1].end,
+        kind: element.dataset.kind || (block?.matches('h1, h2, h3, h4, h5, h6') ? 'heading' : 'body'),
+        speakPrefix: element.dataset.speakPrefix || '',
+      };
+    }).filter(Boolean);
+    if (sentences.length) return { sentences, nodes };
+  }
+
   const parts = [];
   const segmenter = typeof Intl !== 'undefined' && Intl.Segmenter ? new Intl.Segmenter(undefined, { granularity: 'sentence' }) : null;
   let blockOffset = 0;
@@ -40,7 +65,11 @@ function collectReadingSentences(root) {
       if (segmenter) {
         for (const item of segmenter.segment(blockText)) {
           const text = item.segment.trim();
-          if (text) parts.push({ text, start: blockOffset + item.index, end: blockOffset + item.index + item.segment.length });
+          if (text) {
+            const leading = item.segment.indexOf(text);
+            const start = blockOffset + item.index + leading;
+            parts.push({ text, start, end: start + text.length });
+          }
         }
       } else {
         const expression = /[^.!?]+[.!?]+|[^.!?]+$/g;
@@ -59,11 +88,13 @@ function collectReadingSentences(root) {
   const sentences = parts.map((part) => {
     const sourceNode = nodes.find(item => item.start <= part.start && item.end > part.start)?.node;
     const marked = sourceNode?.parentElement?.closest('[data-kind]');
+    const notice = sourceNode?.parentElement?.closest('.la-zip-welcome-notice, .custom-lesson-notice, [data-kind="notice"]');
     const block = sourceNode?.parentElement?.closest('h1, h2, h3, h4, h5, h6, p, li, blockquote');
     const inferredKind = block?.matches('h1, h2, h3, h4, h5, h6') ? 'heading'
-      : block?.tagName === 'BLOCKQUOTE' ? 'callout'
+      : notice || block?.tagName === 'BLOCKQUOTE' ? 'notice'
       : 'body';
-    return { ...part, kind: marked?.dataset?.kind || inferredKind };
+    const sentenceMarker = sourceNode?.parentElement?.closest('[data-speak-prefix]');
+    return { ...part, kind: marked?.dataset?.kind || inferredKind, speakPrefix: sentenceMarker?.dataset?.speakPrefix || '' };
   });
   return { sentences, nodes };
 }
@@ -109,8 +140,11 @@ export default function CustomLessonFrame({
   const [rate, setRate] = React.useState(readerPreferences.rate);
   const rateRef = React.useRef(rate);
   const currentSentenceRef = React.useRef(0);
-  const manualScrollUntilRef = React.useRef(0);
   const speechStartTimerRef = React.useRef(null);
+  const speechPauseTimerRef = React.useRef(null);
+  const preferredVoiceRef = React.useRef(null);
+  const sentenceDrawerRef = React.useRef(null);
+  const readerToastTimerRef = React.useRef(null);
   const wasPlayingBeforeSeekRef = React.useRef(false);
   const zipWelcomeMode = variant === 'zip-welcome';
   const editorialMode = variant === 'editorial';
@@ -126,6 +160,7 @@ export default function CustomLessonFrame({
   const [savedPosition, setSavedPosition] = React.useState(false);
   const [readerStatus, setReaderStatus] = React.useState('Ready to read.');
   const [readerExpanded, setReaderExpanded] = React.useState(false);
+  const [readerToast, setReaderToast] = React.useState('');
   const [audioDockLeft, setAudioDockLeft] = React.useState(false);
   const [showSentenceList, setShowSentenceList] = React.useState(true);
   const [isDesktopLessonViewport, setIsDesktopLessonViewport] = React.useState(() => typeof window !== 'undefined' && window.matchMedia('(min-width: 1024px)').matches);
@@ -137,6 +172,20 @@ export default function CustomLessonFrame({
     return () => media.removeEventListener('change', syncViewport);
   }, []);
 
+  const showReaderToast = React.useCallback((message) => {
+    if (!zipWelcomeMode) return;
+    setReaderToast(message);
+    if (readerToastTimerRef.current) window.clearTimeout(readerToastTimerRef.current);
+    readerToastTimerRef.current = window.setTimeout(() => {
+      readerToastTimerRef.current = null;
+      setReaderToast('');
+    }, 2200);
+  }, [zipWelcomeMode]);
+
+  React.useEffect(() => () => {
+    if (readerToastTimerRef.current) window.clearTimeout(readerToastTimerRef.current);
+  }, []);
+
   const getScrollContainer = () => {
     const article = readingRef.current;
     if (!article || typeof document === 'undefined') return null;
@@ -145,7 +194,7 @@ export default function CustomLessonFrame({
     // Mobile/tablet use natural document scrolling.
     if (zipWelcomeMode) {
       const main = article.closest('#la-main');
-      if (main && isDesktopLessonViewport && window.getComputedStyle(main).overflowY !== 'visible') return main;
+      if (main && isDesktopLessonViewport && window.getComputedStyle(main).overflowY !== 'visible' && main.scrollHeight > main.clientHeight + 2) return main;
       if (!isDesktopLessonViewport) return document.scrollingElement || document.documentElement;
     }
     if (page && isDesktopLessonViewport && window.getComputedStyle(page).overflowY !== 'visible') return page;
@@ -160,7 +209,7 @@ export default function CustomLessonFrame({
   };
 
   const scrollSentenceIntoView = (index) => {
-    if (typeof window === 'undefined' || !readingRef.current || Date.now() < manualScrollUntilRef.current) return;
+    if (typeof window === 'undefined' || !readingRef.current) return;
     const sentence = sentencesRef.current[index];
     const range = makeSentenceRange(sentence, sentenceNodesRef.current);
     const rect = range?.getBoundingClientRect();
@@ -185,6 +234,26 @@ export default function CustomLessonFrame({
   };
 
 
+
+  React.useEffect(() => {
+    if (typeof window === 'undefined' || !('speechSynthesis' in window)) return undefined;
+    const resolvePreferredVoice = () => {
+      try {
+        const voices = window.speechSynthesis.getVoices() || [];
+        preferredVoiceRef.current =
+          voices.find(voice => /en[-_](GB|US)/i.test(voice.lang) && /(Natural|Neural|Google|Daniel|Samantha|Aria|Jenny|Libby)/i.test(voice.name))
+          || voices.find(voice => /en[-_](GB|US)/i.test(voice.lang))
+          || voices.find(voice => /^en/i.test(voice.lang))
+          || voices[0]
+          || null;
+      } catch {
+        preferredVoiceRef.current = null;
+      }
+    };
+    resolvePreferredVoice();
+    window.speechSynthesis.addEventListener?.('voiceschanged', resolvePreferredVoice);
+    return () => window.speechSynthesis.removeEventListener?.('voiceschanged', resolvePreferredVoice);
+  }, []);
 
   React.useEffect(() => {
     if (!readerExpanded || typeof document === 'undefined') return undefined;
@@ -216,13 +285,16 @@ export default function CustomLessonFrame({
       const maxScroll = Math.max(0, container.scrollHeight - viewportHeight);
       const bounds = article.getBoundingClientRect();
       const startY = bounds.top - containerTop + scrollY - viewportHeight * 0.3;
-      const completionTarget = article.querySelector('.custom-lesson-completion button') || article.querySelector('.custom-lesson-completion');
+      const completionTarget = article.closest('.la-read-wrap')?.querySelector('.custom-lesson-completion button')
+        || article.closest('.la-read-wrap')?.querySelector('.custom-lesson-completion')
+        || article.querySelector('.custom-lesson-completion button')
+        || article.querySelector('.custom-lesson-completion');
       let endY = maxScroll;
-      if (zipWelcomeMode) {
-        endY = Math.min(maxScroll, bounds.bottom - containerTop + scrollY - viewportHeight * 0.85);
-      } else if (completionTarget) {
+      if (completionTarget) {
         const target = completionTarget.getBoundingClientRect();
         endY = Math.min(maxScroll, target.top - containerTop + scrollY - viewportHeight * 0.85);
+      } else if (zipWelcomeMode) {
+        endY = Math.min(maxScroll, bounds.bottom - containerTop + scrollY - viewportHeight * 0.85);
       }
       const total = Math.max(1, endY - startY);
       const pct = Math.max(0, Math.min(100, ((scrollY - startY) / total) * 100));
@@ -330,8 +402,15 @@ export default function CustomLessonFrame({
     setCurrentSentence(index);
     currentSentenceRef.current = index;
     highlightSentence(index);
-    const utterance = new window.SpeechSynthesisUtterance(sentence.text);
+    const spokenText = `${sentence.speakPrefix || ''}${sentence.text}`
+      .replace(/[“”]/g, '"')
+      .replace(/[‘’]/g, "'")
+      .replace(/^Reading Completion Requirement:\s*/i, 'Reading Completion Requirement. ')
+      .trim();
+    const utterance = new window.SpeechSynthesisUtterance(/[.!?]$/.test(spokenText) ? spokenText : `${spokenText}.`);
     utterance.rate = rateRef.current;
+    utterance.pitch = 1;
+    if (preferredVoiceRef.current) utterance.voice = preferredVoiceRef.current;
     utterance.onstart = () => {
       if (session !== sessionRef.current) return;
       if (speechStartTimerRef.current) window.clearTimeout(speechStartTimerRef.current);
@@ -343,14 +422,22 @@ export default function CustomLessonFrame({
       if (session !== sessionRef.current) return;
       if (speechStartTimerRef.current) window.clearTimeout(speechStartTimerRef.current);
       speechStartTimerRef.current = null;
-      if (index + 1 < sentencesRef.current.length) speakAt(index + 1, session);
-      else {
+      if (index + 1 < sentencesRef.current.length) {
+        const kind = sentence.kind || 'body';
+        const pauseMs = Math.round((kind === 'heading' ? 680 : kind === 'notice' ? 750 : 380) / Math.max(0.75, rateRef.current));
+        if (speechPauseTimerRef.current) window.clearTimeout(speechPauseTimerRef.current);
+        speechPauseTimerRef.current = window.setTimeout(() => {
+          speechPauseTimerRef.current = null;
+          if (session === sessionRef.current) speakAt(index + 1, session);
+        }, pauseMs);
+      } else {
         setIsPlaying(false);
         setIsPaused(false);
         const lastSentence = Math.max(0, sentencesRef.current.length - 1);
         setCurrentSentence(lastSentence);
         currentSentenceRef.current = lastSentence;
         setReaderStatus('Finished reading. Press Restart to listen again.');
+        showReaderToast('Finished reading the entire lesson');
       }
     };
     utterance.onerror = (event) => {
@@ -384,14 +471,16 @@ export default function CustomLessonFrame({
       setIsPaused(false);
       setReaderStatus('Audio could not start. Please try Play again.');
     }
-  }, [highlightSentence]);
+  }, [highlightSentence, showReaderToast]);
 
   const playFrom = React.useCallback((index) => {
     if (typeof window === 'undefined' || !window.speechSynthesis || !sentencesRef.current.length) return;
     sessionRef.current += 1;
     const session = sessionRef.current;
     if (speechStartTimerRef.current) window.clearTimeout(speechStartTimerRef.current);
+    if (speechPauseTimerRef.current) window.clearTimeout(speechPauseTimerRef.current);
     speechStartTimerRef.current = null;
+    speechPauseTimerRef.current = null;
     window.speechSynthesis.cancel();
     setIsPaused(false);
     setIsPlaying(true);
@@ -404,7 +493,9 @@ export default function CustomLessonFrame({
   const stopReading = React.useCallback(() => {
     sessionRef.current += 1;
     if (speechStartTimerRef.current) window.clearTimeout(speechStartTimerRef.current);
+    if (speechPauseTimerRef.current) window.clearTimeout(speechPauseTimerRef.current);
     speechStartTimerRef.current = null;
+    speechPauseTimerRef.current = null;
     if (typeof window !== 'undefined' && window.speechSynthesis) window.speechSynthesis.cancel();
     setIsPlaying(false);
     setIsPaused(false);
@@ -452,7 +543,9 @@ export default function CustomLessonFrame({
     return () => {
       sessionRef.current += 1;
       if (speechStartTimerRef.current) window.clearTimeout(speechStartTimerRef.current);
+      if (speechPauseTimerRef.current) window.clearTimeout(speechPauseTimerRef.current);
       speechStartTimerRef.current = null;
+      speechPauseTimerRef.current = null;
       if (typeof window !== 'undefined' && window.speechSynthesis) window.speechSynthesis.cancel();
       clearSentenceHighlight();
     };
@@ -469,27 +562,23 @@ export default function CustomLessonFrame({
   }, [storageKey, sentences.length, currentSentence]);
 
   React.useEffect(() => {
+    try {
+      window.localStorage.setItem(READER_PREFERENCES_KEY, JSON.stringify({ rate }));
+    } catch {
+      // Reading speed remains usable when browser storage is disabled.
+    }
+  }, [rate]);
+
+  React.useEffect(() => {
     highlightSentence(currentSentence);
   }, [currentSentence, sentences, highlightSentence]);
 
   React.useEffect(() => {
-    const container = getScrollContainer();
-    if (!container) return undefined;
-    const isDocumentScroll = container === document.scrollingElement || container === document.documentElement;
-    const scrollTarget = isDocumentScroll ? window : container;
-    const markManualScroll = (event) => {
-      if (event.target?.closest?.('.custom-lesson-reader-controls')) return;
-      manualScrollUntilRef.current = Date.now() + 4500;
-    };
-    scrollTarget.addEventListener('wheel', markManualScroll, { passive: true });
-    scrollTarget.addEventListener('touchstart', markManualScroll, { passive: true });
-    scrollTarget.addEventListener('pointerdown', markManualScroll, { passive: true });
-    return () => {
-      scrollTarget.removeEventListener('wheel', markManualScroll);
-      scrollTarget.removeEventListener('touchstart', markManualScroll);
-      scrollTarget.removeEventListener('pointerdown', markManualScroll);
-    };
-  }, [lesson?.id, isDesktopLessonViewport]);
+    if (!readerExpanded || !showSentenceList || !sentenceDrawerRef.current) return;
+    const activeRow = sentenceDrawerRef.current.querySelector(`[data-drawer-idx="${currentSentence}"]`);
+    activeRow?.scrollIntoView?.({ block: 'nearest' });
+  }, [currentSentence, readerExpanded, showSentenceList]);
+
   const handlePlay = () => {
     if (!speechSupported) {
       setReaderStatus('Audio reading is not available in this browser. Try opening LearnAfrica in Chrome.');
@@ -515,7 +604,9 @@ export default function CustomLessonFrame({
     // Resume will speak the current sentence again, so progress is not lost.
     sessionRef.current += 1;
     if (speechStartTimerRef.current) window.clearTimeout(speechStartTimerRef.current);
+    if (speechPauseTimerRef.current) window.clearTimeout(speechPauseTimerRef.current);
     speechStartTimerRef.current = null;
+    speechPauseTimerRef.current = null;
     window.speechSynthesis.cancel();
     setIsPlaying(false);
     setIsPaused(true);
@@ -532,6 +623,7 @@ export default function CustomLessonFrame({
     currentSentenceRef.current = next;
     setCurrentSentence(next);
     setSavedPosition(false);
+    scrollSentenceIntoView(next);
   };
   const finishSeek = () => {
     if (wasPlayingBeforeSeekRef.current) playFrom(currentSentenceRef.current);
@@ -612,7 +704,7 @@ export default function CustomLessonFrame({
   </div>
   {readerExpanded && typeof document !== 'undefined' && createPortal(
       <div id={zipWelcomeMode ? 'audio-modal-backdrop' : undefined} className="la-audio-modal-backdrop" role="presentation" onMouseDown={event => { if (event.target === event.currentTarget) setReaderExpanded(false); }}>
-      <section id={zipWelcomeMode ? 'audio-drawer' : 'la-audio-reader-panel'} className={zipWelcomeMode ? "w-full max-w-[320px] rounded-xl bg-card border border-border shadow-xl p-3 space-y-2.5 text-foreground" : "custom-lesson-reader-controls la-audio-reader-panel la-audio-modal"} role="dialog" aria-modal="true" aria-labelledby={zipWelcomeMode ? "audio-modal-title" : "la-audio-modal-title"} aria-label="Read lesson aloud">
+      <section id={zipWelcomeMode ? 'audio-drawer' : 'la-audio-reader-panel'} className={zipWelcomeMode ? "custom-lesson-reader-controls w-full max-w-[320px] rounded-xl bg-card border border-border shadow-xl p-3 space-y-2.5 text-foreground" : "custom-lesson-reader-controls la-audio-reader-panel la-audio-modal"} role="dialog" aria-modal="true" aria-labelledby={zipWelcomeMode ? "audio-modal-title" : "la-audio-modal-title"} aria-label="Read lesson aloud">
         {zipWelcomeMode ? (
           speechSupported ? (
             <>
@@ -663,11 +755,11 @@ export default function CustomLessonFrame({
                 </div>
               </div>
 
-              <div id="sentence-jump-drawer" className="sentence-drawer max-h-36 overflow-y-auto rounded-lg border border-border divide-y divide-border" aria-label="Jump to lesson section or sentence">
+              <div ref={sentenceDrawerRef} id="sentence-jump-drawer" className="sentence-drawer max-h-36 overflow-y-auto rounded-lg border border-border divide-y divide-border" aria-label="Jump to lesson section or sentence">
                 {showSentenceList && <div className="la-audio-sentence-list">{sentences.map((sentence, index) => {
                   const kind = sentence.kind || 'body';
                   return (
-                    <button type="button" key={index} data-drawer-idx={index} className={index === currentSentence ? "is-current" : ""} onClick={() => { setCurrentSentence(index); currentSentenceRef.current = index; if (isPlaying) playFrom(index); else highlightSentence(index); }}>
+                    <button type="button" key={index} data-drawer-idx={index} className={index === currentSentence ? "is-current" : ""} onClick={() => { setCurrentSentence(index); currentSentenceRef.current = index; if (isPlaying) playFrom(index); else { highlightSentence(index); showReaderToast(`Selected part ${index + 1} — press Play to listen`); } }}>
                       <span className={`drawer-num tabular-nums text-[10px] w-4 shrink-0 mt-px ${index === currentSentence ? 'font-semibold text-primary' : 'text-muted-foreground'}`}>{String(index + 1).padStart(2, '0')}</span>
                       {kind === 'heading' && <span className="drawer-kind text-[8.5px] font-semibold uppercase tracking-wide px-1 py-px rounded bg-primary/10 text-primary shrink-0 mt-0.5">Title</span>}
                       {kind === 'notice' && <span className="drawer-kind notice text-[8.5px] font-semibold uppercase tracking-wide px-1 py-px rounded bg-red-600/10 text-red-700 dark:text-red-300 shrink-0 mt-0.5">Notice</span>}
@@ -679,7 +771,7 @@ export default function CustomLessonFrame({
 
               <div className="flex items-center justify-between gap-2 pt-2 border-t border-border text-[10.5px] text-muted-foreground">
                 <span>Floating button position: <span id="dock-position-status" className="font-medium text-foreground">{audioDockLeft ? 'Bottom Left' : 'Bottom Right'}</span></span>
-                <button id="dock-corner-btn" type="button" onClick={() => setAudioDockLeft(value => !value)} title="Move floating audio button between bottom-left and bottom-right corners" aria-label="Move floating audio button between bottom-left and bottom-right corners" className="inline-flex items-center gap-1 text-primary hover:underline underline-offset-2 font-medium">
+                <button id="dock-corner-btn" type="button" onClick={() => { setAudioDockLeft(value => !value); showReaderToast(audioDockLeft ? 'Audio button moved to bottom-right corner' : 'Audio button moved to bottom-left corner'); }} title="Move floating audio button between bottom-left and bottom-right corners" aria-label="Move floating audio button between bottom-left and bottom-right corners" className="inline-flex items-center gap-1 text-primary hover:underline underline-offset-2 font-medium">
                   <span id="dock-corner-label">{audioDockLeft ? 'Move to Right' : 'Move to Left'}</span>
                 </button>
               </div>
@@ -737,6 +829,12 @@ export default function CustomLessonFrame({
       </section>
       </div>, document.body)}
       </div>, document.body)}
+      {zipWelcomeMode && typeof document !== 'undefined' && createPortal(
+        <div id="reader-toast" className={`la-reader-toast ${readerToast ? 'is-visible' : ''}`} role="status" aria-live="polite">
+          <span className="la-reader-toast-dot" aria-hidden="true" />
+          <span>{readerToast || 'Updated'}</span>
+        </div>, document.body
+      )}
       {zipWelcomeMode ? (
         <div className="la-read-wrap">
           <article id="reading-column" ref={readingRef} className="custom-lesson-system reading-column" aria-label={lesson?.title || 'Custom lesson'}>
