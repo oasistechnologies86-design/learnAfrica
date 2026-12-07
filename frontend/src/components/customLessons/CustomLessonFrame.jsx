@@ -102,7 +102,8 @@ export default function CustomLessonFrame({
   const manualScrollUntilRef = React.useRef(0);
   const speechStartTimerRef = React.useRef(null);
   const wasPlayingBeforeSeekRef = React.useRef(false);
-  const editorialMode = variant === 'editorial';
+  const zipWelcomeMode = variant === 'zip-welcome';
+  const editorialMode = zipWelcomeMode || variant === 'editorial';
   const canComplete = mode === 'student' && typeof onComplete === 'function';
   const canRemember = mode === 'student' && Boolean(studentId) && Boolean(lesson?.id);
   const storageKey = canRemember ? `learnafrica:custom-reading:${studentId}:${lesson.id}` : null;
@@ -129,12 +130,15 @@ export default function CustomLessonFrame({
     const article = readingRef.current;
     if (!article || typeof document === 'undefined') return null;
     const page = article.closest('.custom-lesson-page');
-    // Desktop follows the supplied HTML: the lesson canvas owns its own
-    // scroll position; on smaller screens the document remains the scroller.
-    if (page && isDesktopLessonViewport && window.getComputedStyle(page).overflowY !== 'visible') return page;
-    if (page && !isDesktopLessonViewport) {
-      return document.scrollingElement || document.documentElement;
+    // The ZIP React reference scrolls the full lesson column on desktop.
+    // Mobile/tablet use natural document scrolling.
+    if (zipWelcomeMode) {
+      const main = article.closest('#la-main');
+      if (main && isDesktopLessonViewport && window.getComputedStyle(main).overflowY !== 'visible') return main;
+      if (!isDesktopLessonViewport) return document.scrollingElement || document.documentElement;
     }
+    if (page && isDesktopLessonViewport && window.getComputedStyle(page).overflowY !== 'visible') return page;
+    if (page && !isDesktopLessonViewport) return document.scrollingElement || document.documentElement;
     let ancestor = page?.parentElement;
     while (ancestor && ancestor !== document.body && ancestor !== document.documentElement) {
       const style = window.getComputedStyle(ancestor);
@@ -235,11 +239,11 @@ export default function CustomLessonFrame({
           walkTimer = window.setTimeout(() => svg.classList.remove('is-walking'), 720);
         }
       }
-      const ring = frame?.querySelector('#la-original-ring-progress');
+      const ring = frame?.querySelector('#header-ring-progress');
       if (ring) ring.style.strokeDashoffset = String((59.69 - (rounded / 100) * 59.69).toFixed(2));
-      const metric = frame?.querySelector('#la-original-progress-metric');
+      const metric = frame?.querySelector('#read-progress-metric');
       if (metric) metric.textContent = `${rounded}% Read`;
-      const progressBar = frame?.querySelector('.la-original-global-read-track > span');
+      const progressBar = frame?.querySelector('#global-read-bar');
       if (progressBar) progressBar.style.width = `${pct.toFixed(2)}%`;
     };
     const container = getScrollContainer();
@@ -529,19 +533,21 @@ export default function CustomLessonFrame({
   const heroTitle = lesson?.title || 'Explore, understand and apply what you learn.';
 
   return (
-    <div className={`custom-lesson-page ${editorialMode ? 'la-editorial-lesson' : ''}`} data-custom-lesson-mode={mode}>
-      <section className="la-original-journey-header" aria-label="Your lesson reading journey">
-        <div className="la-original-dragon-art" aria-hidden="true" dangerouslySetInnerHTML={{ __html: dragonHeaderOriginalSvg }} />
-        <div className="la-original-journey-art" aria-hidden="true" dangerouslySetInnerHTML={{ __html: journeyOriginalSvg }} />
-        <div className="la-original-progress-card" aria-live="polite">
-          <svg className="la-original-progress-ring" viewBox="0 0 24 24" aria-hidden="true">
-            <circle cx="12" cy="12" r="9.5" fill="none" stroke="currentColor" strokeWidth="2.5" className="la-original-ring-track" />
-            <circle id="la-original-ring-progress" cx="12" cy="12" r="9.5" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeDasharray="59.69" strokeDashoffset="59.69" className="la-original-ring-value" />
-          </svg>
-          <span id="la-original-progress-metric">0% Read</span>
+    <div className={`custom-lesson-page ${editorialMode ? 'la-editorial-lesson' : ''} ${zipWelcomeMode ? 'la-zip-welcome' : ''}`} data-custom-lesson-mode={mode}>
+      <header className="la-original-journey-header sticky top-0 z-30" aria-label="Your lesson reading journey">
+        <div className="la-head-inner">
+          <div className="la-original-dragon-art" aria-hidden="true" dangerouslySetInnerHTML={{ __html: dragonHeaderOriginalSvg }} />
+          <div className="la-original-journey-art" aria-hidden="true" dangerouslySetInnerHTML={{ __html: journeyOriginalSvg }} />
+          <div className="la-original-progress-card la-pill" aria-live="polite">
+            <svg className="la-original-progress-ring" viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="12" cy="12" r="9.5" fill="none" stroke="currentColor" strokeWidth="2.5" className="la-original-ring-track" />
+              <circle id="header-ring-progress" cx="12" cy="12" r="9.5" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeDasharray="59.69" strokeDashoffset="59.69" className="la-original-ring-value" />
+            </svg>
+            <span id="read-progress-metric">0% Read</span>
+          </div>
         </div>
-      </section>
-      <div className="la-original-global-read-track" aria-hidden="true"><span /></div>
+        <div className="la-original-global-read-track" aria-hidden="true"><span id="global-read-bar" /></div>
+      </header>
       {!editorialMode && (
         <header className="la-custom-lesson-heading">
           <span>READ</span>
@@ -550,18 +556,18 @@ export default function CustomLessonFrame({
         </header>
       )}
       {typeof document !== "undefined" && createPortal(
-      <div className={`la-audio-dock ${navigationOpen ? "is-navigation-open" : ""} ${audioDockLeft ? "is-docked-left" : ""}`}>
-  <div className="la-audio-capsule">
-    <button type="button" className="la-audio-quick-play" onClick={isPlaying ? handlePause : handlePlay} aria-label={isPlaying ? "Pause narration" : "Play narration"}>{isPlaying ? <Pause aria-hidden="true" /> : <Play aria-hidden="true" />}</button>
-    <button type="button" className="la-audio-capsule-trigger" onClick={() => setReaderExpanded(value => !value)} aria-expanded={readerExpanded} aria-controls="la-audio-reader-panel">
+      <div id={zipWelcomeMode ? 'audio-dock-container' : undefined} className={`la-audio-dock ${navigationOpen ? "is-navigation-open" : ""} ${audioDockLeft ? "is-docked-left" : ""}`}>
+  <div id={zipWelcomeMode ? 'audio-capsule' : undefined} className="la-audio-capsule">
+    <button type="button" id={zipWelcomeMode ? 'capsule-quick-toggle' : undefined} className="la-audio-quick-play" onClick={isPlaying ? handlePause : handlePlay} aria-label={isPlaying ? "Pause narration" : "Play narration"}>{isPlaying ? <Pause aria-hidden="true" /> : <Play aria-hidden="true" />}</button>
+    <button type="button" id={zipWelcomeMode ? 'capsule-menu-trigger' : undefined} className="la-audio-capsule-trigger" onClick={() => setReaderExpanded(value => !value)} aria-expanded={readerExpanded} aria-controls="la-audio-reader-panel">
       <span className="la-audio-wave" aria-hidden="true"><i /><i /><i /></span>
       <span className="la-audio-capsule-copy"><strong>{isPlaying ? "Reading lesson aloud" : "Play Audio Narration"}</strong><small>{sentences.length ? "Part " + Math.min(currentSentence + 1, sentences.length) + " of " + sentences.length : "Open audio controls"}</small></span>
       <span className={`la-audio-chevron ${readerExpanded ? "is-open" : ""}`} aria-hidden="true">⌃</span>
     </button>
   </div>
   {readerExpanded && typeof document !== 'undefined' && createPortal(
-      <div className="la-audio-modal-backdrop" role="presentation" onMouseDown={event => { if (event.target === event.currentTarget) setReaderExpanded(false); }}>
-      <section id="la-audio-reader-panel" className="custom-lesson-reader-controls la-audio-reader-panel la-audio-modal" role="dialog" aria-modal="true" aria-labelledby="la-audio-modal-title" aria-label="Read lesson aloud">
+      <div id={zipWelcomeMode ? 'audio-modal-backdrop' : undefined} className="la-audio-modal-backdrop" role="presentation" onMouseDown={event => { if (event.target === event.currentTarget) setReaderExpanded(false); }}>
+      <section id={zipWelcomeMode ? 'audio-drawer' : 'la-audio-reader-panel'} className="custom-lesson-reader-controls la-audio-reader-panel la-audio-modal" role="dialog" aria-modal="true" aria-labelledby="la-audio-modal-title" aria-label="Read lesson aloud">
         <div className="custom-lesson-reader-heading">
           <span id="la-audio-modal-title"><Volume2 aria-hidden="true" /> Listen to this lesson</span>
           <button type="button" className="la-audio-modal-close" onClick={() => setReaderExpanded(false)} aria-label="Close audio controls">×</button>
@@ -574,22 +580,22 @@ export default function CustomLessonFrame({
               <span>{readerStatus}</span>
             </div>
             <div className="custom-lesson-reader-actions">
-              <button type="button" onClick={handlePlay} disabled={!sentences.length || isPlaying} aria-label={isPlaying ? 'Reading aloud' : isPaused ? 'Resume reading' : 'Play reading'}>
+              <button id={zipWelcomeMode ? 'audio-btn-play' : undefined} type="button" onClick={handlePlay} disabled={!sentences.length || isPlaying} aria-label={isPlaying ? 'Reading aloud' : isPaused ? 'Resume reading' : 'Play reading'}>
                 <Play aria-hidden="true" /> {isPlaying ? 'Playing...' : isPaused ? 'Resume' : 'Play'}
               </button>
-              <button type="button" onClick={handlePause} disabled={!isPlaying} aria-label="Pause reading">
+              <button id={zipWelcomeMode ? 'audio-btn-pause' : undefined} type="button" onClick={handlePause} disabled={!isPlaying} aria-label="Pause reading">
                 <Pause aria-hidden="true" /> Pause
               </button>
-              <button type="button" onClick={stopReading} disabled={!isPlaying && !isPaused} aria-label="Stop reading">
+              <button id={zipWelcomeMode ? 'audio-btn-stop' : undefined} type="button" onClick={stopReading} disabled={!isPlaying && !isPaused} aria-label="Stop reading">
                 <Square aria-hidden="true" /> Stop
               </button>
-              <button type="button" onClick={handleRestart} disabled={!sentences.length} aria-label="Restart reading from the beginning">
+              <button id={zipWelcomeMode ? 'audio-btn-restart' : undefined} type="button" onClick={handleRestart} disabled={!sentences.length} aria-label="Restart reading from the beginning">
                 <RotateCcw aria-hidden="true" /> Restart
               </button>
             </div>
             <label className="custom-lesson-reader-speed">
               <span>Reading speed</span>
-              <BrandedSelect value={rate} onChange={handleRateChange} aria-label="Reading speed">
+              <BrandedSelect id={zipWelcomeMode ? 'audio-rate' : undefined} value={rate} onChange={handleRateChange} aria-label="Reading speed">
                 <option value="0.8">Slow (0.8x)</option>
                 <option value="1">Normal (1.0x)</option>
                 <option value="1.2">Fast (1.2x)</option>
@@ -602,7 +608,7 @@ export default function CustomLessonFrame({
             </div>
             <div className="custom-lesson-reader-timeline">
               <span>Reading progress</span>
-              <input type="range" min="0" max={Math.max(0, sentences.length - 1)} step="1"
+              <input id={zipWelcomeMode ? 'audio-scrubber' : undefined} type="range" min="0" max={Math.max(0, sentences.length - 1)} step="1"
                 value={Math.min(currentSentence, Math.max(0, sentences.length - 1))}
                 onPointerDown={() => { wasPlayingBeforeSeekRef.current = isPlaying; }}
                 onPointerUp={finishSeek}
@@ -615,7 +621,7 @@ export default function CustomLessonFrame({
             </div>
             <p className="custom-lesson-reader-note">The highlighted sentence follows the narration. Move the progress bar to jump to another sentence.</p>
             <div className="la-audio-sentence-list-heading"><strong>Jump to a lesson part</strong><button type="button" onClick={() => setShowSentenceList(value => !value)}>{showSentenceList ? "Hide list" : "Show list"}</button></div>
-            {showSentenceList && <div className="la-audio-sentence-list" aria-label="Jump to lesson sentence">{sentences.map((sentence, index) => <button type="button" key={index} className={index === currentSentence ? "is-current" : ""} onClick={() => { setCurrentSentence(index); currentSentenceRef.current = index; if (isPlaying) playFrom(index); else highlightSentence(index); }}><span>{index + 1}</span><span>{sentence.text}</span></button>)}</div>}
+            {showSentenceList && <div id={zipWelcomeMode ? 'sentence-jump-drawer' : undefined} className="la-audio-sentence-list" aria-label="Jump to lesson sentence">{sentences.map((sentence, index) => <button type="button" key={index} className={index === currentSentence ? "is-current" : ""} onClick={() => { setCurrentSentence(index); currentSentenceRef.current = index; if (isPlaying) playFrom(index); else highlightSentence(index); }}><span>{index + 1}</span><span>{sentence.text}</span></button>)}</div>}
             <div className="la-audio-modal-footer"><span>Floating button position: {audioDockLeft ? "Bottom Left" : "Bottom Right"}</span><button type="button" onClick={() => setAudioDockLeft(value => !value)}>{audioDockLeft ? "Move to Right" : "Move to Left"}</button></div>
           </>
         ) : (
@@ -624,15 +630,15 @@ export default function CustomLessonFrame({
       </section>
       </div>, document.body)}
       </div>, document.body)}
-      <article ref={readingRef} className={`custom-lesson-system ${editorialMode ? 'la-editorial-reading' : ''}`} aria-label={lesson?.title || 'Custom lesson'}>
-        <div ref={contentRef} className="custom-lesson-reading-content">{children}</div>
+      <article id={zipWelcomeMode ? 'reading-column' : undefined} ref={readingRef} className={`custom-lesson-system ${editorialMode ? 'la-editorial-reading' : ''} ${zipWelcomeMode ? 'reading-column' : ''}`} aria-label={lesson?.title || 'Custom lesson'}>
+        <div ref={contentRef} className={`custom-lesson-reading-content ${zipWelcomeMode ? 'la-read-wrap' : ''}`}>{children}</div>
         {canComplete && (
-          <section className="custom-lesson-completion" aria-label="Complete this lesson">
+          <section id={zipWelcomeMode ? 'completion-module' : undefined} className="custom-lesson-completion" aria-label="Complete this lesson">
             <p>You've reached the end of this lesson. Click below to mark it as complete and continue to your next lesson.</p>
             {isCompleted ? (
               <button type="button" className="is-completed" disabled aria-label="Lesson completed">COMPLETED <span aria-hidden="true">✓</span></button>
             ) : (
-              <button type="button" onClick={onComplete} disabled={isSaving}>{isSaving ? 'SAVING...' : 'MARK AS COMPLETE'}</button>
+              <button id={zipWelcomeMode ? 'complete-toggle-btn' : undefined} type="button" onClick={onComplete} disabled={isSaving}>{isSaving ? 'SAVING...' : 'MARK AS COMPLETE'}</button>
             )}
           </section>
         )}
