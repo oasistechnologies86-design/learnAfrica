@@ -116,6 +116,8 @@ export default function CustomLessonFrame({
   const [savedPosition, setSavedPosition] = React.useState(false);
   const [readerStatus, setReaderStatus] = React.useState('Ready to read.');
   const [readerExpanded, setReaderExpanded] = React.useState(false);
+  const [audioDockLeft, setAudioDockLeft] = React.useState(false);
+  const [showSentenceList, setShowSentenceList] = React.useState(true);
   const [readingProgress, setReadingProgress] = React.useState(0);
 
   const getScrollContainer = () => {
@@ -553,7 +555,7 @@ export default function CustomLessonFrame({
           {lesson?.description && <p>{lesson.description}</p>}
         </header>
       )}
-      <div className={`la-audio-dock ${navigationOpen ? "is-navigation-open" : ""}`}>
+      <div className={`la-audio-dock ${navigationOpen ? "is-navigation-open" : ""} ${audioDockLeft ? "is-docked-left" : ""}`}>
   <div className="la-audio-capsule">
     <button type="button" className="la-audio-quick-play" onClick={isPlaying ? handlePause : handlePlay} aria-label={isPlaying ? "Pause narration" : "Play narration"}>{isPlaying ? <Pause aria-hidden="true" /> : <Play aria-hidden="true" />}</button>
     <button type="button" className="la-audio-capsule-trigger" onClick={() => setReaderExpanded(value => !value)} aria-expanded={readerExpanded} aria-controls="la-audio-reader-panel">
@@ -562,9 +564,12 @@ export default function CustomLessonFrame({
       <span className={`la-audio-chevron ${readerExpanded ? "is-open" : ""}`} aria-hidden="true">⌃</span>
     </button>
   </div>
-  <section id="la-audio-reader-panel" className={`custom-lesson-reader-controls la-audio-reader-panel ${readerExpanded ? "is-open" : ""}`} aria-label="Read lesson aloud" hidden={!readerExpanded}>
+  {readerExpanded && typeof document !== 'undefined' && createPortal(
+      <div className="la-audio-modal-backdrop" role="presentation" onMouseDown={event => { if (event.target === event.currentTarget) setReaderExpanded(false); }}>
+      <section id="la-audio-reader-panel" className="custom-lesson-reader-controls la-audio-reader-panel la-audio-modal" role="dialog" aria-modal="true" aria-labelledby="la-audio-modal-title" aria-label="Read lesson aloud">
         <div className="custom-lesson-reader-heading">
-          <span><Volume2 aria-hidden="true" /> Listen to this lesson</span>
+          <span id="la-audio-modal-title"><Volume2 aria-hidden="true" /> Listen to this lesson</span>
+          <button type="button" className="la-audio-modal-close" onClick={() => setReaderExpanded(false)} aria-label="Close audio controls">×</button>
           {savedPosition && mode === 'student' && <small>Your last reading position is saved on this device.</small>}
         </div>
         {speechSupported ? (
@@ -614,11 +619,15 @@ export default function CustomLessonFrame({
               <small>{sentences.length ? `Sentence ${Math.min(currentSentence + 1, sentences.length)} of ${sentences.length}` : 'No reading text found'}</small>
             </div>
             <p className="custom-lesson-reader-note">The highlighted sentence follows the narration. Move the progress bar to jump to another sentence.</p>
+            <div className="la-audio-sentence-list-heading"><strong>Jump to a lesson part</strong><button type="button" onClick={() => setShowSentenceList(value => !value)}>{showSentenceList ? "Hide list" : "Show list"}</button></div>
+            {showSentenceList && <div className="la-audio-sentence-list" aria-label="Jump to lesson sentence">{sentences.map((sentence, index) => <button type="button" key={index} className={index === currentSentence ? "is-current" : ""} onClick={() => { setCurrentSentence(index); currentSentenceRef.current = index; if (isPlaying) playFrom(index); else highlightSentence(index); }}><span>{index + 1}</span><span>{sentence.text}</span></button>)}</div>}
+            <div className="la-audio-modal-footer"><span>Floating button position: {audioDockLeft ? "Bottom Left" : "Bottom Right"}</span><button type="button" onClick={() => setAudioDockLeft(value => !value)}>{audioDockLeft ? "Move to Right" : "Move to Left"}</button></div>
           </>
         ) : (
           <p className="custom-lesson-reader-note">Audio reading is not supported by this browser. You can still read the lesson normally.</p>
         )}
       </section>
+      </div>, document.body)}
       </div>
       <article ref={readingRef} className={`custom-lesson-system ${editorialMode ? 'la-editorial-reading' : ''}`} aria-label={lesson?.title || 'Custom lesson'}>
         <div ref={contentRef} className="custom-lesson-reading-content">{children}</div>
