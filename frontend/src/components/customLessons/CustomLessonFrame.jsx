@@ -172,6 +172,41 @@ export default function CustomLessonFrame({
     return () => media.removeEventListener('change', syncViewport);
   }, []);
 
+  React.useEffect(() => {
+    const dock = document.getElementById('audio-dock-container');
+    const readingLane = readingRef.current?.closest('.la-read-wrap');
+    if (!dock || !readingLane) return undefined;
+
+    const updateDockPosition = () => {
+      const bounds = readingLane.getBoundingClientRect();
+      const inset = 12;
+      if (audioDockLeft) {
+        dock.style.left = `${Math.max(inset, bounds.left + inset)}px`;
+        dock.style.right = 'auto';
+      } else {
+        dock.style.right = `${Math.max(inset, window.innerWidth - bounds.right + inset)}px`;
+        dock.style.left = 'auto';
+      }
+    };
+
+    updateDockPosition();
+    const observer = typeof ResizeObserver !== 'undefined'
+      ? new ResizeObserver(updateDockPosition)
+      : null;
+    observer?.observe(readingLane);
+    const main = readingLane.closest('#la-main');
+    if (main) observer?.observe(main);
+    window.addEventListener('resize', updateDockPosition, { passive: true });
+    document.addEventListener('scroll', updateDockPosition, true);
+    return () => {
+      observer?.disconnect();
+      window.removeEventListener('resize', updateDockPosition);
+      document.removeEventListener('scroll', updateDockPosition, true);
+      dock.style.removeProperty('left');
+      dock.style.removeProperty('right');
+    };
+  }, [audioDockLeft, navigationOpen, mobileDrawerOpen, lesson?.id]);
+
   const showReaderToast = React.useCallback((message) => {
     if (!referenceReader) return;
     setReaderToast(message);

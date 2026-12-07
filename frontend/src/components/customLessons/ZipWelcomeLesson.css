@@ -1479,3 +1479,63 @@ html.dark .la-zip-welcome-layout #reading-column .custom-lesson-reading-active {
     max-height: 52px;
   }
 }
+
+
+/* Targeted reader layout corrections: keep the animated journey visually attached
+   to the lesson toolbar while allowing the mobile contents drawer to cover it. */
+.la-zip-welcome-layout .custom-lesson-page.la-zip-welcome .la-original-journey-header {
+  position: sticky;
+  top: var(--la-mobile-contents-top, 7.5rem);
+  z-index: 45;
+  margin-top: 0;
+  border-top: 0;
+}
+@media (min-width: 1024px) {
+  .la-zip-welcome-layout .custom-lesson-page.la-zip-welcome .la-original-journey-header {
+    position: relative;
+    top: auto;
+    z-index: 1;
+  }
+  /* The audio capsule overlays the reading lane; it must not reserve a text column. */
+  .la-zip-welcome-layout .la-read-wrap {
+    padding-right: 2rem;
+  }
+  #audio-drawer {
+    max-width: min(340px, calc(100vw - 2rem));
+    zoom: 1 !important;
+  }
+}
+@media (max-width: 1023px) {
+  /* The drawer starts exactly at the toolbar's lower edge and sits above the journey strip. */
+  .la-zip-welcome-layout .la-aside {
+    top: var(--la-mobile-contents-top, 9rem);
+    z-index: 60;
+  }
+  #audio-dock-container {
+    max-width: calc(100vw - 1.5rem);
+  }
+  #audio-capsule {
+    gap: .4rem !important;
+    padding: .375rem .625rem !important;
+    max-width: calc(100vw - 1.5rem);
+  }
+  #audio-capsule #capsule-quick-toggle {
+    width: 1.875rem !important;
+    height: 1.875rem !important;
+  }
+  #audio-capsule #capsule-menu-trigger {
+    min-width: 0;
+    gap: .375rem !important;
+  }
+  #audio-capsule #capsule-menu-trigger > span {
+    min-width: 0;
+  }
+  #audio-capsule #capsule-menu-trigger .text-xs {
+    font-size: clamp(.625rem, 2.8vw, .7rem) !important;
+  }
+  #audio-drawer {
+    max-width: min(320px, calc(100vw - 1.5rem));
+    max-height: min(78dvh, 600px);
+    zoom: 1 !important;
+  }
+}
