@@ -185,13 +185,18 @@ try {
         hasSignatureFont: name === 'certificate'
           ? (() => {
               const s = el.querySelector('.font-signature');
-              if (!s) return false;
+              if (!s) return { found: false };
               const ff = getComputedStyle(s).fontFamily || '';
-              return /Dancing Script/.test(ff)
-                && s.getBoundingClientRect().width > 0
-                && document.fonts.check('24px "Dancing Script"');
+              return {
+                found: true,
+                family: ff,
+                width: s.getBoundingClientRect().width,
+                loaded: document.fonts.check('24px "Dancing Script"'),
+                faces: [...document.fonts].filter((face) => /Dancing Script/.test(face.family))
+                  .map((face) => ({ family: face.family, status: face.status, weight: face.weight })),
+              };
             })()
-          : true,
+          : { found: true },
         // Image mode: an <img> signature is shown and the cursive text is gone.
         signatureImage: (name === 'certificate' || name === 'certificate-image')
           ? (() => {
@@ -295,7 +300,10 @@ try {
     if (name === 'certificate') {
       check('certificate: authorised signatory name + role are rendered', d.hasSignatory);
       check('certificate: course instructor name is NOT shown', !d.hasInstructor);
-      check('certificate: signature uses the cursive font', d.hasSignatureFont);
+      const font = d.hasSignatureFont || {};
+      check('certificate: signature uses the cursive font',
+        font.found && /Dancing Script/.test(font.family || '') && font.width > 0 && font.loaded === true,
+        JSON.stringify(font));
       check('certificate (text mode): cursive line shows the signature text "T. Sign"', d.hasSignatureText);
       const o = d.signatoryOrder || {};
       check('certificate: signature sits on the rule (above it)', o.complete && o.signatureAboveRule === true, JSON.stringify(o));
