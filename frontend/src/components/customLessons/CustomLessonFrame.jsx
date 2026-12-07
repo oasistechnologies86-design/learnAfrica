@@ -574,12 +574,30 @@ export default function CustomLessonFrame({
       )}
       {typeof document !== "undefined" && createPortal(
       <div id={zipWelcomeMode ? 'audio-dock-container' : undefined} className={`la-audio-dock ${navigationOpen ? "is-navigation-open" : ""} ${audioDockLeft ? "is-docked-left" : ""}`}>
-  <div id={zipWelcomeMode ? 'audio-capsule' : undefined} className="la-audio-capsule">
-    <button type="button" id={zipWelcomeMode ? 'capsule-quick-toggle' : undefined} className="la-audio-quick-play" onClick={isPlaying ? handlePause : handlePlay} aria-label={isPlaying ? "Pause narration" : "Play narration"}>{isPlaying ? <Pause aria-hidden="true" /> : <Play aria-hidden="true" />}</button>
-    <button type="button" id={zipWelcomeMode ? 'capsule-menu-trigger' : undefined} className="la-audio-capsule-trigger" onClick={() => setReaderExpanded(value => !value)} aria-expanded={readerExpanded} aria-controls={zipWelcomeMode ? "audio-drawer" : "la-audio-reader-panel"}>
-      <span className="la-audio-wave" aria-hidden="true"><i /><i /><i /></span>
-      <span className="la-audio-capsule-copy"><strong>{isPlaying ? "Reading lesson aloud" : "Play Audio Narration"}</strong><small>{sentences.length ? "Part " + Math.min(currentSentence + 1, sentences.length) + " of " + sentences.length : "Open audio controls"}</small></span>
-      <span className={`la-audio-chevron ${readerExpanded ? "is-open" : ""}`} aria-hidden="true">⌃</span>
+  <div id={zipWelcomeMode ? 'audio-capsule' : undefined} className={zipWelcomeMode ? "inline-flex items-center gap-2.5 rounded-full bg-card/95 backdrop-blur-xl border-2 border-primary shadow-lg pl-2.5 pr-4 py-2 transition-all" : "la-audio-capsule"}>
+    <button type="button" id={zipWelcomeMode ? 'capsule-quick-toggle' : undefined} className={zipWelcomeMode ? "w-8 h-8 rounded-full bg-primary hover:bg-primary/90 text-primary-foreground flex items-center justify-center shadow-sm transition shrink-0" : "la-audio-quick-play"} onClick={isPlaying ? handlePause : handlePlay} aria-label={isPlaying ? "Pause narration" : "Play narration"} title="Play or pause narration">{isPlaying ? <Pause aria-hidden="true" className="h-3.5 w-3.5" /> : <Play aria-hidden="true" className="h-3.5 w-3.5 ml-0.5" />}</button>
+    <button type="button" id={zipWelcomeMode ? 'capsule-menu-trigger' : undefined} className={zipWelcomeMode ? "flex items-center gap-2.5 text-left group" : "la-audio-capsule-trigger"} onClick={() => setReaderExpanded(value => !value)} aria-expanded={readerExpanded} aria-controls={zipWelcomeMode ? "audio-drawer" : "la-audio-reader-panel"}>
+      {zipWelcomeMode ? (
+        <span className="flex flex-col leading-tight">
+          <span className="flex items-center gap-1.5">
+            <span className="flex items-end gap-[2px] h-2.5 text-primary" aria-hidden="true">
+              <span className="w-[2px] h-full bg-current rounded-full wave-bar-1 origin-bottom" />
+              <span className="w-[2px] h-full bg-current rounded-full wave-bar-2 origin-bottom" />
+              <span className="w-[2px] h-full bg-current rounded-full wave-bar-3 origin-bottom" />
+            </span>
+            <span className="text-xs font-semibold text-foreground group-hover:text-primary transition">Play Audio Narration</span>
+            <span id="capsule-sentence-tag" className="font-mono text-[10px] px-1.5 py-0.5 rounded bg-primary/10 text-primary">{sentences.length ? `${Math.min(currentSentence + 1, sentences.length)}/${sentences.length}` : '0/0'}</span>
+          </span>
+          <span id="capsule-hint-text" className="text-[10.5px] text-muted-foreground group-hover:text-primary transition mt-0.5">{isPlaying ? 'Narration is playing' : 'Click to open audio controls'}</span>
+        </span>
+      ) : (
+        <>
+          <span className="la-audio-wave" aria-hidden="true"><i /><i /><i /></span>
+          <span className="la-audio-capsule-copy"><strong>{isPlaying ? "Reading lesson aloud" : "Play Audio Narration"}</strong><small>{sentences.length ? "Part " + Math.min(currentSentence + 1, sentences.length) + " of " + sentences.length : "Open audio controls"}</small></span>
+          <span className={`la-audio-chevron ${readerExpanded ? "is-open" : ""}`} aria-hidden="true">⌃</span>
+        </>
+      )}
+      {zipWelcomeMode && <svg id="capsule-chevron-svg" className={`w-3.5 h-3.5 text-muted-foreground group-hover:text-primary transition-transform duration-200 shrink-0 ${readerExpanded ? 'rotate-180' : ''}`} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><polyline points="18 15 12 9 6 15" /></svg>}
     </button>
   </div>
   {readerExpanded && typeof document !== 'undefined' && createPortal(
