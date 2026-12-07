@@ -1255,3 +1255,78 @@ html.is-resizing .la-zip-welcome-layout *::after {
   transition: none !important;
   animation-play-state: paused !important;
 }
+
+
+/* Final parity corrections: keep the SVG journey and one-shot notice motion
+   faithful to the supplied standalone HTML rather than animating whole groups. */
+.la-zip-welcome-layout #journey-traveler.is-walking {
+  animation: none !important;
+}
+.la-zip-welcome-layout #journey-svg .leg {
+  transform-box: fill-box;
+  transform-origin: 50% 0%;
+}
+.la-zip-welcome-layout #journey-svg.is-walking:not(.is-done) .leg-a {
+  animation: laReferenceLegSwingA .6s ease-in-out infinite;
+}
+.la-zip-welcome-layout #journey-svg.is-walking:not(.is-done) .leg-b {
+  animation: laReferenceLegSwingB .6s ease-in-out infinite;
+}
+.la-zip-welcome-layout #journey-svg .star-tw {
+  animation: laReferenceStarTwinkle 3.2s ease-in-out infinite;
+}
+.la-zip-welcome-layout #journey-sky circle:not(.star-tw) {
+  animation: none !important;
+}
+.la-zip-welcome-layout .la-reader-completion-megaphone .mega-arc {
+  animation: none;
+}
+.la-zip-welcome-layout .mega-icon.ring {
+  animation: laReferenceMegaShake .8s ease-in-out both;
+}
+.la-zip-welcome-layout .mega-icon.ring .mega-arc {
+  animation: laReferenceMegaArc .8s ease-out both;
+}
+.la-zip-welcome-layout .mega-icon.ring .mega-arc-2 {
+  animation-delay: .15s;
+}
+@keyframes laReferenceStarTwinkle {
+  0%, 100% { opacity: 1; }
+  50% { opacity: .25; }
+}
+@keyframes laReferenceLegSwingA {
+  0%, 100% { transform: rotate(-24deg); }
+  50% { transform: rotate(24deg); }
+}
+@keyframes laReferenceLegSwingB {
+  0%, 100% { transform: rotate(24deg); }
+  50% { transform: rotate(-24deg); }
+}
+@keyframes laReferenceMegaShake {
+  0%, 100% { transform: rotate(0); }
+  15% { transform: rotate(-12deg); }
+  35% { transform: rotate(9deg); }
+  55% { transform: rotate(-6deg); }
+  75% { transform: rotate(3deg); }
+}
+@keyframes laReferenceMegaArc {
+  0% { opacity: .15; }
+  40% { opacity: 1; }
+  100% { opacity: 1; }
+}
+
+/* Keep the capsule's original two-pixel border and the reference desktop scale. */
+.la-zip-welcome-layout #audio-capsule {
+  border-width: 2px !important;
+}
+@media (min-width: 1024px) {
+  .la-zip-welcome-layout #audio-drawer { zoom: 1.22; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .la-zip-welcome-layout #journey-svg .leg,
+  .la-zip-welcome-layout #journey-svg .star-tw,
+  .la-zip-welcome-layout .mega-icon.ring,
+  .la-zip-welcome-layout .mega-icon.ring .mega-arc {
+    animation: none !important;
+  }
+}
