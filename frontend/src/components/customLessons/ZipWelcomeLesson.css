@@ -354,9 +354,9 @@
 
 /* Exact reading-header and progress treatment from the supplied JSX reference. */
 .la-zip-welcome-layout .la-original-progress-card {
-  border: 0 !important;
+  border: 2px solid var(--pri) !important;
   border-radius: 999px !important;
-  box-shadow: none !important;
+  box-shadow: 0 3px 12px color-mix(in oklab, var(--pri) 16%, transparent) !important;
   backdrop-filter: none !important;
   background: var(--card) !important;
   padding: .3rem .8rem !important;
@@ -729,3 +729,5 @@
 
 #audio-drawer .drawer-kind.notice { background: color-mix(in oklab, #dc2626 12%, transparent); color: #b91c1c; }
 .dark #audio-drawer .drawer-kind.notice { color: #fca5a5; }
+
+.la-zip-welcome-layout .la-original-ring-track { stroke: var(--bd) !important; }
