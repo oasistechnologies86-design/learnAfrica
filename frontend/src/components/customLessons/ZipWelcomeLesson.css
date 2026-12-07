@@ -1602,3 +1602,14 @@ html:has(.la-zip-welcome-layout) { font-size: 93.75% !important; }
 @media (min-width: 640px) and (max-width: 1023px) {
   .la-zip-welcome-layout .la-original-header-journey-row { padding: 0 2rem; }
 }
+
+
+/* The app-wide dock hides itself when contents are open. The reference reader
+   instead keeps it visible and offsets it beside the open contents sidebar. */
+#audio-dock-container.is-navigation-open {
+  opacity: 1 !important;
+  pointer-events: auto !important;
+  transform: none !important;
+}
+#audio-dock-container:not(.is-docked-left) { align-items: flex-end !important; }
+#audio-dock-container.is-docked-left { align-items: flex-start !important; }
