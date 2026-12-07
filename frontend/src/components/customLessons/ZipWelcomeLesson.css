@@ -1492,3 +1492,47 @@ html:has(.la-zip-welcome-layout) { font-size: 93.75% !important; }
   .la-zip-welcome-layout #reading-column h1 { font-size: 3rem; }
   .la-zip-welcome-layout #reading-column h2 { font-size: 27px; }
 }
+
+
+/* Match the source's reading-column breathing room and fixed audio geometry. */
+.la-zip-welcome-layout .la-read-wrap {
+  padding: 2.25rem 1.25rem 7rem !important;
+}
+@media (min-width: 640px) and (max-width: 1023px) {
+  .la-zip-welcome-layout .la-read-wrap {
+    padding: 3rem 2rem 7rem !important;
+  }
+}
+@media (min-width: 1024px) {
+  .la-zip-welcome-layout .la-read-wrap {
+    padding: 3rem 2rem 7rem !important;
+  }
+  .la-zip-welcome-layout #audio-dock-container:not(.is-navigation-open) {
+    right: 1rem !important;
+  }
+  .la-zip-welcome-layout #audio-dock-container.is-navigation-open {
+    right: 21rem !important;
+  }
+  .la-zip-welcome-layout #audio-dock-container.is-docked-left {
+    right: auto !important;
+    left: 1rem !important;
+  }
+}
+@media (max-width: 1023px) {
+  .la-zip-welcome-layout #audio-dock-container,
+  .la-zip-welcome-layout #audio-dock-container.is-navigation-open {
+    right: 1rem !important;
+    bottom: 5.5rem !important;
+    left: auto !important;
+    max-width: calc(100vw - 2rem) !important;
+  }
+  .la-zip-welcome-layout #audio-dock-container.is-docked-left {
+    right: auto !important;
+    left: 1rem !important;
+  }
+  .la-zip-welcome-layout #audio-drawer {
+    max-width: 320px !important;
+    max-height: min(82dvh, 620px) !important;
+    zoom: 1 !important;
+  }
+}
