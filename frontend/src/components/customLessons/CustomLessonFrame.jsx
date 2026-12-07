@@ -27,7 +27,10 @@ function collectReadingSentences(root) {
     const block = current.parentElement.closest('h1, h2, h3, h4, h5, h6, p, li, blockquote') || current.parentElement;
     if (previousBlock && block !== previousBlock) fullText += '\n';
     previousBlock = block;
-    if (fullText && !fullText.endsWith('\n') && value && !/\s$/.test(fullText) && !/^\s/.test(value)) fullText += ' ';
+    // Preserve the source's exact inline spacing. Text nodes split by <strong>,
+    // <em>, links, etc. are still one continuous sentence; synthetic spaces
+    // here change both the spoken text and the highlighted range.
+
     const start = fullText.length;
     nodes.push({ node: current, start, end: start + value.length });
     fullText += value;
@@ -40,7 +43,11 @@ function collectReadingSentences(root) {
       if (segmenter) {
         for (const item of segmenter.segment(blockText)) {
           const text = item.segment.trim();
-          if (text) parts.push({ text, start: blockOffset + item.index, end: blockOffset + item.index + item.segment.length });
+          if (text) {
+            const leading = item.segment.indexOf(text);
+            const start = blockOffset + item.index + leading;
+            parts.push({ text, start, end: start + text.length });
+          }
         }
       } else {
         const expression = /[^.!?]+[.!?]+|[^.!?]+$/g;
@@ -59,11 +66,13 @@ function collectReadingSentences(root) {
   const sentences = parts.map((part) => {
     const sourceNode = nodes.find(item => item.start <= part.start && item.end > part.start)?.node;
     const marked = sourceNode?.parentElement?.closest('[data-kind]');
+    const notice = sourceNode?.parentElement?.closest('.la-zip-welcome-notice, .custom-lesson-notice, [data-kind="notice"]');
     const block = sourceNode?.parentElement?.closest('h1, h2, h3, h4, h5, h6, p, li, blockquote');
     const inferredKind = block?.matches('h1, h2, h3, h4, h5, h6') ? 'heading'
-      : block?.tagName === 'BLOCKQUOTE' ? 'callout'
+      : notice || block?.tagName === 'BLOCKQUOTE' ? 'notice'
       : 'body';
-    return { ...part, kind: marked?.dataset?.kind || inferredKind };
+    const sentenceMarker = sourceNode?.parentElement?.closest('[data-speak-prefix]');
+    return { ...part, kind: marked?.dataset?.kind || inferredKind, speakPrefix: sentenceMarker?.dataset?.speakPrefix || '' };
   });
   return { sentences, nodes };
 }
@@ -111,6 +120,9 @@ export default function CustomLessonFrame({
   const currentSentenceRef = React.useRef(0);
   const manualScrollUntilRef = React.useRef(0);
   const speechStartTimerRef = React.useRef(null);
+  const speechPauseTimerRef = React.useRef(null);
+  const preferredVoiceRef = React.useRef(null);
+  const sentenceDrawerRef = React.useRef(null);
   const wasPlayingBeforeSeekRef = React.useRef(false);
   const zipWelcomeMode = variant === 'zip-welcome';
   const editorialMode = variant === 'editorial';
@@ -185,6 +197,26 @@ export default function CustomLessonFrame({
   };
 
 
+
+  React.useEffect(() => {
+    if (typeof window === 'undefined' || !('speechSynthesis' in window)) return undefined;
+    const resolvePreferredVoice = () => {
+      try {
+        const voices = window.speechSynthesis.getVoices() || [];
+        preferredVoiceRef.current =
+          voices.find(voice => /en[-_](GB|US)/i.test(voice.lang) && /(Natural|Neural|Google|Daniel|Samantha|Aria|Jenny|Libby)/i.test(voice.name))
+          || voices.find(voice => /en[-_](GB|US)/i.test(voice.lang))
+          || voices.find(voice => /^en/i.test(voice.lang))
+          || voices[0]
+          || null;
+      } catch {
+        preferredVoiceRef.current = null;
+      }
+    };
+    resolvePreferredVoice();
+    window.speechSynthesis.addEventListener?.('voiceschanged', resolvePreferredVoice);
+    return () => window.speechSynthesis.removeEventListener?.('voiceschanged', resolvePreferredVoice);
+  }, []);
 
   React.useEffect(() => {
     if (!readerExpanded || typeof document === 'undefined') return undefined;
@@ -330,8 +362,15 @@ export default function CustomLessonFrame({
     setCurrentSentence(index);
     currentSentenceRef.current = index;
     highlightSentence(index);
-    const utterance = new window.SpeechSynthesisUtterance(sentence.text);
+    const spokenText = `${sentence.speakPrefix || ''}${sentence.text}`
+      .replace(/[“”]/g, '"')
+      .replace(/[‘’]/g, "'")
+      .replace(/^Reading Completion Requirement:\s*/i, 'Reading Completion Requirement. ')
+      .trim();
+    const utterance = new window.SpeechSynthesisUtterance(/[.!?]$/.test(spokenText) ? spokenText : `${spokenText}.`);
     utterance.rate = rateRef.current;
+    utterance.pitch = 1;
+    if (preferredVoiceRef.current) utterance.voice = preferredVoiceRef.current;
     utterance.onstart = () => {
       if (session !== sessionRef.current) return;
       if (speechStartTimerRef.current) window.clearTimeout(speechStartTimerRef.current);
@@ -343,8 +382,15 @@ export default function CustomLessonFrame({
       if (session !== sessionRef.current) return;
       if (speechStartTimerRef.current) window.clearTimeout(speechStartTimerRef.current);
       speechStartTimerRef.current = null;
-      if (index + 1 < sentencesRef.current.length) speakAt(index + 1, session);
-      else {
+      if (index + 1 < sentencesRef.current.length) {
+        const kind = sentence.kind || 'body';
+        const pauseMs = Math.round((kind === 'heading' ? 680 : kind === 'notice' ? 750 : 380) / Math.max(0.75, rateRef.current));
+        if (speechPauseTimerRef.current) window.clearTimeout(speechPauseTimerRef.current);
+        speechPauseTimerRef.current = window.setTimeout(() => {
+          speechPauseTimerRef.current = null;
+          if (session === sessionRef.current) speakAt(index + 1, session);
+        }, pauseMs);
+      } else {
         setIsPlaying(false);
         setIsPaused(false);
         const lastSentence = Math.max(0, sentencesRef.current.length - 1);
@@ -391,7 +437,9 @@ export default function CustomLessonFrame({
     sessionRef.current += 1;
     const session = sessionRef.current;
     if (speechStartTimerRef.current) window.clearTimeout(speechStartTimerRef.current);
+    if (speechPauseTimerRef.current) window.clearTimeout(speechPauseTimerRef.current);
     speechStartTimerRef.current = null;
+    speechPauseTimerRef.current = null;
     window.speechSynthesis.cancel();
     setIsPaused(false);
     setIsPlaying(true);
@@ -404,7 +452,9 @@ export default function CustomLessonFrame({
   const stopReading = React.useCallback(() => {
     sessionRef.current += 1;
     if (speechStartTimerRef.current) window.clearTimeout(speechStartTimerRef.current);
+    if (speechPauseTimerRef.current) window.clearTimeout(speechPauseTimerRef.current);
     speechStartTimerRef.current = null;
+    speechPauseTimerRef.current = null;
     if (typeof window !== 'undefined' && window.speechSynthesis) window.speechSynthesis.cancel();
     setIsPlaying(false);
     setIsPaused(false);
@@ -452,7 +502,9 @@ export default function CustomLessonFrame({
     return () => {
       sessionRef.current += 1;
       if (speechStartTimerRef.current) window.clearTimeout(speechStartTimerRef.current);
+      if (speechPauseTimerRef.current) window.clearTimeout(speechPauseTimerRef.current);
       speechStartTimerRef.current = null;
+      speechPauseTimerRef.current = null;
       if (typeof window !== 'undefined' && window.speechSynthesis) window.speechSynthesis.cancel();
       clearSentenceHighlight();
     };
@@ -469,8 +521,22 @@ export default function CustomLessonFrame({
   }, [storageKey, sentences.length, currentSentence]);
 
   React.useEffect(() => {
+    try {
+      window.localStorage.setItem(READER_PREFERENCES_KEY, JSON.stringify({ rate }));
+    } catch {
+      // Reading speed remains usable when browser storage is disabled.
+    }
+  }, [rate]);
+
+  React.useEffect(() => {
     highlightSentence(currentSentence);
   }, [currentSentence, sentences, highlightSentence]);
+
+  React.useEffect(() => {
+    if (!readerExpanded || !showSentenceList || !sentenceDrawerRef.current) return;
+    const activeRow = sentenceDrawerRef.current.querySelector(`[data-drawer-idx="${currentSentence}"]`);
+    activeRow?.scrollIntoView?.({ block: 'nearest' });
+  }, [currentSentence, readerExpanded, showSentenceList]);
 
   React.useEffect(() => {
     const container = getScrollContainer();
@@ -515,7 +581,9 @@ export default function CustomLessonFrame({
     // Resume will speak the current sentence again, so progress is not lost.
     sessionRef.current += 1;
     if (speechStartTimerRef.current) window.clearTimeout(speechStartTimerRef.current);
+    if (speechPauseTimerRef.current) window.clearTimeout(speechPauseTimerRef.current);
     speechStartTimerRef.current = null;
+    speechPauseTimerRef.current = null;
     window.speechSynthesis.cancel();
     setIsPlaying(false);
     setIsPaused(true);
@@ -663,7 +731,7 @@ export default function CustomLessonFrame({
                 </div>
               </div>
 
-              <div id="sentence-jump-drawer" className="sentence-drawer max-h-36 overflow-y-auto rounded-lg border border-border divide-y divide-border" aria-label="Jump to lesson section or sentence">
+              <div ref={sentenceDrawerRef} id="sentence-jump-drawer" className="sentence-drawer max-h-36 overflow-y-auto rounded-lg border border-border divide-y divide-border" aria-label="Jump to lesson section or sentence">
                 {showSentenceList && <div className="la-audio-sentence-list">{sentences.map((sentence, index) => {
                   const kind = sentence.kind || 'body';
                   return (
