@@ -604,3 +604,8 @@
   .narrating .wave-bar-2,
   .narrating .wave-bar-3 { animation: none; }
 }
+
+#audio-dock-container.is-docked-left { left: 1rem !important; right: auto !important; }
+@media (min-width: 1024px) {
+  #audio-dock-container.is-docked-left { left: 1rem !important; right: auto !important; bottom: 1.5rem !important; }
+}
