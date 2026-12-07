@@ -33,7 +33,12 @@ if (!existsSync(assets)) {
   console.log('SKIP - document checks (run `npm run build` first)');
   process.exit(0);
 }
-const distCss = path.join(assets, readdirSync(assets).find((f) => f.endsWith('.css')));
+// Vite may emit several CSS chunks. The certificate font face lives in the
+// app's shared stylesheet, so include every emitted stylesheet in the probe.
+const distCss = readdirSync(assets)
+  .filter((file) => file.endsWith('.css'))
+  .map((file) => readFileSync(path.join(assets, file), 'utf8'))
+  .join('\n');
 
 const work = path.join(frontendDir, '.probe-docs');
 rmSync(work, { recursive: true, force: true });
@@ -122,7 +127,7 @@ writeFileSync(path.join(work, 'index.html'), `<!doctype html><html><head><meta c
 // points at the machine filesystem root rather than the app's public directory.
  // Inline the exact self-hosted production font files so Chromium can verify
 // the real font face instead of silently falling back during this local probe.
-const probeCss = readFileSync(distCss, 'utf8').replace(
+const probeCss = distCss.replace(
   /url\((['"]?)\/fonts\/(DancingScript-(?:Regular|Bold)\.ttf)\1\)/g,
   (_match, _quote, fontName) => {
     const fontBytes = readFileSync(path.join(frontendDir, 'public', 'fonts', fontName));
