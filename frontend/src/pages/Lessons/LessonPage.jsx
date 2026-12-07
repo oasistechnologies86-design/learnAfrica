@@ -246,16 +246,14 @@ export function LessonPage() {
   const [buyingExtraAttempt, setBuyingExtraAttempt] = useState(false);
   const [extraAttemptError, setExtraAttemptError] = useState('');
 
-  // Align the mobile contents drawer to the actual toolbar bottom edge,
-  // including the optional study-time row, instead of a guessed fixed offset.
+  // Align the mobile contents drawer to the real toolbar height.
   useEffect(() => {
-    if (!isCustomLesson) return undefined;
+    if (lesson?.type !== 'custom') return undefined;
     const root = document.querySelector('.la-zip-welcome-layout');
     const toolbar = document.querySelector('.la-lesson-toolbar');
     if (!root || !toolbar) return undefined;
     const updateOffset = () => {
-      const bottom = toolbar.getBoundingClientRect().bottom;
-      root.style.setProperty('--la-mobile-contents-top', `${Math.max(0, Math.ceil(bottom))}px`);
+      root.style.setProperty('--la-mobile-contents-top', `${Math.max(0, Math.ceil(toolbar.getBoundingClientRect().bottom))}px`);
     };
     updateOffset();
     const observer = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(updateOffset) : null;
@@ -266,7 +264,8 @@ export function LessonPage() {
       window.removeEventListener('resize', updateOffset);
       root.style.removeProperty('--la-mobile-contents-top');
     };
-  }, [isCustomLesson, lesson?.id, timeEnforce, timeRequired]);
+  }, [lesson?.id, lesson?.type]);
+
 
   // ── Time tracking (course-wide) ─────────────────────────────────────────
   // Now the single shared implementation (see useCourseTimeTracking), used
