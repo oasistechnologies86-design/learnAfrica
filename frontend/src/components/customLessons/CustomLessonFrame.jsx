@@ -493,19 +493,29 @@ export default function CustomLessonFrame({
           <p>Keep moving through the reading. Your completion control is waiting at the end.</p>
         </section>
       )}
+      <section className="la-prototype-journey" aria-label="Your lesson reading journey">
+        <div className="la-prototype-journey__art" aria-hidden="true"><span className="la-prototype-moon" /><span className="la-prototype-stars">✦　·　✧　·　✦　·　✧　·　✦</span><span className="la-prototype-road" />
+          <span className="la-prototype-traveller" style={{ left: Math.max(3, Math.min(94, readingProgress)) + "%" }}><span className="la-prototype-lantern" /><svg viewBox="0 0 36 54" role="presentation"><circle cx="18" cy="7" r="5" /><path d="M18 13 L18 31 M18 18 L8 27 M18 18 L27 25 M18 31 L10 46 M18 31 L26 46" /></svg></span>
+          <span className="la-prototype-flag"><svg viewBox="0 0 28 38" role="presentation"><path d="M5 2V36" /><path d="M6 4H25L19 11L25 18H6Z" /></svg></span></div>
+        <div className="la-prototype-journey__progress"><div className="la-prototype-journey__labels"><span>YOUR LEARNING JOURNEY</span><strong>{readingProgress}%</strong></div><div className="la-prototype-journey__track"><span style={{ width: readingProgress + "%" }} /></div></div>
+      </section>
       {!editorialMode && <section className="custom-lesson-hero" aria-label="Lesson introduction">
         <img className="custom-lesson-hero-photo" src="https://images.pexels.com/photos/5965650/pexels-photo-5965650.jpeg?auto=compress&cs=tinysrgb&w=2000"
           alt="A student studying outdoors on a laptop with a notebook beside her" loading="eager" />
         <div className="custom-lesson-hero-copy"><h1>{heroTitle}</h1></div>
       </section>}
-      <section className={`custom-lesson-reader-controls ${editorialMode ? `la-editorial-reader ${readerExpanded ? 'is-expanded' : ''} ${navigationOpen ? 'is-navigation-open' : ''}` : ''}`} aria-label="Read lesson aloud">
+      <div className={`la-audio-dock ${navigationOpen ? "is-navigation-open" : ""}`}>
+  <div className="la-audio-capsule">
+    <button type="button" className="la-audio-quick-play" onClick={isPlaying ? handlePause : handlePlay} aria-label={isPlaying ? "Pause narration" : "Play narration"}>{isPlaying ? <Pause aria-hidden="true" /> : <Play aria-hidden="true" />}</button>
+    <button type="button" className="la-audio-capsule-trigger" onClick={() => setReaderExpanded(value => !value)} aria-expanded={readerExpanded} aria-controls="la-audio-reader-panel">
+      <span className="la-audio-wave" aria-hidden="true"><i /><i /><i /></span>
+      <span className="la-audio-capsule-copy"><strong>{isPlaying ? "Reading lesson aloud" : "Play Audio Narration"}</strong><small>{sentences.length ? "Part " + Math.min(currentSentence + 1, sentences.length) + " of " + sentences.length : "Open audio controls"}</small></span>
+      <span className={`la-audio-chevron ${readerExpanded ? "is-open" : ""}`} aria-hidden="true">⌃</span>
+    </button>
+  </div>
+  <section id="la-audio-reader-panel" className={`custom-lesson-reader-controls la-audio-reader-panel ${readerExpanded ? "is-open" : ""}`} aria-label="Read lesson aloud">
         <div className="custom-lesson-reader-heading">
           <span><Volume2 aria-hidden="true" /> Listen to this lesson</span>
-          {editorialMode && (
-            <button type="button" className="la-editorial-reader__toggle" onClick={() => setReaderExpanded(value => !value)} aria-expanded={readerExpanded}>
-              {readerExpanded ? 'Close controls' : 'Audio controls'}
-            </button>
-          )}
           {savedPosition && mode === 'student' && <small>Your last reading position is saved on this device.</small>}
         </div>
         {speechSupported ? (
@@ -555,6 +565,7 @@ export default function CustomLessonFrame({
           <p className="custom-lesson-reader-note">Audio reading is not supported by this browser. You can still read the lesson normally.</p>
         )}
       </section>
+      </div>
       <article ref={readingRef} className={`custom-lesson-system ${editorialMode ? 'la-editorial-reading' : ''}`} aria-label={lesson?.title || 'Custom lesson'}>
         <div ref={contentRef} className="custom-lesson-reading-content">{children}</div>
         {canComplete && (
