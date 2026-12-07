@@ -104,7 +104,8 @@ export default function CustomLessonFrame({
   const speechStartTimerRef = React.useRef(null);
   const wasPlayingBeforeSeekRef = React.useRef(false);
   const zipWelcomeMode = variant === 'zip-welcome';
-  const editorialMode = zipWelcomeMode || variant === 'editorial';
+  const editorialMode = variant === 'editorial';
+  const hideLessonHero = editorialMode || zipWelcomeMode;
   const canComplete = mode === 'student' && typeof onComplete === 'function';
   const canRemember = mode === 'student' && Boolean(studentId) && Boolean(lesson?.id);
   const storageKey = canRemember ? `learnafrica:custom-reading:${studentId}:${lesson.id}` : null;
@@ -565,7 +566,7 @@ export default function CustomLessonFrame({
           <div className="la-original-global-read-track" aria-hidden="true"><span /></div>
         </>
       )}
-      {!editorialMode && (
+      {!hideLessonHero && (
         <header className="la-custom-lesson-heading">
           <span>READ</span>
           <h1>{heroTitle}</h1>
@@ -729,7 +730,7 @@ export default function CustomLessonFrame({
       </div>, document.body)}
       {zipWelcomeMode ? (
         <div className="la-read-wrap">
-          <article id="reading-column" ref={readingRef} className="custom-lesson-system la-editorial-reading reading-column" aria-label={lesson?.title || 'Custom lesson'}>
+          <article id="reading-column" ref={readingRef} className="custom-lesson-system reading-column" aria-label={lesson?.title || 'Custom lesson'}>
             <div ref={contentRef} className="custom-lesson-reading-content">{children}</div>
           </article>
           {canComplete && (
