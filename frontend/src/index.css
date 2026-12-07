@@ -1453,3 +1453,186 @@ button:disabled,
 @media (prefers-reduced-motion:reduce) {
   .la-audio-modal-backdrop { animation:none; }
 }
+
+
+/* Source HTML parity: independent desktop lesson scrolling, natural mobile page
+   scrolling, the original narrow transient scrollbar, editorial reading rhythm,
+   and the floating narration capsule's original dock position. */
+.custom-lesson-page {
+  width:100%;
+  max-width:none;
+  min-height:0;
+  margin:0;
+  border-radius:0;
+}
+@media (min-width:1024px) {
+  .custom-lesson-page {
+    height:calc(100dvh - 4rem);
+    max-height:calc(100dvh - 4rem);
+    min-height:0;
+    overflow-x:hidden;
+    overflow-y:auto;
+    overscroll-behavior-y:contain;
+    -webkit-overflow-scrolling:touch;
+    scrollbar-gutter:stable;
+    scroll-behavior:auto;
+  }
+  .custom-lesson-page .la-original-journey-header {
+    position:sticky;
+    top:0;
+    z-index:20;
+    width:100%;
+    max-width:none;
+    margin:0;
+  }
+  .custom-lesson-page .la-original-global-read-track {
+    position:sticky;
+    top:56px;
+    z-index:19;
+  }
+  .custom-lesson-page .custom-lesson-system {
+    width:100%;
+    max-width:900px;
+    margin:0 auto;
+    padding:36px 32px 112px;
+    font-family:Inter,ui-sans-serif,system-ui,sans-serif;
+    font-size:16.5px;
+    line-height:1.85;
+  }
+  .custom-lesson-page .custom-lesson-system p,
+  .custom-lesson-page .custom-lesson-system li {
+    font-size:16.5px;
+    line-height:1.85;
+    text-align:left;
+    text-align-last:auto;
+    hyphens:none;
+    overflow-wrap:break-word;
+  }
+  .custom-lesson-page .custom-lesson-system h1 {
+    max-width:790px;
+    margin:0 0 18px !important;
+    color:var(--foreground) !important;
+    font:500 clamp(2rem,4.4vw,3.5rem)/1.12 Georgia,"Times New Roman",serif !important;
+    letter-spacing:-.035em !important;
+    text-align:left !important;
+  }
+  .custom-lesson-page .custom-lesson-system h2 {
+    display:block;
+    margin:28px 0 14px !important;
+    color:var(--foreground) !important;
+    font:500 clamp(1.45rem,2.8vw,1.7rem)/1.3 Georgia,"Times New Roman",serif !important;
+    letter-spacing:-.02em !important;
+    text-align:left !important;
+  }
+  .custom-lesson-page .custom-lesson-system h2::before { display:none !important; }
+  .custom-lesson-page .custom-lesson-system h3 {
+    margin:22px 0 10px;
+    color:var(--foreground);
+    font:600 1.12rem/1.4 Georgia,"Times New Roman",serif;
+  }
+}
+@media (max-width:1023px) {
+  .custom-lesson-page {
+    height:auto !important;
+    max-height:none !important;
+    min-height:0 !important;
+    overflow:visible !important;
+    overscroll-behavior-y:auto;
+  }
+  .custom-lesson-page .la-original-journey-header {
+    position:sticky;
+    top:7.5rem;
+    z-index:20;
+    margin:0 auto .85rem;
+    max-width:720px;
+  }
+  .custom-lesson-page .custom-lesson-system {
+    max-width:900px;
+    margin:0 auto;
+    padding:28px 20px 132px;
+    font-size:16px;
+    line-height:1.8;
+  }
+  .custom-lesson-page .custom-lesson-system p,
+  .custom-lesson-page .custom-lesson-system li {
+    font-size:16px;
+    line-height:1.8;
+    text-align:left;
+    text-align-last:auto;
+    hyphens:none;
+    overflow-wrap:break-word;
+  }
+  .custom-lesson-page .custom-lesson-system h1 {
+    font:500 clamp(1.8rem,6vw,2.6rem)/1.13 Georgia,"Times New Roman",serif !important;
+    color:var(--foreground) !important;
+    text-align:left !important;
+  }
+  .custom-lesson-page .custom-lesson-system h2 {
+    display:block;
+    font:500 clamp(1.35rem,4.5vw,1.6rem)/1.3 Georgia,"Times New Roman",serif !important;
+    color:var(--foreground) !important;
+    text-align:left !important;
+  }
+  .custom-lesson-page .custom-lesson-system h2::before { display:none !important; }
+}
+@supports selector(::-webkit-scrollbar) {
+  .custom-lesson-page::-webkit-scrollbar { width:6px; height:6px; }
+  .custom-lesson-page::-webkit-scrollbar-track { background:transparent; }
+  .custom-lesson-page::-webkit-scrollbar-thumb {
+    background:color-mix(in oklab,var(--primary) 30%,transparent);
+    border-radius:9999px;
+    transition:background-color .25s ease;
+  }
+  .custom-lesson-page.is-scrolling::-webkit-scrollbar-thumb { background:var(--primary); }
+}
+@supports not selector(::-webkit-scrollbar) {
+  @media (min-width:1024px) {
+    .custom-lesson-page { scrollbar-width:thin; scrollbar-color:color-mix(in oklab,var(--primary) 30%,transparent) transparent; }
+    .custom-lesson-page.is-scrolling { scrollbar-color:var(--primary) transparent; }
+  }
+}
+.la-audio-dock {
+  right:max(16px,env(safe-area-inset-right));
+  bottom:calc(5.5rem + env(safe-area-inset-bottom));
+}
+.la-audio-dock.is-docked-left {
+  right:auto;
+  left:max(16px,env(safe-area-inset-left));
+  align-items:flex-start;
+}
+@media (min-width:1024px) {
+  .la-audio-dock { right:21rem; bottom:5.5rem; }
+  .la-audio-dock.is-docked-left { right:auto; left:1rem; }
+  .la-audio-modal { max-width:340px; zoom:1.22; }
+}
+@media (max-width:1023px) {
+  .la-audio-dock { right:1rem; bottom:calc(5.5rem + env(safe-area-inset-bottom)); width:min(340px,calc(100vw - 2rem)); }
+  .la-audio-modal { max-width:320px; max-height:82vh; }
+}
+
+.custom-lesson-page .custom-lesson-system blockquote {
+  margin:22px 0;
+  padding:16px 20px;
+  border-left:4px solid var(--primary);
+  border-radius:0 12px 12px 0;
+  background:color-mix(in oklab,var(--primary) 6%,var(--card));
+  color:var(--foreground);
+  text-align:left;
+}
+.custom-lesson-page .custom-lesson-system ul,
+.custom-lesson-page .custom-lesson-system ol {
+  margin:12px 0 22px;
+  padding-left:24px;
+}
+.custom-lesson-page .custom-lesson-system li { margin:7px 0; }
+.custom-lesson-page .custom-lesson-system a {
+  color:var(--primary);
+  text-decoration:underline;
+  text-decoration-color:color-mix(in oklab,var(--primary) 55%,transparent);
+  text-underline-offset:3px;
+}
+.custom-lesson-page .custom-lesson-system hr {
+  margin:28px 0;
+  border:0;
+  border-top:1px solid var(--border);
+}
