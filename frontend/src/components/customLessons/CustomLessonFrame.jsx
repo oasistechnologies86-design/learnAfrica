@@ -499,11 +499,13 @@ export default function CustomLessonFrame({
           <span className="la-prototype-flag"><svg viewBox="0 0 28 38" role="presentation"><path d="M5 2V36" /><path d="M6 4H25L19 11L25 18H6Z" /></svg></span></div>
         <div className="la-prototype-journey__progress"><div className="la-prototype-journey__labels"><span>YOUR LEARNING JOURNEY</span><strong>{readingProgress}%</strong></div><div className="la-prototype-journey__track"><span style={{ width: readingProgress + "%" }} /></div></div>
       </section>
-      {!editorialMode && <section className="custom-lesson-hero" aria-label="Lesson introduction">
-        <img className="custom-lesson-hero-photo" src="https://images.pexels.com/photos/5965650/pexels-photo-5965650.jpeg?auto=compress&cs=tinysrgb&w=2000"
-          alt="A student studying outdoors on a laptop with a notebook beside her" loading="eager" />
-        <div className="custom-lesson-hero-copy"><h1>{heroTitle}</h1></div>
-      </section>}
+      {!editorialMode && (
+        <header className="la-custom-lesson-heading">
+          <span>READ</span>
+          <h1>{heroTitle}</h1>
+          {lesson?.description && <p>{lesson.description}</p>}
+        </header>
+      )}
       <div className={`la-audio-dock ${navigationOpen ? "is-navigation-open" : ""}`}>
   <div className="la-audio-capsule">
     <button type="button" className="la-audio-quick-play" onClick={isPlaying ? handlePause : handlePlay} aria-label={isPlaying ? "Pause narration" : "Play narration"}>{isPlaying ? <Pause aria-hidden="true" /> : <Play aria-hidden="true" />}</button>
