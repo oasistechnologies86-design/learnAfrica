@@ -347,8 +347,7 @@ export function LessonPage() {
         <Link to={`/courses/${courseId}`}
           className="flex items-center gap-2 text-sm font-medium text-muted-foreground hover:text-primary transition-colors">
           <ChevronLeft className="h-4 w-4" /> Back to Course
-        </Link>
-      </header>
+        </Link>      </header>
       <main className="flex-1 flex items-center justify-center p-6">
         <div className="text-center space-y-4 max-w-sm">
           <div className="w-16 h-16 mx-auto rounded-full bg-destructive/10 flex items-center justify-center">
@@ -620,7 +619,7 @@ export function LessonPage() {
             </Card>
           )}
 
-          <div className={cn(lesson.type === 'custom' ? (isEditorialWelcomeLesson ? 'w-full max-w-none py-2' : 'w-full max-w-none py-8') : 'w-full py-3 sm:py-4 lg:py-5', isEditorialWelcomeLesson && 'rl-pad rl-wrap')}>
+          <div className={cn(lesson.type === 'custom' ? (isEditorialWelcomeLesson ? 'w-full max-w-none py-2' : 'box-border w-full max-w-[720px] mx-auto px-4 sm:px-0 py-8') : 'w-full py-3 sm:py-4 lg:py-5', isEditorialWelcomeLesson && 'rl-pad rl-wrap')}>
 
 
             {/* Tabs (Content/Resources/Notes/Discussion) never apply to quiz
@@ -697,8 +696,7 @@ export function LessonPage() {
                       ))}
                     </div>
                   ) : (
-                    <div className="text-center py-10 border border-dashed border-border rounded-xl">
-                      <Download className="h-8 w-8 mx-auto text-muted-foreground/20 mb-3" />
+                    <div className="text-center py-10 border border-dashed border-border rounded-xl">                      <Download className="h-8 w-8 mx-auto text-muted-foreground/20 mb-3" />
                       <p className="text-muted-foreground">No resources available for this lesson.</p>
                     </div>
                   )}
