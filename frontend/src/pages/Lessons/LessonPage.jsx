@@ -267,6 +267,13 @@ export function LessonPage() {
   }, [lesson?.id, lesson?.type]);
 
 
+  // Custom lessons expose Notes and Discussion rather than the generic Content
+  // and Resources tabs. Select a real custom tab whenever the lesson changes so
+  // the reader never opens with an empty tab panel.
+  useEffect(() => {
+    setActiveTab(lesson?.type === 'custom' ? 'notes' : 'content');
+  }, [lesson?.id, lesson?.type]);
+
   // ── Time tracking (course-wide) ─────────────────────────────────────────
   // Now the single shared implementation (see useCourseTimeTracking), used
   // identically here and in QuizPage, with a visible bar and a 30-minute
