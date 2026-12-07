@@ -541,7 +541,7 @@ export function LessonPage() {
               })() : <span className="text-[10px] text-muted-foreground">Required Study Time not set</span>}
             </div>
             <Button type="button" variant="outline" size="sm"
-              onClick={() => { setShowSidebar(open => !open); setDesktopContentsOpen(open => !open); }}
+              onClick={() => setDesktopContentsOpen(open => !open)}
               aria-label="Toggle course contents" className="rl-cb h-9 shrink-0 gap-1.5 px-2.5 text-xs font-semibold">
               <List className="h-4 w-4" /><span>Contents</span>
             </Button>
