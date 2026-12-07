@@ -417,19 +417,18 @@ export default function CustomLessonFrame({
     if (!sentence || typeof document === 'undefined') return;
     const range = makeSentenceRange(sentence, sentenceNodesRef.current);
     if (!range) return;
-    if (typeof window !== 'undefined' && window.CSS?.highlights && typeof window.Highlight === 'function') {
-      try {
-        window.CSS.highlights.set('custom-lesson-current-sentence', new window.Highlight(range));
-        return;
-      } catch {
-        // Fall back to highlighting the sentence's paragraph on older browsers.
-      }
-    }
     const element = range.startContainer.parentElement;
     const block = element?.closest('p, li, h1, h2, h3, h4, blockquote') || element;
     if (block) {
       block.classList.add('custom-lesson-reading-active');
       fallbackHighlightRef.current = block;
+    }
+    if (typeof window !== 'undefined' && window.CSS?.highlights && typeof window.Highlight === 'function') {
+      try {
+        window.CSS.highlights.set('custom-lesson-current-sentence', new window.Highlight(range));
+      } catch {
+        // The block-level tint remains as a fallback in older browsers.
+      }
     }
   }, [clearSentenceHighlight]);
 
