@@ -346,3 +346,93 @@
   .la-zip-welcome-layout .rl-tab,
   .la-zip-welcome-layout .la-aside { transition: none; }
 }
+
+/* Exact reading-header and progress treatment from the supplied JSX reference. */
+.la-zip-welcome-layout .la-original-progress-card {
+  border: 0 !important;
+  border-radius: 999px !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+  background: var(--card) !important;
+  padding: .3rem .8rem !important;
+  gap: .55rem !important;
+}
+.la-zip-welcome-layout .la-original-progress-card svg { width: 1.6rem !important; height: 1.6rem !important; }
+.la-zip-welcome-layout #read-progress-metric {
+  color: var(--fg) !important;
+  background: transparent !important;
+  border: 0 !important;
+  padding: 0 !important;
+  font-size: 1.05rem !important;
+  font-weight: 800 !important;
+  letter-spacing: .01em;
+  line-height: 1.1 !important;
+  white-space: nowrap;
+}
+.la-zip-welcome-layout #header-ring-progress { stroke: var(--pri) !important; }
+.la-zip-welcome-layout #global-read-bar {
+  background: var(--pri) !important;
+  background-image: none !important;
+  box-shadow: 0 0 7px color-mix(in oklab, var(--pri) 22%, transparent);
+}
+.la-zip-welcome-layout .la-original-global-read-track { background: color-mix(in oklab, var(--pri) 13%, var(--bg)); }
+.la-zip-welcome-layout #la-main::-webkit-scrollbar,
+.la-zip-welcome-layout .rl-al::-webkit-scrollbar { width: 6px; height: 6px; }
+.la-zip-welcome-layout #la-main::-webkit-scrollbar-track,
+.la-zip-welcome-layout .rl-al::-webkit-scrollbar-track { background: transparent; }
+.la-zip-welcome-layout #la-main::-webkit-scrollbar-thumb,
+.la-zip-welcome-layout .rl-al::-webkit-scrollbar-thumb {
+  border: 0;
+  border-radius: 999px;
+  background: color-mix(in oklab, var(--pri) 24%, transparent);
+}
+.la-zip-welcome-layout #la-main.is-scrolling::-webkit-scrollbar-thumb,
+.la-zip-welcome-layout .rl-al.is-scrolling::-webkit-scrollbar-thumb {
+  background: var(--pri);
+}
+.la-zip-welcome-layout #la-main,
+.la-zip-welcome-layout .rl-al { scrollbar-width: thin; scrollbar-color: color-mix(in oklab, var(--pri) 28%, transparent) transparent; }
+.la-zip-welcome-layout #la-main.is-scrolling,
+.la-zip-welcome-layout .rl-al.is-scrolling { scrollbar-color: var(--pri) transparent; }
+
+#audio-modal-backdrop { z-index: 80 !important; }
+#audio-capsule {
+  color: var(--foreground) !important;
+  background: var(--card) !important;
+  border-color: var(--border) !important;
+  box-shadow: 0 8px 24px rgba(0,0,0,.16) !important;
+}
+#capsule-menu-trigger,
+#capsule-menu-trigger > div,
+#capsule-menu-trigger .text-foreground { color: var(--foreground) !important; }
+#capsule-quick-toggle,
+#audio-btn-play {
+  color: var(--primary-foreground, #fff) !important;
+  background: var(--primary) !important;
+  border-color: var(--primary) !important;
+}
+#audio-drawer {
+  color: var(--foreground) !important;
+  background: var(--card) !important;
+  border-color: var(--border) !important;
+  opacity: 1 !important;
+  box-shadow: 0 18px 55px rgba(0,0,0,.24) !important;
+}
+#audio-drawer button,
+#audio-drawer label,
+#audio-drawer .text-foreground { color: var(--foreground) !important; }
+#audio-drawer #audio-rate {
+  color: var(--foreground) !important;
+  background: var(--background) !important;
+  border-color: var(--border) !important;
+}
+#audio-drawer #audio-rate option { color: var(--foreground); background: var(--card); }
+#audio-drawer #audio-scrubber { accent-color: var(--primary) !important; }
+#audio-drawer button:focus-visible,
+#audio-drawer select:focus-visible,
+#audio-drawer input:focus-visible { outline-color: var(--primary) !important; }
+@media (min-width: 1024px) {
+  .la-zip-welcome-layout .la-original-progress-card { padding: .4rem 1rem !important; }
+  .la-zip-welcome-layout .la-original-progress-card svg { width: 1.9rem !important; height: 1.9rem !important; }
+  .la-zip-welcome-layout #read-progress-metric { font-size: 1.2rem !important; }
+}
