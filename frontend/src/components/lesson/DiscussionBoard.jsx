@@ -55,7 +55,7 @@ function ReplyBox({ onSubmit, onCancel, isLoading, zipMode = false }) {
   };
   return (
     <form onSubmit={submit} className={cn("ml-11 mt-3 space-y-2", zipMode && "rb")}>
-      <textarea value={text} onChange={e => setText(e.target.value)}
+      <textarea id={zipMode ? "dtext" : undefined} value={text} onChange={e => setText(e.target.value)}
         placeholder="Write a reply…" rows={2}
         className={cn("w-full rounded-xl border border-input bg-background px-3 py-2 text-sm resize-none outline-none focus:ring-2 focus:ring-primary/20", zipMode && "rb-text")} />
       <div className={cn("flex gap-2 justify-end", zipMode && "br")}>
@@ -108,7 +108,7 @@ function DiscussionPost({ post, courseId, lessonId, user, onDelete, onReply, rea
           <Pin className="h-3 w-3" /> Pinned
         </div>
       )}
-      <div className={cn("flex gap-3", zipMode && "rp-b")}>
+      <div className={cn("flex gap-3", zipMode && "rd-fr")}>
         <Avatar name={post.user_name} role={post.user_role} zipMode={zipMode} />
         <div className={cn("flex-1 min-w-0", zipMode && "rp-c")}>
           <div className={cn("flex items-center gap-2 mb-1 flex-wrap", zipMode && "rp-m")}>
@@ -184,7 +184,8 @@ function DiscussionPost({ post, courseId, lessonId, user, onDelete, onReply, rea
   );
 }
 
-export function DiscussionBoard({ courseId, lessonId, readOnly = false, initialPosts = EMPTY_DISCUSSIONS }) {
+export function DiscussionBoard({ courseId, lessonId, readOnly = false, initialPosts = EMPTY_DISCUSSIONS, layoutVariant = 'default' }) {
+  const zipMode = layoutVariant === 'zip-welcome';
   const { user, isAuthenticated } = useAuth();
   const [posts, setPosts]   = useState(() => (readOnly ? initialPosts : []));
   const [loading, setLoading] = useState(true);
@@ -243,28 +244,28 @@ export function DiscussionBoard({ courseId, lessonId, readOnly = false, initialP
   const totalCount = posts.length + posts.reduce((a, p) => a + (p.replies?.length || 0), 0);
 
   return (
-    <div className="space-y-6">
-      <div className="flex items-center justify-between">
+    <div className={cn("space-y-6", zipMode && "rd")}>
+      <div className={cn("flex items-center justify-between", zipMode && "rd-h")}>
         <h3 className="font-bold text-lg flex items-center gap-2">
           <MessageSquare className="h-5 w-5 text-primary" />
           Discussion
-          {totalCount > 0 && <span className="text-sm font-normal text-muted-foreground ml-1">({totalCount})</span>}
+          {totalCount > 0 && <span id={zipMode ? "dcount" : undefined} className="text-sm font-normal text-muted-foreground ml-1">({totalCount})</span>}
         </h3>
       </div>
 
       {!readOnly && isAuthenticated ? (
-        <form onSubmit={handlePost} className="space-y-3">
-          <div className={cn("flex gap-3", zipMode && "rp-b")}>
-            <Avatar name={user?.name} role={user?.role} size="md" />
-            <textarea value={text} onChange={e => setText(e.target.value)}
+        <form onSubmit={handlePost} className={cn("space-y-3", zipMode && "rd-form")}>
+          <div className={cn("flex gap-3", zipMode && "rd-fr")}>
+            <Avatar name={user?.name} role={user?.role} size="md" zipMode={zipMode} />
+            <textarea id={zipMode ? "dtext" : undefined} value={text} onChange={e => setText(e.target.value)}
               placeholder="Ask a question or share your thoughts about this lesson…"
               rows={3} maxLength={2000}
-              className="flex-1 rounded-xl border border-input bg-background px-4 py-3 text-sm resize-none outline-none focus:ring-2 focus:ring-primary/20 transition-all" />
+              className={cn("flex-1 rounded-xl border border-input bg-background px-4 py-3 text-sm resize-none outline-none focus:ring-2 focus:ring-primary/20 transition-all", zipMode && "rd-textarea")} />
           </div>
-          {error && <p className="text-xs text-destructive ml-11">{error}</p>}
-          <div className="flex items-center justify-between ml-11">
-            <span className="text-xs text-muted-foreground">{text.length}/2000</span>
-            <button type="submit" disabled={!text.trim() || posting}
+          {error && <p className={cn("text-xs text-destructive ml-11", zipMode && "rd-error")}>{error}</p>}
+          <div className={cn("flex items-center justify-between ml-11", zipMode && "rd-fb")}>
+            <span id={zipMode ? "dlen" : undefined} className="text-xs text-muted-foreground">{text.length}/2000</span>
+            <button id={zipMode ? "dpost" : undefined} type="submit" disabled={!text.trim() || posting}
               className="flex items-center gap-2 bg-primary text-primary-foreground font-bold px-5 py-2 rounded-xl text-sm disabled:opacity-50 hover:bg-primary/90 transition-all active:scale-95">
               {posting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
               Post
@@ -284,16 +285,16 @@ export function DiscussionBoard({ courseId, lessonId, readOnly = false, initialP
       {loading ? (
         <div className="flex justify-center py-10"><Loader2 className="h-6 w-6 animate-spin text-primary/50" /></div>
       ) : posts.length === 0 ? (
-        <div className="text-center py-12 border border-dashed border-border rounded-xl">
+        <div className={cn("text-center py-12 border border-dashed border-border rounded-xl", zipMode && "rd-empty")}>
           <MessageSquare className="h-10 w-10 text-muted-foreground/30 mx-auto mb-3" />
           <p className="font-semibold text-sm">No discussions yet</p>
           <p className="text-xs text-muted-foreground mt-1">Be the first to ask a question!</p>
         </div>
       ) : (
-        <div className="space-y-4 max-h-[700px] overflow-y-auto pr-2">
+        <div className={cn("space-y-4 max-h-[700px] overflow-y-auto pr-2", zipMode && "rd-posts")}>
           {posts.map(post => (
             <DiscussionPost key={post.id} post={post} courseId={courseId} lessonId={lessonId}
-              user={user} onDelete={handleDelete} onReply={handleReply} readOnly={readOnly} />
+              user={user} onDelete={handleDelete} onReply={handleReply} readOnly={readOnly} zipMode={zipMode} />
           ))}
         </div>
       )}
