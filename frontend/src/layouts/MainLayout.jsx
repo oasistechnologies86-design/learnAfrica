@@ -7,7 +7,7 @@ export default function MainLayout() {
   // Lesson pages (student lessons and instructor preview) are a focused learning
   // environment — hide the marketing footer there so the page ends at the
   // bottom navigation bar.
-  const hideFooter = /^\/learn\/course\/[^/]+\/lesson\//.test(pathname)
+  const hideFooter = /^\/learn\/course\/[^/]+\/(lesson|quiz)\//.test(pathname)
     || /^\/instructor\/preview\//.test(pathname);
 
   return (

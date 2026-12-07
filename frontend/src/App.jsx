@@ -249,12 +249,12 @@ function AppRoutes() {
           element={<ProtectedRoute allowedRoles={['instructor','admin','superadmin']}><PreviewCoursePage /></ProtectedRoute>} />
         <Route path="learn/course/:courseId/lesson/:lessonId"
           element={<StudentOnlyRoute><LessonPage /></StudentOnlyRoute>} />
-      </Route>
-
-      {/* Quiz pages use DashboardLayout (navbar + container) ── */}
-      <Route path="learn" element={<StudentOnlyRoute><DashboardLayout /></StudentOnlyRoute>}>
-        <Route path="course/:courseId/quiz/:lessonId"         element={<QuizPage />} />
-        <Route path="course/:courseId/quiz/:lessonId/results" element={<QuizResultsPage />} />
+        {/* Quizzes share the lesson shell: navbar on top, fixed viewport height,
+            contents sidebar + independently scrolling quiz pane. */}
+        <Route path="learn/course/:courseId/quiz/:lessonId"
+          element={<StudentOnlyRoute><QuizPage /></StudentOnlyRoute>} />
+        <Route path="learn/course/:courseId/quiz/:lessonId/results"
+          element={<StudentOnlyRoute><QuizResultsPage /></StudentOnlyRoute>} />
       </Route>
 
       {/* ── Instructor (instructor + admin only) ── */}

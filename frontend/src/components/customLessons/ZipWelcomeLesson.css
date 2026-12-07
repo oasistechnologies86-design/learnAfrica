@@ -285,12 +285,6 @@
 .la-zip-welcome-layout .la-zip-welcome-finish h2 { font-size: 1.65rem; }
 .la-zip-welcome-layout .custom-lesson-completion { max-width: 900px; margin-left: auto; margin-right: auto; }
 
-#audio-dock-container {
-  position: fixed;
-  right: 1rem;
-  bottom: 5.5rem;
-  z-index: 48;
-}
 #audio-capsule { max-width: 100%; }
 #audio-drawer { width: 100%; max-width: 320px; }
 @media (min-width: 1024px) {
@@ -314,13 +308,22 @@
   .la-zip-welcome-layout .rl-save { font-size: .75rem; }
   .la-zip-welcome-layout .custom-lesson-page.la-zip-welcome .la-original-journey-header { top: 0; height: 64px; }
   .la-zip-welcome-layout .la-head-inner { max-width: none; height: 64px; padding: 0 32px; }
-  .la-zip-welcome-layout .la-read-wrap { max-width: 900px; padding: 2.5rem 2rem 1.5rem; }
-  .la-zip-welcome-layout .custom-lesson-completion { max-width: 900px; }
-  #audio-dock-container { right: 21rem; bottom: 1.5rem; }
+  /* The reading column takes every pixel the sidebar leaves behind. The only
+     reserved strip is the audio dock's lane, so the player never covers text. */
+  .la-zip-welcome-layout .la-read-wrap {
+    max-width: none;
+    padding: 2.5rem calc(2rem + var(--la-dock-lane, 0px)) 1.5rem 2rem;
+  }
+  .la-zip-welcome-layout .custom-lesson-completion { max-width: none; }
   #audio-drawer { max-width: 320px; zoom: 1; }
 }
+/* Reserved lane for the floating audio dock: only where there is room for it
+   beside the reading column. Below 1280 the dock floats over the bottom edge. */
+@media (min-width: 1280px) {
+  .la-zip-welcome-layout { --la-dock-lane: 19rem; }
+}
 @media (min-width: 1600px) {
-  .la-zip-welcome-layout .la-read-wrap { max-width: 960px; }
+  .la-zip-welcome-layout { --la-dock-lane: 21rem; }
 }
 @media (min-width: 640px) {
   .la-zip-welcome-layout .rl-tbin { padding: 0 1.25rem; }
@@ -343,7 +346,7 @@
   .la-zip-welcome-layout .rl-pad { padding: 0 1rem 1.5rem; }
   .la-zip-welcome-layout .rl-wrap { padding: 2rem 0; }
   .la-zip-welcome-layout .custom-lesson-page.la-zip-welcome .la-original-journey-header { top: 7.5rem; }
-  .la-zip-welcome-layout .la-read-wrap { max-width: 720px; padding: 2.25rem 1.25rem 7rem; }
+  .la-zip-welcome-layout .la-read-wrap { max-width: none; padding: 2.25rem 1.25rem 9.5rem; }
   .la-zip-welcome-layout .rl-spacer { height: 6rem; }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -395,11 +398,6 @@
 .la-zip-welcome-layout .rl-al.is-scrolling::-webkit-scrollbar-thumb {
   background: var(--pri);
 }
-.la-zip-welcome-layout #la-main,
-.la-zip-welcome-layout .rl-al { scrollbar-width: thin; scrollbar-color: color-mix(in oklab, var(--pri) 28%, transparent) transparent; }
-.la-zip-welcome-layout #la-main.is-scrolling,
-.la-zip-welcome-layout .rl-al.is-scrolling { scrollbar-color: var(--pri) transparent; }
-
 #audio-modal-backdrop { z-index: 10050 !important; }
 #audio-capsule {
   color: var(--foreground) !important;
@@ -606,11 +604,6 @@
   .narrating .wave-bar-1,
   .narrating .wave-bar-2,
   .narrating .wave-bar-3 { animation: none; }
-}
-
-#audio-dock-container.is-docked-left { left: 1rem !important; right: auto !important; }
-@media (min-width: 1024px) {
-  #audio-dock-container.is-docked-left { left: 1rem !important; right: auto !important; bottom: 1.5rem !important; }
 }
 
 /* DiscussionBoard.jsx layout and post styling from the supplied React reference. */
@@ -856,8 +849,8 @@ html.dark .la-zip-welcome-layout #read-progress-metric { color: #fff; }
 .la-zip-welcome-layout #global-read-bar { height: 100%; background: var(--primary); transition: width .15s linear; }
 .la-zip-welcome-layout .la-read-wrap {
   width: 100%;
-  max-width: 720px;
-  margin: 0 auto;
+  max-width: none;
+  margin: 0;
   padding: 2.25rem 1.25rem 7rem;
 }
 @media (min-width: 640px) {
@@ -938,8 +931,7 @@ html.dark .la-zip-welcome-layout #read-progress-metric { color: #fff; }
 }
 .la-zip-welcome-layout #reading-column .lesson-sentence.is-active,
 .la-zip-welcome-layout #reading-column .custom-lesson-reading-active {
-  background: color-mix(in oklab, var(--primary) 10%, var(--background));
-  box-shadow: inset 2.5px 0 0 var(--primary);
+  background: color-mix(in oklab, var(--primary) 12%, transparent);
 }
 .la-zip-welcome-layout #reading-column ::selection { background: color-mix(in oklab, var(--primary) 22%, transparent); }
 
@@ -977,16 +969,6 @@ html.dark .la-zip-welcome-layout #read-progress-metric { color: #fff; }
 .la-zip-welcome-layout #journey-svg.is-walking:not(.is-done) .leg-b { animation: legSwingB .6s ease-in-out infinite; }
 
 /* Audio capsule and centered panel match the reference controls. */
-.la-zip-welcome-layout #audio-dock-container {
-  z-index: 70 !important;
-  right: 1.25rem;
-  bottom: 1.5rem;
-  left: auto;
-  max-width: min(calc(100vw - 2rem), 360px);
-  transition: right .3s ease, left .3s ease, bottom .3s ease;
-}
-.la-zip-welcome-layout #audio-dock-container.is-navigation-open { right: 21rem; }
-.la-zip-welcome-layout #audio-dock-container.is-docked-left { right: auto; left: 1.25rem; }
 .la-zip-welcome-layout #audio-capsule {
   max-width: 100%;
   border: 1px solid var(--border) !important;
@@ -1031,10 +1013,6 @@ html.dark .la-zip-welcome-layout #read-progress-metric { color: #fff; }
 .la-zip-welcome-layout #audio-drawer #sentence-list-toggle-btn,
 .la-zip-welcome-layout #audio-drawer #dock-corner-btn { color: var(--primary); }
 .la-zip-welcome-layout .la-reader-toast { z-index: 10060; }
-.la-zip-welcome-layout #la-main,
-.la-zip-welcome-layout .rl-al,
-.la-zip-welcome-layout #audio-drawer,
-.la-zip-welcome-layout #sentence-jump-drawer { scrollbar-width: thin; scrollbar-color: transparent transparent; }
 .la-zip-welcome-layout #la-main::-webkit-scrollbar,
 .la-zip-welcome-layout .rl-al::-webkit-scrollbar,
 .la-zip-welcome-layout #audio-drawer::-webkit-scrollbar,
@@ -1043,19 +1021,13 @@ html.dark .la-zip-welcome-layout #read-progress-metric { color: #fff; }
 .la-zip-welcome-layout .rl-al::-webkit-scrollbar-thumb,
 .la-zip-welcome-layout #audio-drawer::-webkit-scrollbar-thumb,
 .la-zip-welcome-layout #sentence-jump-drawer::-webkit-scrollbar-thumb { border-radius: 999px; background: transparent; }
-.la-zip-welcome-layout #la-main.is-scrolling,
-.la-zip-welcome-layout .rl-al.is-scrolling,
-.la-zip-welcome-layout #audio-drawer.is-scrolling { scrollbar-color: var(--primary) transparent; }
 .la-zip-welcome-layout #la-main.is-scrolling::-webkit-scrollbar-thumb,
 .la-zip-welcome-layout .rl-al.is-scrolling::-webkit-scrollbar-thumb,
 .la-zip-welcome-layout #audio-drawer.is-scrolling::-webkit-scrollbar-thumb { background: var(--primary); }
 @media (min-width: 1024px) {
   .la-zip-welcome-layout .la-original-journey-header { height: 64px; }
   .la-zip-welcome-layout .la-head-inner { height: 61px; }
-  .la-zip-welcome-layout #audio-dock-container { right: 21rem; bottom: 1.5rem; }
   .la-zip-welcome-layout #audio-drawer { max-width: 320px; zoom: 1; }
-  .la-zip-welcome-layout #audio-dock-container.is-docked-left { right: auto; left: 1.25rem; }
-  .la-zip-welcome-layout.contents-collapsed #audio-dock-container { right: 1.25rem; }
 }
 @media (max-width: 1023px) {
   .la-zip-welcome-layout { min-height: calc(100vh - 4rem); height: auto; overflow: visible; }
@@ -1068,11 +1040,8 @@ html.dark .la-zip-welcome-layout #read-progress-metric { color: #fff; }
   .la-zip-welcome-layout .la-original-progress-card { gap: .35rem; padding: .2rem .45rem; }
   .la-zip-welcome-layout .la-original-progress-card svg { width: 1.25rem; height: 1.25rem; }
   .la-zip-welcome-layout #read-progress-metric { font-size: .8rem; }
-  .la-zip-welcome-layout #audio-dock-container,
-  .la-zip-welcome-layout #audio-dock-container.is-navigation-open { right: .75rem; bottom: 5rem; left: auto; max-width: calc(100vw - 1.5rem); }
-  .la-zip-welcome-layout #audio-dock-container.is-docked-left { right: auto; left: .75rem; }
   .la-zip-welcome-layout #audio-drawer { max-width: min(100%, 320px); max-height: min(78dvh, 600px); zoom: 1; }
-  .la-zip-welcome-layout .la-read-wrap { max-width: 720px; padding: 1.75rem 1rem 7rem; }
+  .la-zip-welcome-layout .la-read-wrap { max-width: none; padding: 1.75rem 1rem 9.5rem; }
   .la-zip-welcome-layout .rl-pad.rl-wrap { padding: 1.5rem 1rem 1.5rem; }
 }
 @media (max-width: 380px) {
@@ -1105,17 +1074,6 @@ html.dark .la-zip-welcome-layout #read-progress-metric { color: #fff; }
 
 /* Audio UI is portalled to document.body, so these reference styles must be
    global rather than descendants of the lesson shell. IDs are ZIP-mode only. */
-#audio-dock-container {
-  position: fixed;
-  z-index: 10040 !important;
-  right: 1.25rem;
-  bottom: 1.5rem;
-  left: auto;
-  max-width: min(calc(100vw - 2rem), 360px);
-  transition: right .3s ease, left .3s ease, bottom .3s ease;
-}
-#audio-dock-container.is-navigation-open { right: 21rem; }
-#audio-dock-container.is-docked-left { right: auto; left: 1.25rem; }
 #audio-capsule {
   max-width: 100%;
   border: 1px solid var(--border) !important;
@@ -1150,16 +1108,7 @@ html.dark .la-zip-welcome-layout #read-progress-metric { color: #fff; }
   zoom: 1;
 }
 #audio-drawer #sentence-jump-drawer { max-height: 9rem; overflow-y: auto; overscroll-behavior: contain; }
-@media (min-width: 1024px) {
-  #audio-dock-container { right: 21rem; bottom: 1.5rem; }
-  #audio-dock-container:not(.is-navigation-open) { right: 1.25rem; }
-  #audio-dock-container.is-docked-left { right: auto; left: 1.25rem; }
-  #audio-drawer { max-width: 320px; zoom: 1; }
-}
 @media (max-width: 1023px) {
-  #audio-dock-container,
-  #audio-dock-container.is-navigation-open { right: .75rem; bottom: 5rem; left: auto; max-width: calc(100vw - 1.5rem); }
-  #audio-dock-container.is-docked-left { right: auto; left: .75rem; }
   #audio-drawer { max-width: min(100%, 320px); max-height: min(78dvh, 600px); zoom: 1; }
 }
 
@@ -1258,8 +1207,6 @@ html.dark .la-zip-welcome-layout #read-progress-metric { color: #fff; }
 }
 .la-zip-welcome-layout .la-original-journey-art { z-index: 1; }
 .la-zip-welcome-layout .la-original-progress-card { z-index: 4; }
-html:has(.la-zip-welcome-layout) { scrollbar-width: none; scrollbar-color: transparent transparent; }
-html:has(.la-zip-welcome-layout).is-scrolling { scrollbar-width: thin; scrollbar-color: var(--primary) transparent; }
 html:has(.la-zip-welcome-layout)::-webkit-scrollbar { width: 6px; height: 6px; }
 html:has(.la-zip-welcome-layout)::-webkit-scrollbar-thumb { border-radius: 999px; background: transparent; }
 html:has(.la-zip-welcome-layout).is-scrolling::-webkit-scrollbar-thumb { background: var(--primary); }
@@ -1300,20 +1247,34 @@ html.is-resizing .la-zip-welcome-layout *::after {
   width: 100%;
   height: 100%;
 }
-html.dark .la-zip-welcome-layout .la-original-dragon-art > svg,
-html.dark .la-zip-welcome-layout .la-original-journey-art > svg {
+/* Only the engraved dragon art is inverted for dark mode. The animated journey
+   keeps its own palette: inverting it washed the traveller and its lamp into the
+   banner, which is why the walker vanished. */
+html.dark .la-zip-welcome-layout .la-original-dragon-art > svg {
   filter: invert(.88) contrast(.95);
 }
+html.dark .la-zip-welcome-layout .la-original-journey-art > svg {
+  filter: none !important;
+  opacity: 1 !important;
+  visibility: visible !important;
+}
+html.dark .la-zip-welcome-layout #journey-svg .leg {
+  filter: drop-shadow(0 0 1px rgba(255,255,255,.12));
+}
+.la-zip-welcome-layout #journey-flag #flag-cloth path:first-child { fill: var(--pri) !important; }
+html.dark .la-zip-welcome-layout #journey-svg .star-tw { fill: #D6EBE0; }
 
 /* --- Megaphone rings once when the notice first enters view --- */
 .la-zip-welcome-layout #mega-icon.ring { animation: megaShake .8s ease-in-out both; }
 .la-zip-welcome-layout #mega-icon.ring .mega-arc { animation: megaArc .8s ease-out both; }
 .la-zip-welcome-layout #mega-icon.ring .mega-arc-2 { animation-delay: .15s; }
 
-/* --- Floating capsule + audio drawer geometry (rendered in a body portal) --- */
+/* --- Floating capsule + audio drawer geometry (rendered in a body portal) ---
+   Single source of truth for the dock position. The dock always sits inside the
+   lane reserved by the reading column, so it never covers lesson text. */
 #audio-dock-container {
   position: fixed;
-  right: 1rem;
+  right: 1.25rem;
   bottom: 5.5rem;
   left: auto;
   z-index: 10040;
@@ -1323,11 +1284,12 @@ html.dark .la-zip-welcome-layout .la-original-journey-art > svg {
   transition: right .3s ease, left .3s ease, bottom .3s ease;
 }
 #audio-dock-container:not(.is-docked-left) { align-items: flex-end; }
-#audio-dock-container.is-docked-left { right: auto; left: 1rem; align-items: flex-start; }
+#audio-dock-container.is-docked-left { right: auto; left: 1.25rem; align-items: flex-start; }
 #audio-dock-container.is-navigation-open {
   opacity: 1 !important;
   pointer-events: auto !important;
   transform: none !important;
+  right: calc(20rem + 1.25rem);
 }
 #audio-capsule { max-width: 100%; border-width: 2px !important; }
 html:not(.dark) #audio-capsule { border-color: var(--primary) !important; }
@@ -1335,9 +1297,8 @@ html.dark #audio-capsule { border-color: var(--border) !important; }
 #audio-drawer { width: 100%; max-width: 320px; zoom: 1 !important; }
 #audio-modal-backdrop { z-index: 10050; }
 @media (min-width: 1024px) {
-  #audio-dock-container { bottom: 1.5rem; right: 1rem; }
-  #audio-dock-container.is-navigation-open { right: 21rem; }
-  #audio-dock-container.is-docked-left { right: auto; left: 1rem; }
+  #audio-dock-container { bottom: 1.5rem; right: 1.25rem; }
+  #audio-dock-container.is-docked-left { right: auto; left: 1.25rem; }
   #audio-dock-container.is-drawer-open { display: none; }
 }
 @media (max-width: 1023px) {
@@ -1459,20 +1420,22 @@ html.dark #audio-capsule { border-color: var(--border) !important; }
   }
 }
 
-/* Active narration highlight: sentence-level tint with a brand left bar,
-   matching the reference rather than the app's outline fallback. */
+/* One narration highlight for every custom page: a LearnAfrica green wash that
+   leaves the text colour alone, so headings stay green instead of turning ink
+   black. No outline, no underline, no secondary shade. */
 ::highlight(custom-lesson-current-sentence) {
-  background-color: color-mix(in oklab, var(--pri) 14%, var(--bg));
-  color: var(--fg);
+  background-color: color-mix(in oklab, var(--pri) 14%, transparent);
 }
 html.dark ::highlight(custom-lesson-current-sentence) {
-  background-color: color-mix(in oklab, var(--pri) 22%, var(--bg));
+  background-color: color-mix(in oklab, var(--pri) 24%, transparent);
 }
 .la-zip-welcome-layout #reading-column .custom-lesson-reading-active {
-  border-radius: 2px;
+  border-radius: 3px;
   outline: none;
-  background-color: color-mix(in oklab, var(--pri) 14%, var(--bg));
-  box-shadow: inset 2.5px 0 0 var(--pri);
+  background-color: color-mix(in oklab, var(--pri) 14%, transparent);
+}
+html.dark .la-zip-welcome-layout #reading-column .custom-lesson-reading-active {
+  background-color: color-mix(in oklab, var(--pri) 24%, transparent);
 }
 
 /* --- Header metrics: reference base classes, then its desktop polish block --- */
@@ -1501,16 +1464,14 @@ html.dark ::highlight(custom-lesson-current-sentence) {
     height: 3.75rem !important;
     max-height: 3.75rem;
   }
-  .la-zip-welcome-layout .la-read-wrap { max-width: 900px; padding-left: 2rem; padding-right: 2rem; }
+  .la-zip-welcome-layout .la-read-wrap { padding-left: 2rem; padding-right: calc(2rem + var(--la-dock-lane, 0px)); }
   .la-zip-welcome-layout .la-original-progress-card { padding: .4rem 1rem; }
   .la-zip-welcome-layout .la-original-progress-card svg { width: 1.9rem; height: 1.9rem; }
   .la-zip-welcome-layout #read-progress-metric { font-size: 1.2rem; color: var(--fg); }
   html.dark .la-zip-welcome-layout #read-progress-metric { color: #fff; }
   #audio-drawer { max-width: 340px !important; zoom: 1.22; }
 }
-@media (min-width: 1600px) {
-  .la-zip-welcome-layout .la-read-wrap { max-width: 960px; }
-}
+
 
 @media (max-width: 520px) {
   .la-zip-welcome-layout .la-original-journey-art #journey-svg {
