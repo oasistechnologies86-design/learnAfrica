@@ -515,6 +515,7 @@ export default function CustomLessonFrame({
   return (
     <div className={`custom-lesson-page ${editorialMode ? 'la-editorial-lesson' : ''}`} data-custom-lesson-mode={mode}>
       <section className="la-original-journey-header" aria-label="Your lesson reading journey">
+        <div className="la-original-dragon-art" aria-hidden="true" dangerouslySetInnerHTML={{ __html: dragonHeaderOriginalSvg }} />
         <div className="la-original-journey-art" aria-hidden="true" dangerouslySetInnerHTML={{ __html: journeyOriginalSvg }} />
         <div className="la-original-progress-card" aria-live="polite">
           <svg className="la-original-progress-ring" viewBox="0 0 24 24" aria-hidden="true">
