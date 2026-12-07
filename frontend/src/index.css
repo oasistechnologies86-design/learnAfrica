@@ -1149,7 +1149,7 @@ button:disabled,
 }
 .la-prototype-flag {
   position:absolute; right:6%; bottom:4px; width:22px; height:38px;
-  color:#e1e9dc; transform-origin:5px 3px; animation:la-prototype-flag-wave 2.1s ease-in-out infinite;
+  color:#e1e9dc; transform-origin:5px 3px; animation:la-prototype-flag-wave 2.1s ease-in-out infinite; transition:bottom .7s ease;
 }
 .la-prototype-flag svg { width:100%; height:100%; fill:#7dbb79; stroke:currentColor; stroke-width:1.3; stroke-linejoin:round; }
 .la-prototype-journey__progress { padding:10px 14px 12px; }
