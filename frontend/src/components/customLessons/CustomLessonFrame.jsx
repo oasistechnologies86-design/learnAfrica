@@ -771,9 +771,24 @@ export default function CustomLessonFrame({
     } catch {
       if (speechStartTimerRef.current) window.clearTimeout(speechStartTimerRef.current);
       speechStartTimerRef.current = null;
-      setIsPlaying(false);
-      setIsPaused(false);
-      setReaderStatus('Audio could not start. Please try Play again.');
+      setReaderStatus('Following the lesson text. Speech audio could not start.');
+      const duration = Math.max(1500, (spokenText.length * 52) / Math.max(.75, rateRef.current));
+      speechFallbackTimerRef.current = window.setTimeout(() => {
+        speechFallbackTimerRef.current = null;
+        if (session !== sessionRef.current) return;
+        if (index + 1 < sentencesRef.current.length) {
+          const pauseMs = Math.round((sentence.kind === 'heading' ? 680 : sentence.kind === 'notice' ? 750 : 380) / Math.max(.75, rateRef.current));
+          speechPauseTimerRef.current = window.setTimeout(() => {
+            speechPauseTimerRef.current = null;
+            if (session === sessionRef.current) speakAt(index + 1, session);
+          }, pauseMs);
+        } else {
+          setIsPlaying(false);
+          setIsPaused(false);
+          setReaderStatus('Finished following the lesson text.');
+          showReaderToast('Finished reading the entire lesson');
+        }
+      }, duration);
     }
   }, [highlightSentence, showReaderToast]);
 
