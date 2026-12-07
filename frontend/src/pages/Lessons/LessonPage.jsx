@@ -451,7 +451,7 @@ export function LessonPage() {
   const mobileNavBtnClass = "rl-nb h-9 min-w-0 w-full px-1.5 sm:px-2 border-2 border-primary text-primary hover:bg-primary hover:text-primary-foreground transition-colors flex items-center justify-center gap-1 sm:gap-1.5 text-[10px] sm:text-xs font-semibold shadow-sm";
 
   return (
-    <div className={cn("la-lesson-workspace flex min-h-screen flex-col bg-background font-sans antialiased text-foreground lg:h-[calc(100dvh-4rem)] lg:min-h-0 lg:overflow-hidden", isEditorialWelcomeLesson && "la-editorial-lesson-layout la-zip-welcome-layout la-shell")}>
+    <div className={cn("la-lesson-workspace flex min-h-screen flex-col bg-background font-sans antialiased text-foreground lg:h-[calc(100dvh-4rem)] lg:min-h-0 lg:overflow-hidden", isEditorialWelcomeLesson && "la-zip-welcome-layout la-shell")}>
       <EngagementCheckinModal show={showCheckin} onContinue={confirmContinue} />
 
       {/* Lesson toolbar follows the mobile and desktop reference screenshots. */}
@@ -526,7 +526,7 @@ export function LessonPage() {
       <div className="la-body flex flex-1 lg:overflow-hidden lg:min-h-0">
 
         {/* ── MAIN (scrollable) ── */}
-        <main id="la-main" className={cn("la-main la-lesson-reading-pane min-w-0 flex-1 overflow-visible px-4 sm:px-6 lg:px-8 py-6 lg:overflow-y-auto lg:overscroll-contain lg:min-h-0", isEditorialWelcomeLesson && "la-editorial-lesson-main")}>
+        <main id="la-main" className={cn("la-main la-lesson-reading-pane min-w-0 flex-1 overflow-visible px-4 sm:px-6 lg:px-8 py-6 lg:overflow-y-auto lg:overscroll-contain lg:min-h-0", false)}>
 
           {/* CUSTOM PAGE lesson - plug in a pre-built React component.
               For custom pages, we render the lesson meta (title + duration + completed
@@ -1078,7 +1078,7 @@ export function LessonPage() {
             keeping the lesson controls visible while the course contents scroll independently. */}
         <aside className={cn(
           cn('la-aside la-lesson-contents fixed right-0 bottom-0 z-50 w-full sm:w-80 border-l border-border bg-card transition-transform duration-300 lg:relative lg:inset-auto lg:z-30 lg:h-full lg:shrink-0', lesson.type === 'custom' ? 'top-[9.5rem]' : 'top-[6.75rem]'),
-          isEditorialWelcomeLesson && 'la-editorial-course-sidebar',
+          false,
           showSidebar ? 'translate-x-0' : 'translate-x-full',
           desktopContentsOpen ? 'lg:w-80 lg:translate-x-0' : 'lg:w-0 lg:translate-x-full lg:overflow-hidden lg:border-0'
         )}>
