@@ -450,11 +450,11 @@ export function LessonPage() {
   const mobileNavBtnClass = "h-9 min-w-0 w-full px-1.5 sm:px-2 border-2 border-primary text-primary hover:bg-primary hover:text-primary-foreground transition-colors flex items-center justify-center gap-1 sm:gap-1.5 text-[10px] sm:text-xs font-semibold shadow-sm";
 
   return (
-    <div className={cn("flex min-h-screen flex-col bg-background font-sans antialiased text-foreground lg:h-[calc(100dvh-4rem)] lg:min-h-0 lg:overflow-hidden", isEditorialWelcomeLesson && "la-editorial-lesson-layout")}>
+    <div className={cn("la-lesson-workspace flex min-h-screen flex-col bg-background font-sans antialiased text-foreground lg:h-[calc(100dvh-4rem)] lg:min-h-0 lg:overflow-hidden", isEditorialWelcomeLesson && "la-editorial-lesson-layout")}>
       <EngagementCheckinModal show={showCheckin} onContinue={confirmContinue} />
 
       {/* Lesson toolbar follows the mobile and desktop reference screenshots. */}
-      <header className="sticky top-16 z-[55] shrink-0 border-b border-border bg-background/95 shadow-sm backdrop-blur lg:relative lg:top-auto">
+      <header className="la-lesson-toolbar sticky top-16 z-[55] shrink-0 border-b border-border bg-background/95 shadow-sm backdrop-blur lg:relative lg:top-auto">
         <div className="mx-auto w-full max-w-[1600px] px-3 sm:px-5 lg:px-7">
           {/* Mobile: back arrow, centred lesson count/progress, contents icon. */}
           <div className="grid min-h-14 grid-cols-[40px_minmax(0,1fr)_40px] items-center gap-3 py-2 lg:hidden">
@@ -525,7 +525,7 @@ export function LessonPage() {
       <div className="flex flex-1 lg:overflow-hidden lg:min-h-0">
 
         {/* ── MAIN (scrollable) ── */}
-        <main className={cn("min-w-0 flex-1 overflow-visible px-4 sm:px-6 lg:px-8 py-6 lg:overflow-y-auto lg:overscroll-contain lg:min-h-0", isEditorialWelcomeLesson && "la-editorial-lesson-main")}>
+        <main className={cn("la-lesson-reading-pane min-w-0 flex-1 overflow-visible px-4 sm:px-6 lg:px-8 py-6 lg:overflow-y-auto lg:overscroll-contain lg:min-h-0", isEditorialWelcomeLesson && "la-editorial-lesson-main")}>
 
           {/* CUSTOM PAGE lesson - plug in a pre-built React component.
               For custom pages, we render the lesson meta (title + duration + completed
@@ -1076,7 +1076,7 @@ export function LessonPage() {
             On mobile this drawer starts below the global navigation and lesson toolbar,
             keeping the lesson controls visible while the course contents scroll independently. */}
         <aside className={cn(
-          'fixed right-0 bottom-0 top-[9rem] z-50 w-full sm:w-80 border-l border-border bg-card transition-transform duration-300 lg:relative lg:inset-auto lg:z-30 lg:h-full lg:shrink-0',
+          'la-lesson-contents fixed right-0 bottom-0 top-[9rem] z-50 w-full sm:w-80 border-l border-border bg-card transition-transform duration-300 lg:relative lg:inset-auto lg:z-30 lg:h-full lg:shrink-0',
           isEditorialWelcomeLesson && 'la-editorial-course-sidebar',
           showSidebar ? 'translate-x-0' : 'translate-x-full',
           desktopContentsOpen ? 'lg:w-80 lg:translate-x-0' : 'lg:w-0 lg:translate-x-full lg:overflow-hidden lg:border-0'
