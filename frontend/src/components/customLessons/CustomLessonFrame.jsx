@@ -996,17 +996,34 @@ export default function CustomLessonFrame({
     if (isPlaying) playFrom(currentSentenceRef.current);
   };
   const heroTitle = lesson?.title || 'Explore, understand and apply what you learn.';
-  const journeyHeaderContent = (
+  const dragonHeaderArt = (
+    <div className="la-original-dragon-art" aria-hidden="true" dangerouslySetInnerHTML={{ __html: dragonHeaderOriginalSvg }} />
+  );
+  const journeyArt = (
+    <div className="la-original-journey-art" aria-hidden="true" dangerouslySetInnerHTML={{ __html: journeyOriginalSvg }} />
+  );
+  const journeyProgressCard = (
+    <div className={`la-original-progress-card ${zipWelcomeMode ? 'la-pill' : ''}`} aria-live="polite">
+      <svg className="la-original-progress-ring" viewBox="0 0 24 24" aria-hidden="true">
+        <circle cx="12" cy="12" r="9.5" fill="none" stroke="currentColor" strokeWidth="2.5" className="la-original-ring-track" />
+        <circle id={zipWelcomeMode ? 'header-ring-progress' : 'la-original-ring-progress'} cx="12" cy="12" r="9.5" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeDasharray="59.69" strokeDashoffset="59.69" className="la-original-ring-value" />
+      </svg>
+      <span id={zipWelcomeMode ? 'read-progress-metric' : 'la-original-progress-metric'}>0% Read</span>
+    </div>
+  );
+  const journeyHeaderContent = zipWelcomeMode ? (
     <>
-      <div className="la-original-dragon-art" aria-hidden="true" dangerouslySetInnerHTML={{ __html: dragonHeaderOriginalSvg }} />
-      <div className="la-original-journey-art" aria-hidden="true" dangerouslySetInnerHTML={{ __html: journeyOriginalSvg }} />
-      <div className={`la-original-progress-card ${zipWelcomeMode ? 'la-pill' : ''}`} aria-live="polite">
-        <svg className="la-original-progress-ring" viewBox="0 0 24 24" aria-hidden="true">
-          <circle cx="12" cy="12" r="9.5" fill="none" stroke="currentColor" strokeWidth="2.5" className="la-original-ring-track" />
-          <circle id={zipWelcomeMode ? 'header-ring-progress' : 'la-original-ring-progress'} cx="12" cy="12" r="9.5" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeDasharray="59.69" strokeDashoffset="59.69" className="la-original-ring-value" />
-        </svg>
-        <span id={zipWelcomeMode ? 'read-progress-metric' : 'la-original-progress-metric'}>0% Read</span>
+      {dragonHeaderArt}
+      <div className="la-original-header-journey-row">
+        {journeyArt}
+        {journeyProgressCard}
       </div>
+    </>
+  ) : (
+    <>
+      {dragonHeaderArt}
+      {journeyArt}
+      {journeyProgressCard}
     </>
   );
 
