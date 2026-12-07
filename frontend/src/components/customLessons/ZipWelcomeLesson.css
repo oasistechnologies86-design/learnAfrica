@@ -216,6 +216,8 @@
   width: 100%;
   max-width: none;
   min-height: 0;
+  height: auto;
+  max-height: none;
   margin: 0;
   border: 0;
   border-radius: 0;
@@ -435,4 +437,46 @@
   .la-zip-welcome-layout .la-original-progress-card { padding: .4rem 1rem !important; }
   .la-zip-welcome-layout .la-original-progress-card svg { width: 1.9rem !important; height: 1.9rem !important; }
   .la-zip-welcome-layout #read-progress-metric { font-size: 1.2rem !important; }
+}
+
+.la-zip-welcome-layout .la-zip-welcome-notice {
+  display: flex;
+  align-items: flex-start;
+  gap: 1rem;
+  margin-top: 2rem;
+  padding: 1rem 1.25rem;
+  border: 1px solid color-mix(in oklab, #dc2626 25%, transparent);
+  border-left: 4px solid #dc2626;
+  border-radius: 1rem;
+  background: color-mix(in oklab, #fef2f2 92%, var(--bg));
+  box-shadow: 0 2px 12px rgba(185,28,28,.06);
+  color: #991b1b;
+}
+.la-zip-welcome-layout .la-zip-welcome-notice-icon {
+  display: flex;
+  width: 3rem;
+  height: 3rem;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  margin-top: .125rem;
+  border-radius: .75rem;
+  background: #dc2626;
+  color: #fff;
+}
+.la-zip-welcome-layout .la-zip-welcome-notice-icon svg { width: 1.5rem; height: 1.5rem; }
+.la-zip-welcome-layout .la-zip-welcome-notice p { margin: 0; font-size: .875rem; line-height: 1.65; font-weight: 500; color: #991b1b; }
+.la-zip-welcome-layout .la-zip-welcome-notice strong { color: #7f1d1d; font-weight: 800; }
+.la-zip-welcome-layout .la-zip-welcome-notice a { color: #7f1d1d; font-weight: 800; text-decoration: underline; text-underline-offset: 2px; }
+.dark .la-zip-welcome-layout .la-zip-welcome-notice {
+  border-color: color-mix(in oklab, #ef4444 35%, transparent);
+  background: color-mix(in oklab, #450a0a 55%, var(--bg));
+  color: #fecaca;
+}
+.dark .la-zip-welcome-layout .la-zip-welcome-notice p { color: #fecaca; }
+.dark .la-zip-welcome-layout .la-zip-welcome-notice strong,
+.dark .la-zip-welcome-layout .la-zip-welcome-notice a { color: #fee2e2; }
+@media (max-width: 480px) {
+  .la-zip-welcome-layout .la-zip-welcome-notice { gap: .75rem; padding: .875rem; }
+  .la-zip-welcome-layout .la-zip-welcome-notice-icon { width: 2.5rem; height: 2.5rem; }
 }
