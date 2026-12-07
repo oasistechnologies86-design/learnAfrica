@@ -242,11 +242,11 @@ export default function CustomLessonFrame({
           walkTimer = window.setTimeout(() => svg.classList.remove('is-walking'), 720);
         }
       }
-      const ring = frame?.querySelector('#header-ring-progress');
+      const ring = frame?.querySelector(zipWelcomeMode ? '#header-ring-progress' : '#la-original-ring-progress');
       if (ring) ring.style.strokeDashoffset = String((59.69 - (rounded / 100) * 59.69).toFixed(2));
-      const metric = frame?.querySelector('#read-progress-metric');
+      const metric = frame?.querySelector(zipWelcomeMode ? '#read-progress-metric' : '#la-original-progress-metric');
       if (metric) metric.textContent = `${rounded}% Read`;
-      const progressBar = frame?.querySelector('#global-read-bar');
+      const progressBar = frame?.querySelector(zipWelcomeMode ? '#global-read-bar' : '.la-original-global-read-track > span');
       if (progressBar) progressBar.style.width = `${pct.toFixed(2)}%`;
     };
     const container = getScrollContainer();
@@ -534,23 +534,37 @@ export default function CustomLessonFrame({
     if (isPlaying) playFrom(currentSentenceRef.current);
   };
   const heroTitle = lesson?.title || 'Explore, understand and apply what you learn.';
+  const journeyHeaderContent = (
+    <>
+      <div className="la-original-dragon-art" aria-hidden="true" dangerouslySetInnerHTML={{ __html: dragonHeaderOriginalSvg }} />
+      <div className="la-original-journey-art" aria-hidden="true" dangerouslySetInnerHTML={{ __html: journeyOriginalSvg }} />
+      <div className={`la-original-progress-card ${zipWelcomeMode ? 'la-pill' : ''}`} aria-live="polite">
+        <svg className="la-original-progress-ring" viewBox="0 0 24 24" aria-hidden="true">
+          <circle cx="12" cy="12" r="9.5" fill="none" stroke="currentColor" strokeWidth="2.5" className="la-original-ring-track" />
+          <circle id={zipWelcomeMode ? 'header-ring-progress' : 'la-original-ring-progress'} cx="12" cy="12" r="9.5" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeDasharray="59.69" strokeDashoffset="59.69" className="la-original-ring-value" />
+        </svg>
+        <span id={zipWelcomeMode ? 'read-progress-metric' : 'la-original-progress-metric'}>0% Read</span>
+      </div>
+    </>
+  );
 
   return (
     <div className={`custom-lesson-page ${editorialMode ? 'la-editorial-lesson' : ''} ${zipWelcomeMode ? 'la-zip-welcome' : ''}`} data-custom-lesson-mode={mode}>
-      <header className="la-original-journey-header sticky top-0 z-30" aria-label="Your lesson reading journey">
-        <div className="la-head-inner">
-          <div className="la-original-dragon-art" aria-hidden="true" dangerouslySetInnerHTML={{ __html: dragonHeaderOriginalSvg }} />
-          <div className="la-original-journey-art" aria-hidden="true" dangerouslySetInnerHTML={{ __html: journeyOriginalSvg }} />
-          <div className="la-original-progress-card la-pill" aria-live="polite">
-            <svg className="la-original-progress-ring" viewBox="0 0 24 24" aria-hidden="true">
-              <circle cx="12" cy="12" r="9.5" fill="none" stroke="currentColor" strokeWidth="2.5" className="la-original-ring-track" />
-              <circle id="header-ring-progress" cx="12" cy="12" r="9.5" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeDasharray="59.69" strokeDashoffset="59.69" className="la-original-ring-value" />
-            </svg>
-            <span id="read-progress-metric">0% Read</span>
+      {zipWelcomeMode ? (
+        <header className="la-original-journey-header sticky top-0 z-30" aria-label="Your lesson reading journey">
+          <div className="la-head-inner">
+            {journeyHeaderContent}
           </div>
-        </div>
-        <div className="la-original-global-read-track" aria-hidden="true"><span id="global-read-bar" /></div>
-      </header>
+          <div className="la-original-global-read-track" aria-hidden="true"><span id="global-read-bar" /></div>
+        </header>
+      ) : (
+        <>
+          <section className="la-original-journey-header" aria-label="Your lesson reading journey">
+            {journeyHeaderContent}
+          </section>
+          <div className="la-original-global-read-track" aria-hidden="true"><span /></div>
+        </>
+      )}
       {!editorialMode && (
         <header className="la-custom-lesson-heading">
           <span>READ</span>
