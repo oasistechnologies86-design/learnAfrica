@@ -159,6 +159,20 @@ export default function CustomLessonFrame({
 
 
   React.useEffect(() => {
+    if (!readerExpanded || typeof document === 'undefined') return undefined;
+    const previousOverflow = document.body.style.overflow;
+    const onKeyDown = event => {
+      if (event.key === 'Escape') setReaderExpanded(false);
+    };
+    document.body.style.overflow = 'hidden';
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      window.removeEventListener('keydown', onKeyDown);
+    };
+  }, [readerExpanded]);
+
+  React.useEffect(() => {
     const article = readingRef.current;
     if (!article) return undefined;
     let lastJourneyX = null;
