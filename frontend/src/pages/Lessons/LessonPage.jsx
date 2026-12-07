@@ -1076,7 +1076,7 @@ export function LessonPage() {
             On mobile this drawer starts below the global navigation and lesson toolbar,
             keeping the lesson controls visible while the course contents scroll independently. */}
         <aside className={cn(
-          'la-lesson-contents fixed right-0 bottom-0 top-[9rem] z-50 w-full sm:w-80 border-l border-border bg-card transition-transform duration-300 lg:relative lg:inset-auto lg:z-30 lg:h-full lg:shrink-0',
+          cn('la-lesson-contents fixed right-0 bottom-0 z-50 w-full sm:w-80 border-l border-border bg-card transition-transform duration-300 lg:relative lg:inset-auto lg:z-30 lg:h-full lg:shrink-0', lesson.type === 'custom' ? 'top-[9.5rem]' : 'top-[6.75rem]'),
           isEditorialWelcomeLesson && 'la-editorial-course-sidebar',
           showSidebar ? 'translate-x-0' : 'translate-x-full',
           desktopContentsOpen ? 'lg:w-80 lg:translate-x-0' : 'lg:w-0 lg:translate-x-full lg:overflow-hidden lg:border-0'
