@@ -146,7 +146,6 @@ export default function CustomLessonFrame({
   const preferredVoiceRef = React.useRef(null);
   const sentenceDrawerRef = React.useRef(null);
   const readerToastTimerRef = React.useRef(null);
-  const wasPlayingBeforeSeekRef = React.useRef(false);
   const zipWelcomeMode = variant === 'zip-welcome';
   const editorialMode = variant === 'editorial';
   const hideLessonHero = editorialMode || zipWelcomeMode;
@@ -157,7 +156,7 @@ export default function CustomLessonFrame({
   const [currentSentence, setCurrentSentence] = React.useState(0);
   const [isPlaying, setIsPlaying] = React.useState(false);
   const [isPaused, setIsPaused] = React.useState(false);
-  const [speechSupported, setSpeechSupported] = React.useState(false);
+  const [speechSupported, setSpeechSupported] = React.useState(true);
   const [savedPosition, setSavedPosition] = React.useState(false);
   const [readerStatus, setReaderStatus] = React.useState('Ready to read.');
   const [readerExpanded, setReaderExpanded] = React.useState(false);
@@ -824,9 +823,11 @@ export default function CustomLessonFrame({
       sessionRef.current += 1;
       if (speechStartTimerRef.current) window.clearTimeout(speechStartTimerRef.current);
       if (speechPauseTimerRef.current) window.clearTimeout(speechPauseTimerRef.current);
+      if (speechFallbackTimerRef.current) window.clearTimeout(speechFallbackTimerRef.current);
       speechStartTimerRef.current = null;
       speechPauseTimerRef.current = null;
-      if (typeof window !== 'undefined' && window.speechSynthesis) window.speechSynthesis.cancel();
+      speechFallbackTimerRef.current = null;
+      if (typeof window !== 'undefined') window.speechSynthesis?.cancel();
       clearSentenceHighlight();
     };
   }, [lesson?.id, storageKey, clearSentenceHighlight, highlightSentence]);
@@ -912,7 +913,7 @@ export default function CustomLessonFrame({
     playFrom(currentSentenceRef.current);
   };
   const handlePause = () => {
-    if (!isPlaying || !window.speechSynthesis) return;
+    if (!isPlaying) return;
     // Invalidate callbacks from the old utterance before cancelling it.
     // Resume will speak the current sentence again, so progress is not lost.
     sessionRef.current += 1;
@@ -920,7 +921,9 @@ export default function CustomLessonFrame({
     if (speechPauseTimerRef.current) window.clearTimeout(speechPauseTimerRef.current);
     speechStartTimerRef.current = null;
     speechPauseTimerRef.current = null;
-    window.speechSynthesis.cancel();
+    if (speechFallbackTimerRef.current) window.clearTimeout(speechFallbackTimerRef.current);
+    speechFallbackTimerRef.current = null;
+    window.speechSynthesis?.cancel();
     setIsPlaying(false);
     setIsPaused(true);
     setReaderStatus('Paused. Press Resume to continue from this sentence.');
@@ -944,7 +947,6 @@ export default function CustomLessonFrame({
     scrollSentenceIntoView(next);
     if (isPlaying) playFrom(next);
   };
-  const finishSeek = () => { wasPlayingBeforeSeekRef.current = false; };
   const handleRateChange = (event) => {
     const nextRate = Number(event.target.value);
     rateRef.current = nextRate;
