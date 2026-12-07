@@ -1288,3 +1288,11 @@ button:disabled,
   .la-custom-lesson-heading { margin-bottom:1rem; padding-bottom:.9rem; }
   .la-custom-lesson-heading h1 { font-size:1.45rem; }
 }
+
+.la-audio-sentence-nav { display:grid; grid-template-columns:1fr 1fr; gap:7px; margin-top:8px; }
+.la-audio-sentence-nav button {
+  min-height:30px; padding:5px 7px; border:1px solid var(--border);
+  border-radius:7px; background:var(--background); color:var(--foreground);
+  font-size:9px; font-weight:700;
+}
+.la-audio-sentence-nav button:disabled { opacity:.38; cursor:not-allowed; }
