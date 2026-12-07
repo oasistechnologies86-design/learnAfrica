@@ -583,6 +583,30 @@ export function LessonPage() {
                         </CustomLessonFrame>
                       );
                     })()}
+                    {/* Custom-reader desktop navigation mirrors the reference footer.
+                        Completion remains inside CustomLessonFrame at the end of the reading. */}
+                    <nav className="hidden lg:flex w-full max-w-[900px] mx-auto items-center justify-between gap-4 px-8 pb-8"
+                      aria-label="Lesson navigation">
+                      <div className="flex flex-1 justify-start">
+                        {prevLesson ? (
+                          <Link to={`/learn/course/${courseId}/lesson/${prevLesson.id}`}>
+                            <Button type="button" variant="outline" className="h-10 gap-2 border-2 border-primary px-4 text-sm">
+                              <ChevronLeft className="h-4 w-4" />
+                              Previous
+                            </Button>
+                          </Link>
+                        ) : <span aria-hidden="true" />}
+                      </div>
+                      <div className="flex flex-1 justify-end">
+                        <Button type="button" variant="outline" className="h-10 gap-2 px-4 text-sm"
+                          onClick={() => nextLesson && navigate(`/learn/course/${courseId}/lesson/${nextLesson.id}`)}
+                          disabled={!currentLessonFinished || !nextLesson}
+                          aria-label={nextLesson ? `Next lesson: ${nextLesson.title}` : "No next lesson"}>
+                          Next
+                          <ChevronRight className="h-4 w-4" />
+                        </Button>
+                      </div>
+                    </nav>
                   </div>
                 ) : (
                   <Card className="p-6 border-warning/40 bg-warning/5">
