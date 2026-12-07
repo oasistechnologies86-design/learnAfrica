@@ -1296,3 +1296,12 @@ button:disabled,
   font-size:9px; font-weight:700;
 }
 .la-audio-sentence-nav button:disabled { opacity:.38; cursor:not-allowed; }
+
+.la-audio-reader-panel .custom-lesson-reader-speed {
+  display:flex; align-items:center; justify-content:space-between; gap:10px;
+  margin-top:10px; color:var(--muted-foreground); font-size:10px;
+}
+.la-audio-reader-panel .custom-lesson-reader-speed select {
+  max-width:155px; min-height:28px; padding:4px 8px; border:1px solid var(--border);
+  border-radius:7px; color:var(--foreground); background:var(--background); font-size:10px;
+}
