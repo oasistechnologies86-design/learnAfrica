@@ -14,7 +14,6 @@ import { Card } from '@/components/common/Card';
 import { cn } from '@/lib/utils';
 import { useAuth } from '@/context/AuthContext';
 import { DiscussionBoard } from '@/components/lesson/DiscussionBoard';
-import ReferenceJourney from '@/components/lesson/ReferenceJourney';
 import { API_BASE, parseErr } from '@/lib/api';
 import { RichTextViewer } from '@/components/common/RichTextEditor';
 import { formatHMS, formatDuration } from '@/components/common/TimePicker';
@@ -148,11 +147,11 @@ function SidebarContent({ sections, allLessons, lessonId, courseId, onClose }) {
           <div key={sec.id}>
             {/* Section header */}
             <button onClick={() => toggle(sec.id)}
-              className="w-full flex items-center gap-2 px-2 py-2 rounded-lg hover:bg-accent/50 transition-colors text-left">
+              className="rl-sec w-full flex items-center gap-2 px-2 py-2 rounded-lg hover:bg-accent/50 transition-colors text-left">
               <FolderOpen className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
-              <span className="flex-1 text-xs font-bold text-foreground truncate">{sec.title}</span>
-              <span className="text-2xs text-muted-foreground shrink-0">{doneCount}/{secLessons.length}</span>
-              <ChevronRight className={cn('h-3 w-3 text-muted-foreground/60 shrink-0 transition-transform', isOpen && 'rotate-90')} />
+              <span className="tt2 flex-1 text-xs font-bold text-foreground truncate">{sec.title}</span>
+              <span className="ct text-2xs text-muted-foreground shrink-0">{doneCount}/{secLessons.length}</span>
+              <ChevronRight className={cn('chev h-3 w-3 text-muted-foreground/60 shrink-0 transition-transform', isOpen && 'rot rotate-90')} />
             </button>
 
             {isOpen && secLessons.map((l) => {
@@ -167,14 +166,14 @@ function SidebarContent({ sections, allLessons, lessonId, courseId, onClose }) {
                   to={isLocked ? '#' : link(l)}
                   onClick={e => { if (isLocked) e.preventDefault(); else onClose?.(); }}
                   className={cn(
-                    'flex items-center gap-3 rounded-xl p-3 text-sm transition-all group ml-4',
-                    isCurrent  ? 'bg-primary text-primary-foreground shadow-lg'
-                      : isLocked ? 'opacity-50 cursor-not-allowed'
+                    'rl-row flex items-center gap-3 rounded-xl p-3 text-sm transition-all group ml-4',
+                    isCurrent  ? 'cur bg-primary text-primary-foreground shadow-lg'
+                      : isLocked ? 'lock opacity-50 cursor-not-allowed'
                       : 'hover:bg-accent'
                   )}>
                   <div className={cn(
-                    'flex h-7 w-7 items-center justify-center rounded-full shrink-0 text-xs font-black transition-colors',
-                    isDone     ? 'bg-success text-white'
+                    'n flex h-7 w-7 items-center justify-center rounded-full shrink-0 text-xs font-black transition-colors',
+                    isDone     ? 'dn bg-success text-white'
                       : isCurrent ? 'bg-white text-primary'
                       : 'bg-muted group-hover:bg-background'
                   )}>
@@ -183,10 +182,10 @@ function SidebarContent({ sections, allLessons, lessonId, courseId, onClose }) {
                       : isQuiz   ? <HelpCircle className="h-3.5 w-3.5" />
                       : gIdx + 1}
                   </div>
-                  <div className="flex-1 min-w-0">
-                    <p className="truncate font-bold tracking-tight leading-tight">{l.title}</p>
+                  <div className="tx flex-1 min-w-0">
+                    <p className="t truncate font-bold tracking-tight leading-tight">{l.title}</p>
                     {isQuiz && (
-                      <p className={cn('text-2xs mt-0.5 font-medium opacity-70',
+                      <p className={cn('s text-2xs mt-0.5 font-medium opacity-70',
                         isCurrent ? 'text-primary-foreground' : 'text-muted-foreground')}>
                         {l.is_final ? 'Final Examination' : 'Lesson Test'}
                       </p>
@@ -212,17 +211,10 @@ export function LessonPage() {
   useEffect(() => {
     const root = document.documentElement;
     let hideTimer;
-    const paneTimers = new WeakMap();
-    const showScrollActivity = (event) => {
+    const showScrollActivity = () => {
       root.classList.add('is-scrolling');
       window.clearTimeout(hideTimer);
       hideTimer = window.setTimeout(() => root.classList.remove('is-scrolling'), 700);
-      const pane = event.target;
-      if (pane && pane !== document && pane.classList) {
-        pane.classList.add('is-scrolling');
-        window.clearTimeout(paneTimers.get(pane));
-        paneTimers.set(pane, window.setTimeout(() => pane.classList.remove('is-scrolling'), 700));
-      }
     };
     document.addEventListener('scroll', showScrollActivity, { capture: true, passive: true });
     window.addEventListener('scroll', showScrollActivity, { passive: true });
@@ -253,6 +245,34 @@ export function LessonPage() {
   const [showStudyTimeWarning, setShowStudyTimeWarning] = useState(false);
   const [buyingExtraAttempt, setBuyingExtraAttempt] = useState(false);
   const [extraAttemptError, setExtraAttemptError] = useState('');
+
+  // Align the mobile contents drawer to the real toolbar height.
+  useEffect(() => {
+    if (lesson?.type !== 'custom') return undefined;
+    const root = document.querySelector('.la-zip-welcome-layout');
+    const toolbar = document.querySelector('.la-lesson-toolbar');
+    if (!root || !toolbar) return undefined;
+    const updateOffset = () => {
+      root.style.setProperty('--la-mobile-contents-top', `${Math.max(0, Math.ceil(toolbar.getBoundingClientRect().bottom))}px`);
+    };
+    updateOffset();
+    const observer = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(updateOffset) : null;
+    observer?.observe(toolbar);
+    window.addEventListener('resize', updateOffset, { passive: true });
+    return () => {
+      observer?.disconnect();
+      window.removeEventListener('resize', updateOffset);
+      root.style.removeProperty('--la-mobile-contents-top');
+    };
+  }, [lesson?.id, lesson?.type]);
+
+
+  // Custom lessons expose Notes and Discussion rather than the generic Content
+  // and Resources tabs. Select a real custom tab whenever the lesson changes so
+  // the reader never opens with an empty tab panel.
+  useEffect(() => {
+    setActiveTab(lesson?.type === 'custom' ? 'notes' : 'content');
+  }, [lesson?.id, lesson?.type]);
 
   // ── Time tracking (course-wide) ─────────────────────────────────────────
   // Now the single shared implementation (see useCourseTimeTracking), used
@@ -387,7 +407,10 @@ export function LessonPage() {
   const isQuizLesson = lesson?.type === 'quiz';
   const isLastLesson = currentIndex === allLessons.length - 1 && allLessons.length > 0;
   const isEditorialWelcomeLesson = String(courseId) === '70d18cfa-6322-430f-ad72-093fbb192d5d' && String(lesson?.id || '') === 'b4fe4263-27cb-442c-9977-e00ff9189f20';
+  // Apply the ZIP reference reader shell consistently to every registered custom lesson.
   const isCustomLesson = lesson?.type === 'custom';
+  const renderedActiveTab = isCustomLesson && activeTab === 'content' ? 'notes' : activeTab;
+  const courseTitle = lesson?.courseTitle || (isEditorialWelcomeLesson ? 'Introduction to Web Development' : '');
 
   const handleMarkComplete = async () => {
     if (currentLessonFinished || isQuizLesson) return false;
@@ -456,32 +479,36 @@ export function LessonPage() {
 
   // Desktop controls stay comfortably sized; the mobile bottom bar uses its own compact sizing.
   const navBtnClass = "h-11 min-w-[124px] px-4 border-2 border-primary text-primary hover:bg-primary hover:text-primary-foreground transition-all duration-200 flex items-center justify-center gap-2 shrink-0 text-sm font-semibold shadow-sm";
-  const mobileNavBtnClass = "h-9 min-w-0 w-full px-1.5 sm:px-2 border-2 border-primary text-primary hover:bg-primary hover:text-primary-foreground transition-colors flex items-center justify-center gap-1 sm:gap-1.5 text-[10px] sm:text-xs font-semibold shadow-sm";
+  const mobileNavBtnClass = "rl-nb h-9 min-w-0 w-full px-1.5 sm:px-2 border-2 border-primary text-primary hover:bg-primary hover:text-primary-foreground transition-colors flex items-center justify-center gap-1 sm:gap-1.5 text-[10px] sm:text-xs font-semibold shadow-sm";
 
   return (
-    <div className={cn("flex min-h-screen flex-col bg-background font-sans antialiased text-foreground lg:h-[calc(100dvh-4rem)] lg:min-h-0 lg:overflow-hidden", isCustomLesson && "la-editorial-lesson-layout")}>
+    <div className={cn(
+      "la-lesson-workspace flex min-h-screen flex-col bg-background font-sans antialiased text-foreground lg:h-[calc(100dvh-4rem)] lg:min-h-0 lg:overflow-hidden",
+      isCustomLesson && "la-zip-welcome-layout la-shell",
+      isCustomLesson && (desktopContentsOpen ? "contents-open" : "contents-collapsed")
+    )}>
       <EngagementCheckinModal show={showCheckin} onContinue={confirmContinue} />
 
       {/* Lesson toolbar follows the mobile and desktop reference screenshots. */}
-      <header className="sticky top-16 z-[55] shrink-0 border-b border-border bg-background/95 shadow-sm backdrop-blur lg:relative lg:top-auto">
-        <div className="mx-auto w-full max-w-[1600px] px-3 sm:px-5 lg:px-7">
+      <header className="la-lesson-toolbar rl-tb sticky top-16 z-[55] shrink-0 border-b border-border bg-background/95 shadow-sm backdrop-blur lg:relative lg:top-auto">
+        <div className="rl-tbin mx-auto w-full max-w-[1600px] px-3 sm:px-5 lg:px-7">
           {/* Mobile: back arrow, centred lesson count/progress, contents icon. */}
-          <div className="grid min-h-14 grid-cols-[40px_minmax(0,1fr)_40px] items-center gap-3 py-2 lg:hidden">
+          <div className="rl-m grid min-h-14 grid-cols-[40px_minmax(0,1fr)_40px] items-center gap-3 py-2 lg:hidden">
             {showSidebar ? <span aria-hidden="true" className="h-10 w-10" /> : (
-              <button type="button" onClick={() => navigate(`/courses/${courseId}`)} aria-label="Back to course" className="inline-flex h-10 w-10 items-center justify-center rounded-lg text-muted-foreground hover:bg-muted hover:text-primary">
+              <button type="button" onClick={() => navigate(`/courses/${courseId}`)} aria-label="Back to course" className="rl-ib rl-back inline-flex h-10 w-10 items-center justify-center rounded-lg text-muted-foreground hover:bg-muted hover:text-primary">
                 <ChevronLeft className="h-5 w-5" />
               </button>
             )}
-            <div className="mx-auto w-full max-w-[220px] text-center">
+            <div className="rl-mid mx-auto w-full max-w-[220px] text-center">
               <p className="text-sm font-bold leading-tight text-foreground">Lesson {currentIndex + 1} of {allLessons.length || 1}</p>
-              <div className="mx-auto mt-2 h-1.5 w-full max-w-[210px] overflow-hidden rounded-full bg-muted">
-                <div className="h-full rounded-full bg-primary transition-all duration-500"
+              <div className="rl-bar mx-auto mt-2 h-1.5 w-full max-w-[210px] overflow-hidden rounded-full bg-muted">
+                <div className="rl-fill h-full rounded-full bg-primary transition-all duration-500"
                   style={{ width: `${allLessons.length ? Math.round((allLessons.filter(l => l.is_completed || l.isCompleted).length / allLessons.length) * 100) : 0}%` }} />
               </div>
             </div>
             <Button type="button" variant="ghost" size="icon"
               onClick={() => setShowSidebar(open => !open)}
-              aria-label={showSidebar ? "Close course contents" : "Open course contents"} className="h-10 w-10 justify-self-end">
+              aria-label={showSidebar ? "Close course contents" : "Open course contents"} className="rl-ib rl-gh h-10 w-10 justify-self-end">
               {showSidebar ? <X className="h-5 w-5 text-destructive" /> : <List className="h-5 w-5" />}
             </Button>
           </div>
@@ -498,20 +525,20 @@ export function LessonPage() {
             );
           })()}
           {/* Desktop: course breadcrumb, progress, study time and contents. */}
-          <div className="hidden min-h-14 items-center gap-4 py-2 lg:flex">
-            <Link to={`/courses/${courseId}`} className="inline-flex shrink-0 items-center gap-2 text-xs font-semibold text-muted-foreground hover:text-primary">
+          <div className="rl-d hidden min-h-14 items-center gap-4 py-2 lg:flex">
+            <Link to={`/courses/${courseId}`} className="rl-bl inline-flex shrink-0 items-center gap-2 text-xs font-semibold text-muted-foreground hover:text-primary">
               <ChevronLeft className="h-4 w-4" /><span>Back to Course</span>
             </Link>
-            {lesson.courseTitle && <>
-              <span className="h-5 w-px bg-border" />
-              <p className="max-w-[220px] shrink-0 truncate text-xs font-bold text-foreground">{lesson.courseTitle}</p>
+            {courseTitle && <>
+              <span className="rl-vd h-5 w-px bg-border" />
+              <p className="rl-ct max-w-[220px] shrink-0 truncate text-xs font-bold text-foreground">{courseTitle}</p>
             </>}
-            <div className="h-1.5 min-w-[100px] max-w-[220px] flex-1 overflow-hidden rounded-full bg-muted">
-              <div className="h-full rounded-full bg-primary transition-all duration-500"
+            <div className="rl-bar rl-bar-d h-1.5 min-w-[100px] max-w-[220px] flex-1 overflow-hidden rounded-full bg-muted">
+              <div className="rl-fill h-full rounded-full bg-primary transition-all duration-500"
                 style={{ width: `${allLessons.length ? Math.round((allLessons.filter(l => l.is_completed || l.isCompleted).length / allLessons.length) * 100) : 0}%` }} />
             </div>
-            <span className="shrink-0 text-[10px] font-bold tabular-nums text-muted-foreground">Lesson {currentIndex + 1} of {allLessons.length || 1}</span>
-            <div className="ml-auto flex shrink-0 flex-col items-end leading-tight" aria-live="polite">
+            <span className="rl-cnt shrink-0 text-[10px] font-bold tabular-nums text-muted-foreground">Lesson {currentIndex + 1} of {allLessons.length || 1}</span>
+            <div className="rl-st ml-auto flex shrink-0 flex-col items-end leading-tight" aria-live="polite">
               {timeEnforce && timeRequired > 0 ? (() => {
                 const requiredTimeMet = timeMet && timeSpent >= timeRequired;
                 const statusClass = requiredTimeMet ? 'text-green-700 dark:text-green-400' : 'text-red-700 dark:text-red-400';
@@ -522,8 +549,8 @@ export function LessonPage() {
               })() : <span className="text-[10px] text-muted-foreground">Required Study Time not set</span>}
             </div>
             <Button type="button" variant="outline" size="sm"
-              onClick={() => { setShowSidebar(open => !open); setDesktopContentsOpen(open => !open); }}
-              aria-label="Toggle course contents" className="h-9 shrink-0 gap-1.5 px-2.5 text-xs font-semibold">
+              onClick={() => setDesktopContentsOpen(open => !open)}
+              aria-label="Toggle course contents" className="rl-cb h-9 shrink-0 gap-1.5 px-2.5 text-xs font-semibold">
               <List className="h-4 w-4" /><span>Contents</span>
             </Button>
           </div>
@@ -531,11 +558,10 @@ export function LessonPage() {
       </header>
 
 
-      <div className="flex flex-1 lg:overflow-hidden lg:min-h-0">
+      <div className="la-body flex flex-1 lg:overflow-hidden lg:min-h-0">
 
         {/* ── MAIN (scrollable) ── */}
-        <main id="la-main" className={cn("min-w-0 flex-1 overflow-visible px-4 sm:px-6 lg:px-8 py-6 lg:overflow-y-auto lg:overscroll-contain lg:min-h-0", isCustomLesson && "la-editorial-lesson-main")}>
-          <ReferenceJourney showTraveler={isCustomLesson} />
+        <main id="la-main" className={cn("la-main la-lesson-reading-pane min-w-0 flex-1 overflow-visible px-4 sm:px-6 lg:px-8 py-6 lg:overflow-y-auto lg:overscroll-contain lg:min-h-0")}>
 
           {/* CUSTOM PAGE lesson - plug in a pre-built React component.
               For custom pages, we render the lesson meta (title + duration + completed
@@ -558,10 +584,10 @@ export function LessonPage() {
                           onComplete={handleMarkComplete}
                           isCompleted={!!currentLessonFinished}
                           isSaving={isSaving}
-                          navigationOpen={showSidebar}
-                          variant="editorial"
+                          navigationOpen={desktopContentsOpen}
+                          mobileDrawerOpen={showSidebar}
                         >
-                          <Component student={user} lesson={lesson} />
+                          <Component student={user} lesson={lesson} layoutVariant={isCustomLesson ? "zip-welcome" : "default"} />
                         </CustomLessonFrame>
                       );
                     })()}
@@ -584,7 +610,10 @@ export function LessonPage() {
               {/* Video is constrained to the same column as the rest of the lesson
                   (max-width of 720px on desktop) and centred, so it no longer dominates wide desktops.
                   aspect-video keeps a responsive 16:9 frame. */}
-              <div className="w-full mx-auto max-w-[900px] lg:max-w-[760px]">
+              <div className={cn(
+                "w-full mx-auto max-w-[900px]",
+                desktopContentsOpen ? "lg:max-w-[760px]" : "lg:max-w-[1120px]"
+              )}>
                 <div className="aspect-video w-full bg-slate-950 relative shadow-inner rounded-none overflow-hidden">
                   {isYouTube ? (
                     <BoundedYouTubePlayer
@@ -701,7 +730,7 @@ export function LessonPage() {
             </Card>
           )}
 
-          <div className={lesson.type === 'custom' ? (isEditorialWelcomeLesson ? 'w-full max-w-none py-2' : 'w-full max-w-none py-8') : 'max-w-4xl mx-auto py-3 sm:py-4 lg:py-5'}>
+          <div className={cn(lesson.type === 'custom' ? (isEditorialWelcomeLesson ? 'w-full max-w-none py-2' : 'w-full max-w-none py-8') : 'max-w-4xl mx-auto py-3 sm:py-4 lg:py-5', isEditorialWelcomeLesson && 'rl-pad rl-wrap')}>
 
 
             {/* Tabs (Content/Resources/Notes/Discussion) never apply to quiz
@@ -710,17 +739,17 @@ export function LessonPage() {
             {!isQuizLesson && (
             <>
             {/* ── TABS ── */}
-            <div className="border-b border-border mb-4 sm:mb-5 w-full max-w-full overflow-hidden">
-              <div className="flex items-center gap-3 sm:gap-10 overflow-x-auto pb-px">
+            <div className="rl-tabs border-b border-border mb-4 sm:mb-5 w-full max-w-full overflow-hidden">
+              <div className="rl-tabrow flex items-center gap-3 sm:gap-10 overflow-x-auto pb-px">
                 {(lesson.type === 'custom'
                   ? ['notes','discussion']
                   : ['content','resources','notes','discussion']
                 ).map(id => (
                   <button key={id} onClick={() => setActiveTab(id)}
                     className={cn(
-                      'flex items-center gap-1.5 sm:gap-2 pb-4 text-xs sm:text-sm font-bold transition-all whitespace-nowrap capitalize border-b-2 tracking-wide shrink-0',
-                      activeTab === id
-                        ? 'border-primary text-primary translate-y-[1px]'
+                      'rl-tab flex items-center gap-1.5 sm:gap-2 pb-4 text-xs sm:text-sm font-bold transition-all whitespace-nowrap capitalize border-b-2 tracking-wide shrink-0',
+                      renderedActiveTab === id
+                        ? 'on border-primary text-primary translate-y-[1px]'
                         : 'border-transparent text-muted-foreground hover:text-foreground'
                     )}>
                     {id === 'content'    && <FileText    className="h-4 w-4 shrink-0" />}
@@ -739,10 +768,10 @@ export function LessonPage() {
             </div>
 
             {/* ── TAB CONTENT ── */}
-            <div className="min-h-[300px] leading-relaxed">
+            <div className="rl-tc min-h-[300px] leading-relaxed">
 
               {/* Content */}
-              {activeTab === 'content' && (
+              {renderedActiveTab === 'content' && (
                 <div>
                   {(lesson.description || lesson.text_content || lesson.textContent || lesson.content) ? (
                     <div className="rounded-2xl border border-border bg-card/60 p-3 sm:p-6 shadow-sm text-left">
@@ -768,7 +797,7 @@ export function LessonPage() {
               )}
 
               {/* Resources - real lesson resources from API */}
-              {activeTab === 'resources' && (
+              {renderedActiveTab === 'resources' && (
                 <div className="animate-in fade-in slide-in-from-bottom-2 duration-300">
                   <h3 className="text-lg font-bold mb-4">Lesson Resources</h3>
                   {resources.length > 0 ? (
@@ -787,15 +816,15 @@ export function LessonPage() {
               )}
 
               {/* Notes */}
-              {activeTab === 'notes' && (
-                <Card className="p-6 sm:p-8 border-dashed bg-muted/30 relative overflow-hidden">
-                  <div className="flex items-center justify-between mb-4 gap-4">
+              {renderedActiveTab === 'notes' && (
+                <Card className="rl-card p-6 sm:p-8 border-dashed bg-muted/30 relative overflow-hidden">
+                  <div className="rl-nh flex items-center justify-between mb-4 gap-4">
                     <h3 className="font-bold text-lg tracking-tight text-foreground flex items-center gap-2 shrink-0">
                       <FileText className="h-5 w-5 text-primary" /> Quick Notes
                     </h3>
                     <div className={cn(
-                      'flex items-center gap-2 px-2 sm:px-3 py-1.5 rounded-full bg-success/10 border border-success/20 transition-all duration-500',
-                      saveStatus === 'success' ? 'opacity-100 scale-100' : 'opacity-0 scale-95 pointer-events-none'
+                      'rl-saved flex items-center gap-2 px-2 sm:px-3 py-1.5 rounded-full bg-success/10 border border-success/20 transition-all duration-500',
+                      saveStatus === 'success' ? 'on opacity-100 scale-100' : 'opacity-0 scale-95 pointer-events-none'
                     )}>
                       <CheckCircle className="h-3.5 w-3.5 text-success" />
                       <span className="hidden sm:inline text-3xs font-bold uppercase tracking-tight text-success whitespace-nowrap">
@@ -803,31 +832,31 @@ export function LessonPage() {
                       </span>
                     </div>
                   </div>
-                  <div className="relative group">
+                  <div className="rl-ta relative group">
                     <textarea value={userNotes}
                       onChange={e => { setUserNotes(e.target.value); if (saveStatus === 'success') setSaveStatus('idle'); }}
                       placeholder="Type your study notes here..."
                       className="w-full min-h-[220px] rounded-xl border border-input bg-background/50 px-4 py-3 text-sm focus:ring-2 focus:ring-primary/20 outline-none resize-none transition-all mb-4 placeholder:text-muted-foreground/50" />
                     {!userNotes.trim() && (
-                      <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none opacity-20 transition-opacity group-focus-within:opacity-0">
+                      <div className="rl-empty absolute inset-0 flex flex-col items-center justify-center pointer-events-none opacity-20 transition-opacity group-focus-within:opacity-0">
                         <BookOpen className="h-8 w-8 mb-2" />
                         <p className="text-3xs font-bold uppercase tracking-widest">Empty Workspace</p>
                       </div>
                     )}
                   </div>
-                  <div className="flex justify-center">
+                  <div className="rl-sw flex justify-center">
                     <Button onClick={handleSaveNotes}
                       disabled={saveStatus === 'saving' || !userNotes.trim()}
                       variant={saveStatus === 'success' ? 'outline' : 'default'}
                       className={cn(
-                        'font-bold uppercase tracking-wider text-2xs sm:text-xs h-10 px-8 flex items-center gap-2 transition-all duration-300',
-                        saveStatus === 'success' && 'border-success text-success hover:bg-success/5',
+                        'rl-save font-bold uppercase tracking-wider text-2xs sm:text-xs h-10 px-8 flex items-center gap-2 transition-all duration-300',
+                        saveStatus === 'success' && 'ok border-success text-success hover:bg-success/5',
                         !userNotes.trim() && 'opacity-50 cursor-not-allowed grayscale'
                       )}>
                       {saveStatus === 'saving' ? (
                         <><div className="h-3 w-3 border-2 border-current border-t-transparent rounded-full animate-spin" /><span>Syncing...</span></>
                       ) : saveStatus === 'success' ? (
-                        <><CheckCircle className="h-3.5 w-3.5" /><span>Changes Saved</span></>
+                        <><CheckCircle className="h-3.5 w-3.5" /><span>Saved</span></>
                       ) : (
                         <><Save className="h-3.5 w-3.5" /><span>Save Session Notes</span></>
                       )}
@@ -837,8 +866,8 @@ export function LessonPage() {
               )}
 
               {/* Discussion - real DiscussionBoard */}
-              {activeTab === 'discussion' && (
-                <DiscussionBoard courseId={courseId} lessonId={lessonId} />
+              {renderedActiveTab === 'discussion' && (
+                <DiscussionBoard courseId={courseId} lessonId={lessonId} layoutVariant={isCustomLesson ? "zip-welcome" : "default"} />
               )}
             </div>
             </>
@@ -1032,12 +1061,12 @@ export function LessonPage() {
 
             {/* ── Sticky bottom nav bar ── */}
             <div className="h-24 lg:hidden" aria-hidden="true" />
-            <div className={cn("fixed bottom-0 left-0 right-0 z-40 border-t border-border bg-background/95 backdrop-blur-md shadow-[0_-2px_12px_rgba(0,0,0,0.08)] lg:hidden", desktopContentsOpen ? "lg:right-80" : "lg:right-0")}>
-              <div className="max-w-4xl mx-auto px-3 sm:px-4 py-3">
-                <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)_minmax(0,1fr)] items-center gap-2 sm:gap-3">
+            <div className={cn("rl-bot fixed bottom-0 left-0 right-0 z-40 border-t border-border bg-background/95 backdrop-blur-md shadow-[0_-2px_12px_rgba(0,0,0,0.08)] lg:hidden", desktopContentsOpen ? "lg:right-80" : "lg:right-0")}>
+              <div className="in max-w-4xl mx-auto px-3 sm:px-4 py-3">
+                <div className="g grid grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)_minmax(0,1fr)] items-center gap-2 sm:gap-3">
 
                 {/* Previous */}
-                <div className="min-w-0 flex-1 flex justify-start">
+                <div className="c l min-w-0 flex-1 flex justify-start">
                   {prevLesson && (
                     <Link className="w-full min-w-0" to={`/learn/course/${courseId}/lesson/${prevLesson.id}`}>
                       <Button variant="outline" className={mobileNavBtnClass}>
@@ -1049,7 +1078,7 @@ export function LessonPage() {
                 </div>
 
                 {/* Custom lessons have their single completion action at the end of the content. */}
-                <div className="min-w-0 flex justify-center">
+                <div className="c m min-w-0 flex justify-center">
                   {lesson.type === 'custom' || isQuizLesson ? null : !currentLessonFinished ? (
                     <Button onClick={handleMarkComplete} disabled={isSaving}
                       className="w-full min-w-0  h-9 px-1 sm:px-2 font-bold uppercase tracking-wide text-[9px] sm:text-xs shadow-md active:scale-95 transition-all flex items-center justify-center gap-1">
@@ -1067,7 +1096,7 @@ export function LessonPage() {
                 </div>
 
                 {/* Next */}
-                <div className="min-w-0 flex-1 flex justify-end">
+                <div className="c r min-w-0 flex-1 flex justify-end">
                   <Button variant="outline" className={mobileNavBtnClass}
                     onClick={() => nextLesson && navigate(`/learn/course/${courseId}/lesson/${nextLesson.id}`)}
                     disabled={!currentLessonFinished || !nextLesson}>
@@ -1085,16 +1114,16 @@ export function LessonPage() {
         {/* ── SIDEBAR (teammate's exact right sidebar) ──
             On mobile this drawer starts below the global navigation and lesson toolbar,
             keeping the lesson controls visible while the course contents scroll independently. */}
-        <aside id="la-course-contents" className={cn(
-          'fixed right-0 bottom-0 top-[9rem] z-50 w-full sm:w-80 border-l border-border bg-card transition-transform duration-300 lg:relative lg:inset-auto lg:z-30 lg:h-full lg:shrink-0',
-          isCustomLesson && 'la-editorial-course-sidebar',
+        <aside className={cn(
+          'la-aside la-lesson-contents fixed right-0 bottom-0 z-50 w-full sm:w-80 border-l border-border bg-card transition-transform duration-300 lg:relative lg:inset-auto lg:z-30 lg:h-full lg:shrink-0',
+          lesson.type === 'custom' ? 'top-[var(--la-mobile-contents-top,9rem)]' : 'top-[6.75rem]',
           showSidebar ? 'translate-x-0' : 'translate-x-full',
           desktopContentsOpen ? 'lg:w-80 lg:translate-x-0' : 'lg:w-0 lg:translate-x-full lg:overflow-hidden lg:border-0'
         )}>
-          <div className="flex flex-col h-full shadow-2xl lg:shadow-none">
-            <div className="shrink-0 px-4 pt-4 pb-1">
-              <div className="mb-2 flex items-center gap-3 rounded-xl border border-border bg-background/70 p-3">
-                <div className="relative h-14 w-14 shrink-0">
+          <div className="rl-ai flex flex-col h-full shadow-2xl lg:shadow-none">
+            <div className="rl-ah shrink-0 px-4 pt-4 pb-1">
+              <div className="rl-pc mb-2 flex items-center gap-3 rounded-xl border border-border bg-background/70 p-3">
+                <div className="r relative h-14 w-14 shrink-0">
                   <svg viewBox="0 0 48 48" className="h-14 w-14 -rotate-90" aria-label={`Course progress ${allLessons.length ? Math.round(allLessons.filter(l => l.is_completed || l.isCompleted).length / allLessons.length * 100) : 0}%`}>
                     <circle cx="24" cy="24" r="19" fill="none" stroke="currentColor" strokeWidth="4" className="text-muted/80" />
                     <circle cx="24" cy="24" r="19" fill="none" stroke="currentColor" strokeWidth="4" strokeLinecap="round" className="text-primary transition-all duration-500" strokeDasharray={`${(allLessons.length ? allLessons.filter(l => l.is_completed || l.isCompleted).length / allLessons.length : 0) * 119.38} 119.38`} />
@@ -1102,15 +1131,15 @@ export function LessonPage() {
                   <span className="absolute inset-0 flex items-center justify-center text-xs font-black tabular-nums">{allLessons.length ? Math.round(allLessons.filter(l => l.is_completed || l.isCompleted).length / allLessons.length * 100) : 0}%</span>
                 </div>
                 <div className="min-w-0">
-                  <p className="text-sm font-bold">Course progress</p>
-                  <p className="text-xs text-muted-foreground">{allLessons.filter(l => l.is_completed || l.isCompleted).length} of {allLessons.length} lessons completed</p>
+                  <p className="a text-sm font-bold">Course progress</p>
+                  <p className="b text-xs text-muted-foreground">{allLessons.filter(l => l.is_completed || l.isCompleted).length} of {allLessons.length} lessons completed</p>
                 </div>
               </div>
-              <h3 className="px-2 text-[10px] font-black uppercase tracking-[0.2em] text-muted-foreground">
+              <h3 className="rl-cl px-2 text-[10px] font-black uppercase tracking-[0.2em] text-muted-foreground">
                 Course Content
               </h3>
             </div>
-            <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pb-4 pt-1">
+            <div className="rl-al min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pb-4 pt-1">
               {sections.length > 0 ? (
                 <SidebarContent
                   sections={sections}
@@ -1127,7 +1156,7 @@ export function LessonPage() {
         </aside>
 
         {showSidebar && (
-          <div className="fixed inset-0 z-10 bg-background/60 backdrop-blur-sm lg:hidden"
+          <div className="la-scrim fixed inset-0 z-10 bg-background/60 backdrop-blur-sm lg:hidden"
             onClick={() => { setShowSidebar(false); setDesktopContentsOpen(true); }} />
         )}
       </div>
