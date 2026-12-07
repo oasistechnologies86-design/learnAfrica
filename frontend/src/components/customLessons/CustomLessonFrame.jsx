@@ -1216,7 +1216,7 @@ export default function CustomLessonFrame({
             <section id="completion-module" className="custom-lesson-completion" aria-label="Complete this lesson">
               <p>You've reached the end of this lesson. Click below to mark it as complete and continue to your next lesson.</p>
               {isCompleted ? (
-                <button type="button" className="is-completed" disabled aria-label="Lesson completed"><svg className="complete-check" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12" /></svg> COMPLETED</button>
+                <button id="complete-toggle-btn" type="button" className="is-completed" disabled aria-label="Lesson completed"><svg className="complete-check" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12" /></svg> COMPLETED</button>
               ) : (
                 <button id="complete-toggle-btn" type="button" onClick={onComplete} disabled={isSaving}>{isSaving ? 'SAVING...' : 'MARK AS COMPLETE'}</button>
               )}
