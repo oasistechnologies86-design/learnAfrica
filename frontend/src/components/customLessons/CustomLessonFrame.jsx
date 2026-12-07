@@ -647,22 +647,39 @@ export default function CustomLessonFrame({
       </section>
       </div>, document.body)}
       </div>, document.body)}
-      <div className={zipWelcomeMode ? 'la-read-wrap' : ''}>
-        <article id={zipWelcomeMode ? 'reading-column' : undefined} ref={readingRef} className={`custom-lesson-system ${editorialMode ? 'la-editorial-reading' : ''} ${zipWelcomeMode ? 'reading-column' : ''}`} aria-label={lesson?.title || 'Custom lesson'}>
+      {zipWelcomeMode ? (
+        <div className="la-read-wrap">
+          <article id="reading-column" ref={readingRef} className="custom-lesson-system la-editorial-reading reading-column" aria-label={lesson?.title || 'Custom lesson'}>
+            <div ref={contentRef} className="custom-lesson-reading-content">{children}</div>
+          </article>
+          {canComplete && (
+            <section id="completion-module" className="custom-lesson-completion" aria-label="Complete this lesson">
+              <p>You've reached the end of this lesson. Click below to mark it as complete and continue to your next lesson.</p>
+              {isCompleted ? (
+                <button type="button" className="is-completed" disabled aria-label="Lesson completed">COMPLETED <span aria-hidden="true">✓</span></button>
+              ) : (
+                <button id="complete-toggle-btn" type="button" onClick={onComplete} disabled={isSaving}>{isSaving ? 'SAVING...' : 'MARK AS COMPLETE'}</button>
+              )}
+            </section>
+          )}
+          <div className="custom-lesson-content-end" aria-hidden="true" />
+        </div>
+      ) : (
+        <article ref={readingRef} className="custom-lesson-system" aria-label={lesson?.title || 'Custom lesson'}>
           <div ref={contentRef} className="custom-lesson-reading-content">{children}</div>
+          {canComplete && (
+            <section className="custom-lesson-completion" aria-label="Complete this lesson">
+              <p>You've reached the end of this lesson. Click below to mark it as complete and continue to your next lesson.</p>
+              {isCompleted ? (
+                <button type="button" className="is-completed" disabled aria-label="Lesson completed">COMPLETED <span aria-hidden="true">✓</span></button>
+              ) : (
+                <button type="button" onClick={onComplete} disabled={isSaving}>{isSaving ? 'SAVING...' : 'MARK AS COMPLETE'}</button>
+              )}
+            </section>
+          )}
+          <div className="custom-lesson-content-end" aria-hidden="true" />
         </article>
-        {canComplete && (
-          <section id={zipWelcomeMode ? 'completion-module' : undefined} className="custom-lesson-completion" aria-label="Complete this lesson">
-            <p>You've reached the end of this lesson. Click below to mark it as complete and continue to your next lesson.</p>
-            {isCompleted ? (
-              <button type="button" className="is-completed" disabled aria-label="Lesson completed">COMPLETED <span aria-hidden="true">✓</span></button>
-            ) : (
-              <button id={zipWelcomeMode ? 'complete-toggle-btn' : undefined} type="button" onClick={onComplete} disabled={isSaving}>{isSaving ? 'SAVING...' : 'MARK AS COMPLETE'}</button>
-            )}
-          </section>
-        )}
-        <div className="custom-lesson-content-end" aria-hidden="true" />
-      </div>
+      )}
     </div>
   );
 }
