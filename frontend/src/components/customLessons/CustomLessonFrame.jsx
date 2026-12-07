@@ -116,7 +116,6 @@ export default function CustomLessonFrame({
   const [readerExpanded, setReaderExpanded] = React.useState(false);
   const [audioDockLeft, setAudioDockLeft] = React.useState(false);
   const [showSentenceList, setShowSentenceList] = React.useState(true);
-  const [readingProgress, setReadingProgress] = React.useState(0);
 
   const getScrollContainer = () => {
     const article = readingRef.current;
@@ -202,7 +201,6 @@ export default function CustomLessonFrame({
       const total = Math.max(1, endY - startY);
       const pct = Math.max(0, Math.min(100, ((scrollY - startY) / total) * 100));
       const rounded = Math.round(pct);
-      setReadingProgress(rounded);
       const frame = article.closest('.custom-lesson-page');
       const svg = frame?.querySelector('#journey-svg');
       const traveler = svg?.querySelector('#journey-traveler');
@@ -531,10 +529,10 @@ export default function CustomLessonFrame({
             <circle cx="12" cy="12" r="9.5" fill="none" stroke="currentColor" strokeWidth="2.5" className="la-original-ring-track" />
             <circle id="la-original-ring-progress" cx="12" cy="12" r="9.5" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeDasharray="59.69" strokeDashoffset="59.69" className="la-original-ring-value" />
           </svg>
-          <span id="la-original-progress-metric">{readingProgress}% Read</span>
+          <span id="la-original-progress-metric">0% Read</span>
         </div>
       </section>
-      <div className="la-original-global-read-track" aria-hidden="true"><span style={{ width: readingProgress + "%" }} /></div>
+      <div className="la-original-global-read-track" aria-hidden="true"><span /></div>
       {!editorialMode && (
         <header className="la-custom-lesson-heading">
           <span>READ</span>
