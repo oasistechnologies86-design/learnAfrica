@@ -30,7 +30,7 @@ const timeAgo = (str) => {
   return `${Math.floor(diff / 86400)}d ago`;
 };
 
-const Avatar = ({ name, role, size = 'sm' }) => {
+const Avatar = ({ name, role, size = 'sm', zipMode = false }) => {
   const s = size === 'sm' ? 'h-8 w-8 text-xs' : 'h-10 w-10 text-sm';
   const colors = {
     instructor: 'bg-primary/10 text-primary border-primary/30',
@@ -39,13 +39,13 @@ const Avatar = ({ name, role, size = 'sm' }) => {
     student:    'bg-muted text-muted-foreground border-border',
   };
   return (
-    <div className={cn('flex items-center justify-center rounded-full border-2 font-bold shrink-0', s, colors[role] || colors.student)}>
+    <div className={cn(zipMode && 'rav', zipMode && size === 'md' && 'md', zipMode && role === 'instructor' && 'ins', 'flex items-center justify-center rounded-full border-2 font-bold shrink-0', s, colors[role] || colors.student)}>
       {(name || 'U')[0].toUpperCase()}
     </div>
   );
 };
 
-function ReplyBox({ onSubmit, onCancel, isLoading }) {
+function ReplyBox({ onSubmit, onCancel, isLoading, zipMode = false }) {
   const [text, setText] = useState('');
   const submit = (e) => {
     e.preventDefault();
@@ -54,17 +54,17 @@ function ReplyBox({ onSubmit, onCancel, isLoading }) {
     setText('');
   };
   return (
-    <form onSubmit={submit} className="ml-11 mt-3 space-y-2">
+    <form onSubmit={submit} className={cn("ml-11 mt-3 space-y-2", zipMode && "rb")}>
       <textarea value={text} onChange={e => setText(e.target.value)}
         placeholder="Write a reply…" rows={2}
-        className="w-full rounded-xl border border-input bg-background px-3 py-2 text-sm resize-none outline-none focus:ring-2 focus:ring-primary/20" />
-      <div className="flex gap-2 justify-end">
+        className={cn("w-full rounded-xl border border-input bg-background px-3 py-2 text-sm resize-none outline-none focus:ring-2 focus:ring-primary/20", zipMode && "rb-text")} />
+      <div className={cn("flex gap-2 justify-end", zipMode && "br")}>
         <button type="button" onClick={onCancel}
-          className="text-xs text-muted-foreground hover:text-foreground px-3 py-1.5 rounded-lg hover:bg-muted transition-colors">
+          className={cn("text-xs text-muted-foreground hover:text-foreground px-3 py-1.5 rounded-lg hover:bg-muted transition-colors", zipMode && "cn")}>
           Cancel
         </button>
         <button type="submit" disabled={!text.trim() || isLoading}
-          className="flex items-center gap-1.5 text-xs font-bold bg-primary text-primary-foreground px-4 py-1.5 rounded-lg disabled:opacity-50 hover:bg-primary/90 transition-colors">
+          className={cn("flex items-center gap-1.5 text-xs font-bold bg-primary text-primary-foreground px-4 py-1.5 rounded-lg disabled:opacity-50 hover:bg-primary/90 transition-colors", zipMode && "sb")}>
           {isLoading ? <Loader2 className="h-3 w-3 animate-spin" /> : <Send className="h-3 w-3" />}
           Reply
         </button>
@@ -73,7 +73,7 @@ function ReplyBox({ onSubmit, onCancel, isLoading }) {
   );
 }
 
-function DiscussionPost({ post, courseId, lessonId, user, onDelete, onReply, readOnly = false }) {
+function DiscussionPost({ post, courseId, lessonId, user, onDelete, onReply, readOnly = false, zipMode = false }) {
   const [showReplies, setShowReplies]   = useState(false);
   const [showReplyBox, setShowReplyBox] = useState(false);
   const [replyLoading, setReplyLoading] = useState(false);
@@ -102,74 +102,74 @@ function DiscussionPost({ post, courseId, lessonId, user, onDelete, onReply, rea
   const canDelete = post.user_id === user?.id || ['admin','superadmin','instructor'].includes(user?.role);
 
   return (
-    <div className={cn('rounded-xl border p-4 transition-all', post.is_pinned ? 'border-primary/30 bg-primary/5' : 'border-border bg-card')}>
+    <div className={cn(zipMode && 'rp', 'rounded-xl border p-4 transition-all', post.is_pinned ? 'border-primary/30 bg-primary/5' : 'border-border bg-card')}>
       {post.is_pinned && (
         <div className="flex items-center gap-1.5 text-3xs font-bold text-primary uppercase tracking-widest mb-3">
           <Pin className="h-3 w-3" /> Pinned
         </div>
       )}
-      <div className="flex gap-3">
-        <Avatar name={post.user_name} role={post.user_role} />
-        <div className="flex-1 min-w-0">
-          <div className="flex items-center gap-2 mb-1 flex-wrap">
-            <span className="font-bold text-sm">{post.user_name}</span>
+      <div className={cn("flex gap-3", zipMode && "rp-b")}>
+        <Avatar name={post.user_name} role={post.user_role} zipMode={zipMode} />
+        <div className={cn("flex-1 min-w-0", zipMode && "rp-c")}>
+          <div className={cn("flex items-center gap-2 mb-1 flex-wrap", zipMode && "rp-m")}>
+            <b className={cn("font-bold text-sm", zipMode && "rp-name")}>{post.user_name}</b>
             {isInstructor && (
-              <span className="flex items-center gap-0.5 text-3xs font-bold bg-primary/10 text-primary px-1.5 py-0.5 rounded-full uppercase">
+              <span className={cn("flex items-center gap-0.5 text-3xs font-bold bg-primary/10 text-primary px-1.5 py-0.5 rounded-full uppercase", zipMode && "rp-badge")}>
                 <GraduationCap className="h-2.5 w-2.5" />
                 {post.user_role === 'instructor' ? 'Instructor' : 'Staff'}
               </span>
             )}
-            <span className="text-2xs text-muted-foreground">{timeAgo(post.created_at)}</span>
+            <span className={cn("text-2xs text-muted-foreground", zipMode && "rp-t")}>{timeAgo(post.created_at)}</span>
           </div>
-          <p className="text-sm text-foreground/90 leading-relaxed whitespace-pre-wrap break-words">{post.content}</p>
-          <div className="flex items-center gap-2 mt-3 flex-wrap">
+          <p className={cn("text-sm text-foreground/90 leading-relaxed whitespace-pre-wrap break-words", zipMode && "rp-txt")}>{post.content}</p>
+          <div className={cn("flex items-center gap-2 mt-3 flex-wrap", zipMode && "rp-act")}>
             {!readOnly && <button onClick={handleUpvote}
               className={cn('flex items-center gap-1.5 text-xs font-medium rounded-lg px-2.5 py-1 transition-all',
-                upvoted ? 'bg-primary/10 text-primary' : 'text-muted-foreground hover:bg-muted')}>
+                upvoted ? 'bg-primary/10 text-primary' : 'text-muted-foreground hover:bg-muted', zipMode && upvoted && 'lk')}>
               <ThumbsUp className="h-3.5 w-3.5" />
               {upvotes > 0 && <span>{upvotes}</span>}
               <span>{upvoted ? 'Liked' : 'Like'}</span>
             </button>}
             {!readOnly && user && (
               <button onClick={() => setShowReplyBox(!showReplyBox)}
-                className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground hover:bg-muted rounded-lg px-2.5 py-1 transition-all">
+                className={cn("flex items-center gap-1.5 text-xs font-medium text-muted-foreground hover:bg-muted rounded-lg px-2.5 py-1 transition-all", zipMode && "tg")}>
                 <Reply className="h-3.5 w-3.5" /> Reply
               </button>
             )}
             {localReplies.length > 0 && (
               <button onClick={() => setShowReplies(!showReplies)}
-                className="flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground transition-colors">
+                className={cn("flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground transition-colors", zipMode && "tg")}>
                 {showReplies ? <ChevronUp className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />}
                 {localReplies.length} {localReplies.length === 1 ? 'reply' : 'replies'}
               </button>
             )}
             {!readOnly && canDelete && (
               <button onClick={() => onDelete(post.id)}
-                className="flex items-center gap-1 text-xs text-muted-foreground hover:text-destructive transition-colors ml-auto">
+                className={cn("flex items-center gap-1 text-xs text-muted-foreground hover:text-destructive transition-colors ml-auto", zipMode && "del")}>
                 <Trash2 className="h-3 w-3" />
               </button>
             )}
           </div>
-          {!readOnly && showReplyBox && <ReplyBox onSubmit={handleReply} onCancel={() => setShowReplyBox(false)} isLoading={replyLoading} />}
+          {!readOnly && showReplyBox && <ReplyBox onSubmit={handleReply} onCancel={() => setShowReplyBox(false)} isLoading={replyLoading} zipMode={zipMode} />}
           {showReplies && localReplies.length > 0 && (
-            <div className="mt-4 space-y-3 border-l-2 border-border pl-4">
+            <div className={cn("mt-4 space-y-3 border-l-2 border-border pl-4", zipMode && "rp-reps")}>
               {localReplies.map(reply => (
-                <div key={reply.id} className="flex gap-3">
-                  <Avatar name={reply.user_name} role={reply.user_role} size="sm" />
-                  <div className="flex-1 min-w-0">
-                    <div className="flex items-center gap-2 mb-1 flex-wrap">
-                      <span className="font-bold text-sm">{reply.user_name}</span>
+                <div key={reply.id} className={cn("flex gap-3", zipMode && "rp-rep")}>
+                  <Avatar name={reply.user_name} role={reply.user_role} size="sm" zipMode={zipMode} />
+                  <div className={cn("flex-1 min-w-0", zipMode && "rp-c")}>
+                    <div className={cn("flex items-center gap-2 mb-1 flex-wrap", zipMode && "rp-m")}>
+                      <b className={cn("font-bold text-sm", zipMode && "rp-name")}>{reply.user_name}</b>
                       {['instructor','admin','superadmin'].includes(reply.user_role) && (
                         <span className="text-3xs font-bold bg-primary/10 text-primary px-1.5 py-0.5 rounded-full uppercase">
                           {reply.user_role === 'instructor' ? 'Instructor' : 'Staff'}
                         </span>
                       )}
-                      <span className="text-2xs text-muted-foreground">{timeAgo(reply.created_at)}</span>
+                      <span className={cn("text-2xs text-muted-foreground", zipMode && "rp-t")}>{timeAgo(reply.created_at)}</span>
                     </div>
-                    <p className="text-sm text-foreground/90 leading-relaxed whitespace-pre-wrap">{reply.content}</p>
+                    <p className={cn("text-sm text-foreground/90 leading-relaxed whitespace-pre-wrap", zipMode && "rp-txt")}>{reply.content}</p>
                     {!readOnly && (reply.user_id === user?.id || ['admin','superadmin','instructor'].includes(user?.role)) && (
                       <button onClick={() => onDelete(reply.id)}
-                        className="mt-1 flex items-center gap-1 text-xs text-muted-foreground hover:text-destructive transition-colors">
+                        className={cn("mt-1 flex items-center gap-1 text-xs text-muted-foreground hover:text-destructive transition-colors", zipMode && "del2")}>
                         <Trash2 className="h-3 w-3" />
                       </button>
                     )}
@@ -254,7 +254,7 @@ export function DiscussionBoard({ courseId, lessonId, readOnly = false, initialP
 
       {!readOnly && isAuthenticated ? (
         <form onSubmit={handlePost} className="space-y-3">
-          <div className="flex gap-3">
+          <div className={cn("flex gap-3", zipMode && "rp-b")}>
             <Avatar name={user?.name} role={user?.role} size="md" />
             <textarea value={text} onChange={e => setText(e.target.value)}
               placeholder="Ask a question or share your thoughts about this lesson…"
