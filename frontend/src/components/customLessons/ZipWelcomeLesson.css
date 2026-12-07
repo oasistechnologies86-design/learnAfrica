@@ -1618,3 +1618,12 @@ html:has(.la-zip-welcome-layout) { font-size: 93.75% !important; }
    outline in dark mode while retaining the same two-pixel thickness. */
 html:not(.dark) #audio-capsule { border-color: var(--primary) !important; }
 html.dark #audio-capsule { border-color: var(--border) !important; }
+
+
+/* Override the earlier ID-specific looping rule: the source megaphone is
+   still until it intersects, then rings once for 800ms. */
+#mega-icon { animation: none !important; }
+#mega-icon.ring { animation: laReferenceMegaShake .8s ease-in-out both !important; }
+#mega-icon .mega-arc { animation: none !important; }
+#mega-icon.ring .mega-arc { animation: laReferenceMegaArc .8s ease-out both !important; }
+#mega-icon.ring .mega-arc-2 { animation-delay: .15s !important; }
