@@ -1553,3 +1553,113 @@ html.dark .la-zip-welcome-layout #reading-column .custom-lesson-reading-active {
 .la-zip-welcome-layout .la-body {
   margin-top: -1px;
 }
+
+
+/* Canonical responsive audio panel styles. These rules intentionally consolidate
+   the final panel geometry and layer order after earlier legacy reader styles. */
+.la-zip-welcome-layout #audio-modal-backdrop {
+  position: fixed !important;
+  inset: 0 !important;
+  z-index: 10050 !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  padding: max(1rem, env(safe-area-inset-top)) max(1rem, env(safe-area-inset-right)) max(1rem, env(safe-area-inset-bottom)) max(1rem, env(safe-area-inset-left)) !important;
+  background: rgba(15, 23, 42, .48) !important;
+  backdrop-filter: blur(3px);
+  -webkit-backdrop-filter: blur(3px);
+}
+.la-zip-welcome-layout #audio-drawer.la-audio-panel {
+  box-sizing: border-box;
+  width: min(100%, 380px) !important;
+  max-width: min(380px, calc(100vw - 2rem)) !important;
+  max-height: min(82dvh, 680px) !important;
+  overflow-x: hidden !important;
+  overflow-y: auto !important;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+  padding: 1rem !important;
+  border: 1px solid var(--border) !important;
+  border-radius: 1rem !important;
+  background: var(--card) !important;
+  color: var(--foreground) !important;
+  box-shadow: 0 24px 70px rgba(0,0,0,.28) !important;
+  zoom: 1 !important;
+}
+.la-zip-welcome-layout #audio-drawer .la-audio-panel-header { min-height: 2rem; }
+.la-zip-welcome-layout #audio-drawer #audio-modal-title { font-size: .9rem !important; }
+.la-zip-welcome-layout #audio-drawer .la-audio-transport-grid {
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  gap: .5rem !important;
+}
+.la-zip-welcome-layout #audio-drawer .la-audio-transport-grid button {
+  min-height: 2.5rem !important;
+  height: auto !important;
+  padding: .5rem .625rem !important;
+  border-radius: .625rem !important;
+  font-size: .75rem !important;
+  gap: .5rem !important;
+}
+.la-zip-welcome-layout #audio-drawer .la-audio-transport-grid button svg {
+  width: .875rem !important;
+  height: .875rem !important;
+}
+.la-zip-welcome-layout #audio-drawer .la-audio-speed-row {
+  min-height: 2.75rem;
+  padding: .625rem .75rem;
+  border: 1px solid var(--border);
+  border-radius: .75rem;
+  background: color-mix(in oklab, var(--muted) 45%, var(--card));
+}
+.la-zip-welcome-layout #audio-drawer #audio-rate {
+  width: min(100%, 190px) !important;
+  min-height: 2.5rem !important;
+  padding: .5rem 2.25rem .5rem .75rem !important;
+  border: 1px solid var(--border) !important;
+  border-radius: .625rem !important;
+  background: var(--background) !important;
+  color: var(--foreground) !important;
+  font-size: .8125rem !important;
+  font-weight: 600 !important;
+}
+.la-zip-welcome-layout #audio-drawer .la-audio-position {
+  padding: .75rem;
+  border: 1px solid var(--border);
+  border-radius: .75rem;
+  background: var(--card);
+}
+.la-zip-welcome-layout #audio-drawer #audio-scrubber { margin: .5rem 0 !important; }
+.la-zip-welcome-layout #audio-drawer #sentence-jump-drawer {
+  max-height: 12rem !important;
+  overflow: auto !important;
+  overscroll-behavior: contain;
+  border-radius: .75rem !important;
+}
+.la-zip-welcome-layout #audio-drawer .la-audio-panel-footer {
+  flex-wrap: wrap;
+  row-gap: .625rem;
+  padding-top: .75rem !important;
+}
+.la-zip-welcome-layout #audio-drawer button:focus-visible,
+.la-zip-welcome-layout #audio-drawer input:focus-visible {
+  outline: 2px solid var(--primary) !important;
+  outline-offset: 2px !important;
+}
+@media (min-width: 480px) {
+  .la-zip-welcome-layout #audio-drawer .la-audio-transport-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+  }
+}
+@media (max-width: 380px) {
+  .la-zip-welcome-layout #audio-drawer.la-audio-panel {
+    padding: .875rem !important;
+    max-width: calc(100vw - 1.25rem) !important;
+  }
+  .la-zip-welcome-layout #audio-drawer .la-audio-speed-row {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: .5rem;
+  }
+  .la-zip-welcome-layout #audio-drawer #audio-rate { width: 100% !important; max-width: none !important; }
+}
