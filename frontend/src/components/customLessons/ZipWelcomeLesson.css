@@ -726,3 +726,6 @@
 #audio-drawer #dock-position-status { color: var(--foreground); font-weight: 600; }
 #audio-drawer #dock-corner-btn,
 #audio-drawer #sentence-list-toggle-btn { color: var(--primary); font-size: 10.5px; font-weight: 600; }
+
+#audio-drawer .drawer-kind.notice { background: color-mix(in oklab, #dc2626 12%, transparent); color: #b91c1c; }
+.dark #audio-drawer .drawer-kind.notice { color: #fca5a5; }
