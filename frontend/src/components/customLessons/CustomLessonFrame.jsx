@@ -2,6 +2,8 @@ import React from 'react';
 import { createPortal } from 'react-dom';
 import { BrandedSelect } from '@/components/common/BrandedSelect';
 import { Play, Pause, Square, RotateCcw, Volume2 } from 'lucide-react';
+import journeyOriginalSvg from './assets/journey-original.svg?raw';
+import dragonHeaderOriginalSvg from './assets/dragon-header-original.svg?raw';
 
 const EXCLUDED_READING_NODES = 'button, script, style, textarea, input, select, option, svg, pre, code, [aria-hidden="true"], .custom-lesson-reader-controls, .custom-lesson-completion, .custom-lesson-content-end';
 
@@ -114,6 +116,8 @@ export default function CustomLessonFrame({
   const [savedPosition, setSavedPosition] = React.useState(false);
   const [readerStatus, setReaderStatus] = React.useState('Ready to read.');
   const [readerExpanded, setReaderExpanded] = React.useState(false);
+  const [audioDockLeft, setAudioDockLeft] = React.useState(false);
+  const [showSentenceList, setShowSentenceList] = React.useState(true);
   const [readingProgress, setReadingProgress] = React.useState(0);
 
   const getScrollContainer = () => {
@@ -122,7 +126,7 @@ export default function CustomLessonFrame({
     const main = article.closest('main');
     if (main && main.scrollHeight > main.clientHeight) {
       const overflowY = window.getComputedStyle(main).overflowY;
-      if (overflowY === 'auto' || overflowY === 'scroll') return main;
+      if (overflowY !== 'visible' && main.scrollHeight > main.clientHeight + 2) return main;
     }
     return document.scrollingElement || document.documentElement;
   };
@@ -152,32 +156,93 @@ export default function CustomLessonFrame({
     else container.scrollTo({ top: container.scrollTop + adjustment, behavior: 'smooth' });
   };
 
+
+
   React.useEffect(() => {
-    const updateProgress = () => {
+    if (!readerExpanded || typeof document === 'undefined') return undefined;
+    const previousOverflow = document.body.style.overflow;
+    const onKeyDown = event => {
+      if (event.key === 'Escape') setReaderExpanded(false);
+    };
+    document.body.style.overflow = 'hidden';
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      window.removeEventListener('keydown', onKeyDown);
+    };
+  }, [readerExpanded]);
+
+  React.useEffect(() => {
+    const article = readingRef.current;
+    if (!article) return undefined;
+    let lastJourneyX = null;
+    let walkTimer = null;
+    const updateSourceProgress = () => {
       const container = getScrollContainer();
       if (!container) return;
       const isDocumentScroll = container === document.scrollingElement || container === document.documentElement;
-      const top = isDocumentScroll ? window.scrollY : container.scrollTop;
-      const viewport = isDocumentScroll ? window.innerHeight : container.clientHeight;
-      const total = Math.max(1, container.scrollHeight - viewport);
-      setReadingProgress(Math.max(0, Math.min(100, Math.round((top / total) * 100))));
+      const scrollY = isDocumentScroll ? window.scrollY : container.scrollTop;
+      const viewportHeight = isDocumentScroll ? window.innerHeight : container.clientHeight;
+      const containerTop = isDocumentScroll ? 0 : container.getBoundingClientRect().top;
+      const maxScroll = Math.max(0, container.scrollHeight - viewportHeight);
+      const bounds = article.getBoundingClientRect();
+      const startY = bounds.top - containerTop + scrollY - viewportHeight * 0.3;
+      const completionTarget = article.querySelector('.custom-lesson-completion button') || article.querySelector('.custom-lesson-completion');
+      let endY = maxScroll;
+      if (completionTarget) {
+        const target = completionTarget.getBoundingClientRect();
+        endY = Math.min(maxScroll, target.top - containerTop + scrollY - viewportHeight * 0.85);
+      }
+      const total = Math.max(1, endY - startY);
+      const pct = Math.max(0, Math.min(100, ((scrollY - startY) / total) * 100));
+      const rounded = Math.round(pct);
+      setReadingProgress(rounded);
+      const frame = article.closest('.custom-lesson-page');
+      const svg = frame?.querySelector('#journey-svg');
+      const traveler = svg?.querySelector('#journey-traveler');
+      const sky = svg?.querySelector('#journey-sky');
+      const trail = svg?.querySelector('#trail-clip-rect');
+      let isMoving = false;
+      if (traveler) {
+        const x = 392 + (pct / 100) * (512 - 392);
+        isMoving = lastJourneyX !== null && Math.abs(x - lastJourneyX) > 0.12;
+        traveler.setAttribute('transform', `translate(${x.toFixed(2)} 0)`);
+        lastJourneyX = x;
+        if (trail) trail.setAttribute('width', String(Math.max(0, x - 380 + 4).toFixed(2)));
+      }
+      if (sky) sky.style.opacity = String((1 - pct / 100).toFixed(3));
+      if (svg) {
+        svg.classList.toggle('is-done', pct >= 100);
+        if (pct >= 100) {
+          svg.classList.remove('is-walking');
+          window.clearTimeout(walkTimer);
+        } else if (isMoving) {
+          svg.classList.add('is-walking');
+          window.clearTimeout(walkTimer);
+          walkTimer = window.setTimeout(() => svg.classList.remove('is-walking'), 720);
+        }
+      }
+      const ring = frame?.querySelector('#la-original-ring-progress');
+      if (ring) ring.style.strokeDashoffset = String((59.69 - (rounded / 100) * 59.69).toFixed(2));
     };
-    const attach = () => {
-      const container = getScrollContainer();
-      if (!container) return () => {};
-      const isDocumentScroll = container === document.scrollingElement || container === document.documentElement;
-      const target = isDocumentScroll ? window : container;
-      target.addEventListener('scroll', updateProgress, { passive: true });
-      window.addEventListener('resize', updateProgress);
-      updateProgress();
-      return () => {
-        target.removeEventListener('scroll', updateProgress);
-        window.removeEventListener('resize', updateProgress);
-      };
+    const container = getScrollContainer();
+    const isDocumentScroll = container === document.scrollingElement || container === document.documentElement;
+    const target = isDocumentScroll ? window : container;
+    target?.addEventListener('scroll', updateSourceProgress, { passive: true });
+    window.addEventListener('resize', updateSourceProgress);
+    const resizeObserver = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(updateSourceProgress) : null;
+    resizeObserver?.observe(article);
+    if (contentRef.current) resizeObserver?.observe(contentRef.current);
+    const frameId = window.requestAnimationFrame(updateSourceProgress);
+    updateSourceProgress();
+    return () => {
+      window.cancelAnimationFrame(frameId);
+      resizeObserver?.disconnect();
+      window.clearTimeout(walkTimer);
+      target?.removeEventListener('scroll', updateSourceProgress);
+      window.removeEventListener('resize', updateSourceProgress);
     };
-    const cleanup = attach();
-    return cleanup;
-  }, [lesson?.id]);
+  }, [lesson?.id, canComplete]);
 
   const advanceReading = () => {
     const container = getScrollContainer();
@@ -485,12 +550,18 @@ export default function CustomLessonFrame({
 
   return (
     <div className={`custom-lesson-page ${editorialMode ? 'la-editorial-lesson' : ''}`} data-custom-lesson-mode={mode}>
-      <section className="la-prototype-journey" aria-label="Your lesson reading journey">
-        <div className="la-prototype-journey__art" aria-hidden="true"><span className="la-prototype-moon" /><span className="la-prototype-stars">✦ · ✧ · ✦ · ✧ · ✦</span><span className="la-prototype-road" />
-          <span className="la-prototype-traveller" style={{ left: Math.max(3, Math.min(94, readingProgress)) + "%" }}><span className="la-prototype-lantern" /><svg viewBox="0 0 36 54" role="presentation"><circle cx="18" cy="7" r="5" /><path d="M18 13 L18 31 M18 18 L8 27 M18 18 L27 25 M18 31 L10 46 M18 31 L26 46" /></svg></span>
-          <span className="la-prototype-flag" style={{ bottom: readingProgress >= 96 ? "18px" : "4px" }}><svg viewBox="0 0 28 38" role="presentation"><path d="M5 2V36" /><path d="M6 4H25L19 11L25 18H6Z" /></svg></span></div>
-        <div className="la-prototype-journey__progress"><div className="la-prototype-journey__labels"><span>YOUR LEARNING JOURNEY</span><strong>{readingProgress}%</strong></div><div className="la-prototype-journey__track"><span style={{ width: readingProgress + "%" }} /></div></div>
+      <section className="la-original-journey-header" aria-label="Your lesson reading journey">
+        <div className="la-original-dragon-art" aria-hidden="true" dangerouslySetInnerHTML={{ __html: dragonHeaderOriginalSvg }} />
+        <div className="la-original-journey-art" aria-hidden="true" dangerouslySetInnerHTML={{ __html: journeyOriginalSvg }} />
+        <div className="la-original-progress-card" aria-live="polite">
+          <svg className="la-original-progress-ring" viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="12" cy="12" r="9.5" fill="none" stroke="currentColor" strokeWidth="2.5" className="la-original-ring-track" />
+            <circle id="la-original-ring-progress" cx="12" cy="12" r="9.5" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeDasharray="59.69" strokeDashoffset="59.69" className="la-original-ring-value" />
+          </svg>
+          <span id="la-original-progress-metric">{readingProgress}% Read</span>
+        </div>
       </section>
+      <div className="la-original-global-read-track" aria-hidden="true"><span style={{ width: readingProgress + "%" }} /></div>
       {!editorialMode && (
         <header className="la-custom-lesson-heading">
           <span>READ</span>
@@ -498,7 +569,7 @@ export default function CustomLessonFrame({
           {lesson?.description && <p>{lesson.description}</p>}
         </header>
       )}
-      <div className={`la-audio-dock ${navigationOpen ? "is-navigation-open" : ""}`}>
+      <div className={`la-audio-dock ${navigationOpen ? "is-navigation-open" : ""} ${audioDockLeft ? "is-docked-left" : ""}`}>
   <div className="la-audio-capsule">
     <button type="button" className="la-audio-quick-play" onClick={isPlaying ? handlePause : handlePlay} aria-label={isPlaying ? "Pause narration" : "Play narration"}>{isPlaying ? <Pause aria-hidden="true" /> : <Play aria-hidden="true" />}</button>
     <button type="button" className="la-audio-capsule-trigger" onClick={() => setReaderExpanded(value => !value)} aria-expanded={readerExpanded} aria-controls="la-audio-reader-panel">
@@ -507,9 +578,12 @@ export default function CustomLessonFrame({
       <span className={`la-audio-chevron ${readerExpanded ? "is-open" : ""}`} aria-hidden="true">⌃</span>
     </button>
   </div>
-  <section id="la-audio-reader-panel" className={`custom-lesson-reader-controls la-audio-reader-panel ${readerExpanded ? "is-open" : ""}`} aria-label="Read lesson aloud" hidden={!readerExpanded}>
+  {readerExpanded && typeof document !== 'undefined' && createPortal(
+      <div className="la-audio-modal-backdrop" role="presentation" onMouseDown={event => { if (event.target === event.currentTarget) setReaderExpanded(false); }}>
+      <section id="la-audio-reader-panel" className="custom-lesson-reader-controls la-audio-reader-panel la-audio-modal" role="dialog" aria-modal="true" aria-labelledby="la-audio-modal-title" aria-label="Read lesson aloud">
         <div className="custom-lesson-reader-heading">
-          <span><Volume2 aria-hidden="true" /> Listen to this lesson</span>
+          <span id="la-audio-modal-title"><Volume2 aria-hidden="true" /> Listen to this lesson</span>
+          <button type="button" className="la-audio-modal-close" onClick={() => setReaderExpanded(false)} aria-label="Close audio controls">×</button>
           {savedPosition && mode === 'student' && <small>Your last reading position is saved on this device.</small>}
         </div>
         {speechSupported ? (
@@ -559,11 +633,15 @@ export default function CustomLessonFrame({
               <small>{sentences.length ? `Sentence ${Math.min(currentSentence + 1, sentences.length)} of ${sentences.length}` : 'No reading text found'}</small>
             </div>
             <p className="custom-lesson-reader-note">The highlighted sentence follows the narration. Move the progress bar to jump to another sentence.</p>
+            <div className="la-audio-sentence-list-heading"><strong>Jump to a lesson part</strong><button type="button" onClick={() => setShowSentenceList(value => !value)}>{showSentenceList ? "Hide list" : "Show list"}</button></div>
+            {showSentenceList && <div className="la-audio-sentence-list" aria-label="Jump to lesson sentence">{sentences.map((sentence, index) => <button type="button" key={index} className={index === currentSentence ? "is-current" : ""} onClick={() => { setCurrentSentence(index); currentSentenceRef.current = index; if (isPlaying) playFrom(index); else highlightSentence(index); }}><span>{index + 1}</span><span>{sentence.text}</span></button>)}</div>}
+            <div className="la-audio-modal-footer"><span>Floating button position: {audioDockLeft ? "Bottom Left" : "Bottom Right"}</span><button type="button" onClick={() => setAudioDockLeft(value => !value)}>{audioDockLeft ? "Move to Right" : "Move to Left"}</button></div>
           </>
         ) : (
           <p className="custom-lesson-reader-note">Audio reading is not supported by this browser. You can still read the lesson normally.</p>
         )}
       </section>
+      </div>, document.body)}
       </div>
       <article ref={readingRef} className={`custom-lesson-system ${editorialMode ? 'la-editorial-reading' : ''}`} aria-label={lesson?.title || 'Custom lesson'}>
         <div ref={contentRef} className="custom-lesson-reading-content">{children}</div>

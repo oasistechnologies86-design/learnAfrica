@@ -1,0 +1,54 @@
+<svg
+        class="dragon-header-art sticky-header-dragon pointer-events-none select-none absolute inset-0 w-full h-full"
+        viewBox="0 0 720 76"
+        preserveAspectRatio="xMidYMid slice"
+        fill="none"
+        xmlns="http://www.w3.org/2000/svg"
+        aria-hidden="true"
+      >
+        <defs>
+          <!-- Soft Silver-White Center Wash -->
+          <radialGradient id="bwEngravingWash" cx="44%" cy="50%" r="58%">
+            <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.95" />
+            <stop offset="68%" stop-color="#F3F4F6" stop-opacity="0.7" />
+            <stop offset="100%" stop-color="#E5E7EB" stop-opacity="0.35" />
+          </radialGradient>
+        </defs>
+
+        <!-- Clean Light Monochrome Backdrop Wash -->
+        <rect x="0" y="0" width="720" height="76" fill="url(#bwEngravingWash)" />
+
+        <!-- =============================================================== -->
+        <!-- DELICATE BANKNOTE-STYLE CHARCOAL FILIGREE FRAME & CORNERS       -->
+        <!-- =============================================================== -->
+        <g stroke="#6B7280" stroke-linecap="round" stroke-linejoin="round" opacity="0.65">
+          <!-- Top & Bottom Fine Rules -->
+          <path d="M34 5 H686 M34 71 H686 M8 22 V54 M712 22 V54" stroke-width="1.2" />
+          <path d="M40 8 H680 M40 68 H680" stroke-width="0.55" stroke-opacity="0.55" />
+
+          <!-- Top-Left Filigree Corner Scroll -->
+          <path d="M8 22 C8 12, 14 5, 34 5" stroke-width="1.2" />
+          <path d="M12 22 C12 15, 18 10, 28 10 C23 13, 21 17, 25 19 C28 21, 32 17, 29 14" stroke-width="0.95" />
+          <path d="M16 13 C19 16, 17 20, 13 19" stroke-width="0.85" />
+          <circle cx="15" cy="10" r="1.1" fill="#6B7280" />
+
+          <!-- Top-Right Filigree Corner Scroll -->
+          <path d="M712 22 C712 12, 706 5, 686 5" stroke-width="1.2" />
+          <path d="M708 22 C708 15, 702 10, 692 10 C697 13, 699 17, 695 19 C692 21, 688 17, 691 14" stroke-width="0.95" />
+          <path d="M704 13 C701 16, 703 20, 707 19" stroke-width="0.85" />
+          <circle cx="705" cy="10" r="1.1" fill="#6B7280" />
+
+          <!-- Bottom-Left Filigree Corner Scroll -->
+          <path d="M8 54 C8 64, 14 71, 34 71" stroke-width="1.2" />
+          <path d="M12 54 C12 61, 18 66, 28 66 C23 63, 21 59, 25 57 C28 55, 32 59, 29 62" stroke-width="0.95" />
+          <path d="M16 63 C19 60, 17 56, 13 57" stroke-width="0.85" />
+          <circle cx="15" cy="66" r="1.1" fill="#6B7280" />
+
+          <!-- Bottom-Right Filigree Corner Scroll -->
+          <path d="M712 54 C712 64, 706 71, 686 71" stroke-width="1.2" />
+          <path d="M708 54 C708 61, 702 66, 692 66 C697 63, 699 59, 695 57 C692 55, 688 59, 691 62" stroke-width="0.95" />
+          <path d="M704 63 C701 60, 703 56, 707 57" stroke-width="0.85" />
+          <circle cx="705" cy="66" r="1.1" fill="#6B7280" />
+        </g>
+
+      </svg>
