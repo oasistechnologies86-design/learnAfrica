@@ -1,7 +1,111 @@
 import { Compass, Target, MessageCircle, Rocket, Clock, ExternalLink, ArrowRight } from 'lucide-react';
 
-export default function CourseWelcome({ student, lesson }) {
+export default function CourseWelcome({ student, lesson, layoutVariant = 'default' }) {
   const firstName = (student?.name || 'there').split(' ')[0];
+
+  // The ZIP's React lesson layout is applied only to the Web Development
+  // welcome page. Other courses that use this registry component retain
+  // their existing welcome-page presentation.
+  if (layoutVariant === 'zip-welcome') {
+    return (
+      <div className="la-zip-welcome-content">
+        <header className="la-zip-welcome-heading">
+          <h1 className="la-zip-welcome-title">{lesson?.title || 'Welcome'}</h1>
+          <p className="la-zip-welcome-lead">
+            You've just taken the first step in something new. Whether this course is a
+            career move, a side interest, or something in between, you've shown up, and
+            that already puts you ahead of most people who thought about doing this and
+            didn't. This page walks you through what to expect and how to get the most
+            out of what's ahead.
+          </p>
+        </header>
+
+        <article className="la-zip-welcome-reading">
+          <section className="la-zip-welcome-section">
+            <h2>What This Course Is</h2>
+            <p>
+              This is a self-paced learning experience. That means you set the tempo, but
+              the material is structured so that following it in order will get you to a
+              real, usable skill by the end. Every lesson builds on the one before it.
+            </p>
+            <p>
+              Some lessons are videos, some are readings, some are quizzes to check your
+              understanding. All of them matter. Don't skip the quizzes, they exist
+              because writing something down or picking an answer is the moment your brain
+              decides whether a concept was actually understood or just watched.
+            </p>
+          </section>
+
+          <section className="la-zip-welcome-section">
+            <h2>What We Expect From You</h2>
+            <p>
+              Show up regularly. Even 20 minutes three times a week is enough, but
+              spaced-out attention beats an occasional five-hour session every time.
+              Consistency is what turns "I watched a course" into "I know this."
+            </p>
+            <p>
+              Come with questions. If something doesn't make sense, that's a signal, not a
+              failure. The instructor and the community are here to help, asking is what
+              moves you forward. Silence is what keeps you stuck.
+            </p>
+            <p>
+              Bring what you learn out of the browser. Practice by hand. Explain a concept
+              to someone else, the moments you fumble are the exact places you need to
+              revisit. Learning is not a spectator sport.
+            </p>
+          </section>
+
+          <section className="la-zip-welcome-section">
+            <h2>How to Get Help</h2>
+            <p>
+              Every lesson has a discussion thread underneath it. If you're stuck for more
+              than 20 minutes on a single problem, that's your cue to post there. Chances
+              are someone else has hit the same wall, and if not, an instructor or peer
+              will help you through it.
+            </p>
+            <p>
+              When you post, tell us what you tried, not just what's broken. "I tried X
+              and expected Y but got Z" gets a useful answer in minutes. "It doesn't work"
+              usually just gets more questions.
+            </p>
+            <blockquote className="la-zip-welcome-callout">
+              <p className="la-zip-welcome-callout-label">A SMALL HABIT THAT HELPS</p>
+              <p>
+                When something works, a demo runs, a concept clicks, pause for 30 seconds
+                and write down what you just did. Future-you will thank present-you when
+                you need to remember how something works two weeks from now.
+              </p>
+            </blockquote>
+          </section>
+
+          <section className="la-zip-welcome-section">
+            <h2>What Comes Next</h2>
+            <p>
+              The rest of this course walks you through the material step by step. Take
+              notes. Do the exercises. When you finish, there's a final quiz, pass it,
+              and you earn a certificate you can share on{' '}
+              <a href="https://www.linkedin.com/" target="_blank" rel="noreferrer">
+                LinkedIn <ExternalLink aria-hidden="true" />
+              </a>{' '}
+              or add to your CV.
+            </p>
+            <p>
+              But honestly, the certificate is not the point. The skill is the point.
+              If a piece of knowledge from this course helps you get a job, build
+              something you're proud of, or teach someone else, that's the real prize.
+              The paper is just a bonus.
+            </p>
+          </section>
+
+          <section className="la-zip-welcome-section la-zip-welcome-finish">
+            <p className="la-zip-welcome-eyebrow">READY WHEN YOU ARE</p>
+            <h2>{firstName}, let's get started.</h2>
+            <p>Take a breath, then use the Next control when you're ready to begin.</p>
+          </section>
+        </article>
+      </div>
+    );
+  }
 
   return (
     <article className="la-editorial-welcome">
