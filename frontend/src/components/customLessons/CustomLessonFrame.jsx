@@ -602,65 +602,117 @@ export default function CustomLessonFrame({
   </div>
   {readerExpanded && typeof document !== 'undefined' && createPortal(
       <div id={zipWelcomeMode ? 'audio-modal-backdrop' : undefined} className="la-audio-modal-backdrop" role="presentation" onMouseDown={event => { if (event.target === event.currentTarget) setReaderExpanded(false); }}>
-      <section id={zipWelcomeMode ? 'audio-drawer' : 'la-audio-reader-panel'} className="custom-lesson-reader-controls la-audio-reader-panel la-audio-modal" role="dialog" aria-modal="true" aria-labelledby={zipWelcomeMode ? "audio-modal-title" : "la-audio-modal-title"} aria-label="Read lesson aloud">
-        <div className="custom-lesson-reader-heading">
-          <span id={zipWelcomeMode ? "audio-modal-title" : "la-audio-modal-title"}><Volume2 aria-hidden="true" /> Listen to this lesson</span>
-          <button type="button" className="la-audio-modal-close" onClick={() => setReaderExpanded(false)} aria-label="Close audio controls">×</button>
-          {savedPosition && mode === 'student' && <small>Your last reading position is saved on this device.</small>}
-        </div>
-        {speechSupported ? (
-          <>
-            <div className={`custom-lesson-reader-status ${isPlaying ? 'is-active' : ''} ${readerStatus === 'Starting audio...' ? 'is-starting' : ''}`} role="status" aria-live="polite">
-              <span className="custom-lesson-reader-indicator" aria-hidden="true"><i /><i /><i /><i /></span>
-              <span>{readerStatus}</span>
-            </div>
-            <div className="custom-lesson-reader-actions">
-              <button id={zipWelcomeMode ? 'audio-btn-play' : undefined} type="button" onClick={handlePlay} disabled={!sentences.length || isPlaying} aria-label={isPlaying ? 'Reading aloud' : isPaused ? 'Resume reading' : 'Play reading'}>
-                <Play aria-hidden="true" /> {isPlaying ? 'Playing...' : isPaused ? 'Resume' : 'Play'}
-              </button>
-              <button id={zipWelcomeMode ? 'audio-btn-pause' : undefined} type="button" onClick={handlePause} disabled={!isPlaying} aria-label="Pause reading">
-                <Pause aria-hidden="true" /> Pause
-              </button>
-              <button id={zipWelcomeMode ? 'audio-btn-stop' : undefined} type="button" onClick={stopReading} disabled={!isPlaying && !isPaused} aria-label="Stop reading">
-                <Square aria-hidden="true" /> Stop
-              </button>
-              <button id={zipWelcomeMode ? 'audio-btn-restart' : undefined} type="button" onClick={handleRestart} disabled={!sentences.length} aria-label="Restart reading from the beginning">
-                <RotateCcw aria-hidden="true" /> Restart
-              </button>
-            </div>
-            <label className="custom-lesson-reader-speed">
-              <span>Reading speed</span>
-              <BrandedSelect id={zipWelcomeMode ? 'audio-rate' : undefined} value={rate} onChange={handleRateChange} aria-label="Reading speed">
-                <option value="0.8">Slow (0.8x)</option>
-                <option value="1">Normal (1.0x)</option>
-                <option value="1.2">Fast (1.2x)</option>
-                <option value="1.5">Faster (1.5x)</option>
-              </BrandedSelect>
-            </label>
-            <div className="la-audio-sentence-nav">
-              <button type="button" onClick={() => { const next = Math.max(0, currentSentenceRef.current - 1); currentSentenceRef.current = next; setCurrentSentence(next); if (isPlaying) playFrom(next); }} disabled={!sentences.length || currentSentence <= 0}>← Previous sentence</button>
-              <button type="button" onClick={() => { const next = Math.min(sentences.length - 1, currentSentenceRef.current + 1); currentSentenceRef.current = next; setCurrentSentence(next); if (isPlaying) playFrom(next); }} disabled={!sentences.length || currentSentence >= sentences.length - 1}>Next sentence →</button>
-            </div>
-            <div className="custom-lesson-reader-timeline">
-              <span>Reading progress</span>
-              <input id={zipWelcomeMode ? 'audio-scrubber' : undefined} type="range" min="0" max={Math.max(0, sentences.length - 1)} step="1"
-                value={Math.min(currentSentence, Math.max(0, sentences.length - 1))}
-                onPointerDown={() => { wasPlayingBeforeSeekRef.current = isPlaying; }}
-                onPointerUp={finishSeek}
-                onPointerCancel={finishSeek}
-                onKeyDown={() => { wasPlayingBeforeSeekRef.current = isPlaying; }}
-                onKeyUp={finishSeek}
-                onChange={handleSeek} disabled={!sentences.length}
-                aria-label="Move to a sentence in the lesson" />
-              <small>{sentences.length ? `Sentence ${Math.min(currentSentence + 1, sentences.length)} of ${sentences.length}` : 'No reading text found'}</small>
-            </div>
-            <p className="custom-lesson-reader-note">The highlighted sentence follows the narration. Move the progress bar to jump to another sentence.</p>
-            <div className="la-audio-sentence-list-heading"><strong>Jump to a lesson part</strong><button type="button" onClick={() => setShowSentenceList(value => !value)}>{showSentenceList ? "Hide list" : "Show list"}</button></div>
-            {showSentenceList && <div id={zipWelcomeMode ? 'sentence-jump-drawer' : undefined} className="la-audio-sentence-list" aria-label="Jump to lesson sentence">{sentences.map((sentence, index) => <button type="button" key={index} className={index === currentSentence ? "is-current" : ""} onClick={() => { setCurrentSentence(index); currentSentenceRef.current = index; if (isPlaying) playFrom(index); else highlightSentence(index); }}><span>{index + 1}</span><span>{sentence.text}</span></button>)}</div>}
-            <div className="la-audio-modal-footer"><span>Floating button position: {audioDockLeft ? "Bottom Left" : "Bottom Right"}</span><button type="button" onClick={() => setAudioDockLeft(value => !value)}>{audioDockLeft ? "Move to Right" : "Move to Left"}</button></div>
-          </>
+      <section id={zipWelcomeMode ? 'audio-drawer' : 'la-audio-reader-panel'} className={zipWelcomeMode ? "w-full max-w-[320px] rounded-xl bg-card border border-border shadow-xl p-3 space-y-2.5 text-foreground" : "custom-lesson-reader-controls la-audio-reader-panel la-audio-modal"} role="dialog" aria-modal="true" aria-labelledby={zipWelcomeMode ? "audio-modal-title" : "la-audio-modal-title"} aria-label="Read lesson aloud">
+        {zipWelcomeMode ? (
+          speechSupported ? (
+            <>
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-baseline gap-2 min-w-0">
+                  <span id="audio-modal-title" className="text-[12.5px] font-semibold tracking-tight truncate">Audio narration</span>
+                  <span id="narration-badge" className="text-[10.5px] text-muted-foreground truncate">{isPlaying ? 'Playing' : 'Ready'}</span>
+                </div>
+                <button type="button" onClick={() => setReaderExpanded(false)} title="Close audio panel" aria-label="Close audio panel" className="p-1 -mr-1 rounded-md text-muted-foreground hover:text-foreground hover:bg-muted transition shrink-0">×</button>
+              </div>
+
+              <div className="grid grid-cols-4 gap-1.5 custom-lesson-reader-actions">
+                <button id="audio-btn-play" type="button" onClick={handlePlay} disabled={!sentences.length || isPlaying} title="Play narration" aria-label="Play narration"><Play aria-hidden="true" /><span>Play</span></button>
+                <button id="audio-btn-pause" type="button" onClick={handlePause} disabled={!isPlaying} title="Pause narration" aria-label="Pause narration"><Pause aria-hidden="true" /><span>Pause</span></button>
+                <button id="audio-btn-stop" type="button" onClick={stopReading} disabled={!isPlaying && !isPaused} title="Stop narration" aria-label="Stop narration"><Square aria-hidden="true" /><span>Stop</span></button>
+                <button id="audio-btn-restart" type="button" onClick={handleRestart} disabled={!sentences.length} title="Restart from beginning" aria-label="Restart from beginning"><RotateCcw aria-hidden="true" /><span>Restart</span></button>
+              </div>
+
+              <div className="flex items-center justify-between gap-2">
+                <label htmlFor="audio-rate" className="text-[11px] font-medium text-muted-foreground">Reading speed</label>
+                <BrandedSelect id="audio-rate" value={rate} onChange={handleRateChange} aria-label="Reading speed">
+                  <option value="0.8">Slow (0.8x)</option>
+                  <option value="1">Normal (1.0x)</option>
+                  <option value="1.2">Fast (1.2x)</option>
+                  <option value="1.5">Faster (1.5x)</option>
+                </BrandedSelect>
+              </div>
+
+              <div className="space-y-1">
+                <div className="flex items-center justify-between text-[11px]">
+                  <span className="font-medium text-muted-foreground">Reading position</span>
+                  <span className="text-muted-foreground"><span id="audio-sentence-label">Part {sentences.length ? Math.min(currentSentence + 1, sentences.length) : 0} of {sentences.length}</span> <span className="opacity-50">·</span> <span id="audio-pct-label">{sentences.length > 1 ? Math.round((Math.min(currentSentence, sentences.length - 1) / (sentences.length - 1)) * 100) : 0}%</span></span>
+                </div>
+                <input id="audio-scrubber" type="range" min="0" max={Math.max(0, sentences.length - 1)} step="1"
+                  value={Math.min(currentSentence, Math.max(0, sentences.length - 1))}
+                  onPointerDown={() => { wasPlayingBeforeSeekRef.current = isPlaying; }}
+                  onPointerUp={finishSeek}
+                  onPointerCancel={finishSeek}
+                  onKeyDown={() => { wasPlayingBeforeSeekRef.current = isPlaying; }}
+                  onKeyUp={finishSeek}
+                  onChange={handleSeek} disabled={!sentences.length}
+                  aria-label="Lesson reading position" className="reader-slider w-full" />
+                <div className="flex items-center justify-between gap-2 text-[10.5px] text-muted-foreground">
+                  <span>Drag to jump to another part of the lesson.</span>
+                  <button id="sentence-list-toggle-btn" type="button" onClick={() => setShowSentenceList(value => !value)} aria-expanded={showSentenceList} className="shrink-0 text-primary hover:underline underline-offset-2 font-medium">
+                    <span id="sentence-list-toggle-label">{showSentenceList ? 'Hide list' : 'Show list'}</span>
+                  </button>
+                </div>
+              </div>
+
+              <div id="sentence-jump-drawer" className="sentence-drawer max-h-36 overflow-y-auto rounded-lg border border-border divide-y divide-border" aria-label="Jump to lesson section or sentence">
+                {showSentenceList && <div className="la-audio-sentence-list">{sentences.map((sentence, index) => <button type="button" key={index} className={index === currentSentence ? "is-current" : ""} onClick={() => { setCurrentSentence(index); currentSentenceRef.current = index; if (isPlaying) playFrom(index); else highlightSentence(index); }}><span>{index + 1}</span><span>{sentence.text}</span></button>)}</div>}
+              </div>
+
+              <div className="flex items-center justify-between gap-2 pt-2 border-t border-border text-[10.5px] text-muted-foreground">
+                <span>Floating button position: <span id="dock-position-status" className="font-medium text-foreground">{audioDockLeft ? 'Bottom Left' : 'Bottom Right'}</span></span>
+                <button id="dock-corner-btn" type="button" onClick={() => setAudioDockLeft(value => !value)} title="Move floating audio button between bottom-left and bottom-right corners" aria-label="Move floating audio button between bottom-left and bottom-right corners" className="inline-flex items-center gap-1 text-primary hover:underline underline-offset-2 font-medium">
+                  <span id="dock-corner-label">{audioDockLeft ? 'Move to Right' : 'Move to Left'}</span>
+                </button>
+              </div>
+            </>
+          ) : (
+            <p className="custom-lesson-reader-note">Audio reading is not supported by this browser. You can still read the lesson normally.</p>
+          )
         ) : (
-          <p className="custom-lesson-reader-note">Audio reading is not supported by this browser. You can still read the lesson normally.</p>
+          <>
+            <div className="custom-lesson-reader-heading">
+              <span id="la-audio-modal-title"><Volume2 aria-hidden="true" /> Listen to this lesson</span>
+              <button type="button" className="la-audio-modal-close" onClick={() => setReaderExpanded(false)} aria-label="Close audio controls">×</button>
+              {savedPosition && mode === 'student' && <small>Your last reading position is saved on this device.</small>}
+            </div>
+            {speechSupported ? (
+              <>
+                <div className={`custom-lesson-reader-status ${isPlaying ? 'is-active' : ''} ${readerStatus === 'Starting audio...' ? 'is-starting' : ''}`} role="status" aria-live="polite">
+                  <span className="custom-lesson-reader-indicator" aria-hidden="true"><i /><i /><i /><i /></span>
+                  <span>{readerStatus}</span>
+                </div>
+                <div className="custom-lesson-reader-actions">
+                  <button type="button" onClick={handlePlay} disabled={!sentences.length || isPlaying} aria-label={isPlaying ? 'Reading aloud' : isPaused ? 'Resume reading' : 'Play reading'}><Play aria-hidden="true" /> {isPlaying ? 'Playing...' : isPaused ? 'Resume' : 'Play'}</button>
+                  <button type="button" onClick={handlePause} disabled={!isPlaying} aria-label="Pause reading"><Pause aria-hidden="true" /> Pause</button>
+                  <button type="button" onClick={stopReading} disabled={!isPlaying && !isPaused} aria-label="Stop reading"><Square aria-hidden="true" /> Stop</button>
+                  <button type="button" onClick={handleRestart} disabled={!sentences.length} aria-label="Restart reading from the beginning"><RotateCcw aria-hidden="true" /> Restart</button>
+                </div>
+                <label className="custom-lesson-reader-speed">
+                  <span>Reading speed</span>
+                  <BrandedSelect value={rate} onChange={handleRateChange} aria-label="Reading speed">
+                    <option value="0.8">Slow (0.8x)</option>
+                    <option value="1">Normal (1.0x)</option>
+                    <option value="1.2">Fast (1.2x)</option>
+                    <option value="1.5">Faster (1.5x)</option>
+                  </BrandedSelect>
+                </label>
+                <div className="la-audio-sentence-nav">
+                  <button type="button" onClick={() => { const next = Math.max(0, currentSentenceRef.current - 1); currentSentenceRef.current = next; setCurrentSentence(next); if (isPlaying) playFrom(next); }} disabled={!sentences.length || currentSentence <= 0}>← Previous sentence</button>
+                  <button type="button" onClick={() => { const next = Math.min(sentences.length - 1, currentSentenceRef.current + 1); currentSentenceRef.current = next; setCurrentSentence(next); if (isPlaying) playFrom(next); }} disabled={!sentences.length || currentSentence >= sentences.length - 1}>Next sentence →</button>
+                </div>
+                <div className="custom-lesson-reader-timeline">
+                  <span>Reading progress</span>
+                  <input type="range" min="0" max={Math.max(0, sentences.length - 1)} step="1" value={Math.min(currentSentence, Math.max(0, sentences.length - 1))} onPointerDown={() => { wasPlayingBeforeSeekRef.current = isPlaying; }} onPointerUp={finishSeek} onPointerCancel={finishSeek} onKeyDown={() => { wasPlayingBeforeSeekRef.current = isPlaying; }} onKeyUp={finishSeek} onChange={handleSeek} disabled={!sentences.length} aria-label="Move to a sentence in the lesson" />
+                  <small>{sentences.length ? `Sentence ${Math.min(currentSentence + 1, sentences.length)} of ${sentences.length}` : 'No reading text found'}</small>
+                </div>
+                <p className="custom-lesson-reader-note">The highlighted sentence follows the narration. Move the progress bar to jump to another sentence.</p>
+                <div className="la-audio-sentence-list-heading"><strong>Jump to a lesson part</strong><button type="button" onClick={() => setShowSentenceList(value => !value)}>{showSentenceList ? "Hide list" : "Show list"}</button></div>
+                {showSentenceList && <div className="la-audio-sentence-list" aria-label="Jump to lesson sentence">{sentences.map((sentence, index) => <button type="button" key={index} className={index === currentSentence ? "is-current" : ""} onClick={() => { setCurrentSentence(index); currentSentenceRef.current = index; if (isPlaying) playFrom(index); else highlightSentence(index); }}><span>{index + 1}</span><span>{sentence.text}</span></button>)}</div>}
+                <div className="la-audio-modal-footer"><span>Floating button position: {audioDockLeft ? "Bottom Left" : "Bottom Right"}</span><button type="button" onClick={() => setAudioDockLeft(value => !value)}>{audioDockLeft ? "Move to Right" : "Move to Left"}</button></div>
+              </>
+            ) : (
+              <p className="custom-lesson-reader-note">Audio reading is not supported by this browser. You can still read the lesson normally.</p>
+            )}
+          </>
         )}
       </section>
       </div>, document.body)}
