@@ -149,9 +149,9 @@ function SidebarContent({ sections, allLessons, lessonId, courseId, onClose }) {
             <button onClick={() => toggle(sec.id)}
               className="rl-sec w-full flex items-center gap-2 px-2 py-2 rounded-lg hover:bg-accent/50 transition-colors text-left">
               <FolderOpen className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
-              <span className="flex-1 text-xs font-bold text-foreground truncate">{sec.title}</span>
-              <span className="text-2xs text-muted-foreground shrink-0">{doneCount}/{secLessons.length}</span>
-              <ChevronRight className={cn('h-3 w-3 text-muted-foreground/60 shrink-0 transition-transform', isOpen && 'rotate-90')} />
+              <span className="tt2 flex-1 text-xs font-bold text-foreground truncate">{sec.title}</span>
+              <span className="ct text-2xs text-muted-foreground shrink-0">{doneCount}/{secLessons.length}</span>
+              <ChevronRight className={cn('chev h-3 w-3 text-muted-foreground/60 shrink-0 transition-transform', isOpen && 'rot rotate-90')} />
             </button>
 
             {isOpen && secLessons.map((l) => {
@@ -551,7 +551,7 @@ export function LessonPage() {
                           navigationOpen={showSidebar}
                           variant={isEditorialWelcomeLesson ? "zip-welcome" : "default"}
                         >
-                          <Component student={user} lesson={lesson} />
+                          <Component student={user} lesson={lesson} layoutVariant={isEditorialWelcomeLesson ? "zip-welcome" : "default"} />
                         </CustomLessonFrame>
                       );
                     })()}
