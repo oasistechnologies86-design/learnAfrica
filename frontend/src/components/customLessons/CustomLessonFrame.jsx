@@ -270,14 +270,21 @@ export default function CustomLessonFrame({
     notice.className = 'la-reader-completion-notice';
     notice.setAttribute('role', 'note');
     notice.setAttribute('data-reading-requirement', 'true');
-    notice.innerHTML = '<span class="la-reader-completion-megaphone" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5v3a1.5 1.5 0 0 0 1.5 1.5H7l5.8 3.6A1 1 0 0 0 14.3 17.7V6.3a1 1 0 0 0-1.5-.9L7 9H4.5A1.5 1.5 0 0 0 3 10.5Z" fill="currentColor" fill-opacity=".18"/><path d="M6.8 15l1.3 4.2a1.2 1.2 0 0 0 2.3-.7L9.3 15"/><path class="mega-arc mega-arc-1" d="M17.5 9.2a4.2 4.2 0 0 1 0 5.6"/><path class="mega-arc mega-arc-2" d="M19.8 6.8a7.5 7.5 0 0 1 0 10.4"/></svg></span><p><strong>Reading Completion Requirement:</strong> Scroll to the very bottom of this lesson and click the <a href="#completion-module">“Mark as Complete”</a> button to record your progress.</p>';
+    notice.innerHTML = '<span class="la-reader-completion-megaphone" aria-hidden="true"><svg id="mega-icon" class="mega-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5v3a1.5 1.5 0 0 0 1.5 1.5H7l5.8 3.6A1 1 0 0 0 14.3 17.7V6.3a1 1 0 0 0-1.5-.9L7 9H4.5A1.5 1.5 0 0 0 3 10.5Z" fill="currentColor" fill-opacity=".18"/><path d="M6.8 15l1.3 4.2a1.2 1.2 0 0 0 2.3-.7L9.3 15"/><path class="mega-arc mega-arc-1" d="M17.5 9.2a4.2 4.2 0 0 1 0 5.6"/><path class="mega-arc mega-arc-2" d="M19.8 6.8a7.5 7.5 0 0 1 0 10.4"/></svg></span><p><strong>Reading Completion Requirement:</strong> Scroll to the very bottom of this lesson and click the <a href="#completion-module">“Mark as Complete”</a> button to record your progress.</p>';
     const link = notice.querySelector('a');
     const nudge = (event) => {
       event.preventDefault();
       document.getElementById('completion-module')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
       const button = document.getElementById('complete-toggle-btn');
-      button?.classList.remove('nudge');
-      requestAnimationFrame(() => button?.classList.add('nudge'));
+      if (button) {
+        button.classList.remove('nudge');
+        window.setTimeout(() => {
+          button.classList.remove('nudge');
+          void button.offsetWidth;
+          button.classList.add('nudge');
+          window.setTimeout(() => button.classList.remove('nudge'), 1600);
+        }, 650);
+      }
     };
     link?.addEventListener('click', nudge);
     intro.insertAdjacentElement('afterend', notice);
@@ -287,14 +294,38 @@ export default function CustomLessonFrame({
     };
   }, [zipWelcomeMode, lesson?.id]);
 
+  const wasCompletedRef = React.useRef(isCompleted);
   React.useEffect(() => {
-    if (!zipWelcomeMode || !isCompleted) return undefined;
+    const justCompleted = !wasCompletedRef.current && isCompleted;
+    wasCompletedRef.current = isCompleted;
+    if (!zipWelcomeMode || !justCompleted) return undefined;
     const module = document.getElementById('completion-module');
     if (!module) return undefined;
+    module.classList.remove('celebrate');
+    void module.offsetWidth;
     module.classList.add('celebrate');
     const timer = window.setTimeout(() => module.classList.remove('celebrate'), 1400);
     return () => window.clearTimeout(timer);
   }, [zipWelcomeMode, isCompleted]);
+
+  // The reference megaphone animates once when the completion requirement
+  // first enters view, not continuously while the learner reads.
+  React.useEffect(() => {
+    if (!zipWelcomeMode || typeof IntersectionObserver === 'undefined') return undefined;
+    const icon = contentRef.current?.querySelector('#mega-icon');
+    if (!icon) return undefined;
+    const observer = new IntersectionObserver((entries) => {
+      if (entries.some(entry => entry.isIntersecting)) {
+        icon.classList.remove('ring');
+        void icon.getBoundingClientRect();
+        icon.classList.add('ring');
+        window.setTimeout(() => icon.classList.remove('ring'), 1000);
+        observer.disconnect();
+      }
+    }, { threshold: 0.6 });
+    observer.observe(icon);
+    return () => observer.disconnect();
+  }, [zipWelcomeMode, lesson?.id]);
 
   React.useEffect(() => {
     if (!zipWelcomeMode) return undefined;
