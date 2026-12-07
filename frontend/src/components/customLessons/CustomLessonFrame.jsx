@@ -611,14 +611,14 @@ export default function CustomLessonFrame({
                   <span id="audio-modal-title" className="text-[12.5px] font-semibold tracking-tight truncate">Audio narration</span>
                   <span id="narration-badge" className="text-[10.5px] text-muted-foreground truncate">{isPlaying ? 'Reading aloud...' : isPaused ? 'Paused' : 'Ready'}</span>
                 </div>
-                <button type="button" onClick={() => setReaderExpanded(false)} title="Close audio panel" aria-label="Close audio panel" className="p-1 -mr-1 rounded-md text-muted-foreground hover:text-foreground hover:bg-muted transition shrink-0">×</button>
+                <button type="button" onClick={() => setReaderExpanded(false)} title="Close audio panel" aria-label="Close audio panel" className="p-1 -mr-1 rounded-md text-muted-foreground hover:text-foreground hover:bg-muted transition shrink-0"><svg className="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18" /><line x1="6" y1="6" x2="18" y2="18" /></svg></button>
               </div>
 
               <div className="grid grid-cols-4 gap-1.5 custom-lesson-reader-actions">
-                <button id="audio-btn-play" type="button" onClick={handlePlay} disabled={!sentences.length || isPlaying} title="Play narration" aria-label="Play narration"><Play aria-hidden="true" /><span>Play</span></button>
-                <button id="audio-btn-pause" type="button" onClick={handlePause} disabled={!isPlaying} title="Pause narration" aria-label="Pause narration"><Pause aria-hidden="true" /><span>Pause</span></button>
-                <button id="audio-btn-stop" type="button" onClick={stopReading} disabled={!isPlaying && !isPaused} title="Stop narration" aria-label="Stop narration"><Square aria-hidden="true" /><span>Stop</span></button>
-                <button id="audio-btn-restart" type="button" onClick={handleRestart} disabled={!sentences.length} title="Restart from beginning" aria-label="Restart from beginning"><RotateCcw aria-hidden="true" /><span>Restart</span></button>
+                <button id="audio-btn-play" type="button" onClick={handlePlay} disabled={!sentences.length || isPlaying} title="Play narration" aria-label="Play narration"><svg className="w-3 h-3 fill-current" viewBox="0 0 24 24" aria-hidden="true"><polygon points="6 4 20 12 6 20 6 4" /></svg><span>Play</span></button>
+                <button id="audio-btn-pause" type="button" onClick={handlePause} disabled={!isPlaying} title="Pause narration" aria-label="Pause narration"><svg className="w-3 h-3 fill-current" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="4" width="4" height="16" /><rect x="14" y="4" width="4" height="16" /></svg><span>Pause</span></button>
+                <button id="audio-btn-stop" type="button" onClick={stopReading} disabled={!isPlaying && !isPaused} title="Stop narration" aria-label="Stop narration"><svg className="w-3 h-3 fill-current" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="5" width="14" height="14" /></svg><span>Stop</span></button>
+                <button id="audio-btn-restart" type="button" onClick={handleRestart} disabled={!sentences.length} title="Restart from beginning" aria-label="Restart from beginning"><svg className="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><polyline points="1 4 1 10 7 10" /><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10" /></svg><span>Restart</span></button>
               </div>
 
               <div className="flex items-center justify-between gap-2">
