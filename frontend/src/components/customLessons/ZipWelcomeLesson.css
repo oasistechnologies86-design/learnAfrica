@@ -1613,3 +1613,8 @@ html:has(.la-zip-welcome-layout) { font-size: 93.75% !important; }
 }
 #audio-dock-container:not(.is-docked-left) { align-items: flex-end !important; }
 #audio-dock-container.is-docked-left { align-items: flex-start !important; }
+
+/* The reference keeps a green capsule outline in light mode and a neutral
+   outline in dark mode while retaining the same two-pixel thickness. */
+html:not(.dark) #audio-capsule { border-color: var(--primary) !important; }
+html.dark #audio-capsule { border-color: var(--border) !important; }
