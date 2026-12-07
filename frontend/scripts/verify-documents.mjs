@@ -123,7 +123,7 @@ writeFileSync(path.join(work, 'index.html'), `<!doctype html><html><head><meta c
  // Inline the exact self-hosted production font files so Chromium can verify
 // the real font face instead of silently falling back during this local probe.
 const probeCss = readFileSync(distCss, 'utf8').replace(
-  /url\\((['"]?)\\/fonts\\/(DancingScript-(?:Regular|Bold)\\.ttf)\\1\\)/g,
+  /url\((['"]?)\/fonts\/(DancingScript-(?:Regular|Bold)\.ttf)\1\)/g,
   (_match, _quote, fontName) => {
     const fontBytes = readFileSync(path.join(frontendDir, 'public', 'fonts', fontName));
     return `url("data:font/ttf;base64,${fontBytes.toString('base64')}")`;
