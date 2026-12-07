@@ -409,6 +409,7 @@ export function LessonPage() {
   const isEditorialWelcomeLesson = String(courseId) === '70d18cfa-6322-430f-ad72-093fbb192d5d' && String(lesson?.id || '') === 'b4fe4263-27cb-442c-9977-e00ff9189f20';
   // Apply the ZIP reference reader shell consistently to every registered custom lesson.
   const isCustomLesson = lesson?.type === 'custom';
+  const renderedActiveTab = isCustomLesson && activeTab === 'content' ? 'notes' : activeTab;
   const courseTitle = lesson?.courseTitle || (isEditorialWelcomeLesson ? 'Introduction to Web Development' : '');
 
   const handleMarkComplete = async () => {
@@ -747,7 +748,7 @@ export function LessonPage() {
                   <button key={id} onClick={() => setActiveTab(id)}
                     className={cn(
                       'rl-tab flex items-center gap-1.5 sm:gap-2 pb-4 text-xs sm:text-sm font-bold transition-all whitespace-nowrap capitalize border-b-2 tracking-wide shrink-0',
-                      activeTab === id
+                      renderedActiveTab === id
                         ? 'on border-primary text-primary translate-y-[1px]'
                         : 'border-transparent text-muted-foreground hover:text-foreground'
                     )}>
@@ -770,7 +771,7 @@ export function LessonPage() {
             <div className="rl-tc min-h-[300px] leading-relaxed">
 
               {/* Content */}
-              {activeTab === 'content' && (
+              {renderedActiveTab === 'content' && (
                 <div>
                   {(lesson.description || lesson.text_content || lesson.textContent || lesson.content) ? (
                     <div className="rounded-2xl border border-border bg-card/60 p-3 sm:p-6 shadow-sm text-left">
@@ -796,7 +797,7 @@ export function LessonPage() {
               )}
 
               {/* Resources - real lesson resources from API */}
-              {activeTab === 'resources' && (
+              {renderedActiveTab === 'resources' && (
                 <div className="animate-in fade-in slide-in-from-bottom-2 duration-300">
                   <h3 className="text-lg font-bold mb-4">Lesson Resources</h3>
                   {resources.length > 0 ? (
@@ -815,7 +816,7 @@ export function LessonPage() {
               )}
 
               {/* Notes */}
-              {activeTab === 'notes' && (
+              {renderedActiveTab === 'notes' && (
                 <Card className="rl-card p-6 sm:p-8 border-dashed bg-muted/30 relative overflow-hidden">
                   <div className="rl-nh flex items-center justify-between mb-4 gap-4">
                     <h3 className="font-bold text-lg tracking-tight text-foreground flex items-center gap-2 shrink-0">
@@ -865,7 +866,7 @@ export function LessonPage() {
               )}
 
               {/* Discussion - real DiscussionBoard */}
-              {activeTab === 'discussion' && (
+              {renderedActiveTab === 'discussion' && (
                 <DiscussionBoard courseId={courseId} lessonId={lessonId} layoutVariant={isCustomLesson ? "zip-welcome" : "default"} />
               )}
             </div>
