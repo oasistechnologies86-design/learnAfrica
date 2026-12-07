@@ -246,6 +246,28 @@ export function LessonPage() {
   const [buyingExtraAttempt, setBuyingExtraAttempt] = useState(false);
   const [extraAttemptError, setExtraAttemptError] = useState('');
 
+  // Align the mobile contents drawer to the actual toolbar bottom edge,
+  // including the optional study-time row, instead of a guessed fixed offset.
+  useEffect(() => {
+    if (!isCustomLesson) return undefined;
+    const root = document.querySelector('.la-zip-welcome-layout');
+    const toolbar = document.querySelector('.la-lesson-toolbar');
+    if (!root || !toolbar) return undefined;
+    const updateOffset = () => {
+      const bottom = toolbar.getBoundingClientRect().bottom;
+      root.style.setProperty('--la-mobile-contents-top', `${Math.max(0, Math.ceil(bottom))}px`);
+    };
+    updateOffset();
+    const observer = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(updateOffset) : null;
+    observer?.observe(toolbar);
+    window.addEventListener('resize', updateOffset, { passive: true });
+    return () => {
+      observer?.disconnect();
+      window.removeEventListener('resize', updateOffset);
+      root.style.removeProperty('--la-mobile-contents-top');
+    };
+  }, [isCustomLesson, lesson?.id, timeEnforce, timeRequired]);
+
   // ── Time tracking (course-wide) ─────────────────────────────────────────
   // Now the single shared implementation (see useCourseTimeTracking), used
   // identically here and in QuizPage, with a visible bar and a 30-minute
@@ -453,7 +475,11 @@ export function LessonPage() {
   const mobileNavBtnClass = "rl-nb h-9 min-w-0 w-full px-1.5 sm:px-2 border-2 border-primary text-primary hover:bg-primary hover:text-primary-foreground transition-colors flex items-center justify-center gap-1 sm:gap-1.5 text-[10px] sm:text-xs font-semibold shadow-sm";
 
   return (
-    <div className={cn("la-lesson-workspace flex min-h-screen flex-col bg-background font-sans antialiased text-foreground lg:h-[calc(100dvh-4rem)] lg:min-h-0 lg:overflow-hidden", isCustomLesson && "la-zip-welcome-layout la-shell")}>
+    <div className={cn(
+      "la-lesson-workspace flex min-h-screen flex-col bg-background font-sans antialiased text-foreground lg:h-[calc(100dvh-4rem)] lg:min-h-0 lg:overflow-hidden",
+      isCustomLesson && "la-zip-welcome-layout la-shell",
+      isCustomLesson && (desktopContentsOpen ? "contents-open" : "contents-collapsed")
+    )}>
       <EngagementCheckinModal show={showCheckin} onContinue={confirmContinue} />
 
       {/* Lesson toolbar follows the mobile and desktop reference screenshots. */}
@@ -551,7 +577,7 @@ export function LessonPage() {
                           onComplete={handleMarkComplete}
                           isCompleted={!!currentLessonFinished}
                           isSaving={isSaving}
-                          navigationOpen={showSidebar}
+                          navigationOpen={desktopContentsOpen}
                           variant={isCustomLesson ? "zip-welcome" : "default"}
                         >
                           <Component student={user} lesson={lesson} layoutVariant={isCustomLesson ? "zip-welcome" : "default"} />
@@ -1083,7 +1109,7 @@ export function LessonPage() {
             keeping the lesson controls visible while the course contents scroll independently. */}
         <aside className={cn(
           'la-aside la-lesson-contents fixed right-0 bottom-0 z-50 w-full sm:w-80 border-l border-border bg-card transition-transform duration-300 lg:relative lg:inset-auto lg:z-30 lg:h-full lg:shrink-0',
-          lesson.type === 'custom' ? 'top-[9.5rem]' : 'top-[6.75rem]',
+          lesson.type === 'custom' ? 'top-[var(--la-mobile-contents-top,9rem)]' : 'top-[6.75rem]',
           showSidebar ? 'translate-x-0' : 'translate-x-full',
           desktopContentsOpen ? 'lg:w-80 lg:translate-x-0' : 'lg:w-0 lg:translate-x-full lg:overflow-hidden lg:border-0'
         )}>
