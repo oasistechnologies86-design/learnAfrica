@@ -35,6 +35,28 @@ function collectReadingSentences(root) {
     nodes.push({ node: current, start, end: start + value.length });
     fullText += value;
   }
+  // When lesson content provides the same explicit sentence markers as the
+  // supplied HTML reference, preserve their order and boundaries exactly.
+  const markedSentences = Array.from(root.querySelectorAll('.lesson-sentence[data-s]'))
+    .sort((a, b) => Number(a.dataset.s) - Number(b.dataset.s));
+  if (markedSentences.length) {
+    const sentences = markedSentences.map((element) => {
+      const sentenceNodes = nodes.filter(item => element.contains(item.node));
+      if (!sentenceNodes.length) return null;
+      const text = (element.textContent || '').trim().replace(/\\s+/g, ' ');
+      if (!text) return null;
+      const block = element.closest('h1, h2, h3, h4, h5, h6, p, li, blockquote');
+      return {
+        text,
+        start: sentenceNodes[0].start,
+        end: sentenceNodes[sentenceNodes.length - 1].end,
+        kind: element.dataset.kind || (block?.matches('h1, h2, h3, h4, h5, h6') ? 'heading' : 'body'),
+        speakPrefix: element.dataset.speakPrefix || '',
+      };
+    }).filter(Boolean);
+    if (sentences.length) return { sentences, nodes };
+  }
+
   const parts = [];
   const segmenter = typeof Intl !== 'undefined' && Intl.Segmenter ? new Intl.Segmenter(undefined, { granularity: 'sentence' }) : null;
   let blockOffset = 0;
