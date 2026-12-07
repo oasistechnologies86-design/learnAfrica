@@ -116,6 +116,14 @@ export default function CustomLessonFrame({
   const [readerExpanded, setReaderExpanded] = React.useState(false);
   const [audioDockLeft, setAudioDockLeft] = React.useState(false);
   const [showSentenceList, setShowSentenceList] = React.useState(true);
+  const [isDesktopLessonViewport, setIsDesktopLessonViewport] = React.useState(() => typeof window !== 'undefined' && window.matchMedia('(min-width: 1024px)').matches);
+
+  React.useEffect(() => {
+    const media = window.matchMedia('(min-width: 1024px)');
+    const syncViewport = () => setIsDesktopLessonViewport(media.matches);
+    media.addEventListener('change', syncViewport);
+    return () => media.removeEventListener('change', syncViewport);
+  }, []);
 
   const getScrollContainer = () => {
     const article = readingRef.current;
@@ -123,10 +131,8 @@ export default function CustomLessonFrame({
     const page = article.closest('.custom-lesson-page');
     // Desktop follows the supplied HTML: the lesson canvas owns its own
     // scroll position; on smaller screens the document remains the scroller.
-    if (page && window.matchMedia('(min-width: 1024px)').matches
-      && page.scrollHeight > page.clientHeight + 2
-      && window.getComputedStyle(page).overflowY !== 'visible') return page;
-    if (page && window.matchMedia('(max-width: 1023px)').matches) {
+    if (page && isDesktopLessonViewport && window.getComputedStyle(page).overflowY !== 'visible') return page;
+    if (page && !isDesktopLessonViewport) {
       return document.scrollingElement || document.documentElement;
     }
     let ancestor = page?.parentElement;
@@ -263,7 +269,7 @@ export default function CustomLessonFrame({
       target?.removeEventListener('scroll', handleScroll);
       window.removeEventListener('resize', updateSourceProgress);
     };
-  }, [lesson?.id, canComplete]);
+  }, [lesson?.id, canComplete, isDesktopLessonViewport]);
 
   const clearSentenceHighlight = React.useCallback(() => {
     if (typeof window !== 'undefined' && window.CSS?.highlights) {
@@ -466,7 +472,7 @@ export default function CustomLessonFrame({
       scrollTarget.removeEventListener('touchstart', markManualScroll);
       scrollTarget.removeEventListener('pointerdown', markManualScroll);
     };
-  }, [lesson?.id]);
+  }, [lesson?.id, isDesktopLessonViewport]);
   const handlePlay = () => {
     if (!speechSupported) {
       setReaderStatus('Audio reading is not available in this browser. Try opening LearnAfrica in Chrome.');
