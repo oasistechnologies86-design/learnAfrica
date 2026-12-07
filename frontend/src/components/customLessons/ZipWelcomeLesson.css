@@ -773,143 +773,485 @@
 }
 
 
-/* Reference-fidelity correction: keep the reader's green identity and make
-   the journey artwork use the available horizontal space without enlarging
-   its height. These overrides intentionally supersede earlier prototype
-   sizing and generic dark-border tokens above. */
+
+/* -------------------------------------------------------------------------
+   Supplied offline HTML reference — shared custom lesson reader treatment.
+   Keep this scoped to custom lesson pages; the production Notes/Discussion
+   components and normal lesson navigation behavior remain app-owned.
+   ------------------------------------------------------------------------- */
+.la-zip-welcome-layout {
+  --la-reader-brand: var(--primary);
+  font-family: "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+.la-zip-welcome-layout .la-original-journey-header {
+  position: sticky;
+  top: 0;
+  z-index: 32;
+  height: 64px;
+  border-bottom: 1px solid color-mix(in oklab, var(--foreground) 14%, transparent);
+  background: var(--background);
+}
 .la-zip-welcome-layout .la-head-inner {
-  position: relative;
-  display: flex;
-  align-items: center;
-  min-width: 0;
+  width: 100%;
+  max-width: none;
+  height: 61px;
+  padding: 0 clamp(.5rem, 2vw, 2rem);
+  justify-content: flex-end;
 }
 .la-zip-welcome-layout .la-original-journey-art {
   inset: 0;
   width: 100%;
-  min-width: 0;
+  overflow: hidden;
 }
-.la-zip-welcome-layout .la-original-journey-art > svg,
 .la-zip-welcome-layout .la-original-journey-art #journey-svg {
   display: block;
   width: 100% !important;
   max-width: none !important;
-  min-width: 0 !important;
-  height: 100% !important;
-  max-height: 56px;
-  flex: 1 1 auto !important;
-  margin: 0 !important;
-  object-fit: contain;
+  min-width: 0;
+  height: 58px !important;
+  max-height: 58px;
+  flex: 1 1 auto;
+  margin: 0;
+  object-fit: fill;
 }
 .la-zip-welcome-layout .la-original-progress-card {
-  z-index: 3;
+  z-index: 4;
   flex: 0 0 auto;
-  border: 2px solid var(--pri) !important;
-  color: var(--fg);
+  gap: .65rem;
+  margin-right: .25rem;
+  padding: .4rem .9rem;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--card);
+  color: var(--foreground);
+  box-shadow: 0 3px 12px rgba(0,0,0,.08);
 }
-.la-zip-welcome-layout #audio-dock-container {
-  z-index: 70 !important;
-  max-width: min(calc(100vw - 1.5rem), 360px);
+.la-zip-welcome-layout .la-original-progress-card svg {
+  width: 1.9rem;
+  height: 1.9rem;
 }
-.la-zip-welcome-layout #audio-capsule {
-  border: 2px solid var(--pri) !important;
-  box-shadow: 0 8px 24px color-mix(in oklab, var(--pri) 18%, transparent) !important;
+.la-zip-welcome-layout #read-progress-metric {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--foreground);
+  font-size: 1.2rem;
+  font-weight: 800;
+  line-height: 1.1;
+  white-space: nowrap;
 }
-.la-zip-welcome-layout #audio-drawer {
-  border: 1px solid color-mix(in oklab, var(--pri) 48%, var(--bd)) !important;
-  box-shadow: 0 18px 55px rgba(0,0,0,.22) !important;
-  zoom: 1 !important;
+.la-zip-welcome-layout #header-ring-progress { stroke: var(--primary) !important; }
+.la-zip-welcome-layout .la-original-global-read-track { height: 3px; background: color-mix(in oklab, var(--primary) 14%, var(--background)); }
+.la-zip-welcome-layout #global-read-bar { height: 100%; background: var(--primary); transition: width .15s linear; }
+.la-zip-welcome-layout .la-read-wrap {
+  width: 100%;
+  max-width: 900px;
+  margin: 0 auto;
+  padding: 2.25rem clamp(1rem, 3vw, 2rem) 7rem;
+  transition: max-width .3s ease, padding .3s ease;
 }
-.la-zip-welcome-layout #audio-drawer #audio-rate,
-.la-zip-welcome-layout #audio-drawer #sentence-jump-drawer {
-  border-color: color-mix(in oklab, var(--pri) 32%, var(--bd)) !important;
+@media (min-width: 1600px) {
+  .la-zip-welcome-layout .la-read-wrap { max-width: 960px; }
 }
 @media (min-width: 1024px) {
-  .la-zip-welcome-layout .la-original-journey-art #journey-svg {
-    height: 56px !important;
-    max-height: 56px !important;
-  }
-  .la-zip-welcome-layout #audio-dock-container {
-    right: 21rem;
-    bottom: 1.5rem;
-  }
-  .la-zip-welcome-layout #audio-drawer {
-    max-width: 340px !important;
-    zoom: 1 !important;
-  }
-  /* Closing Course Content gives the lesson reader the newly available width. */
-  .la-zip-welcome-layout:has(.la-aside.lg\\:w-0) .la-read-wrap {
-    max-width: 1120px;
-  }
+  .la-zip-welcome-layout.contents-collapsed .la-read-wrap { max-width: 960px; }
+  .la-zip-welcome-layout.contents-open .la-read-wrap { max-width: 900px; }
+}
+.la-zip-welcome-layout #reading-column {
+  width: 100%;
+  max-width: none;
+  text-align: left;
+  text-align-last: auto;
+  font-family: "Inter", system-ui, sans-serif;
+  line-height: 1.85;
+}
+.la-zip-welcome-layout #reading-column h1,
+.la-zip-welcome-layout #reading-column h2,
+.la-zip-welcome-layout #reading-column h3,
+.la-zip-welcome-layout #reading-column h4 {
+  font-family: "Newsreader", Georgia, serif;
+  font-weight: 500;
+  letter-spacing: -.02em;
+  line-height: 1.2;
+  text-align: left;
+}
+.la-zip-welcome-layout #reading-column h1 { font-size: clamp(1.9rem, 4vw, 3rem); }
+.la-zip-welcome-layout #reading-column h2 { font-size: clamp(1.45rem, 2.6vw, 1.7rem); }
+.la-zip-welcome-layout #reading-column p,
+.la-zip-welcome-layout #reading-column li,
+.la-zip-welcome-layout #reading-column blockquote { text-align: left; text-align-last: auto; }
+.la-zip-welcome-layout #reading-column strong,
+.la-zip-welcome-layout #reading-column b {
+  color: var(--primary);
+  font-weight: 650;
+}
+.la-zip-welcome-layout #reading-column a {
+  color: var(--foreground);
+  text-decoration: underline;
+  text-decoration-color: color-mix(in oklab, var(--primary) 50%, transparent);
+  text-underline-offset: 3px;
+  transition: color .15s ease, text-decoration-color .15s ease;
+}
+.la-zip-welcome-layout #reading-column a:hover {
+  color: var(--primary);
+  text-decoration-color: var(--primary);
+}
+.la-zip-welcome-layout #reading-column ul,
+.la-zip-welcome-layout #reading-column ol { padding-left: 1.35rem; }
+.la-zip-welcome-layout #reading-column li::marker { color: var(--primary); }
+.la-zip-welcome-layout #reading-column blockquote,
+.la-zip-welcome-layout #reading-column .la-zip-welcome-callout,
+.la-zip-welcome-layout #reading-column [data-callout],
+.la-zip-welcome-layout #reading-column .lesson-callout {
+  border-left: 4px solid var(--primary);
+  border-radius: .75rem;
+  background: color-mix(in oklab, var(--primary) 8%, var(--background));
+  padding: 1rem 1.25rem;
+}
+.la-zip-welcome-layout #reading-column hr,
+.la-zip-welcome-layout #reading-column .la-zip-welcome-section {
+  border-color: color-mix(in oklab, var(--border) 70%, transparent);
+}
+.la-zip-welcome-layout #reading-column .lesson-sentence {
+  cursor: pointer;
+  border-radius: 2px;
+  transition: background-color .15s ease, box-shadow .15s ease;
+}
+.la-zip-welcome-layout #reading-column .lesson-sentence:hover {
+  background: color-mix(in oklab, var(--primary) 8%, transparent);
+}
+.la-zip-welcome-layout #reading-column .lesson-sentence.is-active,
+.la-zip-welcome-layout #reading-column .custom-lesson-reading-active {
+  background: color-mix(in oklab, var(--primary) 10%, var(--background));
+  box-shadow: inset 2.5px 0 0 var(--primary);
+}
+.la-zip-welcome-layout #reading-column ::selection { background: color-mix(in oklab, var(--primary) 22%, transparent); }
+
+/* Reading completion prompt and finishing action animations. */
+.la-zip-welcome-layout .la-zip-welcome-notice,
+.la-zip-welcome-layout #reading-column [role="note"] {
+  border-left: 4px solid #dc2626;
+}
+.la-zip-welcome-layout .la-zip-welcome-notice-icon,
+.la-zip-welcome-layout #mega-icon { animation: megaShake 2.8s ease-in-out infinite; transform-origin: 50% 60%; }
+.la-zip-welcome-layout .mega-arc { stroke-dasharray: 16; animation: megaArc 1.8s ease-in-out infinite; }
+.la-zip-welcome-layout .mega-arc-2 { animation-delay: .25s; }
+@keyframes megaShake { 0%,86%,100% { transform: rotate(0); } 90% { transform: rotate(-8deg); } 94% { transform: rotate(7deg); } 98% { transform: rotate(-4deg); } }
+@keyframes megaArc { 0%,100% { opacity: .35; } 50% { opacity: 1; stroke-width: 2.6; } }
+.la-zip-welcome-layout .custom-lesson-completion button:not(:disabled) {
+  transition: transform .2s ease, box-shadow .2s ease, background .2s ease;
+}
+.la-zip-welcome-layout .custom-lesson-completion button:not(:disabled):hover { animation: btnNudge .45s ease; }
+.la-zip-welcome-layout .custom-lesson-completion button:not(:disabled):active { animation: btnPop .22s ease; }
+.la-zip-welcome-layout .custom-lesson-completion button.is-completed { animation: csHop .55s ease both; }
+@keyframes btnNudge { 0%,100% { transform: translateX(0); } 35% { transform: translateX(-2px); } 70% { transform: translateX(2px); } }
+@keyframes btnPop { 0% { transform: scale(1); } 55% { transform: scale(.94); } 100% { transform: scale(1); } }
+@keyframes csHop { 0% { transform: translateY(0); } 35% { transform: translateY(-5px); } 70% { transform: translateY(1px); } 100% { transform: translateY(0); } }
+@keyframes checkDraw { to { stroke-dashoffset: 0; } }
+@keyframes csBurst { 0% { opacity: 0; transform: scale(.4); } 40% { opacity: 1; transform: scale(1.15); } 100% { opacity: 0; transform: scale(1.7); } }
+@keyframes ringPulse { 0%,100% { box-shadow: 0 0 0 0 color-mix(in oklab, var(--primary) 0%, transparent); } 50% { box-shadow: 0 0 0 7px color-mix(in oklab, var(--primary) 12%, transparent); } }
+@keyframes starTwinkle { 0%,100% { opacity: .25; } 50% { opacity: 1; } }
+@keyframes legSwingA { 0%,100% { transform: rotate(18deg); } 50% { transform: rotate(-18deg); } }
+@keyframes legSwingB { 0%,100% { transform: rotate(-18deg); } 50% { transform: rotate(18deg); } }
+@keyframes la-lamp-soft-glow { from { opacity: .24; filter: drop-shadow(0 0 1.5px rgba(255,200,90,.42)); } to { opacity: .48; filter: drop-shadow(0 0 4px rgba(255,200,90,.82)); } }
+.la-zip-welcome-layout #journey-traveler .lamp-light-glow { opacity: .34; animation: la-lamp-soft-glow 2.8s ease-in-out infinite alternate; }
+.la-zip-welcome-layout #journey-flag #flag-cloth { filter: drop-shadow(0 0 3px color-mix(in oklab, var(--primary) 72%, transparent)); }
+.la-zip-welcome-layout #journey-sky { transition: opacity .3s ease; }
+.la-zip-welcome-layout #journey-sky [class*="star"],
+.la-zip-welcome-layout #journey-sky circle { animation: starTwinkle 3s ease-in-out infinite; }
+.la-zip-welcome-layout .la-original-journey-header #journey-traveler { transform-box: fill-box; transform-origin: center; }
+.la-zip-welcome-layout #journey-traveler.is-walking { animation: forestWave .55s ease-in-out infinite; }
+
+/* Audio capsule and centered panel match the reference controls. */
+.la-zip-welcome-layout #audio-dock-container {
+  z-index: 70 !important;
+  right: 1.25rem;
+  bottom: 1.5rem;
+  left: auto;
+  max-width: min(calc(100vw - 2rem), 360px);
+  transition: right .3s ease, left .3s ease, bottom .3s ease;
+}
+.la-zip-welcome-layout #audio-dock-container.is-navigation-open { right: 21rem; }
+.la-zip-welcome-layout #audio-dock-container.is-docked-left { right: auto; left: 1.25rem; }
+.la-zip-welcome-layout #audio-capsule {
+  max-width: 100%;
+  border: 1px solid var(--border) !important;
+  background: var(--card) !important;
+  color: var(--foreground) !important;
+  box-shadow: 0 8px 24px rgba(0,0,0,.16) !important;
+}
+.la-zip-welcome-layout #audio-capsule #capsule-quick-toggle { background: var(--primary); color: var(--primary-foreground); }
+.la-zip-welcome-layout #audio-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 10050 !important;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+  background: rgba(0,0,0,.45);
+  backdrop-filter: blur(2px);
+}
+.la-zip-welcome-layout #audio-drawer {
+  width: 100%;
+  max-width: 320px;
+  max-height: min(82dvh, 620px);
+  overflow: hidden;
+  border: 1px solid var(--border) !important;
+  border-radius: .75rem;
+  background: var(--card);
+  color: var(--foreground);
+  padding: .75rem;
+  box-shadow: 0 18px 55px rgba(0,0,0,.24);
+  zoom: 1;
+}
+.la-zip-welcome-layout #audio-drawer .sentence-drawer,
+.la-zip-welcome-layout #audio-drawer #sentence-jump-drawer { max-height: 9rem; overflow-y: auto; overscroll-behavior: contain; }
+.la-zip-welcome-layout #audio-drawer { overflow-y: auto; overscroll-behavior: contain; }
+.la-zip-welcome-layout #audio-drawer button,
+.la-zip-welcome-layout #audio-drawer label { color: var(--foreground); }
+.la-zip-welcome-layout #audio-drawer #audio-btn-play { background: var(--primary); color: var(--primary-foreground); }
+.la-zip-welcome-layout #audio-drawer #audio-rate { background: var(--background); color: var(--foreground); border-color: var(--border); }
+.la-zip-welcome-layout #audio-drawer #audio-scrubber { accent-color: var(--primary); }
+.la-zip-welcome-layout #audio-drawer #sentence-jump-drawer button.is-current { background: color-mix(in oklab, var(--primary) 9%, var(--card)); box-shadow: inset 2px 0 0 var(--primary); }
+.la-zip-welcome-layout #audio-drawer #sentence-list-toggle-btn,
+.la-zip-welcome-layout #audio-drawer #dock-corner-btn { color: var(--primary); }
+.la-zip-welcome-layout .la-reader-toast { z-index: 10060; }
+.la-zip-welcome-layout #la-main,
+.la-zip-welcome-layout .rl-al,
+.la-zip-welcome-layout #audio-drawer,
+.la-zip-welcome-layout #sentence-jump-drawer { scrollbar-width: thin; scrollbar-color: transparent transparent; }
+.la-zip-welcome-layout #la-main::-webkit-scrollbar,
+.la-zip-welcome-layout .rl-al::-webkit-scrollbar,
+.la-zip-welcome-layout #audio-drawer::-webkit-scrollbar,
+.la-zip-welcome-layout #sentence-jump-drawer::-webkit-scrollbar { width: 6px; height: 6px; }
+.la-zip-welcome-layout #la-main::-webkit-scrollbar-thumb,
+.la-zip-welcome-layout .rl-al::-webkit-scrollbar-thumb,
+.la-zip-welcome-layout #audio-drawer::-webkit-scrollbar-thumb,
+.la-zip-welcome-layout #sentence-jump-drawer::-webkit-scrollbar-thumb { border-radius: 999px; background: transparent; }
+.la-zip-welcome-layout #la-main.is-scrolling,
+.la-zip-welcome-layout .rl-al.is-scrolling,
+.la-zip-welcome-layout #audio-drawer.is-scrolling { scrollbar-color: var(--primary) transparent; }
+.la-zip-welcome-layout #la-main.is-scrolling::-webkit-scrollbar-thumb,
+.la-zip-welcome-layout .rl-al.is-scrolling::-webkit-scrollbar-thumb,
+.la-zip-welcome-layout #audio-drawer.is-scrolling::-webkit-scrollbar-thumb { background: var(--primary); }
+@media (min-width: 1024px) {
+  .la-zip-welcome-layout .la-original-journey-header { height: 64px; }
+  .la-zip-welcome-layout .la-head-inner { height: 61px; }
+  .la-zip-welcome-layout #audio-dock-container { right: 21rem; bottom: 1.5rem; }
+  .la-zip-welcome-layout #audio-drawer { max-width: 340px; zoom: 1.12; }
+  .la-zip-welcome-layout #audio-dock-container.is-docked-left { right: auto; left: 1.25rem; }
+  .la-zip-welcome-layout.contents-collapsed #audio-dock-container { right: 1.25rem; }
 }
 @media (max-width: 1023px) {
-  .la-zip-welcome-layout .la-head-inner {
-    height: 42px !important;
-    padding-left: .5rem !important;
-    padding-right: .5rem !important;
-  }
-  .la-zip-welcome-layout .la-original-journey-art #journey-svg {
-    height: 38px !important;
-    max-height: 38px !important;
-  }
-  .la-zip-welcome-layout .la-original-progress-card {
-    gap: .35rem !important;
-    margin-right: .25rem !important;
-    padding: .2rem .45rem !important;
-  }
-  .la-zip-welcome-layout .la-original-progress-card svg {
-    width: 1.25rem !important;
-    height: 1.25rem !important;
-  }
-  .la-zip-welcome-layout #read-progress-metric {
-    font-size: .78rem !important;
-  }
-  .la-zip-welcome-layout #audio-dock-container {
-    right: .75rem;
-    bottom: 5rem;
-    left: auto;
-    max-width: calc(100vw - 1.5rem);
-  }
-  .la-zip-welcome-layout #audio-capsule {
-    max-width: 100%;
-    gap: .5rem;
-    padding: .4rem .65rem;
-  }
-  .la-zip-welcome-layout #audio-drawer {
-    max-width: min(100%, 340px);
-    max-height: min(78dvh, 600px);
-  }
+  .la-zip-welcome-layout { min-height: calc(100vh - 4rem); height: auto; overflow: visible; }
+  .la-zip-welcome-layout .la-body { display: block; min-height: 0; }
+  .la-zip-welcome-layout #la-main { height: auto; min-height: 0; overflow: visible; overscroll-behavior: auto; }
+  .la-zip-welcome-layout .la-aside { top: var(--la-mobile-contents-top, 9rem); }
+  .la-zip-welcome-layout .la-original-journey-header { top: 7.5rem; height: 48px; }
+  .la-zip-welcome-layout .la-head-inner { height: 45px; padding: 0 .5rem; }
+  .la-zip-welcome-layout .la-original-journey-art #journey-svg { height: 43px !important; max-height: 43px; }
+  .la-zip-welcome-layout .la-original-progress-card { gap: .35rem; padding: .2rem .45rem; }
+  .la-zip-welcome-layout .la-original-progress-card svg { width: 1.25rem; height: 1.25rem; }
+  .la-zip-welcome-layout #read-progress-metric { font-size: .8rem; }
+  .la-zip-welcome-layout #audio-dock-container,
+  .la-zip-welcome-layout #audio-dock-container.is-navigation-open { right: .75rem; bottom: 5rem; left: auto; max-width: calc(100vw - 1.5rem); }
+  .la-zip-welcome-layout #audio-dock-container.is-docked-left { right: auto; left: .75rem; }
+  .la-zip-welcome-layout #audio-drawer { max-width: min(100%, 340px); max-height: min(78dvh, 600px); zoom: 1; }
+  .la-zip-welcome-layout .la-read-wrap { max-width: 720px; padding: 1.75rem 1rem 7rem; }
+  .la-zip-welcome-layout .rl-pad.rl-wrap { padding: 1.5rem 1rem 1.5rem; }
 }
 @media (max-width: 380px) {
   .la-zip-welcome-layout #capsule-hint-text { display: none; }
   .la-zip-welcome-layout #capsule-menu-trigger { gap: .4rem; }
-  .la-zip-welcome-layout .la-read-wrap { padding-left: 1rem; padding-right: 1rem; }
-}
-
-/* Keep the floating narration capsule accessible even while the course
-   contents drawer is open; the modal itself remains above all page layers. */
-audio-dock-container {
-  z-index: 70 !important;
-}
-audio-capsule {
-  border-color: var(--primary) !important;
-  border-width: 2px !important;
-}
-audio-drawer {
-  border-color: color-mix(in oklab, var(--primary) 48%, var(--border)) !important;
-}
-
-/* Final cascade overrides: green LearnAfrica outlines and visible dock. */
-#audio-dock-container { z-index: 70 !important; }
-#audio-capsule { border-color: var(--primary) !important; border-width: 2px !important; }
-#audio-drawer { border-color: color-mix(in oklab, var(--primary) 48%, var(--border)) !important; }
-
-/* Match the reference's audio panel scale: enlarged on desktop only. */
-#audio-drawer {
-  border-color: var(--border) !important;
+  .la-zip-welcome-layout .la-original-progress-card { padding: .15rem .3rem; }
+  .la-zip-welcome-layout #read-progress-metric { font-size: .72rem; }
 }
 @media (min-width: 1024px) {
-  #audio-drawer { zoom: 1.22 !important; }
+  /* Preserve the production Notes/Discussion components; only reduce desktop
+     composer height so their panels do not dominate the reading column. */
+  .la-zip-welcome-layout .rl-ta textarea { min-height: 148px; max-height: 180px; }
+  .la-zip-welcome-layout .rd-form #dtext,
+  .la-zip-welcome-layout .rd .rb textarea { min-height: 84px; max-height: 120px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .la-zip-welcome-layout *,
+  .la-zip-welcome-layout *::before,
+  .la-zip-welcome-layout *::after {
+    scroll-behavior: auto !important;
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+  }
+}
+@media (max-width: 767px) {
+  .la-zip-welcome-layout .la-original-journey-header { transition: none; }
+  .la-zip-welcome-layout #audio-drawer { max-height: 78dvh; }
+}
+
+/* Audio UI is portalled to document.body, so these reference styles must be
+   global rather than descendants of the lesson shell. IDs are ZIP-mode only. */
+#audio-dock-container {
+  position: fixed;
+  z-index: 10040 !important;
+  right: 1.25rem;
+  bottom: 1.5rem;
+  left: auto;
+  max-width: min(calc(100vw - 2rem), 360px);
+  transition: right .3s ease, left .3s ease, bottom .3s ease;
+}
+#audio-dock-container.is-navigation-open { right: 21rem; }
+#audio-dock-container.is-docked-left { right: auto; left: 1.25rem; }
+#audio-capsule {
+  max-width: 100%;
+  border: 1px solid var(--border) !important;
+  background: var(--card) !important;
+  color: var(--foreground) !important;
+  box-shadow: 0 8px 24px rgba(0,0,0,.16) !important;
+}
+#audio-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 10050 !important;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+  background: rgba(0,0,0,.45);
+  backdrop-filter: blur(2px);
+}
+#audio-drawer {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 320px;
+  max-height: min(82dvh, 620px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border: 1px solid var(--border) !important;
+  border-radius: .75rem;
+  background: var(--card);
+  color: var(--foreground);
+  padding: .75rem;
+  box-shadow: 0 18px 55px rgba(0,0,0,.24);
+  zoom: 1;
+}
+#audio-drawer #sentence-jump-drawer { max-height: 9rem; overflow-y: auto; overscroll-behavior: contain; }
+@media (min-width: 1024px) {
+  #audio-dock-container { right: 21rem; bottom: 1.5rem; }
+  #audio-dock-container:not(.is-navigation-open) { right: 1.25rem; }
+  #audio-dock-container.is-docked-left { right: auto; left: 1.25rem; }
+  #audio-drawer { max-width: 340px; zoom: 1.12; }
 }
 @media (max-width: 1023px) {
-  #audio-drawer { zoom: 1 !important; }
+  #audio-dock-container,
+  #audio-dock-container.is-navigation-open { right: .75rem; bottom: 5rem; left: auto; max-width: calc(100vw - 1.5rem); }
+  #audio-dock-container.is-docked-left { right: auto; left: .75rem; }
+  #audio-drawer { max-width: min(100%, 340px); max-height: min(78dvh, 600px); zoom: 1; }
+}
+
+/* Reading requirement card is inserted after the lesson's own title/intro. */
+.la-reader-completion-notice {
+  display: flex;
+  align-items: flex-start;
+  gap: 1rem;
+  margin: 2rem 0 2.25rem;
+  padding: 1rem 1.25rem;
+  border: 1px solid color-mix(in oklab, #dc2626 25%, transparent);
+  border-left: 4px solid #dc2626;
+  border-radius: 1rem;
+  background: color-mix(in oklab, #fef2f2 92%, var(--background));
+  color: #991b1b;
+  box-shadow: 0 2px 12px rgba(185,28,28,.06);
+}
+.la-reader-completion-notice p { margin: 0; font-size: .875rem; line-height: 1.65; font-weight: 500; }
+.la-reader-completion-notice strong,
+.la-reader-completion-notice a { color: #7f1d1d; font-weight: 800; }
+.la-reader-completion-notice a { text-decoration: underline; text-decoration-color: rgba(220,38,38,.6); text-underline-offset: 2px; }
+.la-reader-completion-megaphone {
+  display: flex;
+  width: 3rem;
+  height: 3rem;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  margin-top: .125rem;
+  border-radius: .75rem;
+  background: #dc2626;
+  color: #fff;
+}
+.la-reader-completion-megaphone svg { width: 1.5rem; height: 1.5rem; }
+.dark .la-reader-completion-notice {
+  border-color: color-mix(in oklab, #ef4444 35%, transparent);
+  background: color-mix(in oklab, #450a0a 55%, var(--background));
+  color: #fecaca;
+}
+.dark .la-reader-completion-notice strong,
+.dark .la-reader-completion-notice a { color: #fee2e2; }
+.dark .la-reader-completion-notice p { color: #fecaca; }
+.la-reader-completion-megaphone { transform-origin: 30% 60%; }
+.la-reader-completion-megaphone .mega-arc { stroke-dasharray: 16; animation: megaArc .8s ease-out infinite; }
+.la-reader-completion-megaphone .mega-arc-2 { animation-delay: .15s; }
+#complete-toggle-btn.nudge { animation: btnNudge 1.5s ease-out; }
+#completion-module.celebrate #complete-toggle-btn { animation: btnPop .45s ease-out, ringPulse 1.1s ease-out; }
+#completion-module.celebrate .complete-check polyline { stroke-dasharray: 24; animation: checkDraw .5s ease-out .1s backwards; }
+@keyframes btnNudge {
+  0%,100% { box-shadow: 0 0 0 0 rgba(45,138,87,0); transform: scale(1); }
+  20% { box-shadow: 0 0 0 6px rgba(45,138,87,.45); transform: scale(1.05); }
+  45% { box-shadow: 0 0 0 12px rgba(45,138,87,.15); transform: scale(1); }
+  70% { box-shadow: 0 0 0 6px rgba(45,138,87,.35); transform: scale(1.03); }
+}
+@keyframes btnPop { 0% { transform: scale(.95); } 50% { transform: scale(1.06); } 100% { transform: scale(1); } }
+@keyframes ringPulse { 0% { box-shadow: 0 0 0 0 rgba(45,138,87,.55); } 100% { box-shadow: 0 0 0 16px rgba(45,138,87,0); } }
+@keyframes checkDraw { from { stroke-dashoffset: 24; } to { stroke-dashoffset: 0; } }
+@keyframes megaShake { 0%,100% { transform: rotate(0); } 25% { transform: rotate(-5deg); } 50% { transform: rotate(4deg); } 75% { transform: rotate(-2deg); } }
+@keyframes megaArc { 0%,100% { opacity: .25; } 50% { opacity: 1; } }
+
+/* The SVG carries the actual road, footprints, moon, traveler, lantern and flag.
+   Animate its real limb/flag groups rather than scaling the whole illustration. */
+#journey-svg .leg { transform-box: fill-box; transform-origin: 50% 0%; }
+#journey-svg .pose-win { display: none; }
+#journey-svg.is-done .pose-win { display: inline; }
+#journey-svg.is-done .pose-walk { display: none; }
+#journey-svg #journey-sky { transition: opacity .3s linear; }
+#journey-svg .star-tw { animation: starTwinkle 3.2s ease-in-out infinite; }
+#journey-svg #flag-cloth { transform: translateY(24px); transition: transform 1.1s cubic-bezier(.22,.8,.3,1); }
+#journey-svg.is-done #flag-cloth { transform: translateY(0); }
+#journey-svg.is-walking:not(.is-done) .leg-a { animation: legSwingA .6s ease-in-out infinite; }
+#journey-svg.is-walking:not(.is-done) .leg-b { animation: legSwingB .6s ease-in-out infinite; }
+@keyframes starTwinkle { 0%,100% { opacity: 1; } 50% { opacity: .25; } }
+@keyframes legSwingA { 0%,100% { transform: rotate(-24deg); } 50% { transform: rotate(24deg); } }
+@keyframes legSwingB { 0%,100% { transform: rotate(24deg); } 50% { transform: rotate(-24deg); } }
+
+@media (max-width: 480px) {
+  .la-reader-completion-notice { gap: .75rem; padding: .875rem; }
+  .la-reader-completion-megaphone { width: 2.5rem; height: 2.5rem; }
+}
+
+.la-zip-welcome-layout .la-original-dragon-art {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  pointer-events: none;
+}
+.la-zip-welcome-layout .la-original-dragon-art > svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  opacity: .72;
+}
+.la-zip-welcome-layout .la-original-journey-art { z-index: 1; }
+.la-zip-welcome-layout .la-original-progress-card { z-index: 4; }
+html:has(.la-zip-welcome-layout) { scrollbar-width: none; scrollbar-color: transparent transparent; }
+html:has(.la-zip-welcome-layout).is-scrolling { scrollbar-width: thin; scrollbar-color: var(--primary) transparent; }
+html:has(.la-zip-welcome-layout)::-webkit-scrollbar { width: 6px; height: 6px; }
+html:has(.la-zip-welcome-layout)::-webkit-scrollbar-thumb { border-radius: 999px; background: transparent; }
+html:has(.la-zip-welcome-layout).is-scrolling::-webkit-scrollbar-thumb { background: var(--primary); }
+html.is-resizing .la-zip-welcome-layout *,
+html.is-resizing .la-zip-welcome-layout *::before,
+html.is-resizing .la-zip-welcome-layout *::after {
+  transition: none !important;
+  animation-play-state: paused !important;
 }

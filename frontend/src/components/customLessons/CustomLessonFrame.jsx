@@ -255,6 +255,66 @@ export default function CustomLessonFrame({
     return () => window.speechSynthesis.removeEventListener?.('voiceschanged', resolvePreferredVoice);
   }, []);
 
+  // The reference places a crimson reading requirement directly after the
+  // lesson introduction. Add it only when the custom lesson has not supplied
+  // its own equivalent, leaving the lesson's actual text/content untouched.
+  React.useEffect(() => {
+    if (!zipWelcomeMode || !contentRef.current) return undefined;
+    const root = contentRef.current;
+    if (root.querySelector('[data-reading-requirement], .la-zip-welcome-notice, [role="note"]')
+      || /Reading Completion Requirement/i.test(root.textContent || '')) return undefined;
+    const heading = root.querySelector('h1');
+    if (!heading) return undefined;
+    const intro = heading.parentElement?.querySelector('p') || heading;
+    const notice = document.createElement('aside');
+    notice.className = 'la-reader-completion-notice';
+    notice.setAttribute('role', 'note');
+    notice.setAttribute('data-reading-requirement', 'true');
+    notice.innerHTML = '<span class="la-reader-completion-megaphone" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5v3a1.5 1.5 0 0 0 1.5 1.5H7l5.8 3.6A1 1 0 0 0 14.3 17.7V6.3a1 1 0 0 0-1.5-.9L7 9H4.5A1.5 1.5 0 0 0 3 10.5Z" fill="currentColor" fill-opacity=".18"/><path d="M6.8 15l1.3 4.2a1.2 1.2 0 0 0 2.3-.7L9.3 15"/><path class="mega-arc mega-arc-1" d="M17.5 9.2a4.2 4.2 0 0 1 0 5.6"/><path class="mega-arc mega-arc-2" d="M19.8 6.8a7.5 7.5 0 0 1 0 10.4"/></svg></span><p><strong>Reading Completion Requirement:</strong> Scroll to the very bottom of this lesson and click the <a href="#completion-module">“Mark as Complete”</a> button to record your progress.</p>';
+    const link = notice.querySelector('a');
+    const nudge = (event) => {
+      event.preventDefault();
+      document.getElementById('completion-module')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      const button = document.getElementById('complete-toggle-btn');
+      button?.classList.remove('nudge');
+      requestAnimationFrame(() => button?.classList.add('nudge'));
+    };
+    link?.addEventListener('click', nudge);
+    intro.insertAdjacentElement('afterend', notice);
+    return () => {
+      link?.removeEventListener('click', nudge);
+      notice.remove();
+    };
+  }, [zipWelcomeMode, lesson?.id]);
+
+  React.useEffect(() => {
+    if (!zipWelcomeMode || !isCompleted) return undefined;
+    const module = document.getElementById('completion-module');
+    if (!module) return undefined;
+    module.classList.add('celebrate');
+    const timer = window.setTimeout(() => module.classList.remove('celebrate'), 1400);
+    return () => window.clearTimeout(timer);
+  }, [zipWelcomeMode, isCompleted]);
+
+  React.useEffect(() => {
+    if (!zipWelcomeMode) return undefined;
+    const root = document.documentElement;
+    let timer = null;
+    const mute = () => {
+      root.classList.add('is-resizing');
+      window.clearTimeout(timer);
+      timer = window.setTimeout(() => root.classList.remove('is-resizing'), 160);
+    };
+    window.addEventListener('resize', mute, { passive: true });
+    window.addEventListener('orientationchange', mute);
+    return () => {
+      window.clearTimeout(timer);
+      root.classList.remove('is-resizing');
+      window.removeEventListener('resize', mute);
+      window.removeEventListener('orientationchange', mute);
+    };
+  }, [zipWelcomeMode]);
+
   React.useEffect(() => {
     if (!readerExpanded || typeof document === 'undefined') return undefined;
     const previousOverflow = document.body.style.overflow;
@@ -268,6 +328,160 @@ export default function CustomLessonFrame({
       window.removeEventListener('keydown', onKeyDown);
     };
   }, [readerExpanded]);
+
+  // Rebuild the journey SVG's road, footprints and sky for the actual
+  // available width. This mirrors the uploaded HTML's desktop viewBox logic:
+  // the traveler walks a longer road instead of stretching a tiny illustration.
+  React.useEffect(() => {
+    if (!zipWelcomeMode) return undefined;
+    const svg = readingRef.current?.closest('.custom-lesson-page')?.querySelector('#journey-svg');
+    if (!svg) return undefined;
+    const namespace = 'http://www.w3.org/2000/svg';
+    const originalViewBox = '152 0 400 76';
+    const roads = Array.from(svg.querySelectorAll('path[d^="M150 70"]'));
+    const originalRoads = roads.map(path => path.getAttribute('d'));
+    const trailRect = svg.querySelector('#trail-clip-rect');
+    const trailGroup = trailRect?.closest('clipPath') ? svg.querySelector('g[clip-path="url(#trail-clip)"]') : null;
+    const originalTrail = trailGroup?.innerHTML || '';
+    const sky = svg.querySelector('#journey-sky');
+    const oldPrints = Array.from(svg.querySelectorAll('g[fill="#6B736E"]'))
+      .find(group => group.id !== 'journey-sky' && !group.hasAttribute('clip-path'));
+    const moon = sky?.querySelector('path:not(.star-tw)');
+    const dragonHost = readingRef.current?.closest('.custom-lesson-page')?.querySelector('.la-original-dragon-art');
+    const dragonSvg = dragonHost?.querySelector('svg.dragon-header-art');
+    const dragonFrame = dragonSvg?.querySelector(':scope > g[stroke]');
+    let framePieces = [];
+    let extraSky = null;
+    let busy = false;
+    let lastKey = '';
+    const buildFiligreeFrame = () => {
+      if (!dragonHost || !dragonSvg || !dragonFrame) return;
+      framePieces.forEach(piece => piece.remove());
+      framePieces = [];
+      const hostRect = dragonHost.getBoundingClientRect();
+      const height = hostRect.height;
+      const width = hostRect.width;
+      if (!height || !width) return;
+      dragonSvg.setAttribute('preserveAspectRatio', 'none');
+      dragonFrame.style.display = 'none';
+      const cap = 44 * height / 76;
+      const makePiece = (viewBox, preserve, left, pieceWidth) => {
+        const piece = document.createElementNS(namespace, 'svg');
+        piece.setAttribute('viewBox', viewBox);
+        piece.setAttribute('preserveAspectRatio', preserve);
+        piece.setAttribute('fill', 'none');
+        piece.setAttribute('class', 'dragon-header-art la-frame-piece');
+        piece.style.position = 'absolute';
+        piece.style.top = '0';
+        piece.style.height = '100%';
+        piece.style.left = `${left}px`;
+        piece.style.width = `${pieceWidth}px`;
+        const group = dragonFrame.cloneNode(true);
+        group.style.display = '';
+        piece.appendChild(group);
+        dragonHost.insertBefore(piece, dragonSvg.nextSibling);
+        framePieces.push(piece);
+      };
+      makePiece('0 0 44 76', 'xMinYMid meet', 0, cap);
+      makePiece('676 0 44 76', 'xMaxYMid meet', width - cap, cap);
+      makePiece('44 0 632 76', 'none', cap, Math.max(0, width - 2 * cap));
+    };
+    const random = seed => {
+      const value = Math.sin(seed * 9301.7 + 49297.3) * 233280.7;
+      return value - Math.floor(value);
+    };
+    const createSvg = (tag, attributes) => {
+      const node = document.createElementNS(namespace, tag);
+      Object.entries(attributes).forEach(([key, value]) => node.setAttribute(key, String(value)));
+      return node;
+    };
+    const layout = () => {
+      if (busy) return;
+      const rect = svg.getBoundingClientRect();
+      const width = rect.width;
+      if (!width || !rect.height || window.innerWidth < 50) return;
+      const key = [width.toFixed(1), rect.height.toFixed(1), window.innerWidth >= 1024].join('|');
+      if (key === lastKey) return;
+      lastKey = key;
+      busy = true;
+      try {
+        const desktop = window.innerWidth >= 1024 && width > 300;
+        if (extraSky) { extraSky.remove(); extraSky = null; }
+        if (oldPrints) oldPrints.style.display = desktop ? 'none' : '';
+        if (moon) {
+          const moonTransform = desktop ? ' translate(378 19) scale(1.4) translate(-378 -19)' : '';
+          moon.setAttribute('transform', 'translate(-14 0)' + moonTransform);
+          moon.setAttribute('stroke-width', desktop ? '1.2' : '0.8');
+        }
+        if (!desktop) {
+          svg.setAttribute('viewBox', originalViewBox);
+          roads.forEach((path, index) => path.setAttribute('d', originalRoads[index]));
+          if (trailGroup) trailGroup.innerHTML = originalTrail;
+          if (trailRect) trailRect.setAttribute('x', '380');
+          svg.dataset.journeyStart = '392';
+          svg.dataset.journeyEnd = '512';
+          svg.dataset.journeyTrailStart = '380';
+        } else {
+          const scale = Math.max(.55, rect.height / 76);
+          const viewBoxWidth = width / scale;
+          const x0 = 552 - viewBoxWidth;
+          svg.setAttribute('viewBox', `${x0.toFixed(2)} 0 ${viewBoxWidth.toFixed(2)} 76`);
+          roads.forEach((path, index) => path.setAttribute('d',
+            originalRoads[index]
+              .replace(/M150 /g, `M${(x0 - 10).toFixed(1)} `)
+              .replace(/L150 /g, `L${(x0 - 10).toFixed(1)} `)
+          ));
+          const start = x0 + 34;
+          const end = 512;
+          svg.dataset.journeyStart = String(start);
+          svg.dataset.journeyEnd = String(end);
+          svg.dataset.journeyTrailStart = String(start - 8);
+          if (trailRect) trailRect.setAttribute('x', String(start - 8));
+          if (trailGroup) {
+            let footprints = '';
+            for (let x = start - 2, index = 0; x < end + 2; x += 12, index += 1) {
+              footprints += `<ellipse cx="${x.toFixed(1)}" cy="${index % 2 ? '70.4' : '69.2'}" rx="3.4" ry="1.2" />`;
+            }
+            trailGroup.innerHTML = footprints;
+          }
+          if (sky) {
+            extraSky = createSvg('g', { fill: '#6B736E' });
+            const count = Math.floor((152 - x0) / 22);
+            for (let index = 0; index < count; index += 1) {
+              const cx = x0 + 6 + random(index + 1) * (152 - x0 - 12);
+              const cy = 6 + random(index + 77) * 36;
+              const radius = .6 + random(index + 191) * .7;
+              const star = createSvg('circle', { cx: cx.toFixed(1), cy: cy.toFixed(1), r: radius.toFixed(2) });
+              if (index % 4 === 0) {
+                star.setAttribute('class', 'star-tw');
+                star.style.animationDelay = `${(random(index + 5) * 3).toFixed(1)}s`;
+              }
+              extraSky.appendChild(star);
+            }
+            sky.appendChild(extraSky);
+          }
+        }
+      } finally {
+        busy = false;
+      }
+      buildFiligreeFrame();
+      window.dispatchEvent(new Event('resize'));
+    };
+    const resizeObserver = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(layout) : null;
+    resizeObserver?.observe(svg);
+    if (dragonHost) resizeObserver?.observe(dragonHost);
+    window.addEventListener('resize', layout, { passive: true });
+    window.addEventListener('orientationchange', layout);
+    layout();
+    return () => {
+      resizeObserver?.disconnect();
+      window.removeEventListener('resize', layout);
+      window.removeEventListener('orientationchange', layout);
+      delete svg.dataset.journeyStart;
+      delete svg.dataset.journeyEnd;
+      delete svg.dataset.journeyTrailStart;
+    };
+  }, [zipWelcomeMode, lesson?.id]);
 
   React.useEffect(() => {
     const article = readingRef.current;
@@ -306,11 +520,14 @@ export default function CustomLessonFrame({
       const trail = svg?.querySelector('#trail-clip-rect');
       let isMoving = false;
       if (traveler) {
-        const x = 392 + (pct / 100) * (512 - 392);
+        const start = Number(svg?.dataset.journeyStart || 392);
+        const end = Number(svg?.dataset.journeyEnd || 512);
+        const trailStart = Number(svg?.dataset.journeyTrailStart || 380);
+        const x = start + (pct / 100) * (end - start);
         isMoving = lastJourneyX !== null && Math.abs(x - lastJourneyX) > 0.12;
         traveler.setAttribute('transform', `translate(${x.toFixed(2)} 0)`);
         lastJourneyX = x;
-        if (trail) trail.setAttribute('width', String(Math.max(0, x - 380 + 4).toFixed(2)));
+        if (trail) trail.setAttribute('width', String(Math.max(0, x - trailStart + 4).toFixed(2)));
       }
       if (sky) sky.style.opacity = String((1 - pct / 100).toFixed(3));
       if (svg) {
@@ -376,19 +593,18 @@ export default function CustomLessonFrame({
     if (!sentence || typeof document === 'undefined') return;
     const range = makeSentenceRange(sentence, sentenceNodesRef.current);
     if (!range) return;
-    if (typeof window !== 'undefined' && window.CSS?.highlights && typeof window.Highlight === 'function') {
-      try {
-        window.CSS.highlights.set('custom-lesson-current-sentence', new window.Highlight(range));
-        return;
-      } catch {
-        // Fall back to highlighting the sentence's paragraph on older browsers.
-      }
-    }
     const element = range.startContainer.parentElement;
     const block = element?.closest('p, li, h1, h2, h3, h4, blockquote') || element;
     if (block) {
       block.classList.add('custom-lesson-reading-active');
       fallbackHighlightRef.current = block;
+    }
+    if (typeof window !== 'undefined' && window.CSS?.highlights && typeof window.Highlight === 'function') {
+      try {
+        window.CSS.highlights.set('custom-lesson-current-sentence', new window.Highlight(range));
+      } catch {
+        // The block-level tint remains as a fallback in older browsers.
+      }
     }
   }, [clearSentenceHighlight]);
 
@@ -550,6 +766,44 @@ export default function CustomLessonFrame({
       clearSentenceHighlight();
     };
   }, [lesson?.id, storageKey, clearSentenceHighlight, highlightSentence]);
+
+  // Make the reading text itself navigable, matching the reference's
+  // click-to-select sentence behavior without wrapping or rewriting lesson HTML.
+  React.useEffect(() => {
+    const root = contentRef.current;
+    if (!zipWelcomeMode || !root) return undefined;
+    const handleContentClick = (event) => {
+      if (event.target.closest('a, button, input, textarea, select, video, audio, [contenteditable="true"]')) return;
+      let caret = null;
+      if (document.caretRangeFromPoint) caret = document.caretRangeFromPoint(event.clientX, event.clientY);
+      else if (document.caretPositionFromPoint) {
+        const position = document.caretPositionFromPoint(event.clientX, event.clientY);
+        if (position) {
+          caret = document.createRange();
+          caret.setStart(position.offsetNode, position.offset);
+          caret.collapse(true);
+        }
+      }
+      if (!caret || caret.startContainer.nodeType !== Node.TEXT_NODE) return;
+      const nodeRecord = sentenceNodesRef.current.find(item => item.node === caret.startContainer);
+      if (!nodeRecord) return;
+      const absoluteOffset = nodeRecord.start + caret.startOffset;
+      const index = sentencesRef.current.findIndex(sentence =>
+        absoluteOffset >= sentence.start && absoluteOffset <= sentence.end
+      );
+      if (index < 0) return;
+      currentSentenceRef.current = index;
+      setCurrentSentence(index);
+      setSavedPosition(false);
+      if (isPlaying) playFrom(index);
+      else {
+        highlightSentence(index);
+        showReaderToast(`Selected part ${index + 1} — press Play to listen`);
+      }
+    };
+    root.addEventListener('click', handleContentClick);
+    return () => root.removeEventListener('click', handleContentClick);
+  }, [zipWelcomeMode, sentences, isPlaying, playFrom, highlightSentence, showReaderToast]);
 
   React.useEffect(() => {
     if (storageKey && sentences.length) {
@@ -844,7 +1098,7 @@ export default function CustomLessonFrame({
             <section id="completion-module" className="custom-lesson-completion" aria-label="Complete this lesson">
               <p>You've reached the end of this lesson. Click below to mark it as complete and continue to your next lesson.</p>
               {isCompleted ? (
-                <button type="button" className="is-completed" disabled aria-label="Lesson completed">COMPLETED <span aria-hidden="true">✓</span></button>
+                <button type="button" className="is-completed" disabled aria-label="Lesson completed"><svg className="complete-check" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12" /></svg> COMPLETED</button>
               ) : (
                 <button id="complete-toggle-btn" type="button" onClick={onComplete} disabled={isSaving}>{isSaving ? 'SAVING...' : 'MARK AS COMPLETE'}</button>
               )}
