@@ -378,6 +378,7 @@ export function LessonPage() {
   const currentLessonFinished = isCompleted || lesson?.isCompleted;
   const isQuizLesson = lesson?.type === 'quiz';
   const isLastLesson = currentIndex === allLessons.length - 1 && allLessons.length > 0;
+  const isEditorialWelcomeLesson = String(courseId) === '70d18cfa-6322-430f-ad72-093fbb192d5d' && String(lesson?.id || '') === 'b4fe4263-27cb-442c-9977-e00ff9189f20';
 
   const handleMarkComplete = async () => {
     if (currentLessonFinished || isQuizLesson) return false;
@@ -449,7 +450,7 @@ export function LessonPage() {
   const mobileNavBtnClass = "h-9 min-w-0 w-full px-1.5 sm:px-2 border-2 border-primary text-primary hover:bg-primary hover:text-primary-foreground transition-colors flex items-center justify-center gap-1 sm:gap-1.5 text-[10px] sm:text-xs font-semibold shadow-sm";
 
   return (
-    <div className="flex min-h-screen flex-col bg-background font-sans antialiased text-foreground lg:h-[calc(100dvh-4rem)] lg:min-h-0 lg:overflow-hidden">
+    <div className={cn("flex min-h-screen flex-col bg-background font-sans antialiased text-foreground lg:h-[calc(100dvh-4rem)] lg:min-h-0 lg:overflow-hidden", isEditorialWelcomeLesson && "la-editorial-lesson-layout")}>
       <EngagementCheckinModal show={showCheckin} onContinue={confirmContinue} />
 
       {/* Lesson toolbar follows the mobile and desktop reference screenshots. */}
@@ -524,7 +525,7 @@ export function LessonPage() {
       <div className="flex flex-1 lg:overflow-hidden lg:min-h-0">
 
         {/* ── MAIN (scrollable) ── */}
-        <main className="min-w-0 flex-1 overflow-visible px-4 sm:px-6 lg:px-8 py-6 lg:overflow-y-auto lg:overscroll-contain lg:min-h-0">
+        <main className={cn("min-w-0 flex-1 overflow-visible px-4 sm:px-6 lg:px-8 py-6 lg:overflow-y-auto lg:overscroll-contain lg:min-h-0", isEditorialWelcomeLesson && "la-editorial-lesson-main")}>
 
           {/* CUSTOM PAGE lesson - plug in a pre-built React component.
               For custom pages, we render the lesson meta (title + duration + completed
@@ -548,6 +549,7 @@ export function LessonPage() {
                           isCompleted={!!currentLessonFinished}
                           isSaving={isSaving}
                           navigationOpen={showSidebar}
+                          variant={isEditorialWelcomeLesson ? "editorial" : "default"}
                         >
                           <Component student={user} lesson={lesson} />
                         </CustomLessonFrame>
@@ -689,7 +691,7 @@ export function LessonPage() {
             </Card>
           )}
 
-          <div className={lesson.type === 'custom' ? 'w-full max-w-none py-8' : 'max-w-4xl mx-auto py-3 sm:py-4 lg:py-5'}>
+          <div className={lesson.type === 'custom' ? (isEditorialWelcomeLesson ? 'w-full max-w-none py-2' : 'w-full max-w-none py-8') : 'max-w-4xl mx-auto py-3 sm:py-4 lg:py-5'}>
 
 
             {/* Tabs (Content/Resources/Notes/Discussion) never apply to quiz
@@ -1075,6 +1077,7 @@ export function LessonPage() {
             keeping the lesson controls visible while the course contents scroll independently. */}
         <aside className={cn(
           'fixed right-0 bottom-0 top-[9rem] z-50 w-full sm:w-80 border-l border-border bg-card transition-transform duration-300 lg:relative lg:inset-auto lg:z-30 lg:h-full lg:shrink-0',
+          isEditorialWelcomeLesson && 'la-editorial-course-sidebar',
           showSidebar ? 'translate-x-0' : 'translate-x-full',
           desktopContentsOpen ? 'lg:w-80 lg:translate-x-0' : 'lg:w-0 lg:translate-x-full lg:overflow-hidden lg:border-0'
         )}>
