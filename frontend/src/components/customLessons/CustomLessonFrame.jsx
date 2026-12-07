@@ -60,12 +60,12 @@ function collectReadingSentences(root) {
 const READER_PREFERENCES_KEY = 'learnafrica:custom-reading-preferences:v1';
 
 function readReaderPreferences() {
-  const defaults = { rate: 0.8 };
+  const defaults = { rate: 1 };
   if (typeof window === 'undefined') return defaults;
   try {
     const saved = JSON.parse(window.localStorage.getItem(READER_PREFERENCES_KEY) || '{}');
     return {
-      rate: [0.8, 1, 1.2].includes(Number(saved.rate)) ? Number(saved.rate) : defaults.rate,
+      rate: [0.8, 1, 1.2, 1.5].includes(Number(saved.rate)) ? Number(saved.rate) : defaults.rate,
     };
   } catch {
     return defaults;
@@ -543,6 +543,7 @@ export default function CustomLessonFrame({
                   <option value="0.8">Slow</option>
                   <option value="1">Normal</option>
                   <option value="1.2">Fast</option>
+                  <option value="1.5">Faster</option>
                 </BrandedSelect>
               </label>
             </div>
