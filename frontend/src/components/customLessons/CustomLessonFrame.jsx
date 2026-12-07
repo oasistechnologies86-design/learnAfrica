@@ -261,7 +261,7 @@ export default function CustomLessonFrame({
   React.useEffect(() => {
     if (!zipWelcomeMode || !contentRef.current) return undefined;
     const root = contentRef.current;
-    if (root.querySelector('[data-reading-requirement], .la-zip-welcome-notice, [role="note"]')
+    if (root.querySelector('[data-reading-requirement], .la-zip-welcome-notice')
       || /Reading Completion Requirement/i.test(root.textContent || '')) return undefined;
     const heading = root.querySelector('h1');
     if (!heading) return undefined;
