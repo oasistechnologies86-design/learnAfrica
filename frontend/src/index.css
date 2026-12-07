@@ -1266,3 +1266,25 @@ button:disabled,
     right:auto; bottom:auto; width:100%; padding:10px; border-radius:13px;
   }
 }
+
+.la-custom-lesson-heading {
+  width:min(100%,960px); margin:0 auto 1.25rem; padding:0 0 1.15rem;
+  border-bottom:1px solid var(--border);
+}
+.la-custom-lesson-heading > span {
+  display:block; margin-bottom:6px; color:var(--primary);
+  font-size:9px; font-weight:850; letter-spacing:.16em;
+}
+.la-custom-lesson-heading h1 {
+  margin:0; color:var(--foreground);
+  font-size:clamp(1.45rem,3vw,2rem); font-weight:800; line-height:1.18;
+  letter-spacing:-.025em;
+}
+.la-custom-lesson-heading p {
+  max-width:760px; margin:8px 0 0; color:var(--muted-foreground);
+  font-size:13px; line-height:1.65;
+}
+@media (max-width:640px) {
+  .la-custom-lesson-heading { margin-bottom:1rem; padding-bottom:.9rem; }
+  .la-custom-lesson-heading h1 { font-size:1.45rem; }
+}
