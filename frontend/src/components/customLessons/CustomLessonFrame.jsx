@@ -118,11 +118,11 @@ export default function CustomLessonFrame({
   const [rate, setRate] = React.useState(readerPreferences.rate);
   const rateRef = React.useRef(rate);
   const currentSentenceRef = React.useRef(0);
-  const manualScrollUntilRef = React.useRef(0);
   const speechStartTimerRef = React.useRef(null);
   const speechPauseTimerRef = React.useRef(null);
   const preferredVoiceRef = React.useRef(null);
   const sentenceDrawerRef = React.useRef(null);
+  const readerToastTimerRef = React.useRef(null);
   const wasPlayingBeforeSeekRef = React.useRef(false);
   const zipWelcomeMode = variant === 'zip-welcome';
   const editorialMode = variant === 'editorial';
@@ -138,6 +138,7 @@ export default function CustomLessonFrame({
   const [savedPosition, setSavedPosition] = React.useState(false);
   const [readerStatus, setReaderStatus] = React.useState('Ready to read.');
   const [readerExpanded, setReaderExpanded] = React.useState(false);
+  const [readerToast, setReaderToast] = React.useState('');
   const [audioDockLeft, setAudioDockLeft] = React.useState(false);
   const [showSentenceList, setShowSentenceList] = React.useState(true);
   const [isDesktopLessonViewport, setIsDesktopLessonViewport] = React.useState(() => typeof window !== 'undefined' && window.matchMedia('(min-width: 1024px)').matches);
@@ -149,6 +150,20 @@ export default function CustomLessonFrame({
     return () => media.removeEventListener('change', syncViewport);
   }, []);
 
+  const showReaderToast = React.useCallback((message) => {
+    if (!zipWelcomeMode) return;
+    setReaderToast(message);
+    if (readerToastTimerRef.current) window.clearTimeout(readerToastTimerRef.current);
+    readerToastTimerRef.current = window.setTimeout(() => {
+      readerToastTimerRef.current = null;
+      setReaderToast('');
+    }, 2200);
+  }, [zipWelcomeMode]);
+
+  React.useEffect(() => () => {
+    if (readerToastTimerRef.current) window.clearTimeout(readerToastTimerRef.current);
+  }, []);
+
   const getScrollContainer = () => {
     const article = readingRef.current;
     if (!article || typeof document === 'undefined') return null;
@@ -157,7 +172,7 @@ export default function CustomLessonFrame({
     // Mobile/tablet use natural document scrolling.
     if (zipWelcomeMode) {
       const main = article.closest('#la-main');
-      if (main && isDesktopLessonViewport && window.getComputedStyle(main).overflowY !== 'visible') return main;
+      if (main && isDesktopLessonViewport && window.getComputedStyle(main).overflowY !== 'visible' && main.scrollHeight > main.clientHeight + 2) return main;
       if (!isDesktopLessonViewport) return document.scrollingElement || document.documentElement;
     }
     if (page && isDesktopLessonViewport && window.getComputedStyle(page).overflowY !== 'visible') return page;
@@ -172,7 +187,7 @@ export default function CustomLessonFrame({
   };
 
   const scrollSentenceIntoView = (index) => {
-    if (typeof window === 'undefined' || !readingRef.current || Date.now() < manualScrollUntilRef.current) return;
+    if (typeof window === 'undefined' || !readingRef.current) return;
     const sentence = sentencesRef.current[index];
     const range = makeSentenceRange(sentence, sentenceNodesRef.current);
     const rect = range?.getBoundingClientRect();
@@ -400,6 +415,7 @@ export default function CustomLessonFrame({
         setCurrentSentence(lastSentence);
         currentSentenceRef.current = lastSentence;
         setReaderStatus('Finished reading. Press Restart to listen again.');
+        showReaderToast('Finished reading the entire lesson');
       }
     };
     utterance.onerror = (event) => {
@@ -433,7 +449,7 @@ export default function CustomLessonFrame({
       setIsPaused(false);
       setReaderStatus('Audio could not start. Please try Play again.');
     }
-  }, [highlightSentence]);
+  }, [highlightSentence, showReaderToast]);
 
   const playFrom = React.useCallback((index) => {
     if (typeof window === 'undefined' || !window.speechSynthesis || !sentencesRef.current.length) return;
@@ -541,24 +557,6 @@ export default function CustomLessonFrame({
     activeRow?.scrollIntoView?.({ block: 'nearest' });
   }, [currentSentence, readerExpanded, showSentenceList]);
 
-  React.useEffect(() => {
-    const container = getScrollContainer();
-    if (!container) return undefined;
-    const isDocumentScroll = container === document.scrollingElement || container === document.documentElement;
-    const scrollTarget = isDocumentScroll ? window : container;
-    const markManualScroll = (event) => {
-      if (event.target?.closest?.('.custom-lesson-reader-controls')) return;
-      manualScrollUntilRef.current = Date.now() + 4500;
-    };
-    scrollTarget.addEventListener('wheel', markManualScroll, { passive: true });
-    scrollTarget.addEventListener('touchstart', markManualScroll, { passive: true });
-    scrollTarget.addEventListener('pointerdown', markManualScroll, { passive: true });
-    return () => {
-      scrollTarget.removeEventListener('wheel', markManualScroll);
-      scrollTarget.removeEventListener('touchstart', markManualScroll);
-      scrollTarget.removeEventListener('pointerdown', markManualScroll);
-    };
-  }, [lesson?.id, isDesktopLessonViewport]);
   const handlePlay = () => {
     if (!speechSupported) {
       setReaderStatus('Audio reading is not available in this browser. Try opening LearnAfrica in Chrome.');
@@ -739,7 +737,7 @@ export default function CustomLessonFrame({
                 {showSentenceList && <div className="la-audio-sentence-list">{sentences.map((sentence, index) => {
                   const kind = sentence.kind || 'body';
                   return (
-                    <button type="button" key={index} data-drawer-idx={index} className={index === currentSentence ? "is-current" : ""} onClick={() => { setCurrentSentence(index); currentSentenceRef.current = index; if (isPlaying) playFrom(index); else highlightSentence(index); }}>
+                    <button type="button" key={index} data-drawer-idx={index} className={index === currentSentence ? "is-current" : ""} onClick={() => { setCurrentSentence(index); currentSentenceRef.current = index; if (isPlaying) playFrom(index); else { highlightSentence(index); showReaderToast(`Selected part ${index + 1} — press Play to listen`); } }}>
                       <span className={`drawer-num tabular-nums text-[10px] w-4 shrink-0 mt-px ${index === currentSentence ? 'font-semibold text-primary' : 'text-muted-foreground'}`}>{String(index + 1).padStart(2, '0')}</span>
                       {kind === 'heading' && <span className="drawer-kind text-[8.5px] font-semibold uppercase tracking-wide px-1 py-px rounded bg-primary/10 text-primary shrink-0 mt-0.5">Title</span>}
                       {kind === 'notice' && <span className="drawer-kind notice text-[8.5px] font-semibold uppercase tracking-wide px-1 py-px rounded bg-red-600/10 text-red-700 dark:text-red-300 shrink-0 mt-0.5">Notice</span>}
@@ -751,7 +749,7 @@ export default function CustomLessonFrame({
 
               <div className="flex items-center justify-between gap-2 pt-2 border-t border-border text-[10.5px] text-muted-foreground">
                 <span>Floating button position: <span id="dock-position-status" className="font-medium text-foreground">{audioDockLeft ? 'Bottom Left' : 'Bottom Right'}</span></span>
-                <button id="dock-corner-btn" type="button" onClick={() => setAudioDockLeft(value => !value)} title="Move floating audio button between bottom-left and bottom-right corners" aria-label="Move floating audio button between bottom-left and bottom-right corners" className="inline-flex items-center gap-1 text-primary hover:underline underline-offset-2 font-medium">
+                <button id="dock-corner-btn" type="button" onClick={() => { setAudioDockLeft(value => !value); showReaderToast(audioDockLeft ? 'Audio button moved to bottom-right corner' : 'Audio button moved to bottom-left corner'); }} title="Move floating audio button between bottom-left and bottom-right corners" aria-label="Move floating audio button between bottom-left and bottom-right corners" className="inline-flex items-center gap-1 text-primary hover:underline underline-offset-2 font-medium">
                   <span id="dock-corner-label">{audioDockLeft ? 'Move to Right' : 'Move to Left'}</span>
                 </button>
               </div>
@@ -809,6 +807,12 @@ export default function CustomLessonFrame({
       </section>
       </div>, document.body)}
       </div>, document.body)}
+      {zipWelcomeMode && typeof document !== 'undefined' && createPortal(
+        <div id="reader-toast" className={`la-reader-toast ${readerToast ? 'is-visible' : ''}`} role="status" aria-live="polite">
+          <span className="la-reader-toast-dot" aria-hidden="true" />
+          <span>{readerToast || 'Updated'}</span>
+        </div>, document.body
+      )}
       {zipWelcomeMode ? (
         <div className="la-read-wrap">
           <article id="reading-column" ref={readingRef} className="custom-lesson-system reading-column" aria-label={lesson?.title || 'Custom lesson'}>
