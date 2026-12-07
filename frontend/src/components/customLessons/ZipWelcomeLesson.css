@@ -941,9 +941,7 @@
 .la-zip-welcome-layout .custom-lesson-completion button:not(:disabled) {
   transition: transform .2s ease, box-shadow .2s ease, background .2s ease;
 }
-.la-zip-welcome-layout .custom-lesson-completion button:not(:disabled):hover { animation: btnNudge .45s ease; }
-.la-zip-welcome-layout .custom-lesson-completion button:not(:disabled):active { animation: btnPop .22s ease; }
-.la-zip-welcome-layout .custom-lesson-completion button.is-completed { animation: csHop .55s ease both; }
+.la-zip-welcome-layout .custom-lesson-completion button:not(:disabled):hover { transform: translateY(-1px); }
 @keyframes btnNudge { 0%,100% { transform: translateX(0); } 35% { transform: translateX(-2px); } 70% { transform: translateX(2px); } }
 @keyframes btnPop { 0% { transform: scale(1); } 55% { transform: scale(.94); } 100% { transform: scale(1); } }
 @keyframes csHop { 0% { transform: translateY(0); } 35% { transform: translateY(-5px); } 70% { transform: translateY(1px); } 100% { transform: translateY(0); } }
