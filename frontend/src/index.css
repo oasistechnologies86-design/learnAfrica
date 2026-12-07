@@ -1385,3 +1385,71 @@ button:disabled,
   .custom-lesson-page .la-original-journey-header { padding-left:32px; padding-right:32px; }
   .custom-lesson-page .la-original-progress-card { margin-right:12px; }
 }
+
+
+/* Centered narration modal mirrors the supplied standalone lesson HTML. */
+.custom-lesson-page .la-audio-dock.is-docked-left {
+  right:auto;
+  left:max(20px,env(safe-area-inset-left));
+  align-items:flex-start;
+}
+.la-audio-modal-backdrop {
+  position:fixed; inset:0; z-index:10050; display:flex; align-items:center;
+  justify-content:center; padding:16px; background:rgba(0,0,0,.45);
+  -webkit-backdrop-filter:blur(2px); backdrop-filter:blur(2px);
+  animation:la-audio-backdrop-in .18s ease-out;
+}
+.la-audio-modal {
+  width:100%; max-width:320px; max-height:min(82vh,620px);
+  overflow:auto; padding:12px; border:1px solid var(--border);
+  border-radius:12px; background:var(--card); color:var(--foreground);
+  box-shadow:0 18px 48px rgba(0,0,0,.28);
+}
+.la-audio-modal .custom-lesson-reader-heading {
+  display:flex; align-items:center; justify-content:space-between; gap:8px;
+}
+.la-audio-modal .custom-lesson-reader-heading > span {
+  display:flex; align-items:center; gap:7px; font-size:12.5px; font-weight:700;
+}
+.la-audio-modal-close {
+  display:grid; place-items:center; flex:none; width:28px; height:28px;
+  border:0; border-radius:7px; background:transparent; color:var(--muted-foreground);
+  font-size:23px; line-height:1; cursor:pointer;
+}
+.la-audio-modal-close:hover { background:var(--muted); color:var(--foreground); }
+.la-audio-sentence-list-heading {
+  display:flex; align-items:center; justify-content:space-between; gap:8px;
+  margin-top:12px; margin-bottom:6px; font-size:10.5px;
+}
+.la-audio-sentence-list-heading button,
+.la-audio-modal-footer button {
+  border:0; padding:3px 0; color:var(--primary); background:transparent;
+  font-size:10px; font-weight:650; cursor:pointer;
+}
+.la-audio-sentence-list {
+  display:flex; flex-direction:column; max-height:144px; overflow-y:auto;
+  border:1px solid color-mix(in srgb,var(--border) 85%,transparent);
+  border-radius:8px; divide-y:1px;
+}
+.la-audio-sentence-list > button {
+  display:flex; align-items:flex-start; gap:8px; width:100%; padding:7px 9px;
+  border:0; border-bottom:1px solid color-mix(in srgb,var(--border) 55%,transparent);
+  background:transparent; color:var(--foreground); text-align:left;
+  font-size:10.5px; line-height:1.4; cursor:pointer;
+}
+.la-audio-sentence-list > button:last-child { border-bottom:0; }
+.la-audio-sentence-list > button:hover,
+.la-audio-sentence-list > button.is-current { background:color-mix(in srgb,var(--primary) 9%,var(--card)); }
+.la-audio-sentence-list > button > span:first-child {
+  flex:none; min-width:18px; color:var(--muted-foreground); font-variant-numeric:tabular-nums;
+}
+.la-audio-sentence-list > button.is-current > span:first-child { color:var(--primary); font-weight:800; }
+.la-audio-modal-footer {
+  display:flex; align-items:center; justify-content:space-between; gap:8px;
+  margin-top:10px; padding-top:9px; border-top:1px solid var(--border);
+  color:var(--muted-foreground); font-size:10px;
+}
+@keyframes la-audio-backdrop-in { from { opacity:0; } to { opacity:1; } }
+@media (prefers-reduced-motion:reduce) {
+  .la-audio-modal-backdrop { animation:none; }
+}
