@@ -1609,3 +1609,30 @@ button:disabled,
   .la-audio-dock { right:1rem; bottom:calc(5.5rem + env(safe-area-inset-bottom)); width:min(340px,calc(100vw - 2rem)); }
   .la-audio-modal { max-width:320px; max-height:82vh; }
 }
+
+.custom-lesson-page .custom-lesson-system blockquote {
+  margin:22px 0;
+  padding:16px 20px;
+  border-left:4px solid var(--primary);
+  border-radius:0 12px 12px 0;
+  background:color-mix(in oklab,var(--primary) 6%,var(--card));
+  color:var(--foreground);
+  text-align:left;
+}
+.custom-lesson-page .custom-lesson-system ul,
+.custom-lesson-page .custom-lesson-system ol {
+  margin:12px 0 22px;
+  padding-left:24px;
+}
+.custom-lesson-page .custom-lesson-system li { margin:7px 0; }
+.custom-lesson-page .custom-lesson-system a {
+  color:var(--primary);
+  text-decoration:underline;
+  text-decoration-color:color-mix(in oklab,var(--primary) 55%,transparent);
+  text-underline-offset:3px;
+}
+.custom-lesson-page .custom-lesson-system hr {
+  margin:28px 0;
+  border:0;
+  border-top:1px solid var(--border);
+}
