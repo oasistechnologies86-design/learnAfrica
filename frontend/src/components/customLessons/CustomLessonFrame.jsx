@@ -142,10 +142,10 @@ export default function CustomLessonFrame({
   const currentSentenceRef = React.useRef(0);
   const speechStartTimerRef = React.useRef(null);
   const speechPauseTimerRef = React.useRef(null);
+  const speechFallbackTimerRef = React.useRef(null);
   const preferredVoiceRef = React.useRef(null);
   const sentenceDrawerRef = React.useRef(null);
   const readerToastTimerRef = React.useRef(null);
-  const wasPlayingBeforeSeekRef = React.useRef(false);
   const zipWelcomeMode = variant === 'zip-welcome';
   const editorialMode = variant === 'editorial';
   const hideLessonHero = editorialMode || zipWelcomeMode;
@@ -156,7 +156,7 @@ export default function CustomLessonFrame({
   const [currentSentence, setCurrentSentence] = React.useState(0);
   const [isPlaying, setIsPlaying] = React.useState(false);
   const [isPaused, setIsPaused] = React.useState(false);
-  const [speechSupported, setSpeechSupported] = React.useState(false);
+  const [speechSupported, setSpeechSupported] = React.useState(true);
   const [savedPosition, setSavedPosition] = React.useState(false);
   const [readerStatus, setReaderStatus] = React.useState('Ready to read.');
   const [readerExpanded, setReaderExpanded] = React.useState(false);
@@ -261,7 +261,7 @@ export default function CustomLessonFrame({
   React.useEffect(() => {
     if (!zipWelcomeMode || !contentRef.current) return undefined;
     const root = contentRef.current;
-    if (root.querySelector('[data-reading-requirement], .la-zip-welcome-notice, [role="note"]')
+    if (root.querySelector('[data-reading-requirement], .la-zip-welcome-notice')
       || /Reading Completion Requirement/i.test(root.textContent || '')) return undefined;
     const heading = root.querySelector('h1');
     if (!heading) return undefined;
@@ -270,14 +270,21 @@ export default function CustomLessonFrame({
     notice.className = 'la-reader-completion-notice';
     notice.setAttribute('role', 'note');
     notice.setAttribute('data-reading-requirement', 'true');
-    notice.innerHTML = '<span class="la-reader-completion-megaphone" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5v3a1.5 1.5 0 0 0 1.5 1.5H7l5.8 3.6A1 1 0 0 0 14.3 17.7V6.3a1 1 0 0 0-1.5-.9L7 9H4.5A1.5 1.5 0 0 0 3 10.5Z" fill="currentColor" fill-opacity=".18"/><path d="M6.8 15l1.3 4.2a1.2 1.2 0 0 0 2.3-.7L9.3 15"/><path class="mega-arc mega-arc-1" d="M17.5 9.2a4.2 4.2 0 0 1 0 5.6"/><path class="mega-arc mega-arc-2" d="M19.8 6.8a7.5 7.5 0 0 1 0 10.4"/></svg></span><p><strong>Reading Completion Requirement:</strong> Scroll to the very bottom of this lesson and click the <a href="#completion-module">“Mark as Complete”</a> button to record your progress.</p>';
+    notice.innerHTML = '<span class="la-reader-completion-megaphone" aria-hidden="true"><svg id="mega-icon" class="mega-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5v3a1.5 1.5 0 0 0 1.5 1.5H7l5.8 3.6A1 1 0 0 0 14.3 17.7V6.3a1 1 0 0 0-1.5-.9L7 9H4.5A1.5 1.5 0 0 0 3 10.5Z" fill="currentColor" fill-opacity=".18"/><path d="M6.8 15l1.3 4.2a1.2 1.2 0 0 0 2.3-.7L9.3 15"/><path class="mega-arc mega-arc-1" d="M17.5 9.2a4.2 4.2 0 0 1 0 5.6"/><path class="mega-arc mega-arc-2" d="M19.8 6.8a7.5 7.5 0 0 1 0 10.4"/></svg></span><p><strong>Reading Completion Requirement:</strong> Scroll to the very bottom of this lesson and click the <a href="#completion-module">“Mark as Complete”</a> button to record your progress.</p>';
     const link = notice.querySelector('a');
     const nudge = (event) => {
       event.preventDefault();
       document.getElementById('completion-module')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
       const button = document.getElementById('complete-toggle-btn');
-      button?.classList.remove('nudge');
-      requestAnimationFrame(() => button?.classList.add('nudge'));
+      if (button) {
+        button.classList.remove('nudge');
+        window.setTimeout(() => {
+          button.classList.remove('nudge');
+          void button.offsetWidth;
+          button.classList.add('nudge');
+          window.setTimeout(() => button.classList.remove('nudge'), 1600);
+        }, 650);
+      }
     };
     link?.addEventListener('click', nudge);
     intro.insertAdjacentElement('afterend', notice);
@@ -287,14 +294,38 @@ export default function CustomLessonFrame({
     };
   }, [zipWelcomeMode, lesson?.id]);
 
+  const wasCompletedRef = React.useRef(isCompleted);
   React.useEffect(() => {
-    if (!zipWelcomeMode || !isCompleted) return undefined;
+    const justCompleted = !wasCompletedRef.current && isCompleted;
+    wasCompletedRef.current = isCompleted;
+    if (!zipWelcomeMode || !justCompleted) return undefined;
     const module = document.getElementById('completion-module');
     if (!module) return undefined;
+    module.classList.remove('celebrate');
+    void module.offsetWidth;
     module.classList.add('celebrate');
     const timer = window.setTimeout(() => module.classList.remove('celebrate'), 1400);
     return () => window.clearTimeout(timer);
   }, [zipWelcomeMode, isCompleted]);
+
+  // The reference megaphone animates once when the completion requirement
+  // first enters view, not continuously while the learner reads.
+  React.useEffect(() => {
+    if (!zipWelcomeMode || typeof IntersectionObserver === 'undefined') return undefined;
+    const icon = contentRef.current?.querySelector('#mega-icon');
+    if (!icon) return undefined;
+    const observer = new IntersectionObserver((entries) => {
+      if (entries.some(entry => entry.isIntersecting)) {
+        icon.classList.remove('ring');
+        void icon.getBoundingClientRect();
+        icon.classList.add('ring');
+        window.setTimeout(() => icon.classList.remove('ring'), 1000);
+        observer.disconnect();
+      }
+    }, { threshold: 0.6 });
+    observer.observe(icon);
+    return () => observer.disconnect();
+  }, [zipWelcomeMode, lesson?.id]);
 
   React.useEffect(() => {
     if (!zipWelcomeMode) return undefined;
@@ -610,7 +641,7 @@ export default function CustomLessonFrame({
 
   const speakAt = React.useCallback((index, session) => {
     const sentence = sentencesRef.current[index];
-    if (!sentence || typeof window === 'undefined' || !window.speechSynthesis) {
+    if (!sentence || typeof window === 'undefined') {
       setIsPlaying(false);
       setIsPaused(false);
       return;
@@ -623,6 +654,29 @@ export default function CustomLessonFrame({
       .replace(/[‘’]/g, "'")
       .replace(/^Reading Completion Requirement:\s*/i, 'Reading Completion Requirement. ')
       .trim();
+    const hasNativeSpeech = 'speechSynthesis' in window && typeof window.SpeechSynthesisUtterance === 'function';
+    if (!hasNativeSpeech) {
+      setReaderStatus('Following the lesson text. Speech audio is unavailable in this browser.');
+      if (speechFallbackTimerRef.current) window.clearTimeout(speechFallbackTimerRef.current);
+      const duration = Math.max(1500, (spokenText.length * 52) / Math.max(.75, rateRef.current));
+      speechFallbackTimerRef.current = window.setTimeout(() => {
+        speechFallbackTimerRef.current = null;
+        if (session !== sessionRef.current) return;
+        if (index + 1 < sentencesRef.current.length) {
+          const pauseMs = Math.round((sentence.kind === 'heading' ? 680 : sentence.kind === 'notice' ? 750 : 380) / Math.max(.75, rateRef.current));
+          speechPauseTimerRef.current = window.setTimeout(() => {
+            speechPauseTimerRef.current = null;
+            if (session === sessionRef.current) speakAt(index + 1, session);
+          }, pauseMs);
+        } else {
+          setIsPlaying(false);
+          setIsPaused(false);
+          setReaderStatus('Finished following the lesson text.');
+          showReaderToast('Finished reading the entire lesson');
+        }
+      }, duration);
+      return;
+    }
     const utterance = new window.SpeechSynthesisUtterance(/[.!?]$/.test(spokenText) ? spokenText : `${spokenText}.`);
     utterance.rate = rateRef.current;
     utterance.pitch = 1;
@@ -660,9 +714,26 @@ export default function CustomLessonFrame({
       if (session !== sessionRef.current || event.error === 'canceled' || event.error === 'interrupted') return;
       if (speechStartTimerRef.current) window.clearTimeout(speechStartTimerRef.current);
       speechStartTimerRef.current = null;
-      setIsPlaying(false);
-      setIsPaused(false);
-      setReaderStatus('Your device stopped the audio. Please check its text-to-speech voice settings and try again.');
+      if (speechFallbackTimerRef.current) window.clearTimeout(speechFallbackTimerRef.current);
+      setReaderStatus('Following the lesson text. Speech audio was unavailable.');
+      const duration = Math.max(1500, (spokenText.length * 52) / Math.max(.75, rateRef.current));
+      speechFallbackTimerRef.current = window.setTimeout(() => {
+        speechFallbackTimerRef.current = null;
+        if (session === sessionRef.current) {
+          if (index + 1 < sentencesRef.current.length) {
+            const pauseMs = Math.round((sentence.kind === 'heading' ? 680 : sentence.kind === 'notice' ? 750 : 380) / Math.max(.75, rateRef.current));
+            speechPauseTimerRef.current = window.setTimeout(() => {
+              speechPauseTimerRef.current = null;
+              if (session === sessionRef.current) speakAt(index + 1, session);
+            }, pauseMs);
+          } else {
+            setIsPlaying(false);
+            setIsPaused(false);
+            setReaderStatus('Finished following the lesson text.');
+            showReaderToast('Finished reading the entire lesson');
+          }
+        }
+      }, duration);
     };
     try {
       // Resume and speak immediately inside the Play tap. Some mobile browsers
@@ -673,31 +744,65 @@ export default function CustomLessonFrame({
       speechStartTimerRef.current = window.setTimeout(() => {
         if (session !== sessionRef.current) return;
         // Some mobile speech engines accept the request but never start it.
-        setIsPlaying(false);
-        setIsPaused(false);
-        setReaderStatus('Audio did not start on this device. Check that text-to-speech is enabled, then press Play again.');
-        // Ignore any late events from this request after the timeout.
-        sessionRef.current += 1;
+        // Fall back to the reference's timed sentence progression instead of
+        // leaving the learner with a dead Play control.
+        const fallbackSession = sessionRef.current + 1;
+        sessionRef.current = fallbackSession;
         window.speechSynthesis.cancel();
+        setReaderStatus('Following the lesson text. Audio did not start on this device.');
+        const duration = Math.max(1500, (spokenText.length * 52) / Math.max(.75, rateRef.current));
+        speechFallbackTimerRef.current = window.setTimeout(() => {
+          speechFallbackTimerRef.current = null;
+          if (fallbackSession !== sessionRef.current) return;
+          if (index + 1 < sentencesRef.current.length) {
+            const pauseMs = Math.round((sentence.kind === 'heading' ? 680 : sentence.kind === 'notice' ? 750 : 380) / Math.max(.75, rateRef.current));
+            speechPauseTimerRef.current = window.setTimeout(() => {
+              speechPauseTimerRef.current = null;
+              if (fallbackSession === sessionRef.current) speakAt(index + 1, fallbackSession);
+            }, pauseMs);
+          } else {
+            setIsPlaying(false);
+            setIsPaused(false);
+            setReaderStatus('Finished following the lesson text.');
+            showReaderToast('Finished reading the entire lesson');
+          }
+        }, duration);
       }, 7000);
     } catch {
       if (speechStartTimerRef.current) window.clearTimeout(speechStartTimerRef.current);
       speechStartTimerRef.current = null;
-      setIsPlaying(false);
-      setIsPaused(false);
-      setReaderStatus('Audio could not start. Please try Play again.');
+      setReaderStatus('Following the lesson text. Speech audio could not start.');
+      const duration = Math.max(1500, (spokenText.length * 52) / Math.max(.75, rateRef.current));
+      speechFallbackTimerRef.current = window.setTimeout(() => {
+        speechFallbackTimerRef.current = null;
+        if (session !== sessionRef.current) return;
+        if (index + 1 < sentencesRef.current.length) {
+          const pauseMs = Math.round((sentence.kind === 'heading' ? 680 : sentence.kind === 'notice' ? 750 : 380) / Math.max(.75, rateRef.current));
+          speechPauseTimerRef.current = window.setTimeout(() => {
+            speechPauseTimerRef.current = null;
+            if (session === sessionRef.current) speakAt(index + 1, session);
+          }, pauseMs);
+        } else {
+          setIsPlaying(false);
+          setIsPaused(false);
+          setReaderStatus('Finished following the lesson text.');
+          showReaderToast('Finished reading the entire lesson');
+        }
+      }, duration);
     }
   }, [highlightSentence, showReaderToast]);
 
   const playFrom = React.useCallback((index) => {
-    if (typeof window === 'undefined' || !window.speechSynthesis || !sentencesRef.current.length) return;
+    if (typeof window === 'undefined' || !sentencesRef.current.length) return;
     sessionRef.current += 1;
     const session = sessionRef.current;
     if (speechStartTimerRef.current) window.clearTimeout(speechStartTimerRef.current);
     if (speechPauseTimerRef.current) window.clearTimeout(speechPauseTimerRef.current);
     speechStartTimerRef.current = null;
     speechPauseTimerRef.current = null;
-    window.speechSynthesis.cancel();
+    window.speechSynthesis?.cancel();
+    if (speechFallbackTimerRef.current) window.clearTimeout(speechFallbackTimerRef.current);
+    speechFallbackTimerRef.current = null;
     setIsPaused(false);
     setIsPlaying(true);
     setReaderStatus('Starting audio...');
@@ -712,7 +817,9 @@ export default function CustomLessonFrame({
     if (speechPauseTimerRef.current) window.clearTimeout(speechPauseTimerRef.current);
     speechStartTimerRef.current = null;
     speechPauseTimerRef.current = null;
-    if (typeof window !== 'undefined' && window.speechSynthesis) window.speechSynthesis.cancel();
+    if (speechFallbackTimerRef.current) window.clearTimeout(speechFallbackTimerRef.current);
+    speechFallbackTimerRef.current = null;
+    if (typeof window !== 'undefined') window.speechSynthesis?.cancel();
     setIsPlaying(false);
     setIsPaused(false);
     setReaderStatus('Reading stopped.');
@@ -735,9 +842,7 @@ export default function CustomLessonFrame({
   }, []);
 
   React.useEffect(() => {
-    const supported = typeof window !== 'undefined'
-      && 'speechSynthesis' in window
-      && typeof window.SpeechSynthesisUtterance === 'function';
+    const supported = typeof window !== 'undefined' && typeof document !== 'undefined';
     setSpeechSupported(supported);
     const result = collectReadingSentences(contentRef.current);
     sentencesRef.current = result.sentences;
@@ -760,9 +865,11 @@ export default function CustomLessonFrame({
       sessionRef.current += 1;
       if (speechStartTimerRef.current) window.clearTimeout(speechStartTimerRef.current);
       if (speechPauseTimerRef.current) window.clearTimeout(speechPauseTimerRef.current);
+      if (speechFallbackTimerRef.current) window.clearTimeout(speechFallbackTimerRef.current);
       speechStartTimerRef.current = null;
       speechPauseTimerRef.current = null;
-      if (typeof window !== 'undefined' && window.speechSynthesis) window.speechSynthesis.cancel();
+      speechFallbackTimerRef.current = null;
+      if (typeof window !== 'undefined') window.speechSynthesis?.cancel();
       clearSentenceHighlight();
     };
   }, [lesson?.id, storageKey, clearSentenceHighlight, highlightSentence]);
@@ -834,11 +941,6 @@ export default function CustomLessonFrame({
   }, [currentSentence, readerExpanded, showSentenceList]);
 
   const handlePlay = () => {
-    if (!speechSupported) {
-      setReaderStatus('Audio reading is not available in this browser. Try opening LearnAfrica in Chrome.');
-      setReaderExpanded(true);
-      return;
-    }
     if (!sentencesRef.current.length) {
       setReaderStatus('No lesson text was found to read aloud.');
       setReaderExpanded(true);
@@ -853,7 +955,7 @@ export default function CustomLessonFrame({
     playFrom(currentSentenceRef.current);
   };
   const handlePause = () => {
-    if (!isPlaying || !window.speechSynthesis) return;
+    if (!isPlaying) return;
     // Invalidate callbacks from the old utterance before cancelling it.
     // Resume will speak the current sentence again, so progress is not lost.
     sessionRef.current += 1;
@@ -861,7 +963,9 @@ export default function CustomLessonFrame({
     if (speechPauseTimerRef.current) window.clearTimeout(speechPauseTimerRef.current);
     speechStartTimerRef.current = null;
     speechPauseTimerRef.current = null;
-    window.speechSynthesis.cancel();
+    if (speechFallbackTimerRef.current) window.clearTimeout(speechFallbackTimerRef.current);
+    speechFallbackTimerRef.current = null;
+    window.speechSynthesis?.cancel();
     setIsPlaying(false);
     setIsPaused(true);
     setReaderStatus('Paused. Press Resume to continue from this sentence.');
@@ -870,7 +974,12 @@ export default function CustomLessonFrame({
     currentSentenceRef.current = 0;
     setCurrentSentence(0);
     setSavedPosition(false);
-    playFrom(0);
+    scrollSentenceIntoView(0);
+    if (isPlaying) playFrom(0);
+    else {
+      highlightSentence(0);
+      if (isPaused) setReaderStatus('Paused at the beginning. Press Play to continue.');
+    }
   };
   const handleSeek = (event) => {
     const next = Number(event.target.value);
@@ -878,10 +987,7 @@ export default function CustomLessonFrame({
     setCurrentSentence(next);
     setSavedPosition(false);
     scrollSentenceIntoView(next);
-  };
-  const finishSeek = () => {
-    if (wasPlayingBeforeSeekRef.current) playFrom(currentSentenceRef.current);
-    wasPlayingBeforeSeekRef.current = false;
+    if (isPlaying) playFrom(next);
   };
   const handleRateChange = (event) => {
     const nextRate = Number(event.target.value);
@@ -890,17 +996,34 @@ export default function CustomLessonFrame({
     if (isPlaying) playFrom(currentSentenceRef.current);
   };
   const heroTitle = lesson?.title || 'Explore, understand and apply what you learn.';
-  const journeyHeaderContent = (
+  const dragonHeaderArt = (
+    <div className="la-original-dragon-art" aria-hidden="true" dangerouslySetInnerHTML={{ __html: dragonHeaderOriginalSvg }} />
+  );
+  const journeyArt = (
+    <div className="la-original-journey-art" aria-hidden="true" dangerouslySetInnerHTML={{ __html: journeyOriginalSvg }} />
+  );
+  const journeyProgressCard = (
+    <div className={`la-original-progress-card ${zipWelcomeMode ? 'la-pill' : ''}`} aria-live="polite">
+      <svg className="la-original-progress-ring" viewBox="0 0 24 24" aria-hidden="true">
+        <circle cx="12" cy="12" r="9.5" fill="none" stroke="currentColor" strokeWidth="2.5" className="la-original-ring-track" />
+        <circle id={zipWelcomeMode ? 'header-ring-progress' : 'la-original-ring-progress'} cx="12" cy="12" r="9.5" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeDasharray="59.69" strokeDashoffset="59.69" className="la-original-ring-value" />
+      </svg>
+      <span id={zipWelcomeMode ? 'read-progress-metric' : 'la-original-progress-metric'}>0% Read</span>
+    </div>
+  );
+  const journeyHeaderContent = zipWelcomeMode ? (
     <>
-      <div className="la-original-dragon-art" aria-hidden="true" dangerouslySetInnerHTML={{ __html: dragonHeaderOriginalSvg }} />
-      <div className="la-original-journey-art" aria-hidden="true" dangerouslySetInnerHTML={{ __html: journeyOriginalSvg }} />
-      <div className={`la-original-progress-card ${zipWelcomeMode ? 'la-pill' : ''}`} aria-live="polite">
-        <svg className="la-original-progress-ring" viewBox="0 0 24 24" aria-hidden="true">
-          <circle cx="12" cy="12" r="9.5" fill="none" stroke="currentColor" strokeWidth="2.5" className="la-original-ring-track" />
-          <circle id={zipWelcomeMode ? 'header-ring-progress' : 'la-original-ring-progress'} cx="12" cy="12" r="9.5" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeDasharray="59.69" strokeDashoffset="59.69" className="la-original-ring-value" />
-        </svg>
-        <span id={zipWelcomeMode ? 'read-progress-metric' : 'la-original-progress-metric'}>0% Read</span>
+      {dragonHeaderArt}
+      <div className="la-original-header-journey-row">
+        {journeyArt}
+        {journeyProgressCard}
       </div>
+    </>
+  ) : (
+    <>
+      {dragonHeaderArt}
+      {journeyArt}
+      {journeyProgressCard}
     </>
   );
 
@@ -994,11 +1117,6 @@ export default function CustomLessonFrame({
                 </div>
                 <input id="audio-scrubber" type="range" min="0" max={Math.max(0, sentences.length - 1)} step="1"
                   value={Math.min(currentSentence, Math.max(0, sentences.length - 1))}
-                  onPointerDown={() => { wasPlayingBeforeSeekRef.current = isPlaying; }}
-                  onPointerUp={finishSeek}
-                  onPointerCancel={finishSeek}
-                  onKeyDown={() => { wasPlayingBeforeSeekRef.current = isPlaying; }}
-                  onKeyUp={finishSeek}
                   onChange={handleSeek} disabled={!sentences.length}
                   aria-label="Lesson reading position" className="reader-slider w-full" />
                 <div className="flex items-center justify-between gap-2 text-[10.5px] text-muted-foreground">
@@ -1009,11 +1127,11 @@ export default function CustomLessonFrame({
                 </div>
               </div>
 
-              <div ref={sentenceDrawerRef} id="sentence-jump-drawer" className="sentence-drawer max-h-36 overflow-y-auto rounded-lg border border-border divide-y divide-border" aria-label="Jump to lesson section or sentence">
+              <div ref={sentenceDrawerRef} id="sentence-jump-drawer" className={`sentence-drawer max-h-36 overflow-y-auto rounded-lg border border-border divide-y divide-border ${showSentenceList ? "" : "hidden"}`} aria-label="Jump to lesson section or sentence">
                 {showSentenceList && <div className="la-audio-sentence-list">{sentences.map((sentence, index) => {
                   const kind = sentence.kind || 'body';
                   return (
-                    <button type="button" key={index} data-drawer-idx={index} className={index === currentSentence ? "is-current" : ""} onClick={() => { setCurrentSentence(index); currentSentenceRef.current = index; if (isPlaying) playFrom(index); else { highlightSentence(index); showReaderToast(`Selected part ${index + 1} — press Play to listen`); } }}>
+                    <button type="button" key={index} data-drawer-idx={index} className={index === currentSentence ? "is-current" : ""} onClick={() => { currentSentenceRef.current = index; setCurrentSentence(index); setSavedPosition(false); playFrom(index); }}>
                       <span className={`drawer-num tabular-nums text-[10px] w-4 shrink-0 mt-px ${index === currentSentence ? 'font-semibold text-primary' : 'text-muted-foreground'}`}>{String(index + 1).padStart(2, '0')}</span>
                       {kind === 'heading' && <span className="drawer-kind text-[8.5px] font-semibold uppercase tracking-wide px-1 py-px rounded bg-primary/10 text-primary shrink-0 mt-0.5">Title</span>}
                       {kind === 'notice' && <span className="drawer-kind notice text-[8.5px] font-semibold uppercase tracking-wide px-1 py-px rounded bg-red-600/10 text-red-700 dark:text-red-300 shrink-0 mt-0.5">Notice</span>}
@@ -1067,7 +1185,7 @@ export default function CustomLessonFrame({
                 </div>
                 <div className="custom-lesson-reader-timeline">
                   <span>Reading progress</span>
-                  <input type="range" min="0" max={Math.max(0, sentences.length - 1)} step="1" value={Math.min(currentSentence, Math.max(0, sentences.length - 1))} onPointerDown={() => { wasPlayingBeforeSeekRef.current = isPlaying; }} onPointerUp={finishSeek} onPointerCancel={finishSeek} onKeyDown={() => { wasPlayingBeforeSeekRef.current = isPlaying; }} onKeyUp={finishSeek} onChange={handleSeek} disabled={!sentences.length} aria-label="Move to a sentence in the lesson" />
+                  <input type="range" min="0" max={Math.max(0, sentences.length - 1)} step="1" value={Math.min(currentSentence, Math.max(0, sentences.length - 1))} onChange={handleSeek} disabled={!sentences.length} aria-label="Move to a sentence in the lesson" />
                   <small>{sentences.length ? `Sentence ${Math.min(currentSentence + 1, sentences.length)} of ${sentences.length}` : 'No reading text found'}</small>
                 </div>
                 <p className="custom-lesson-reader-note">The highlighted sentence follows the narration. Move the progress bar to jump to another sentence.</p>
@@ -1098,7 +1216,7 @@ export default function CustomLessonFrame({
             <section id="completion-module" className="custom-lesson-completion" aria-label="Complete this lesson">
               <p>You've reached the end of this lesson. Click below to mark it as complete and continue to your next lesson.</p>
               {isCompleted ? (
-                <button type="button" className="is-completed" disabled aria-label="Lesson completed"><svg className="complete-check" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12" /></svg> COMPLETED</button>
+                <button id="complete-toggle-btn" type="button" className="is-completed" disabled aria-label="Lesson completed"><svg className="complete-check" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12" /></svg> COMPLETED</button>
               ) : (
                 <button id="complete-toggle-btn" type="button" onClick={onComplete} disabled={isSaving}>{isSaving ? 'SAVING...' : 'MARK AS COMPLETE'}</button>
               )}

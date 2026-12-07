@@ -941,9 +941,7 @@
 .la-zip-welcome-layout .custom-lesson-completion button:not(:disabled) {
   transition: transform .2s ease, box-shadow .2s ease, background .2s ease;
 }
-.la-zip-welcome-layout .custom-lesson-completion button:not(:disabled):hover { animation: btnNudge .45s ease; }
-.la-zip-welcome-layout .custom-lesson-completion button:not(:disabled):active { animation: btnPop .22s ease; }
-.la-zip-welcome-layout .custom-lesson-completion button.is-completed { animation: csHop .55s ease both; }
+.la-zip-welcome-layout .custom-lesson-completion button:not(:disabled):hover { transform: translateY(-1px); }
 @keyframes btnNudge { 0%,100% { transform: translateX(0); } 35% { transform: translateX(-2px); } 70% { transform: translateX(2px); } }
 @keyframes btnPop { 0% { transform: scale(1); } 55% { transform: scale(.94); } 100% { transform: scale(1); } }
 @keyframes csHop { 0% { transform: translateY(0); } 35% { transform: translateY(-5px); } 70% { transform: translateY(1px); } 100% { transform: translateY(0); } }
@@ -1254,4 +1252,385 @@ html.is-resizing .la-zip-welcome-layout *::before,
 html.is-resizing .la-zip-welcome-layout *::after {
   transition: none !important;
   animation-play-state: paused !important;
+}
+
+
+/* Final parity corrections: keep the SVG journey and one-shot notice motion
+   faithful to the supplied standalone HTML rather than animating whole groups. */
+.la-zip-welcome-layout #journey-traveler.is-walking {
+  animation: none !important;
+}
+.la-zip-welcome-layout #journey-svg .leg {
+  transform-box: fill-box;
+  transform-origin: 50% 0%;
+}
+.la-zip-welcome-layout #journey-svg.is-walking:not(.is-done) .leg-a {
+  animation: laReferenceLegSwingA .6s ease-in-out infinite;
+}
+.la-zip-welcome-layout #journey-svg.is-walking:not(.is-done) .leg-b {
+  animation: laReferenceLegSwingB .6s ease-in-out infinite;
+}
+.la-zip-welcome-layout #journey-svg .star-tw {
+  animation: laReferenceStarTwinkle 3.2s ease-in-out infinite;
+}
+.la-zip-welcome-layout #journey-sky circle:not(.star-tw) {
+  animation: none !important;
+}
+.la-zip-welcome-layout .la-reader-completion-megaphone .mega-arc {
+  animation: none;
+}
+.la-zip-welcome-layout .mega-icon.ring {
+  animation: laReferenceMegaShake .8s ease-in-out both;
+}
+.la-zip-welcome-layout .mega-icon.ring .mega-arc {
+  animation: laReferenceMegaArc .8s ease-out both;
+}
+.la-zip-welcome-layout .mega-icon.ring .mega-arc-2 {
+  animation-delay: .15s;
+}
+@keyframes laReferenceStarTwinkle {
+  0%, 100% { opacity: 1; }
+  50% { opacity: .25; }
+}
+@keyframes laReferenceLegSwingA {
+  0%, 100% { transform: rotate(-24deg); }
+  50% { transform: rotate(24deg); }
+}
+@keyframes laReferenceLegSwingB {
+  0%, 100% { transform: rotate(24deg); }
+  50% { transform: rotate(-24deg); }
+}
+@keyframes laReferenceMegaShake {
+  0%, 100% { transform: rotate(0); }
+  15% { transform: rotate(-12deg); }
+  35% { transform: rotate(9deg); }
+  55% { transform: rotate(-6deg); }
+  75% { transform: rotate(3deg); }
+}
+@keyframes laReferenceMegaArc {
+  0% { opacity: .15; }
+  40% { opacity: 1; }
+  100% { opacity: 1; }
+}
+
+/* Keep the capsule's original two-pixel border and the reference desktop scale. */
+.la-zip-welcome-layout #audio-capsule {
+  border-width: 2px !important;
+}
+@media (min-width: 1024px) {
+  .la-zip-welcome-layout #audio-drawer { zoom: 1.22; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .la-zip-welcome-layout #journey-svg .leg,
+  .la-zip-welcome-layout #journey-svg .star-tw,
+  .la-zip-welcome-layout .mega-icon.ring,
+  .la-zip-welcome-layout .mega-icon.ring .mega-arc {
+    animation: none !important;
+  }
+}
+
+/* The reference desktop journey header is exactly 4rem high. */
+@media (min-width: 1024px) {
+  .la-zip-welcome-layout .la-head-inner { height: 64px !important; }
+}
+
+
+/* Rebuild the journey header as the reference's flex row: the walking SVG
+   occupies only the space before the progress card, never underneath it. */
+html:has(.la-zip-welcome-layout) { font-size: 93.75% !important; }
+.la-zip-welcome-layout .la-head-inner {
+  position: relative;
+  width: 100%;
+  max-width: none;
+  height: 64px;
+  padding: 0;
+  overflow: hidden;
+}
+.la-zip-welcome-layout .la-original-header-journey-row {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  gap: .75rem;
+  padding: 0 1.25rem 0 2rem;
+}
+.la-zip-welcome-layout .la-original-journey-art {
+  position: relative;
+  inset: auto;
+  z-index: 1;
+  display: block;
+  flex: 1 1 auto;
+  width: auto;
+  height: 100%;
+  min-width: 0;
+  overflow: hidden;
+}
+.la-zip-welcome-layout .la-original-journey-art #journey-svg {
+  display: block;
+  width: 100% !important;
+  max-width: none !important;
+  min-width: 0;
+  height: 3.75rem !important;
+  max-height: 3.75rem;
+  flex: 1 1 auto;
+  margin: 0 !important;
+  object-fit: fill;
+}
+.la-zip-welcome-layout .la-original-progress-card {
+  position: relative;
+  z-index: 4;
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 10px !important;
+  margin: 0 !important;
+  padding: 6px 14px !important;
+  border: 2px solid var(--pri) !important;
+  border-radius: 1rem !important;
+  background: color-mix(in oklab, var(--card) 96%, transparent) !important;
+  color: var(--fg) !important;
+  box-shadow: 0 3px 12px rgba(21,105,59,.16) !important;
+  backdrop-filter: blur(4px) !important;
+}
+.la-zip-welcome-layout .la-original-progress-card svg {
+  width: 24px !important;
+  height: 24px !important;
+  flex: 0 0 24px;
+}
+.la-zip-welcome-layout #read-progress-metric {
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  color: var(--fg) !important;
+  font-size: 1.05rem !important;
+  font-weight: 800 !important;
+  letter-spacing: .01em !important;
+  line-height: 1.1 !important;
+  white-space: nowrap;
+}
+@media (min-width: 1024px) {
+  .la-zip-welcome-layout .la-head-inner { height: 64px !important; }
+  .la-zip-welcome-layout .la-original-header-journey-row {
+    gap: .75rem;
+    padding: 0 1.25rem 0 2rem;
+  }
+  .la-zip-welcome-layout .la-original-journey-art #journey-svg {
+    height: 3.75rem !important;
+    max-height: 3.75rem;
+  }
+  .la-zip-welcome-layout #read-progress-metric { font-size: 1.2rem !important; }
+}
+@media (max-width: 1023px) {
+  .la-zip-welcome-layout .la-head-inner { height: 45px !important; padding: 0 !important; }
+  .la-zip-welcome-layout .la-original-header-journey-row {
+    gap: .5rem;
+    padding: 0 .5rem;
+  }
+  .la-zip-welcome-layout .la-original-journey-art #journey-svg {
+    height: 2.5rem !important;
+    max-height: 2.5rem;
+  }
+  .la-zip-welcome-layout .la-original-progress-card {
+    gap: 10px !important;
+    padding: 6px 14px !important;
+  }
+  .la-zip-welcome-layout .la-original-progress-card svg {
+    width: 24px !important;
+    height: 24px !important;
+  }
+  .la-zip-welcome-layout #read-progress-metric { font-size: 1.05rem !important; }
+}
+@media (max-width: 380px) {
+  .la-zip-welcome-layout .la-original-progress-card { padding: 6px 12px !important; }
+  .la-zip-welcome-layout .la-original-progress-card svg {
+    width: 24px !important;
+    height: 24px !important;
+  }
+  .la-zip-welcome-layout #read-progress-metric { font-size: 1.05rem !important; }
+}
+
+
+/* Reference typography uses a 15px root, relaxed 1.625 body leading, and
+   Newsreader only for the primary display headings. */
+.la-zip-welcome-layout #reading-column {
+  font-size: 1rem;
+  line-height: 1.625;
+}
+.la-zip-welcome-layout #reading-column h1,
+.la-zip-welcome-layout #reading-column h2 {
+  font-family: "Newsreader", Georgia, serif;
+  font-weight: 500;
+  text-align: left;
+}
+.la-zip-welcome-layout #reading-column h1 {
+  font-size: 1.875rem;
+  line-height: 1.12;
+  letter-spacing: -.02em;
+}
+.la-zip-welcome-layout #reading-column h2 {
+  font-size: 1.5rem;
+  line-height: 1.2;
+  letter-spacing: -.015em;
+}
+.la-zip-welcome-layout #reading-column h3,
+.la-zip-welcome-layout #reading-column h4 {
+  font-family: "Inter", system-ui, sans-serif;
+  font-weight: 600;
+  letter-spacing: normal;
+  line-height: 1.5;
+}
+.la-zip-welcome-layout #read-progress-metric {
+  font-family: var(--font-mono, "JetBrains Mono", ui-monospace, monospace) !important;
+}
+@media (min-width: 640px) {
+  .la-zip-welcome-layout #reading-column h1 { font-size: 3rem; }
+  .la-zip-welcome-layout #reading-column h2 { font-size: 27px; }
+}
+
+
+/* Match the source's reading-column breathing room and fixed audio geometry. */
+.la-zip-welcome-layout .la-read-wrap {
+  padding: 2.25rem 1.25rem 7rem !important;
+}
+@media (min-width: 640px) and (max-width: 1023px) {
+  .la-zip-welcome-layout .la-read-wrap {
+    padding: 3rem 2rem 7rem !important;
+  }
+}
+@media (min-width: 1024px) {
+  .la-zip-welcome-layout .la-read-wrap {
+    padding: 3rem 2rem 7rem !important;
+  }
+  .la-zip-welcome-layout #audio-dock-container:not(.is-navigation-open) {
+    right: 1rem !important;
+  }
+  .la-zip-welcome-layout #audio-dock-container.is-navigation-open {
+    right: 21rem !important;
+  }
+  .la-zip-welcome-layout #audio-dock-container.is-docked-left {
+    right: auto !important;
+    left: 1rem !important;
+  }
+}
+@media (max-width: 1023px) {
+  .la-zip-welcome-layout #audio-dock-container,
+  .la-zip-welcome-layout #audio-dock-container.is-navigation-open {
+    right: 1rem !important;
+    bottom: 5.5rem !important;
+    left: auto !important;
+    max-width: calc(100vw - 2rem) !important;
+  }
+  .la-zip-welcome-layout #audio-dock-container.is-docked-left {
+    right: auto !important;
+    left: 1rem !important;
+  }
+  .la-zip-welcome-layout #audio-drawer {
+    max-width: 320px !important;
+    max-height: min(82dvh, 620px) !important;
+    zoom: 1 !important;
+  }
+}
+
+
+/* Audio controls are rendered in a body portal, so their reference geometry
+   must be applied globally rather than through the lesson-shell ancestor. */
+#audio-capsule { border-width: 2px !important; }
+@media (min-width: 1024px) {
+  #audio-dock-container { bottom: 1.5rem !important; }
+  #audio-dock-container:not(.is-navigation-open) { right: 1rem !important; }
+  #audio-dock-container.is-navigation-open { right: 21rem !important; }
+  #audio-dock-container.is-docked-left { right: auto !important; left: 1rem !important; }
+  #audio-drawer { max-width: 340px !important; zoom: 1.22 !important; }
+}
+@media (max-width: 1023px) {
+  #audio-dock-container,
+  #audio-dock-container.is-navigation-open {
+    right: 1rem !important;
+    bottom: 5.5rem !important;
+    left: auto !important;
+    max-width: calc(100vw - 2rem) !important;
+  }
+  #audio-dock-container.is-docked-left { right: auto !important; left: 1rem !important; }
+  #audio-drawer {
+    max-width: 320px !important;
+    max-height: min(82dvh, 620px) !important;
+    zoom: 1 !important;
+  }
+}
+
+
+/* Final responsive header spacing: retain the reference's mobile/tablet
+   inset, compact 56px header and 274px journey illustration cap. */
+@media (min-width: 1024px) {
+  .la-zip-welcome-layout .la-original-header-journey-row {
+    gap: 0;
+    padding: 0 1.25rem 0 2rem;
+  }
+  .la-zip-welcome-layout .la-original-journey-art {
+    margin-left: 1.75rem;
+    margin-right: .75rem;
+  }
+  .la-zip-welcome-layout .la-original-progress-card { margin-right: .75rem !important; }
+}
+@media (max-width: 1023px) {
+  .la-zip-welcome-layout .custom-lesson-page.la-zip-welcome .la-original-journey-header {
+    height: 56px !important;
+  }
+  .la-zip-welcome-layout .la-head-inner { height: 56px !important; }
+  .la-zip-welcome-layout .la-original-header-journey-row {
+    gap: 0;
+    padding: 0 1.25rem;
+  }
+  .la-zip-welcome-layout .la-original-journey-art {
+    flex: 1 1 auto;
+    max-width: 274px;
+    margin: 0 .25rem 0 0;
+  }
+  .la-zip-welcome-layout .la-original-journey-art #journey-svg {
+    max-width: 274px !important;
+    height: 2.5rem !important;
+    max-height: 2.5rem;
+  }
+  .la-zip-welcome-layout .la-original-progress-card { margin-right: .5rem !important; }
+}
+@media (min-width: 640px) and (max-width: 1023px) {
+  .la-zip-welcome-layout .la-original-header-journey-row { padding: 0 2rem; }
+}
+
+
+/* The app-wide dock hides itself when contents are open. The reference reader
+   instead keeps it visible and offsets it beside the open contents sidebar. */
+#audio-dock-container.is-navigation-open {
+  opacity: 1 !important;
+  pointer-events: auto !important;
+  transform: none !important;
+}
+#audio-dock-container:not(.is-docked-left) { align-items: flex-end !important; }
+#audio-dock-container.is-docked-left { align-items: flex-start !important; }
+
+/* The reference keeps a green capsule outline in light mode and a neutral
+   outline in dark mode while retaining the same two-pixel thickness. */
+html:not(.dark) #audio-capsule { border-color: var(--primary) !important; }
+html.dark #audio-capsule { border-color: var(--border) !important; }
+
+
+/* Override the earlier ID-specific looping rule: the source megaphone is
+   still until it intersects, then rings once for 800ms. */
+#mega-icon { animation: none !important; }
+#mega-icon.ring { animation: laReferenceMegaShake .8s ease-in-out both !important; }
+#mega-icon .mega-arc { animation: none !important; }
+#mega-icon.ring .mega-arc { animation: laReferenceMegaArc .8s ease-out both !important; }
+#mega-icon.ring .mega-arc-2 { animation-delay: .15s !important; }
+
+@media (prefers-reduced-motion: reduce) {
+  #mega-icon,
+  #mega-icon.ring,
+  #mega-icon .mega-arc,
+  #mega-icon.ring .mega-arc {
+    animation: none !important;
+  }
 }
