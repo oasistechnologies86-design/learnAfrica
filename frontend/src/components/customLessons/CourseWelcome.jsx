@@ -10,7 +10,7 @@ export default function CourseWelcome({ student, lesson, layoutVariant = 'defaul
     return (
       <div className="la-zip-welcome-content">
         <header className="la-zip-welcome-heading">
-          <h1 className="la-zip-welcome-title">{lesson?.title || 'Welcome'}</h1>
+          <h1 data-kind="heading" className="la-zip-welcome-title">{lesson?.title || 'Welcome'}</h1>
           <p className="la-zip-welcome-lead">
             You've just taken the first step in something new. Whether this course is a
             career move, a side interest, or something in between, you've shown up, and
@@ -20,7 +20,7 @@ export default function CourseWelcome({ student, lesson, layoutVariant = 'defaul
           </p>
         </header>
 
-        <div className="la-zip-welcome-notice" role="note">
+        <div className="la-zip-welcome-notice" data-kind="notice" role="note">
           <div className="la-zip-welcome-notice-icon"><Megaphone aria-hidden="true" /></div>
           <p>
             <strong>Reading Completion Requirement:</strong> Scroll to the very bottom of this lesson and click the{' '}
@@ -34,7 +34,7 @@ export default function CourseWelcome({ student, lesson, layoutVariant = 'defaul
 
         <article className="la-zip-welcome-reading">
           <section className="la-zip-welcome-section">
-            <h2>What This Course Is</h2>
+            <h2 data-kind="heading">What This Course Is</h2>
             <p>
               This is a self-paced learning experience. That means you set the tempo, but
               the material is structured so that following it in order will get you to a
@@ -49,7 +49,7 @@ export default function CourseWelcome({ student, lesson, layoutVariant = 'defaul
           </section>
 
           <section className="la-zip-welcome-section">
-            <h2>What We Expect From You</h2>
+            <h2 data-kind="heading">What We Expect From You</h2>
             <p>
               Show up regularly. Even 20 minutes three times a week is enough, but
               spaced-out attention beats an occasional five-hour session every time.
@@ -68,7 +68,7 @@ export default function CourseWelcome({ student, lesson, layoutVariant = 'defaul
           </section>
 
           <section className="la-zip-welcome-section">
-            <h2>How to Get Help</h2>
+            <h2 data-kind="heading">How to Get Help</h2>
             <p>
               Every lesson has a discussion thread underneath it. If you're stuck for more
               than 20 minutes on a single problem, that's your cue to post there. Chances
@@ -80,7 +80,7 @@ export default function CourseWelcome({ student, lesson, layoutVariant = 'defaul
               and expected Y but got Z" gets a useful answer in minutes. "It doesn't work"
               usually just gets more questions.
             </p>
-            <blockquote className="la-zip-welcome-callout">
+            <blockquote className="la-zip-welcome-callout" data-kind="callout">
               <p className="la-zip-welcome-callout-label">A SMALL HABIT THAT HELPS</p>
               <p>
                 When something works, a demo runs, a concept clicks, pause for 30 seconds
@@ -91,7 +91,7 @@ export default function CourseWelcome({ student, lesson, layoutVariant = 'defaul
           </section>
 
           <section className="la-zip-welcome-section">
-            <h2>What Comes Next</h2>
+            <h2 data-kind="heading">What Comes Next</h2>
             <p>
               The rest of this course walks you through the material step by step. Take
               notes. Do the exercises. When you finish, there's a final quiz, pass it,
