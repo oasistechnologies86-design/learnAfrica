@@ -8,7 +8,7 @@ const CSS = `
   --bg:#03050c; --card:#0a0f20; --text:#f4f7ff; --muted:#a3aed6; --line:rgba(255,255,255,.14);
   --a:#ffb627; --b:#2fe02f; --btntext:#04101c;
   color-scheme:dark;
-  position:fixed; inset:0; z-index:9999; overflow-x:hidden; overflow-y:auto;
+  position:fixed; inset:0; z-index:11000; overflow-x:hidden; overflow-y:auto;
   background:transparent; color:var(--text);
   font-family:"Manrope",system-ui,-apple-system,"Segoe UI",sans-serif;
   display:grid; place-items:center;
