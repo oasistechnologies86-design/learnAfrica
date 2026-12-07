@@ -106,8 +106,6 @@ export default function CustomLessonFrame({
   const canComplete = mode === 'student' && typeof onComplete === 'function';
   const canRemember = mode === 'student' && Boolean(studentId) && Boolean(lesson?.id);
   const storageKey = canRemember ? `learnafrica:custom-reading:${studentId}:${lesson.id}` : null;
-  const [showReadingCue, setShowReadingCue] = React.useState(true);
-  const [readingCueCenter, setReadingCueCenter] = React.useState(null);
   const [sentences, setSentences] = React.useState([]);
   const [currentSentence, setCurrentSentence] = React.useState(0);
   const [isPlaying, setIsPlaying] = React.useState(false);
@@ -122,11 +120,18 @@ export default function CustomLessonFrame({
 
   const getScrollContainer = () => {
     const article = readingRef.current;
-    if (!article) return null;
-    const main = article.closest('main');
-    if (main && main.scrollHeight > main.clientHeight) {
-      const overflowY = window.getComputedStyle(main).overflowY;
-      if (overflowY !== 'visible' && main.scrollHeight > main.clientHeight + 2) return main;
+    if (!article || typeof document === 'undefined') return null;
+    const page = article.closest('.custom-lesson-page');
+    // Desktop follows the supplied HTML: the lesson canvas owns its own
+    // scroll position; on smaller screens the document remains the scroller.
+    if (page && window.matchMedia('(min-width: 1024px)').matches
+      && page.scrollHeight > page.clientHeight + 2
+      && window.getComputedStyle(page).overflowY !== 'visible') return page;
+    let ancestor = page?.parentElement;
+    while (ancestor && ancestor !== document.body && ancestor !== document.documentElement) {
+      const style = window.getComputedStyle(ancestor);
+      if (/(auto|scroll)/.test(style.overflowY) && ancestor.scrollHeight > ancestor.clientHeight + 2) return ancestor;
+      ancestor = ancestor.parentElement;
     }
     return document.scrollingElement || document.documentElement;
   };
@@ -177,6 +182,7 @@ export default function CustomLessonFrame({
     if (!article) return undefined;
     let lastJourneyX = null;
     let walkTimer = null;
+    let scrollbarIdleTimer = null;
     const updateSourceProgress = () => {
       const container = getScrollContainer();
       if (!container) return;
@@ -224,11 +230,23 @@ export default function CustomLessonFrame({
       }
       const ring = frame?.querySelector('#la-original-ring-progress');
       if (ring) ring.style.strokeDashoffset = String((59.69 - (rounded / 100) * 59.69).toFixed(2));
+      const metric = frame?.querySelector('#la-original-progress-metric');
+      if (metric) metric.textContent = `${rounded}% Read`;
+      const progressBar = frame?.querySelector('.la-original-global-read-track > span');
+      if (progressBar) progressBar.style.width = `${pct.toFixed(2)}%`;
     };
     const container = getScrollContainer();
     const isDocumentScroll = container === document.scrollingElement || container === document.documentElement;
     const target = isDocumentScroll ? window : container;
-    target?.addEventListener('scroll', updateSourceProgress, { passive: true });
+    const handleScroll = () => {
+      updateSourceProgress();
+      if (!isDocumentScroll && container.classList) {
+        container.classList.add('is-scrolling');
+        window.clearTimeout(scrollbarIdleTimer);
+        scrollbarIdleTimer = window.setTimeout(() => container.classList.remove('is-scrolling'), 650);
+      }
+    };
+    target?.addEventListener('scroll', handleScroll, { passive: true });
     window.addEventListener('resize', updateSourceProgress);
     const resizeObserver = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(updateSourceProgress) : null;
     resizeObserver?.observe(article);
@@ -239,22 +257,12 @@ export default function CustomLessonFrame({
       window.cancelAnimationFrame(frameId);
       resizeObserver?.disconnect();
       window.clearTimeout(walkTimer);
-      target?.removeEventListener('scroll', updateSourceProgress);
+      window.clearTimeout(scrollbarIdleTimer);
+      if (!isDocumentScroll) container?.classList.remove('is-scrolling');
+      target?.removeEventListener('scroll', handleScroll);
       window.removeEventListener('resize', updateSourceProgress);
     };
   }, [lesson?.id, canComplete]);
-
-  const advanceReading = () => {
-    const container = getScrollContainer();
-    if (!container) return;
-    const isDocumentScroll = container === document.scrollingElement || container === document.documentElement;
-    const currentTop = isDocumentScroll ? window.scrollY : container.scrollTop;
-    const viewportHeight = container.clientHeight || window.innerHeight;
-    const step = Math.min(420, Math.max(220, Math.round(viewportHeight * 0.48)));
-    const nextTop = currentTop + step;
-    if (isDocumentScroll) window.scrollTo({ top: nextTop, behavior: 'smooth' });
-    else container.scrollTo({ top: nextTop, behavior: 'smooth' });
-  };
 
   const clearSentenceHighlight = React.useCallback(() => {
     if (typeof window !== 'undefined' && window.CSS?.highlights) {
@@ -452,47 +460,12 @@ export default function CustomLessonFrame({
     scrollTarget.addEventListener('wheel', markManualScroll, { passive: true });
     scrollTarget.addEventListener('touchstart', markManualScroll, { passive: true });
     scrollTarget.addEventListener('pointerdown', markManualScroll, { passive: true });
-
-    const completionButton = readingRef.current?.querySelector('.custom-lesson-completion button');
-    const updateCueVisibility = () => {
-      const pageBounds = readingRef.current?.closest('.custom-lesson-page')?.getBoundingClientRect();
-      if (pageBounds) setReadingCueCenter(pageBounds.left + pageBounds.width / 2);
-      if (navigationOpen || !canComplete || !completionButton) {
-        setShowReadingCue(false);
-        return;
-      }
-      const viewport = isDocumentScroll
-        ? { top: 0, bottom: window.innerHeight }
-        : container.getBoundingClientRect();
-      const buttonRect = completionButton.getBoundingClientRect();
-      const completionIsVisible = buttonRect.bottom > viewport.top && buttonRect.top < viewport.bottom;
-      const viewportHeight = container.clientHeight || window.innerHeight;
-      const maxTop = Math.max(0, container.scrollHeight - viewportHeight);
-      setShowReadingCue(maxTop > 80 && !completionIsVisible);
-    };
-
-    updateCueVisibility();
-    const observer = typeof IntersectionObserver !== 'undefined' && completionButton
-      ? new IntersectionObserver((entries) => {
-          const entry = entries[0];
-          if (entry?.isIntersecting) setShowReadingCue(false);
-          else updateCueVisibility();
-        }, { root: isDocumentScroll ? null : container, threshold: 0 })
-      : null;
-    if (observer && completionButton) observer.observe(completionButton);
-    scrollTarget.addEventListener('scroll', updateCueVisibility, { passive: true });
-    window.addEventListener('resize', updateCueVisibility);
-
     return () => {
-      observer?.disconnect();
-      scrollTarget.removeEventListener('scroll', updateCueVisibility);
-      window.removeEventListener('resize', updateCueVisibility);
       scrollTarget.removeEventListener('wheel', markManualScroll);
       scrollTarget.removeEventListener('touchstart', markManualScroll);
       scrollTarget.removeEventListener('pointerdown', markManualScroll);
     };
-  }, [navigationOpen, lesson?.id, canComplete]);
-
+  }, [lesson?.id]);
   const handlePlay = () => {
     if (!speechSupported) {
       setReaderStatus('Audio reading is not available in this browser. Try opening LearnAfrica in Chrome.');
@@ -657,15 +630,6 @@ export default function CustomLessonFrame({
         )}
         <div className="custom-lesson-content-end" aria-hidden="true" />
       </article>
-      {canComplete && !navigationOpen && showReadingCue && readingCueCenter !== null && typeof document !== 'undefined' && createPortal(
-        <div className="custom-lesson-sticky-action" style={{ left: `${readingCueCenter}px` }}>
-          <button type="button" onClick={advanceReading} aria-label="Continue reading by scrolling down">
-            <span className="custom-lesson-scroll-label">Keep reading <span aria-hidden="true">·</span> Completion is at the end</span>
-            <span className="custom-lesson-scroll-arrow" aria-hidden="true">↓</span>
-          </button>
-        </div>,
-        document.body
-      )}
     </div>
   );
 }
