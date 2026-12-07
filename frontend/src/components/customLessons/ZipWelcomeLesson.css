@@ -897,3 +897,8 @@ audio-capsule {
 audio-drawer {
   border-color: color-mix(in oklab, var(--primary) 48%, var(--border)) !important;
 }
+
+/* Final cascade overrides: green LearnAfrica outlines and visible dock. */
+#audio-dock-container { z-index: 70 !important; }
+#audio-capsule { border-color: var(--primary) !important; border-width: 2px !important; }
+#audio-drawer { border-color: color-mix(in oklab, var(--primary) 48%, var(--border)) !important; }
