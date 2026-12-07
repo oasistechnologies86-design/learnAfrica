@@ -118,14 +118,27 @@ await build({
 writeFileSync(path.join(work, 'index.html'), `<!doctype html><html><head><meta charset="utf-8"/>
 <link rel="stylesheet" href="./assets.css"/><style>html,body{margin:0;background:#fff}</style></head>
 <body><div id="root"></div><script src="./bundle.js"></script></body></html>`);
-writeFileSync(path.join(work, 'assets.css'), readFileSync(distCss));
+// The probe page is opened with file://, where a root-relative /fonts URL
+// points at the machine filesystem root rather than the app's public directory.
+ // Inline the exact self-hosted production font files so Chromium can verify
+// the real font face instead of silently falling back during this local probe.
+const probeCss = readFileSync(distCss, 'utf8').replace(
+  /url\\((['"]?)\\/fonts\\/(DancingScript-(?:Regular|Bold)\\.ttf)\\1\\)/g,
+  (_match, _quote, fontName) => {
+    const fontBytes = readFileSync(path.join(frontendDir, 'public', 'fonts', fontName));
+    return `url("data:font/ttf;base64,${fontBytes.toString('base64')}")`;
+  },
+);
+writeFileSync(path.join(work, 'assets.css'), probeCss);
 
 const browser = await puppeteer.launch({ executablePath: CHROME, headless: 'new', args: ['--no-sandbox', '--disable-gpu'] });
 try {
   const page = await browser.newPage();
   page.on('pageerror', (e) => console.log('PAGEERROR:', e.message));
   await page.goto(pathToFileURL(path.join(work, 'index.html')).href, { waitUntil: 'networkidle0' });
-  await new Promise((r) => setTimeout(r, 400));
+  await page.evaluate(() => document.fonts.load('24px "Dancing Script"'));
+  await page.evaluate(() => document.fonts.ready);
+  await new Promise((r) => setTimeout(r, 100));
 
   const result = await page.evaluate(async () => {
     const out = {};
@@ -174,7 +187,9 @@ try {
               const s = el.querySelector('.font-signature');
               if (!s) return false;
               const ff = getComputedStyle(s).fontFamily || '';
-              return /Dancing Script/.test(ff) && s.getBoundingClientRect().width > 0;
+              return /Dancing Script/.test(ff)
+                && s.getBoundingClientRect().width > 0
+                && document.fonts.check('24px "Dancing Script"');
             })()
           : true,
         // Image mode: an <img> signature is shown and the cursive text is gone.
