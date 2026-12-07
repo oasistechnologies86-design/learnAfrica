@@ -126,6 +126,9 @@ export default function CustomLessonFrame({
     if (page && window.matchMedia('(min-width: 1024px)').matches
       && page.scrollHeight > page.clientHeight + 2
       && window.getComputedStyle(page).overflowY !== 'visible') return page;
+    if (page && window.matchMedia('(max-width: 1023px)').matches) {
+      return document.scrollingElement || document.documentElement;
+    }
     let ancestor = page?.parentElement;
     while (ancestor && ancestor !== document.body && ancestor !== document.documentElement) {
       const style = window.getComputedStyle(ancestor);
