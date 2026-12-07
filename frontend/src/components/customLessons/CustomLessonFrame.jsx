@@ -124,7 +124,7 @@ export default function CustomLessonFrame({
     const main = article.closest('main');
     if (main && main.scrollHeight > main.clientHeight) {
       const overflowY = window.getComputedStyle(main).overflowY;
-      if (overflowY === 'auto' || overflowY === 'scroll') return main;
+      if (overflowY !== 'visible' && main.scrollHeight > main.clientHeight + 2) return main;
     }
     return document.scrollingElement || document.documentElement;
   };
