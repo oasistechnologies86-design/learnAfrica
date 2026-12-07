@@ -771,3 +771,116 @@
 @media (prefers-reduced-motion: reduce) {
   .la-reader-toast { transition: none; }
 }
+
+
+/* Reference-fidelity correction: keep the reader's green identity and make
+   the journey artwork use the available horizontal space without enlarging
+   its height. These overrides intentionally supersede earlier prototype
+   sizing and generic dark-border tokens above. */
+.la-zip-welcome-layout .la-head-inner {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+.la-zip-welcome-layout .la-original-journey-art {
+  inset: 0;
+  width: 100%;
+  min-width: 0;
+}
+.la-zip-welcome-layout .la-original-journey-art > svg,
+.la-zip-welcome-layout .la-original-journey-art #journey-svg {
+  display: block;
+  width: 100% !important;
+  max-width: none !important;
+  min-width: 0 !important;
+  height: 100% !important;
+  max-height: 56px;
+  flex: 1 1 auto !important;
+  margin: 0 !important;
+  object-fit: contain;
+}
+.la-zip-welcome-layout .la-original-progress-card {
+  z-index: 3;
+  flex: 0 0 auto;
+  border: 2px solid var(--pri) !important;
+  color: var(--fg);
+}
+.la-zip-welcome-layout #audio-dock-container {
+  z-index: 70 !important;
+  max-width: min(100vw - 1.5rem, 360px);
+}
+.la-zip-welcome-layout #audio-capsule {
+  border: 2px solid var(--pri) !important;
+  box-shadow: 0 8px 24px color-mix(in oklab, var(--pri) 18%, transparent) !important;
+}
+.la-zip-welcome-layout #audio-drawer {
+  border: 1px solid color-mix(in oklab, var(--pri) 48%, var(--bd)) !important;
+  box-shadow: 0 18px 55px rgba(0,0,0,.22) !important;
+  zoom: 1 !important;
+}
+.la-zip-welcome-layout #audio-drawer #audio-rate,
+.la-zip-welcome-layout #audio-drawer #sentence-jump-drawer {
+  border-color: color-mix(in oklab, var(--pri) 32%, var(--bd)) !important;
+}
+@media (min-width: 1024px) {
+  .la-zip-welcome-layout .la-original-journey-art #journey-svg {
+    height: 56px !important;
+    max-height: 56px !important;
+  }
+  .la-zip-welcome-layout #audio-dock-container {
+    right: 21rem;
+    bottom: 1.5rem;
+  }
+  .la-zip-welcome-layout #audio-drawer {
+    max-width: 340px !important;
+    zoom: 1 !important;
+  }
+  /* Closing Course Content gives the lesson reader the newly available width. */
+  .la-zip-welcome-layout:has(.la-aside.lg\\:w-0) .la-read-wrap {
+    max-width: 1120px;
+  }
+}
+@media (max-width: 1023px) {
+  .la-zip-welcome-layout .la-head-inner {
+    height: 42px !important;
+    padding-left: .5rem !important;
+    padding-right: .5rem !important;
+  }
+  .la-zip-welcome-layout .la-original-journey-art #journey-svg {
+    height: 38px !important;
+    max-height: 38px !important;
+  }
+  .la-zip-welcome-layout .la-original-progress-card {
+    gap: .35rem !important;
+    margin-right: .25rem !important;
+    padding: .2rem .45rem !important;
+  }
+  .la-zip-welcome-layout .la-original-progress-card svg {
+    width: 1.25rem !important;
+    height: 1.25rem !important;
+  }
+  .la-zip-welcome-layout #read-progress-metric {
+    font-size: .78rem !important;
+  }
+  .la-zip-welcome-layout #audio-dock-container {
+    right: .75rem;
+    bottom: 5rem;
+    left: auto;
+    max-width: calc(100vw - 1.5rem);
+  }
+  .la-zip-welcome-layout #audio-capsule {
+    max-width: 100%;
+    gap: .5rem;
+    padding: .4rem .65rem;
+  }
+  .la-zip-welcome-layout #audio-drawer {
+    max-width: min(100%, 340px);
+    max-height: min(78dvh, 600px);
+  }
+}
+@media (max-width: 380px) {
+  .la-zip-welcome-layout #capsule-hint-text { display: none; }
+  .la-zip-welcome-layout #capsule-menu-trigger { gap: .4rem; }
+  .la-zip-welcome-layout .la-read-wrap { padding-left: 1rem; padding-right: 1rem; }
+}
