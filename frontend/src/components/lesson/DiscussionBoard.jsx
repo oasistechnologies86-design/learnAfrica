@@ -160,7 +160,7 @@ function DiscussionPost({ post, courseId, lessonId, user, onDelete, onReply, rea
                     <div className={cn("flex items-center gap-2 mb-1 flex-wrap", zipMode && "rp-m")}>
                       <b className={cn("font-bold text-sm", zipMode && "rp-name")}>{reply.user_name}</b>
                       {['instructor','admin','superadmin'].includes(reply.user_role) && (
-                        <span className="text-3xs font-bold bg-primary/10 text-primary px-1.5 py-0.5 rounded-full uppercase">
+                        <span className={cn("text-3xs font-bold bg-primary/10 text-primary px-1.5 py-0.5 rounded-full uppercase", zipMode && "rp-badge")}>
                           {reply.user_role === 'instructor' ? 'Instructor' : 'Staff'}
                         </span>
                       )}
