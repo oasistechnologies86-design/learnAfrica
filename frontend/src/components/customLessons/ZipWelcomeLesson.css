@@ -1330,3 +1330,8 @@ html.is-resizing .la-zip-welcome-layout *::after {
     animation: none !important;
   }
 }
+
+/* The reference desktop journey header is exactly 4rem high. */
+@media (min-width: 1024px) {
+  .la-zip-welcome-layout .la-head-inner { height: 64px !important; }
+}
