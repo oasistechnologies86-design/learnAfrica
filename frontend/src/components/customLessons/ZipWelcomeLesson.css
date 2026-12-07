@@ -213,12 +213,14 @@
 .la-zip-welcome-layout .custom-lesson-content { width: 100%; max-width: none; }
 .la-zip-welcome-layout .la-lesson-reading-pane { padding: 0 !important; }
 .la-zip-welcome-layout .custom-lesson-page.la-zip-welcome {
+  display: block;
   width: 100%;
   max-width: none;
   min-height: 0;
   height: auto;
   max-height: none;
   margin: 0;
+  padding: 0;
   border: 0;
   border-radius: 0;
   background: transparent;
@@ -261,7 +263,8 @@
 .la-zip-welcome-layout .la-original-global-read-track { width: 100%; height: 3px; background: color-mix(in oklab, var(--pri) 15%, transparent); }
 .la-zip-welcome-layout #global-read-bar { display: block; width: 0; height: 100%; background: linear-gradient(90deg, var(--pri), color-mix(in oklab, var(--pri) 65%, white)); transition: width .15s; }
 .la-zip-welcome-layout .la-read-wrap { width: 100%; max-width: 720px; margin: 0 auto; padding: 2.25rem 1.25rem 7rem; }
-.la-zip-welcome-layout .reading-column { width: 100%; max-width: none; margin: 0; }
+.la-zip-welcome-layout .reading-column { display: block; width: 100%; max-width: none; margin: 0; padding: 0; border: 0; background: transparent; box-shadow: none; }
+.la-zip-welcome-layout .custom-lesson-reading-content { width: 100%; max-width: none; margin: 0; padding: 0; }
 .la-zip-welcome-layout .la-zip-welcome-content { width: 100%; max-width: none; margin: 0; color: var(--fg); }
 .la-zip-welcome-layout .la-zip-welcome-heading { display: flex; flex-direction: column; gap: 1rem; }
 .la-zip-welcome-layout .la-zip-welcome-title { margin: 0; color: var(--fg); font-family: "Newsreader", Georgia, serif; font-size: 1.875rem; font-weight: 500; line-height: 1.12; letter-spacing: -.02em; }
