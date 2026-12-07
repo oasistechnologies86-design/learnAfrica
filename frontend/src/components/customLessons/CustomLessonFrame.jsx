@@ -543,6 +543,7 @@ export default function CustomLessonFrame({
           {lesson?.description && <p>{lesson.description}</p>}
         </header>
       )}
+      {typeof document !== "undefined" && createPortal(
       <div className={`la-audio-dock ${navigationOpen ? "is-navigation-open" : ""} ${audioDockLeft ? "is-docked-left" : ""}`}>
   <div className="la-audio-capsule">
     <button type="button" className="la-audio-quick-play" onClick={isPlaying ? handlePause : handlePlay} aria-label={isPlaying ? "Pause narration" : "Play narration"}>{isPlaying ? <Pause aria-hidden="true" /> : <Play aria-hidden="true" />}</button>
@@ -616,7 +617,7 @@ export default function CustomLessonFrame({
         )}
       </section>
       </div>, document.body)}
-      </div>
+      </div>, document.body)}
       <article ref={readingRef} className={`custom-lesson-system ${editorialMode ? 'la-editorial-reading' : ''}`} aria-label={lesson?.title || 'Custom lesson'}>
         <div ref={contentRef} className="custom-lesson-reading-content">{children}</div>
         {canComplete && (
