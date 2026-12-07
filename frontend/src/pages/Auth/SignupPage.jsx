@@ -814,7 +814,7 @@ export function SignupPage() {
 
   return (
     <AuthCard
-      view="signup"
+      view={isInstructorFlow ? 'instructor-signup' : 'signup'}
       onSwitch={() => navigate('/login')}
     >
       {form}

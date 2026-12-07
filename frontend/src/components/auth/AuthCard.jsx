@@ -51,8 +51,8 @@ export function AuthCard({ children, view = 'login' }) {
           <section
             aria-label="LearnAfrica account access"
             className={cn(
-              'la-auth-card w-full overflow-hidden rounded-3xl border p-5 shadow-2xl backdrop-blur-2xl sm:p-7 lg:p-9',
-              view === 'signup' ? 'max-w-[56rem]' : 'max-w-2xl',
+              'la-auth-card mx-auto w-full min-w-0 overflow-hidden rounded-3xl border p-5 shadow-2xl backdrop-blur-2xl sm:p-7 lg:p-8',
+              view === 'instructor-signup' ? 'max-w-4xl' : view === 'choose' ? 'max-w-3xl' : view === 'signup' ? 'max-w-lg' : 'max-w-md',
               !reduce && 'animate-in fade-in slide-in-from-bottom-2 duration-500'
             )}
           >
