@@ -1546,3 +1546,10 @@ html.dark .la-zip-welcome-layout #reading-column .custom-lesson-reading-active {
 #la-main.la-custom-lesson-main {
   padding: 0 !important;
 }
+
+
+/* Keep the animated journey header physically joined to the lesson toolbar.
+   The 1px overlap removes the hairline seam left by adjacent toolbar borders. */
+.la-zip-welcome-layout .la-body {
+  margin-top: -1px;
+}
