@@ -1313,7 +1313,7 @@ button:disabled,
 .custom-lesson-page .la-original-journey-header {
   position:relative; display:flex; align-items:center; justify-content:flex-end;
   width:100%; max-width:720px; height:56px; margin:0 auto 1.1rem;
-  padding:0 12px 0 0; overflow:hidden; isolation:isolate;
+  padding:0 20px 0 20px; overflow:hidden; isolation:isolate;
   border-bottom:1px solid color-mix(in srgb,var(--foreground) 15%,transparent);
   background:var(--background);
 }
@@ -1330,7 +1330,7 @@ button:disabled,
 }
 .custom-lesson-page .la-original-progress-card {
   position:relative; z-index:2; display:inline-flex; flex:none; align-items:center; gap:10px;
-  margin-right:4px; padding:6px 14px; border:2px solid var(--primary);
+  margin-right:8px; padding:6px 14px; border:2px solid var(--primary);
   border-radius:16px; color:var(--foreground); background:color-mix(in srgb,var(--card) 96%,transparent);
   box-shadow:0 3px 12px color-mix(in srgb,var(--primary) 16%,transparent);
   backdrop-filter:blur(4px); font-size:12px; font-weight:800; white-space:nowrap;
@@ -1354,9 +1354,9 @@ button:disabled,
 .custom-lesson-page #journey-svg.is-walking:not(.is-done) .leg-a { animation:la-original-leg-swing-a .6s ease-in-out infinite; }
 .custom-lesson-page #journey-svg.is-walking:not(.is-done) .leg-b { animation:la-original-leg-swing-b .6s ease-in-out infinite; }
 @media (max-width:640px) {
-  .custom-lesson-page .la-original-journey-header { height:54px; margin-bottom:.85rem; padding-right:7px; }
+  .custom-lesson-page .la-original-journey-header { height:56px; margin-bottom:.85rem; padding-right:20px; padding-left:20px; }
   .custom-lesson-page .la-original-journey-art #journey-svg { max-width:190px; height:48px; }
-  .custom-lesson-page .la-original-progress-card { gap:6px; padding:5px 9px; font-size:10px; }
+  .custom-lesson-page .la-original-progress-card { gap:8px; margin-right:8px; padding:6px 10px; font-size:11px; }
   .custom-lesson-page .la-original-progress-ring { width:20px; height:20px; }
 }
 @media (prefers-reduced-motion:reduce) {
@@ -1380,3 +1380,8 @@ button:disabled,
 }
 .dark .custom-lesson-page .la-original-dragon-art > svg,
 .dark .custom-lesson-page .la-original-journey-art > svg { filter:invert(.88) contrast(.95); }
+
+@media (min-width:640px) {
+  .custom-lesson-page .la-original-journey-header { padding-left:32px; padding-right:32px; }
+  .custom-lesson-page .la-original-progress-card { margin-right:12px; }
+}
