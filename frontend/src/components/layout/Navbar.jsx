@@ -149,7 +149,7 @@ export default function Navbar({ authMode = false } = {}) {
 
   return (
     <>
-      <header className={cn("sticky top-0 z-[60] w-full backdrop-blur supports-[backdrop-filter]:bg-card/90", "border-b border-white/15 bg-[#101810] text-white shadow-sm dark:border-slate-200 dark:bg-[#f3f7f2] dark:text-slate-900")}>
+      <header className={cn("sticky top-0 z-[60] w-full backdrop-blur supports-[backdrop-filter]:bg-card/90", "border-b border-white/15 bg-[#101810] text-white shadow-sm dark:border-slate-200 dark:bg-[#f3f7f2] dark:text-slate-900 [&_nav>a]:text-white/80 dark:[&_nav>a]:text-slate-700")}>
         <div className={cn("container mx-auto flex w-full min-w-0 max-w-full items-center justify-between px-3 sm:px-4 gap-2 sm:gap-4", isStudentDashboard ? "h-16 sm:h-[4.5rem]" : "h-16")}>
           {isStudentDashboard ? (
             <div className="flex w-full min-w-0 items-center justify-between gap-2 sm:gap-4">
