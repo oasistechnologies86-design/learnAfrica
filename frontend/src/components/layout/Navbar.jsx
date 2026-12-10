@@ -172,7 +172,7 @@ export default function Navbar({ authMode = false } = {}) {
                   <p className="max-w-full truncate text-sm font-bold leading-snug text-foreground sm:text-lg">
                     {user?.name?.trim() || 'Student'}
                   </p>
-                  <p className="hidden text-xs text-muted-foreground sm:block">Your learning dashboard</p>
+                  <p className="hidden text-xs text-muted-foreground sm:block">{user?.last_login && !Number.isNaN(new Date(user.last_login).getTime()) ? `Last login: ${new Date(user.last_login).toLocaleString()}` : "Your learning dashboard"}</p>
                 </div>
               </div>
 
