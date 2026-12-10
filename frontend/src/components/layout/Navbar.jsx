@@ -149,14 +149,12 @@ export default function Navbar({ authMode = false } = {}) {
 
   return (
     <>
-      <header className={cn("sticky top-0 z-[60] w-full", "border-b border-white/15 bg-[#101810] text-white shadow-sm dark:border-slate-200 dark:bg-[#f3f7f2] dark:text-slate-900 [&_nav>a]:text-white/80 dark:[&_nav>a]:text-slate-700")}>
+      <header className={cn("la-inverted-header sticky top-0 z-[60] w-full border-b border-border bg-background text-foreground shadow-sm", "[&_nav>a]:text-white/80 dark:[&_nav>a]:text-slate-700")}>
         <div className={cn("container mx-auto flex w-full min-w-0 max-w-full items-center justify-between px-3 sm:px-4 gap-2 sm:gap-4", isStudentDashboard ? "h-16 sm:h-[4.5rem]" : "h-16")}>
           {isStudentDashboard ? (
             <div className="flex w-full min-w-0 items-center justify-between gap-2 sm:gap-4">
               <div className="flex min-w-0 flex-1 items-center gap-2.5 sm:gap-3">
-                <Link to="/profile" aria-label="Open profile page" title="Profile" className="group relative flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full border border-white/35 bg-white/10 text-white shadow-sm transition hover:border-primary hover:ring-2 hover:ring-primary/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary dark:border-slate-400 dark:bg-slate-200 dark:text-slate-900 sm:h-11 sm:w-11">
-                  {user?.avatar ? <img src={user.avatar} alt="" className="h-full w-full rounded-full object-cover" /> : <span className="text-sm font-bold">{(user?.name?.trim()?.[0] || 'S').toUpperCase()}</span>}
-                </Link>
+                <ProfileDropdown dashboardHeader />
                 <div className="min-w-0 flex-1">
                   <p className="text-[11px] font-medium leading-tight text-white/70 dark:text-slate-600 sm:text-sm">Welcome,</p>
                   <p className="max-w-full truncate text-sm font-bold leading-snug text-white dark:text-slate-900 sm:text-lg">
