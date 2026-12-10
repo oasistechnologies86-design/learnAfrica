@@ -63,6 +63,7 @@ function parseUser(raw) {
     payment_method_configured: u.payment_method_configured,
     stats: u.stats || {}, badges: Array.isArray(u.badges) ? u.badges : [],
     settings: u.settings || {}, created_at: u.created_at || null,
+    last_login: u.last_login || u.last_login_at || null,
     enrollments: Array.isArray(u.enrollments) ? u.enrollments : [],
   };
 }

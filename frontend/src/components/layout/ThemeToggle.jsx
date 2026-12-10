@@ -1,7 +1,7 @@
 import { useTheme } from '@/context/ThemeContext'
 import { Sun, Moon } from 'lucide-react'
 
-export function ThemeToggle({ compact = false, responsive = false }) {
+export function ThemeToggle({ compact = false, responsive = false, iconOnlyOnMobile = false }) {
   const { theme, toggleTheme } = useTheme()
 
   return (
@@ -20,7 +20,7 @@ export function ThemeToggle({ compact = false, responsive = false }) {
         )}
       </div>
 
-      <span className={`${responsive ? 'ml-1.5 text-xs lg:ml-2 lg:text-sm' : compact ? 'inline ml-1.5 text-xs' : 'ml-2 text-xs sm:text-sm'} font-semibold text-foreground/80 transition-colors duration-200 group-hover:text-primary whitespace-nowrap`}>
+      <span className={`${iconOnlyOnMobile ? 'hidden sm:inline ml-1.5 text-xs lg:ml-2 lg:text-sm' : responsive ? 'ml-1.5 text-xs lg:ml-2 lg:text-sm' : compact ? 'inline ml-1.5 text-xs' : 'ml-2 text-xs sm:text-sm'} font-semibold text-foreground/80 transition-colors duration-200 group-hover:text-primary whitespace-nowrap`}>
         Toggle Theme
       </span>
     </button>
