@@ -35,6 +35,18 @@ const badgeConfig = [
 
 const iconMap = { Target, Trophy, BookOpen, Flame, Compass, Award };
 
+const STUDENT_QUICK_ACCESS_ITEMS = [
+  { to: "/receipts", label: "My Receipts", Icon: Receipt },
+  { to: "/my-certificates", label: "Certificates", Icon: Award },
+  { to: "/profile", label: "My Profile", Icon: User },
+  { to: "/settings", label: "Settings", Icon: Settings },
+  { to: "/courses", label: "My Courses", Icon: BookOpen },
+  { to: "/dashboard/leaderboard", label: "Leaderboard", Icon: Trophy },
+  { to: "/community", label: "Community", Icon: Compass },
+  { to: "/verify-credential", label: "Verified Certificate", Icon: CheckCircle2 },
+  { to: "/about", label: "About", Icon: Award },
+];
+
 // ── PDF Badge Generator ────────────────────────────────────────────────────
 async function registerBadge(badge) {
   const token = sessionStorage.getItem('auth_token');
@@ -686,6 +698,29 @@ export default function StudentDashboard() {
   const userBadges = user?.badges || [];
   const [viewAllActive, setViewAllActive] = useState(false);
   const [quickAccessOpen, setQuickAccessOpen] = useState(false);
+  const quickAccessRef = useRef(null);
+  const [quickAccessSlots, setQuickAccessSlots] = useState(3);
+
+  // Reveal shortcuts progressively as the actual Quick Access container grows.
+  // A reserved slot keeps View More visible until every shortcut fits.
+  useEffect(() => {
+    const element = quickAccessRef.current;
+    if (!element || typeof ResizeObserver === 'undefined') return undefined;
+
+    const measure = () => {
+      const width = element.getBoundingClientRect().width;
+      const nextSlots = Math.min(
+        STUDENT_QUICK_ACCESS_ITEMS.length,
+        Math.max(3, Math.floor((width + 8) / 120))
+      );
+      setQuickAccessSlots(current => current === nextSlots ? current : nextSlots);
+    };
+
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, []);
   const [certificatesExpanded, setCertificatesExpanded] = useState(true);
   const [badgesExpanded, setBadgesExpanded] = useState(true);
 
@@ -766,46 +801,47 @@ export default function StudentDashboard() {
         </Link>
       </div>
 
-      {/* ── Compact student quick access ── */}
+      {/* ── Responsive student quick access ── */}
       <section aria-label="Quick access" className="space-y-2">
         <h2 className="text-xs font-semibold tracking-wide text-muted-foreground">Quick Access</h2>
-        <div className="flex w-full flex-nowrap items-stretch gap-1.5 pb-1 sm:gap-2">
-          <Link to="/receipts" className="group flex min-h-11 min-w-0 flex-1 items-center gap-2 rounded-xl border border-border/80 bg-card px-2 py-2 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-primary/40 hover:bg-primary/[0.04] hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
-            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary transition-colors group-hover:bg-primary/15"><Receipt className="h-3.5 w-3.5" /></span>
-            <span className="min-w-0 whitespace-normal text-center text-xs font-semibold leading-tight text-foreground">My Receipts</span>
-          </Link>
-          <Link to="/my-certificates" className="group flex min-h-11 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-xl border border-border/80 bg-card px-1.5 py-2 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-primary/40 hover:bg-primary/[0.04] hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary sm:gap-2 sm:px-2">
-            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary transition-colors group-hover:bg-primary/15"><Award className="h-3.5 w-3.5" /></span>
-            <span className="min-w-0 whitespace-normal text-center text-xs font-semibold leading-tight text-foreground">Certificates</span>
-          </Link>
-          {[
-            { to: "/profile", label: "My Profile", Icon: User },
-            { to: "/settings", label: "Settings", Icon: Settings },
-            { to: "/courses", label: "My Courses", Icon: BookOpen },
-            { to: "/dashboard/leaderboard", label: "Leaderboard", Icon: Trophy },
-            { to: "/community", label: "Community", Icon: Compass },
-            { to: "/verify-credential", label: "Verified Certificate", Icon: CheckCircle2 },
-            { to: "/about", label: "About", Icon: Award },
-          ].map(({ to, label, Icon }) => (
-            <Link key={to} to={to} className="group hidden min-h-11 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-xl border border-border/80 bg-card px-1.5 py-2 text-xs font-semibold text-foreground shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-primary/40 hover:bg-primary/[0.04] hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary xl:inline-flex">
+        <div
+          ref={quickAccessRef}
+          className="grid w-full items-stretch gap-2 pb-1"
+          style={{
+            gridTemplateColumns: `repeat(${quickAccessSlots}, minmax(0, 1fr))`,
+          }}
+        >
+          {STUDENT_QUICK_ACCESS_ITEMS.slice(
+            0,
+            quickAccessSlots >= STUDENT_QUICK_ACCESS_ITEMS.length
+              ? STUDENT_QUICK_ACCESS_ITEMS.length
+              : Math.max(2, quickAccessSlots - 1)
+          ).map(({ to, label, Icon }) => (
+            <Link
+              key={to}
+              to={to}
+              className="group flex min-h-12 min-w-0 items-center justify-center gap-1.5 rounded-xl border border-border/80 bg-card px-1.5 py-2 text-xs font-semibold text-foreground shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-primary/40 hover:bg-primary/[0.04] hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+            >
               <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary transition-colors group-hover:bg-primary/15">
                 <Icon className="h-3.5 w-3.5" />
               </span>
               <span className="min-w-0 whitespace-normal text-center leading-tight">{label}</span>
             </Link>
           ))}
-          <button
-            type="button"
-            onClick={() => setQuickAccessOpen(true)}
-            aria-haspopup="dialog"
-            aria-expanded={quickAccessOpen}
-            className="group inline-flex min-h-11 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-xl border border-primary/20 bg-primary/[0.05] px-1.5 py-2 text-xs font-semibold text-primary shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-primary/40 hover:bg-primary/10 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary sm:gap-2 sm:px-2 xl:justify-start"
-          >
-            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary/10 transition-colors group-hover:bg-primary/15">
-              <ArrowRight className="h-3.5 w-3.5" />
-            </span>
-            <span className="min-w-0 whitespace-normal text-center text-xs leading-tight">View More</span>
-          </button>
+          {quickAccessSlots < STUDENT_QUICK_ACCESS_ITEMS.length && (
+            <button
+              type="button"
+              onClick={() => setQuickAccessOpen(true)}
+              aria-haspopup="dialog"
+              aria-expanded={quickAccessOpen}
+              className="group flex min-h-12 min-w-0 items-center justify-center gap-1.5 rounded-xl border border-primary/20 bg-primary/[0.05] px-1.5 py-2 text-xs font-semibold text-primary shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-primary/40 hover:bg-primary/10 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+            >
+              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary/10 transition-colors group-hover:bg-primary/15">
+                <ArrowRight className="h-3.5 w-3.5" />
+              </span>
+              <span className="min-w-0 whitespace-normal text-center leading-tight">View More</span>
+            </button>
+          )}
         </div>
       </section>
 
