@@ -11,7 +11,7 @@ import { cn } from '../../lib/utils';
 import {
   X, ChevronRight, ArrowLeft, LayoutDashboard, BookOpen, Home, Shield, Trophy, Compass,
   GraduationCap, BarChart2, BookMarked, ShieldCheck, MessageSquare,
-  Info, Menu, FileText
+  Info, Menu, FileText, User
 } from 'lucide-react';
 
 // Scroll to section by ID or navigate to landing page then scroll
@@ -39,6 +39,7 @@ function useScrollTo() {
 
 export default function Navbar({ authMode = false } = {}) {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+  const [dashboardAvatarError, setDashboardAvatarError] = useState(false);
   const { isAuthenticated, user, isLoading } = useAuth();
   const location = useLocation();
   const scrollTo = useScrollTo();
@@ -149,8 +150,58 @@ export default function Navbar({ authMode = false } = {}) {
 
   return (
     <>
-      <header className="sticky top-0 z-[60] w-full border-b border-border bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
-        <div className="container mx-auto flex h-16 w-full min-w-0 max-w-full items-center justify-between px-3 sm:px-4 gap-2 sm:gap-4">
+      <header className={cn("sticky top-0 z-[60] w-full bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60", isStudentDashboard ? "border-b-2 border-primary/70 shadow-[0_8px_24px_-18px_var(--primary)]" : "border-b border-border")}>
+        <div className={cn("container mx-auto flex w-full min-w-0 max-w-full items-center justify-between px-3 sm:px-4 gap-2 sm:gap-4", isStudentDashboard ? "h-20 sm:h-[5.5rem]" : "h-16")}>
+          {isStudentDashboard ? (
+            <div className="flex w-full min-w-0 items-center justify-between gap-2 sm:gap-4">
+              <div className="flex min-w-0 flex-1 items-center gap-2.5 sm:gap-3">
+                <div className="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-full bg-primary text-primary-foreground ring-4 ring-primary/10 sm:h-12 sm:w-12">
+                  {user?.avatar && !dashboardAvatarError ? (
+                    <img
+                      src={user.avatar}
+                      alt=""
+                      onError={() => setDashboardAvatarError(true)}
+                      className="h-full w-full object-cover"
+                    />
+                  ) : (
+                    <User className="h-6 w-6 sm:h-7 sm:w-7" strokeWidth={2.2} />
+                  )}
+                </div>
+                <div className="min-w-0 flex-1">
+                  <p className="text-[11px] font-medium leading-tight text-muted-foreground sm:text-sm">Welcome,</p>
+                  <p className="max-w-full truncate text-sm font-bold leading-snug text-foreground sm:text-lg">
+                    {user?.name?.trim() || 'Student'}
+                  </p>
+                  <p className="hidden text-xs text-muted-foreground sm:block">Your learning dashboard</p>
+                </div>
+              </div>
+
+              <div className="relative z-[70] flex shrink-0 items-center gap-1 sm:gap-2">
+                <NotificationsDropdown compact />
+                <ThemeToggle compact iconOnlyOnMobile />
+                <LogoutButton variant="icon" label="Logout" />
+                <button
+                  type="button"
+                  onClick={() => setIsMobileMenuOpen(value => !value)}
+                  aria-label={isMobileMenuOpen ? 'Close navigation menu' : 'Open navigation menu'}
+                  aria-expanded={isMobileMenuOpen}
+                  aria-controls="learnafrica-navigation-menu"
+                  className={cn(
+                    'flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border transition-all active:scale-95 touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2',
+                    isMobileMenuOpen
+                      ? 'border-primary bg-primary/10 text-primary'
+                      : 'border-primary/50 bg-background text-foreground hover:bg-primary/10 hover:shadow-[0_0_14px_color-mix(in_oklab,var(--primary)_22%,transparent)]'
+                  )}
+                >
+                  {isMobileMenuOpen
+                    ? <X className="h-5 w-5" strokeWidth={2.5} />
+                    : <Menu className="h-5 w-5" strokeWidth={2.5} />}
+                </button>
+              </div>
+            </div>
+          ) : (
+            <>
+
           {/* Logo */}
           <Link
             to={authMode ? '/' : isAdmin ? '/admin' : isInstructor ? '/instructor' : isStudent ? '/dashboard' : '/'}
@@ -238,6 +289,8 @@ export default function Navbar({ authMode = false } = {}) {
                 : <Menu className="h-5 w-5" strokeWidth={2.5} />}
             </button>
           </div>
+            </>
+          )}
         </div>
         {isStudentDashboard && (
           <nav aria-label="Dashboard sections" className="lg:hidden flex items-center justify-center gap-2 border-t border-border/70 px-3 py-1.5">
@@ -262,7 +315,8 @@ export default function Navbar({ authMode = false } = {}) {
           hamburger/X toggle inside it — stays visible and clickable at all times. */}
       {isMobileMenuOpen && (
         <div
-          className={cn("fixed inset-x-0 bottom-0 z-[58] bg-background lg:hidden flex flex-col", isStudentDashboard ? "top-[6.75rem]" : "top-16")}
+          id="learnafrica-navigation-menu"
+          className={cn("fixed inset-x-0 bottom-0 z-[58] bg-background flex flex-col", isStudentDashboard ? "top-[7.5rem] lg:top-[5.5rem]" : "top-16")}
         >
           <div className="flex-1 overflow-y-auto">
             <div className="px-4 pt-6 pb-10 space-y-8 max-w-sm mx-auto">
