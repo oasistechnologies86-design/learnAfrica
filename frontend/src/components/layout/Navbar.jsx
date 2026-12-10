@@ -150,7 +150,7 @@ export default function Navbar({ authMode = false } = {}) {
 
   return (
     <>
-      <header className={cn("sticky top-0 z-[60] w-full bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60", isStudentDashboard ? "border-b border-primary/30 bg-card shadow-sm" : "border-b border-border")}>
+      <header className={cn("sticky top-0 z-[60] w-full backdrop-blur supports-[backdrop-filter]:bg-card/90", isStudentDashboard ? "border-b border-primary/30 bg-card shadow-sm" : "border-b border-border bg-background/95")}>
         <div className={cn("container mx-auto flex w-full min-w-0 max-w-full items-center justify-between px-3 sm:px-4 gap-2 sm:gap-4", isStudentDashboard ? "h-16 sm:h-[4.5rem]" : "h-16")}>
           {isStudentDashboard ? (
             <div className="flex w-full min-w-0 items-center justify-between gap-2 sm:gap-4">
@@ -288,7 +288,7 @@ export default function Navbar({ authMode = false } = {}) {
       {isMobileMenuOpen && (
         <div
           id="learnafrica-navigation-menu"
-          className={cn("fixed inset-x-0 bottom-0 z-[58] bg-background flex flex-col", isStudentDashboard ? "top-[7.25rem] lg:top-[4.5rem]" : "top-16")}
+          className={cn("fixed inset-x-0 bottom-0 z-[58] bg-background flex flex-col", isStudentDashboard ? "top-[6.75rem] lg:top-[4.5rem]" : "top-16")}
         >
           <div className="flex-1 overflow-y-auto">
             <div className="px-4 pt-6 pb-10 space-y-8 max-w-sm mx-auto">
