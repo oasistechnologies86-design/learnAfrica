@@ -787,7 +787,7 @@ export default function StudentDashboard() {
             { to: "/verify-credential", label: "Verified Certificate", Icon: CheckCircle2 },
             { to: "/about", label: "About", Icon: Award },
           ].map(({ to, label, Icon }) => (
-            <Link key={to} to={to} className="group hidden min-h-11 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-xl border border-border/80 bg-card px-1.5 py-2 text-xs font-semibold text-foreground shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-primary/40 hover:bg-primary/[0.04] hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary 2xl:inline-flex">
+            <Link key={to} to={to} className="group hidden min-h-11 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-xl border border-border/80 bg-card px-1.5 py-2 text-xs font-semibold text-foreground shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-primary/40 hover:bg-primary/[0.04] hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary xl:inline-flex">
               <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary transition-colors group-hover:bg-primary/15">
                 <Icon className="h-3.5 w-3.5" />
               </span>
@@ -799,7 +799,7 @@ export default function StudentDashboard() {
             onClick={() => setQuickAccessOpen(true)}
             aria-haspopup="dialog"
             aria-expanded={quickAccessOpen}
-            className="group inline-flex min-h-11 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-xl border border-primary/20 bg-primary/[0.05] px-1.5 py-2 text-xs font-semibold text-primary shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-primary/40 hover:bg-primary/10 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary sm:gap-2 sm:px-2 2xl:justify-start"
+            className="group inline-flex min-h-11 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-xl border border-primary/20 bg-primary/[0.05] px-1.5 py-2 text-xs font-semibold text-primary shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-primary/40 hover:bg-primary/10 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary sm:gap-2 sm:px-2 xl:justify-start"
           >
             <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary/10 transition-colors group-hover:bg-primary/15">
               <ArrowRight className="h-3.5 w-3.5" />
