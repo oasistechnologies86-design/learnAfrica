@@ -136,10 +136,24 @@ export function QuizResultsPage() {
     window.open(`/certificate/${courseId}`, '_blank');
   };
 
+  const normalizeTrueFalseAnswer = value => {
+    if (typeof value === 'boolean') return value ? 0 : 1;
+    if (typeof value === 'string') {
+      const normalized = value.trim().toLowerCase();
+      if (normalized === 'true') return 0;
+      if (normalized === 'false') return 1;
+    }
+    const numeric = Number(value);
+    return Number.isFinite(numeric) ? numeric : null;
+  };
+
   const isCorrectForQuestion = (q, idx) => {
     const qType = q.question_type || 'mcq';
     const userAns = answers[idx];
     const serverCorrect = correctAnswers ? correctAnswers[idx] : q.correctAnswer;
+    if (qType === 'true_false') {
+      return normalizeTrueFalseAnswer(userAns) === normalizeTrueFalseAnswer(serverCorrect);
+    }
     if (qType === 'fill_blank') {
       // For fill_blank, the server returns the correct TEXT (not an index).
       // Compare case-insensitively and trimmed.
@@ -315,7 +329,9 @@ export function QuizResultsPage() {
                 ? String(correctAnswers[idx] ?? '')
                 : qType === 'mcq_multi' && Array.isArray(correctAnswers[idx])
                   ? correctAnswers[idx].map(Number)
-                  : Number(correctAnswers[idx]))
+                  : qType === 'true_false'
+                    ? normalizeTrueFalseAnswer(correctAnswers[idx])
+                    : Number(correctAnswers[idx]))
             : null;
           const userAns = answers[idx];
           const opts = Array.isArray(q.options) ? q.options : [];
