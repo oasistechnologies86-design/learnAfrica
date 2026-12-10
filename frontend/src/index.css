@@ -1657,33 +1657,33 @@ button:disabled,
 /* The application header intentionally uses the opposite surface palette from
    the page. Keep theme-aware controls inside it on that same inverted surface. */
 .la-inverted-header {
-  --background: #101810;
-  --foreground: #f8fafc;
-  --card: #18231a;
-  --card-foreground: #f8fafc;
-  --popover: #18231a;
-  --popover-foreground: #f8fafc;
-  --secondary: #263328;
-  --secondary-foreground: #f8fafc;
-  --muted: #263328;
-  --muted-foreground: #b7c5b9;
-  --border: rgb(255 255 255 / 16%);
-  --input: rgb(255 255 255 / 20%);
+  --background: oklch(0.30 0.13 145);
+  --foreground: oklch(0.98 0.008 145);
+  --card: oklch(0.35 0.13 145);
+  --card-foreground: oklch(0.98 0.008 145);
+  --popover: oklch(0.35 0.13 145);
+  --popover-foreground: oklch(0.98 0.008 145);
+  --secondary: oklch(0.40 0.13 145);
+  --secondary-foreground: oklch(0.98 0.008 145);
+  --muted: oklch(0.40 0.13 145);
+  --muted-foreground: oklch(0.83 0.04 145);
+  --border: oklch(0.98 0.008 145 / 16%);
+  --input: oklch(0.98 0.008 145 / 20%);
   color-scheme: dark;
 }
 
 .dark .la-inverted-header {
-  --background: #f3f7f2;
-  --foreground: #17231a;
-  --card: #ffffff;
-  --card-foreground: #17231a;
-  --popover: #ffffff;
-  --popover-foreground: #17231a;
-  --secondary: #e8efe7;
-  --secondary-foreground: #17231a;
-  --muted: #e8efe7;
-  --muted-foreground: #526254;
-  --border: rgb(23 35 26 / 16%);
-  --input: rgb(23 35 26 / 20%);
+  --background: oklch(0.94 0.025 145);
+  --foreground: oklch(0.20 0.045 145);
+  --card: oklch(0.98 0.012 145);
+  --card-foreground: oklch(0.20 0.045 145);
+  --popover: oklch(0.98 0.012 145);
+  --popover-foreground: oklch(0.20 0.045 145);
+  --secondary: oklch(0.89 0.035 145);
+  --secondary-foreground: oklch(0.20 0.045 145);
+  --muted: oklch(0.89 0.035 145);
+  --muted-foreground: oklch(0.40 0.045 145);
+  --border: oklch(0.20 0.045 145 / 16%);
+  --input: oklch(0.20 0.045 145 / 20%);
   color-scheme: light;
 }

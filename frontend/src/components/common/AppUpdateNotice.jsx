@@ -148,7 +148,11 @@ function LearnAfricaUpdate({ onUpdate, buttonRef, preview = false }) {
         <p className="la-lead" id="la-desc">
           We’ve made improvements to give you a better and smoother learning experience.
         </p>
-        <p className="la-safe">Your account and saved course progress remain safe.</p>
+        <p className="la-safe">
+          {/^\/learn\/course\/[^/]+\/quiz\/[^/]+\/?$/.test(window.location.pathname)
+            ? 'Quiz progress is now protected. Refresh to update and you will return to the same quiz, the same question and your saved answers.'
+            : 'Your account and saved course progress remain safe.'}
+        </p>
 
         <button
           ref={buttonRef}

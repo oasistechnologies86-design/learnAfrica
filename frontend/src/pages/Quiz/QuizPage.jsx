@@ -79,7 +79,24 @@ export function QuizPage() {
 
   useEffect(() => {
     const fetchQuiz = async () => {
-      if (!startConfirmed) {
+      // A confirmed start is required for a brand-new attempt. A valid
+      // same-tab saved attempt is also sufficient, so a browser refresh or
+      // app update can restore the learner instead of redirecting them out.
+      let savedAttempt = null;
+      try {
+        const rawSavedAttempt = sessionStorage.getItem(attemptStorageKey);
+        const parsedSavedAttempt = rawSavedAttempt ? JSON.parse(rawSavedAttempt) : null;
+        if (
+          parsedSavedAttempt?.attempt_id &&
+          parsedSavedAttempt?.quiz_id &&
+          Array.isArray(parsedSavedAttempt.questions)
+        ) {
+          savedAttempt = parsedSavedAttempt;
+        }
+      } catch {
+        sessionStorage.removeItem(attemptStorageKey);
+      }
+      if (!startConfirmed && !savedAttempt) {
         navigate(`/learn/course/${courseId}/lesson/${lessonId}`, { replace: true });
         return;
       }
@@ -122,40 +139,38 @@ export function QuizPage() {
             return;
           }
         }
-        // Check the effective limit (base attempts plus verified paid credits)
-        // before starting any quiz, including plain untimed quizzes.
-        const effectiveLimit = Number(q.effective_max_attempts ?? q.max_attempts ?? 0);
-        const attemptsRemaining = q.attempts_remaining == null
-          ? (effectiveLimit > 0 ? Math.max(0, effectiveLimit - Number(q.attempts_used || 0)) : null)
-          : Number(q.attempts_remaining);
-        if (effectiveLimit > 0 && attemptsRemaining <= 0) {
-          setAttemptLimit(true);
-          setError('You have used all attempts for this quiz.');
-          setQuiz(q);
+        // A saved active attempt takes priority over the attempt limit:
+        // starting the final allowed attempt can make the remaining count zero,
+        // but that must never prevent the same attempt from being resumed.
+        let startData = savedAttempt?.quiz_id === q.id ? savedAttempt : null;
+        if (savedAttempt && !startData) {
+          sessionStorage.removeItem(attemptStorageKey);
+        }
+        // A stale saved record must not authorize a fresh attempt after a
+        // refresh. Only the original confirmed-start flow may create one.
+        if (!startConfirmed && !startData) {
+          navigate(`/learn/course/${courseId}/lesson/${lessonId}`, { replace: true });
           return;
         }
-        // Reuse the same server-issued attempt after a page refresh. This
-        // prevents a timed assessment from getting a fresh countdown simply
-        // because the student reloads the browser tab.
-        let startData = null;
-        try {
-          const saved = sessionStorage.getItem(attemptStorageKey);
-          if (saved) {
-            const parsed = JSON.parse(saved);
-            if (parsed?.quiz_id === q.id && parsed?.attempt_id && Array.isArray(parsed.questions)) {
-              startData = parsed;
-              // Restore the student's in-progress work before rendering the quiz.
-              setAnswers(parsed.answers && typeof parsed.answers === 'object' ? parsed.answers : {});
-              const restoredQuestion = Number(parsed.current_question || 0);
-              setCurrentQuestion(Number.isFinite(restoredQuestion)
-                ? Math.max(0, Math.min(restoredQuestion, parsed.questions.length - 1))
-                : 0);
-            } else {
-              sessionStorage.removeItem(attemptStorageKey);
-            }
+        if (startData) {
+          // Restore answers and the exact question position before rendering.
+          setAnswers(startData.answers && typeof startData.answers === 'object' ? startData.answers : {});
+          const restoredQuestion = Number(startData.current_question || 0);
+          setCurrentQuestion(Number.isFinite(restoredQuestion)
+            ? Math.max(0, Math.min(restoredQuestion, startData.questions.length - 1))
+            : 0);
+        } else {
+          // Enforce the attempt limit only when a new attempt is actually needed.
+          const effectiveLimit = Number(q.effective_max_attempts ?? q.max_attempts ?? 0);
+          const attemptsRemaining = q.attempts_remaining == null
+            ? (effectiveLimit > 0 ? Math.max(0, effectiveLimit - Number(q.attempts_used || 0)) : null)
+            : Number(q.attempts_remaining);
+          if (effectiveLimit > 0 && attemptsRemaining <= 0) {
+            setAttemptLimit(true);
+            setError('You have used all attempts for this quiz.');
+            setQuiz(q);
+            return;
           }
-        } catch {
-          sessionStorage.removeItem(attemptStorageKey);
         }
 
         // Every new assessment attempt is created only after the student has
