@@ -55,7 +55,14 @@ export default function ProfileDropdown({ hideChevron = false, closeMainMenu, da
           </span>
         </span>
         <span className={cn("text-sm font-bold", dashboardHeader ? "hidden sm:inline sm:ml-1" : "ml-3 md:hidden")}>Profile</span>
-        {!hideChevron && <ChevronDown className={cn('h-4 w-4 shrink-0 transition-transform', dashboardHeader ? 'ml-0.5' : 'ml-auto md:ml-0', isOpen && 'rotate-180')} />}
+        {dashboardHeader ? (
+          <>
+            <ChevronDown className={cn('hidden h-4 w-4 shrink-0 transition-transform sm:block', isOpen && 'rotate-180')} />
+            <span aria-hidden="true" className="absolute -bottom-0.5 -right-0.5 flex h-4 w-4 items-center justify-center rounded-full border border-card bg-card text-primary shadow-sm sm:hidden">
+              <ChevronDown className={cn('h-3 w-3 transition-transform', isOpen && 'rotate-180')} />
+            </span>
+          </>
+        ) : !hideChevron && <ChevronDown className={cn('h-4 w-4 shrink-0 transition-transform ml-auto md:ml-0', isOpen && 'rotate-180')} />}
       </button>
 
       {/* Desktop dropdown */}
