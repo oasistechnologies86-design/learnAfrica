@@ -6,7 +6,7 @@ import { cn } from '@/lib/utils';
 import MobileProfileDrawer from './MobileProfileDrawer';
 import LogoutButton from '@/components/common/LogoutButton';
 
-export default function ProfileDropdown({ hideChevron = false, closeMainMenu }) {
+export default function ProfileDropdown({ hideChevron = false, closeMainMenu, dashboardHeader = false }) {
   const [isOpen, setIsOpen]       = useState(false);
   const [imgError, setImgError]   = useState(false);
   const dropdownRef               = useRef(null);
@@ -44,18 +44,18 @@ export default function ProfileDropdown({ hideChevron = false, closeMainMenu }) 
       <button type="button" onClick={() => setIsOpen(!isOpen)}
         aria-label="Open profile menu" aria-expanded={isOpen}
         className={cn(
-          'group flex w-full px-3 md:w-auto md:min-w-[64px] md:px-2 md:gap-1 md:h-10 h-14 cursor-pointer items-center md:justify-center rounded-xl border border-primary/25 bg-primary/10 text-primary hover:bg-primary/15 hover:border-primary/40 transition-all active:scale-[0.98]',
+          dashboardHeader ? 'group flex h-11 w-11 shrink-0 items-center justify-center gap-1.5 rounded-full border border-primary/35 bg-primary/10 p-1 text-primary shadow-sm transition-all hover:border-primary/60 hover:bg-primary/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 active:scale-[0.98] sm:h-12 sm:w-auto sm:min-w-0 sm:rounded-full sm:px-2' : 'group flex w-full px-3 md:w-auto md:min-w-[64px] md:px-2 md:gap-1 md:h-10 h-14 cursor-pointer items-center md:justify-center rounded-xl border border-primary/25 bg-primary/10 text-primary hover:bg-primary/15 hover:border-primary/40 transition-all active:scale-[0.98]',
           isOpen && 'bg-primary/15 border-primary/50'
         )}>
-        <span className="ml-1 md:ml-0 flex shrink-0 items-center justify-center">
-          <span className="relative inline-flex h-8 w-8 items-center justify-center rounded-full overflow-hidden bg-primary/10 ring-1 ring-primary/30">
+        <span className={cn("flex shrink-0 items-center justify-center", dashboardHeader ? "ml-0" : "ml-1 md:ml-0")}>
+          <span className={cn("relative inline-flex items-center justify-center rounded-full overflow-hidden bg-primary/10 ring-1 ring-primary/30", dashboardHeader ? "h-9 w-9" : "h-8 w-8")}>
             {!imgError && user?.avatar
               ? <img src={user.avatar} onError={() => setImgError(true)} className="h-full w-full object-cover" alt="" />
               : <User className="h-5 w-5 text-primary" />}
           </span>
         </span>
-        <span className="ml-3 md:hidden text-sm font-bold">Profile</span>
-        {!hideChevron && <ChevronDown className={cn('ml-auto md:ml-0 h-4 w-4 shrink-0 transition-transform', isOpen && 'rotate-180')} />}
+        <span className={cn("text-sm font-bold", dashboardHeader ? "hidden sm:inline sm:ml-1" : "ml-3 md:hidden")}>Profile</span>
+        {!hideChevron && <ChevronDown className={cn('h-4 w-4 shrink-0 transition-transform', dashboardHeader ? 'ml-0.5' : 'ml-auto md:ml-0', isOpen && 'rotate-180')} />}
       </button>
 
       {/* Desktop dropdown */}
