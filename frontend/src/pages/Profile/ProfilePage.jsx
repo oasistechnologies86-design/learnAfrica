@@ -1,8 +1,8 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import {
-  Camera, Book, Clock, Trophy, Flame, Globe, MapPin,
+  Camera, Book, Globe, MapPin,
   CheckCircle2, Mail, Users, BarChart2, DollarSign,
-  BookOpen, Star, ShieldCheck, TrendingUp, UserCheck, GraduationCap
+  Star, ShieldCheck, TrendingUp, UserCheck, GraduationCap
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { Button } from '../../components/common/Button';
@@ -137,16 +137,6 @@ function StatTile({ icon: Icon, value, label, theme }) {
       </div>
     </div>
   );
-}
-
-function StudentStats({ stats }) {
-  const tiles = [
-    { icon: Book,    value: stats?.courses_completed || 0,   label: 'Courses Completed', theme: 'text-primary bg-primary/10' },
-    { icon: BookOpen,value: stats?.lessons_completed || 0,   label: 'Lessons Done',      theme: 'text-foreground bg-muted' },
-    { icon: Trophy,  value: stats?.perfect_quizzes   || 0,   label: 'Perfect Quizzes',   theme: 'text-warning bg-warning/10' },
-    { icon: Flame,   value: `${stats?.streak || 0}d`,         label: 'Day Streak',        theme: 'text-orange-500 bg-orange-500/10' },
-  ];
-  return tiles.map((t, i) => <StatTile key={i} {...t} />);
 }
 
 function InstructorStats({ stats }) {
@@ -393,21 +383,22 @@ export default function ProfilePage() {
   return (
     <div className="max-w-6xl mx-auto p-4 md:p-10 space-y-6 md:space-y-8 animate-in fade-in duration-500">
 
-      {/* ── Stats bar ── */}
-      <section className="grid grid-cols-2 lg:grid-cols-4 gap-3 md:gap-5">
-        {statsLoading ? (
-          Array.from({ length: 4 }).map((_, i) => (
-            <div key={i} className="h-20 rounded-2xl bg-muted/40 animate-pulse" />
-          ))
-        ) : (
-          <>
-            {role === 'student'                             && <StudentStats    stats={stats} />}
-            {role === 'instructor'                          && <InstructorStats stats={stats} />}
-            {role === 'admin'                               && <AdminStats      stats={stats} />}
-            {role === 'superadmin'                          && <SuperAdminStats stats={stats} />}
-          </>
-        )}
-      </section>
+      {/* Student progress statistics belong on the dashboard, not the profile page. */}
+      {role !== 'student' && (
+        <section className="grid grid-cols-2 lg:grid-cols-4 gap-3 md:gap-5">
+          {statsLoading ? (
+            Array.from({ length: 4 }).map((_, i) => (
+              <div key={i} className="h-20 rounded-2xl bg-muted/40 animate-pulse" />
+            ))
+          ) : (
+            <>
+              {role === 'instructor' && <InstructorStats stats={stats} />}
+              {role === 'admin' && <AdminStats stats={stats} />}
+              {role === 'superadmin' && <SuperAdminStats stats={stats} />}
+            </>
+          )}
+        </section>
+      )}
 
       <div className="flex flex-col lg:flex-row gap-6 items-start">
 
