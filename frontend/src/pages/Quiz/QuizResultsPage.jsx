@@ -137,6 +137,7 @@ export function QuizResultsPage() {
   };
 
   const normalizeTrueFalseAnswer = value => {
+    if (value === null || value === undefined || value === '') return null;
     if (typeof value === 'boolean') return value ? 0 : 1;
     if (typeof value === 'string') {
       const normalized = value.trim().toLowerCase();
@@ -152,7 +153,10 @@ export function QuizResultsPage() {
     const userAns = answers[idx];
     const serverCorrect = correctAnswers ? correctAnswers[idx] : q.correctAnswer;
     if (qType === 'true_false') {
-      return normalizeTrueFalseAnswer(userAns) === normalizeTrueFalseAnswer(serverCorrect);
+      if (userAns === null || userAns === undefined || userAns === '') return false;
+      const normalizedUser = normalizeTrueFalseAnswer(userAns);
+      const normalizedCorrect = normalizeTrueFalseAnswer(serverCorrect);
+      return normalizedUser !== null && normalizedCorrect !== null && normalizedUser === normalizedCorrect;
     }
     if (qType === 'fill_blank') {
       // For fill_blank, the server returns the correct TEXT (not an index).
