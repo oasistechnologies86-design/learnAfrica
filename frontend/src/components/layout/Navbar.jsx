@@ -149,24 +149,30 @@ export default function Navbar({ authMode = false } = {}) {
 
   return (
     <>
-      <header className={cn("sticky top-0 z-[60] w-full backdrop-blur supports-[backdrop-filter]:bg-card/90", isStudentDashboard ? "border-b border-primary/30 bg-card shadow-sm" : "border-b border-border bg-background/95")}>
+      <header className={cn("sticky top-0 z-[60] w-full backdrop-blur supports-[backdrop-filter]:bg-card/90", "border-b border-white/15 bg-[#101810] text-white shadow-sm dark:border-slate-200 dark:bg-[#f3f7f2] dark:text-slate-900 [&_nav>a]:text-white/80 dark:[&_nav>a]:text-slate-700")}>
         <div className={cn("container mx-auto flex w-full min-w-0 max-w-full items-center justify-between px-3 sm:px-4 gap-2 sm:gap-4", isStudentDashboard ? "h-16 sm:h-[4.5rem]" : "h-16")}>
           {isStudentDashboard ? (
             <div className="flex w-full min-w-0 items-center justify-between gap-2 sm:gap-4">
               <div className="flex min-w-0 flex-1 items-center gap-2.5 sm:gap-3">
-                <ProfileDropdown dashboardHeader />
+                <Link to="/profile" aria-label="Open profile page" title="Profile" className="group relative flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full border border-white/35 bg-white/10 text-white shadow-sm transition hover:border-primary hover:ring-2 hover:ring-primary/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary dark:border-slate-400 dark:bg-slate-200 dark:text-slate-900 sm:h-11 sm:w-11">
+                  {user?.avatar ? <img src={user.avatar} alt="" className="h-full w-full rounded-full object-cover" /> : <span className="text-sm font-bold">{(user?.name?.trim()?.[0] || 'S').toUpperCase()}</span>}
+                </Link>
                 <div className="min-w-0 flex-1">
-                  <p className="text-[11px] font-medium leading-tight text-muted-foreground sm:text-sm">Welcome,</p>
-                  <p className="max-w-full truncate text-sm font-bold leading-snug text-foreground sm:text-lg">
+                  <p className="text-[11px] font-medium leading-tight text-white/70 dark:text-slate-600 sm:text-sm">Welcome,</p>
+                  <p className="max-w-full truncate text-sm font-bold leading-snug text-white dark:text-slate-900 sm:text-lg">
                     {user?.name?.trim() || 'Student'}
                   </p>
-                  <p className="hidden text-xs text-muted-foreground sm:block">{user?.last_login && !Number.isNaN(new Date(user.last_login).getTime()) ? `Last login: ${new Date(user.last_login).toLocaleString()}` : "Your learning dashboard"}</p>
+                  <p className="hidden text-xs text-white/65 dark:text-slate-600 sm:block">{user?.last_login && !Number.isNaN(new Date(user.last_login).getTime()) ? `Last login: ${new Date(user.last_login).toLocaleString()}` : "Your learning dashboard"}</p>
                 </div>
               </div>
 
               <div className="relative z-[70] flex shrink-0 items-center gap-1 sm:gap-2">
                 <NotificationsDropdown compact />
                 <ThemeToggle compact iconOnlyOnMobile />
+                <LogoutButton variant="icon" label="Logout" />
+                <button type="button" onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)} aria-label={isMobileMenuOpen ? "Close navigation menu" : "Open navigation menu"} aria-expanded={isMobileMenuOpen} aria-controls="learnafrica-navigation-menu" className="relative z-[90] flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border border-white/25 bg-white/10 text-white transition hover:bg-white/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary dark:border-slate-400 dark:bg-white/70 dark:text-slate-900 dark:hover:bg-white">
+                  {isMobileMenuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+                </button>
               </div>
             </div>
           ) : (
