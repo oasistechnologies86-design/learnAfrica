@@ -11,7 +11,7 @@ import { cn } from '../../lib/utils';
 import {
   X, ChevronRight, ArrowLeft, LayoutDashboard, BookOpen, Home, Shield, Trophy, Compass,
   GraduationCap, BarChart2, BookMarked, ShieldCheck, MessageSquare,
-  Info, Menu, FileText, User
+  Info, Menu, FileText
 } from 'lucide-react';
 
 // Scroll to section by ID or navigate to landing page then scroll
@@ -39,7 +39,6 @@ function useScrollTo() {
 
 export default function Navbar({ authMode = false } = {}) {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
-  const [dashboardAvatarError, setDashboardAvatarError] = useState(false);
   const { isAuthenticated, user, isLoading } = useAuth();
   const location = useLocation();
   const scrollTo = useScrollTo();
@@ -168,7 +167,6 @@ export default function Navbar({ authMode = false } = {}) {
               <div className="relative z-[70] flex shrink-0 items-center gap-1 sm:gap-2">
                 <NotificationsDropdown compact />
                 <ThemeToggle compact iconOnlyOnMobile />
-
               </div>
             </div>
           ) : (
