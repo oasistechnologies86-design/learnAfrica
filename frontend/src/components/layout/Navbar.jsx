@@ -167,7 +167,7 @@ export default function Navbar({ authMode = false } = {}) {
               <div className="relative z-[70] flex shrink-0 items-center gap-1 sm:gap-2">
                 <NotificationsDropdown compact />
                 <ThemeToggle compact iconOnlyOnMobile />
-                <LogoutButton variant="icon" label="Logout" />
+                <LogoutButton variant="icon" label="Logout" className="dark:text-red-600" />
                 <button type="button" onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)} aria-label={isMobileMenuOpen ? "Close navigation menu" : "Open navigation menu"} aria-expanded={isMobileMenuOpen} aria-controls="learnafrica-navigation-menu" className="relative z-[90] flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border border-white/25 bg-white/10 text-white transition hover:bg-white/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary dark:border-slate-400 dark:bg-white/70 dark:text-slate-900 dark:hover:bg-white">
                   {isMobileMenuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
                 </button>
@@ -246,7 +246,7 @@ export default function Navbar({ authMode = false } = {}) {
                 <ArrowLeft className="h-4 w-4" />
                 <span>Back</span>
               </Link>
-            ) : isAuthenticated && <LogoutButton variant="icon" label="Logout" />}
+            ) : isAuthenticated && <LogoutButton variant="icon" label="Logout" className="dark:text-red-600" />}
             <button
               onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
               aria-label="Toggle menu"
