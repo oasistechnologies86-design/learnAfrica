@@ -146,6 +146,12 @@ export function QuizPage() {
         if (savedAttempt && !startData) {
           sessionStorage.removeItem(attemptStorageKey);
         }
+        // A stale saved record must not authorize a fresh attempt after a
+        // refresh. Only the original confirmed-start flow may create one.
+        if (!startConfirmed && !startData) {
+          navigate(`/learn/course/${courseId}/lesson/${lessonId}`, { replace: true });
+          return;
+        }
         if (startData) {
           // Restore answers and the exact question position before rendering.
           setAnswers(startData.answers && typeof startData.answers === 'object' ? startData.answers : {});
