@@ -1,7 +1,7 @@
 import { useState, useMemo, useEffect, useRef } from 'react'
 import { createPortal } from 'react-dom'
 import { Link, useNavigate, useSearchParams, useLocation } from 'react-router-dom'
-import { Eye, EyeOff, Mail, Lock, User, GraduationCap, X, Check, BookOpen, ArrowRight, IdCard, ShieldCheck, CreditCard } from 'lucide-react'
+import { Eye, EyeOff, Mail, Lock, User, GraduationCap, X, Check, BookOpen, ArrowRight, ArrowLeft, IdCard, ShieldCheck, CreditCard } from 'lucide-react'
 import { AuthCard } from '@/components/auth/AuthCard'
 import { Field } from '@/components/auth/Field'
 import { PhoneField } from '@/components/common/PhoneField'
@@ -294,6 +294,10 @@ export function SignupPage() {
         onSwitch={() => navigate('/login')}
       >
         <div className="w-full space-y-4 sm:space-y-6">
+          <button type="button" onClick={() => navigate('/login')} aria-label="Back to sign in"
+            className="inline-flex h-9 w-9 -ml-1 items-center justify-center rounded-full text-foreground transition hover:bg-muted">
+            <ArrowLeft className="h-5 w-5" />
+          </button>
           <div className="space-y-1 text-center">
             <h1 className="text-xl font-bold tracking-tight sm:text-[28px]">Get Started with LearnAfrica</h1>
             <p className="text-sm leading-relaxed text-muted-foreground">
@@ -403,19 +407,24 @@ export function SignupPage() {
 
   const form = (
     <div className="w-full space-y-5">
-      <div className="hidden items-center gap-2 lg:flex">
-        <span className="flex h-9 w-9 items-center justify-center rounded-[10px] bg-primary text-primary-foreground">
-          <User className="h-4 w-4" />
-        </span>
-        <span className="text-lg font-bold">
-          Learn<span className="text-primary">Africa</span>
+      <div className="flex items-center justify-between gap-3 border-b border-border/70 pb-3">
+        <button type="button" onClick={() => { setRoleChoice(null); setSelectedRole(null); }}
+          aria-label="Back to account type selection"
+          className="inline-flex h-9 w-9 items-center justify-center rounded-full text-foreground transition hover:bg-muted">
+          <ArrowLeft className="h-5 w-5" />
+        </button>
+        <span className={cn(
+          'rounded-full px-2.5 py-1 text-[10px] font-extrabold tracking-wide',
+          isInstructorFlow ? 'bg-amber-500/15 text-amber-700 dark:text-amber-400' : 'bg-primary/10 text-primary'
+        )}>
+          {isInstructorFlow ? 'INSTRUCTOR APPLICATION' : 'STUDENT REGISTRATION • FREE'}
         </span>
       </div>
 
       <div className="space-y-1.5">
         <p className="text-[11px] font-bold uppercase tracking-[0.22em] text-primary">Start building in minutes</p>
-        <h1 className="text-3xl font-bold tracking-tight text-foreground">
-          {isInstructorFlow ? 'Create an instructor account' : 'Create your account'}
+        <h1 className="text-[20px] font-extrabold tracking-tight text-foreground">
+          {isInstructorFlow ? 'Create an instructor account' : 'Create Student Account'}
         </h1>
         <p className="text-sm text-muted-foreground">
           {isInstructorFlow
