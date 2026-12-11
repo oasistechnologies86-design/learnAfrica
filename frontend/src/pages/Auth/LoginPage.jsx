@@ -88,6 +88,7 @@ export function LoginPage() {
     navigate('/login', { replace: true, state: { authFlowInProgress: true } });
     try {
       const u = await login({ email, password });
+      setSuccessRole(['admin', 'superadmin'].includes(u?.role) ? 'Administrator' : u?.role === 'instructor' ? 'Instructor' : 'Student');
       // Keep the real session and role checks; only delay navigation until the
       // user confirms the success screen.
       setDestination(returnUrl || (u?.requires_registration_payment ? '/instructor/registration-payment' : ['admin', 'superadmin'].includes(u?.role) ? '/admin' : u?.role === 'instructor' ? '/instructor' : '/dashboard'));
