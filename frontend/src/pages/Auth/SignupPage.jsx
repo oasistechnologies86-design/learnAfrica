@@ -504,7 +504,6 @@ export function SignupPage() {
           error={errors.password}
           placeholder="Create a password"
           autoComplete="new-password"
-          hint="Use 8+ characters with a number or symbol."
           trailing={
             <button
               type="button"
