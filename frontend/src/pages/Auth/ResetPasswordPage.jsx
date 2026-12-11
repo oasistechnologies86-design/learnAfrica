@@ -102,7 +102,8 @@ export function ResetPasswordPage() {
   if (done) {
     return (
       <AuthShell>
-        <div className="space-y-6 text-center">
+        <div className="space-y-5 text-center">
+          <StudentIllustration className="mx-auto h-auto w-full max-w-[190px]" />
           <div className="w-16 h-16 mx-auto rounded-full bg-success/10 flex items-center justify-center">
             <CheckCircle2 className="h-8 w-8 text-success" />
           </div>
@@ -121,7 +122,8 @@ export function ResetPasswordPage() {
   if (!valid) {
     return (
       <AuthShell>
-        <div className="space-y-6 text-center">
+        <div className="space-y-5 text-center">
+          <StudentIllustration className="mx-auto h-auto w-full max-w-[190px]" />
           <div className="w-16 h-16 mx-auto rounded-full bg-destructive/10 flex items-center justify-center">
             <AlertTriangle className="h-8 w-8 text-destructive" />
           </div>
