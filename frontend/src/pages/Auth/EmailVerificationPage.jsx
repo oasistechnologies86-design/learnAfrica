@@ -19,7 +19,7 @@ function formatWait(seconds) {
 export default function EmailVerificationPage() {
   const navigate = useNavigate();
   const location = useLocation();
-  const email = location.state?.email || '';
+  const email = location.state?.email || sessionStorage.getItem('la_pending_verification_email') || '';
 
   const [code, setCode] = useState('');
   const [isLoading, setIsLoading] = useState(false);
@@ -31,8 +31,11 @@ export default function EmailVerificationPage() {
   const codeRefs = useRef([]);
 
   useEffect(() => {
+    if (location.state?.email) {
+      sessionStorage.setItem('la_pending_verification_email', location.state.email);
+    }
     if (!email) navigate('/signup', { replace: true });
-  }, [email, navigate]);
+  }, [email, location.state?.email, navigate]);
 
   useEffect(() => {
     if (cooldown <= 0) return undefined;
@@ -97,6 +100,7 @@ export default function EmailVerificationPage() {
       if (!r.ok) {
         setError(data.error || 'Verification failed. Please try again.');
       } else {
+        sessionStorage.removeItem('la_pending_verification_email');
         if (data.token) {
           sessionStorage.setItem('auth_token', data.token);
           window.location.href = '/dashboard';

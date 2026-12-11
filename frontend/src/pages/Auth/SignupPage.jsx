@@ -2,7 +2,7 @@ import { useState, useMemo, useEffect, useRef } from 'react'
 import { createPortal } from 'react-dom'
 import { Link, useNavigate, useSearchParams, useLocation } from 'react-router-dom'
 import { Eye, EyeOff, GraduationCap, X, Check, BookOpen, ArrowRight, ArrowLeft, IdCard, CreditCard } from 'lucide-react'
-import { AuthCard, AuthThemeToggle, StudentIllustration, InstructorIllustration } from '@/components/auth/AuthCard'
+import { AuthCard, StudentIllustration, InstructorIllustration } from '@/components/auth/AuthCard'
 import { Field } from '@/components/auth/Field'
 import { PhoneField } from '@/components/common/PhoneField'
 import { useAuth } from '@/context/AuthContext'
@@ -122,6 +122,19 @@ export function SignupPage() {
       .catch(() => { if (alive) setRegInfo({ error: true }) })
     return () => { alive = false }
   }, [])
+
+  const retryInstructorFee = async () => {
+    setRegInfo(null)
+    try {
+      const response = await fetch(`${API_BASE}/api/instructor-registration`)
+      if (!response.ok) throw new Error('Fee lookup failed')
+      const data = await response.json()
+      if (data?.error) throw new Error('Fee lookup failed')
+      setRegInfo(data)
+    } catch {
+      setRegInfo({ error: true })
+    }
+  }
 
   // Live evaluation of each rule
   const ruleStatuses = useMemo(
@@ -280,7 +293,6 @@ export function SignupPage() {
               className="inline-flex h-8 w-8 -ml-1.5 items-center justify-center rounded-full text-foreground transition hover:bg-muted">
               <ArrowLeft className="h-5 w-5" />
             </button>
-            <AuthThemeToggle />
           </div>
 
           <div className="space-y-1">
@@ -373,6 +385,12 @@ export function SignupPage() {
                       ? 'Checking the current registration fee…'
                       : 'One-time registration fee. The current amount is shown above.'}
               </p>
+              {regInfo?.error && (
+                <button type="button" onClick={retryInstructorFee}
+                  className="mt-1 w-full text-center text-[11px] font-bold text-[#FBBF24] underline underline-offset-2 hover:text-white">
+                  Retry fee check
+                </button>
+              )}
               <details className="mt-2 text-center">
                 <summary className="cursor-pointer list-none text-[11px] font-bold text-[#F59E0B] hover:underline">
                   What you’ll need &amp; fee information
@@ -414,7 +432,6 @@ export function SignupPage() {
             className="inline-flex h-9 w-9 items-center justify-center rounded-full text-foreground transition hover:bg-muted">
             <ArrowLeft className="h-5 w-5" />
           </button>
-          <AuthThemeToggle />
         </div>
         <span className={cn(
           'rounded-full px-2.5 py-1 text-[10px] font-extrabold tracking-wide',
@@ -610,7 +627,7 @@ export function SignupPage() {
           </div>
           <button
             type="button"
-            onClick={() => { setRoleChoice(null); setErrors({}) }}
+            onClick={() => { setRoleChoice(null); setSelectedRole(null); setErrors({}) }}
             className="shrink-0 text-xs font-medium text-primary hover:underline"
           >
             Change
