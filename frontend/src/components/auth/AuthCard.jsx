@@ -36,6 +36,32 @@ export function StudentIllustration({ className = 'h-auto w-full max-w-[210px]' 
   );
 }
 
+export function InstructorIllustration({ className = 'h-auto w-full max-w-[180px]' }) {
+  return (
+    <svg className={className} viewBox="0 0 260 165" fill="none" role="img" aria-label="Instructor teaching at a board">
+      <ellipse cx="130" cy="148" rx="95" ry="7" fill="var(--auth-illustration-shadow, #e2e8f0)" />
+      <rect x="26" y="24" width="124" height="88" rx="8" fill="#F59E0B" />
+      <rect x="32" y="30" width="112" height="76" rx="5" fill="#166534" />
+      <path d="M42 48H96M42 60H120M42 72H86" stroke="#DCFCE7" strokeWidth="3" strokeLinecap="round" />
+      <circle cx="122" cy="46" r="9" fill="#F59E0B" />
+      <path d="M118 46L121 49L127 43" stroke="#0F172A" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
+      <rect x="42" y="88" width="92" height="8" rx="2" fill="#CE1126" />
+      <rect x="52" y="88" width="10" height="8" fill="#FCD116" /><rect x="72" y="88" width="10" height="8" fill="#006B3F" />
+      <rect x="92" y="88" width="10" height="8" fill="#FCD116" /><rect x="112" y="88" width="10" height="8" fill="#006B3F" />
+      <rect x="60" y="112" width="6" height="34" fill="#92400E" /><rect x="110" y="112" width="6" height="34" fill="#92400E" />
+      <rect x="172" y="120" width="5" height="26" fill="#0F172A" /><rect x="186" y="120" width="5" height="26" fill="#0F172A" />
+      <path d="M165 78C165 70 195 70 196 78L200 122H162L165 78Z" fill="#16A34A" />
+      <path d="M172 78L181 92L190 78" stroke="#F59E0B" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
+      <circle cx="181" cy="60" r="9" fill="#7C4A32" />
+      <path d="M172 58C172 49 190 49 190 58C186 54 177 54 172 58Z" fill="#1E293B" />
+      <path d="M165 86L152 70L146 60" stroke="#7C4A32" strokeWidth="5" strokeLinecap="round" strokeLinejoin="round" />
+      <rect x="140" y="38" width="3.5" height="36" rx="1.5" fill="#F59E0B" transform="rotate(-18 141 56)" />
+      <path d="M198 88L210 100" stroke="#7C4A32" strokeWidth="5" strokeLinecap="round" />
+      <rect x="204" y="94" width="22" height="16" rx="2" fill="#F59E0B" /><rect x="204" y="94" width="5" height="16" rx="1" fill="#EA580C" />
+    </svg>
+  );
+}
+
 export function AuthCard({ children }) {
   return (
     <main className="la-auth-shell relative isolate flex min-h-screen flex-col overflow-x-clip">
