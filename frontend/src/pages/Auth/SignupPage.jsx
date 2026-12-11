@@ -257,9 +257,6 @@ export function SignupPage() {
     return <AuthCard view="signup"><AuthSuccess created destination="/dashboard" role={formData.isInstructor ? "Instructor" : "Student"} /></AuthCard>
   }
 
-  // Show the requirements panel when the user focuses the password field or has typed something
-  const showRequirements = passwordFocused || formData.password.length > 0
-
   // ── Step 1: choose how to sign up ──────────────────────────────────────────
   if (!roleChoice) {
     const chooseRole = (id) => {
@@ -429,14 +426,13 @@ export function SignupPage() {
       )}
 
       <div className="space-y-1.5">
-        <p className="text-[11px] font-bold uppercase tracking-[0.22em] text-primary">Start building in minutes</p>
         <h1 className="text-[20px] font-extrabold tracking-tight text-foreground">
-          {isInstructorFlow ? 'Create an instructor account' : 'Create Student Account'}
+          {isInstructorFlow ? 'Create an Instructor Account' : 'Create Student Account'}
         </h1>
         <p className="text-sm text-muted-foreground">
           {isInstructorFlow
-            ? 'Start sharing your knowledge with learners across Africa.'
-            : 'It only takes a minute to get set up.'}
+            ? 'Enter your identity and contact details to start your instructor application.'
+            : 'Start learning immediately with verified certificates.'}
         </p>
       </div>
 
@@ -466,24 +462,7 @@ export function SignupPage() {
       )}
 
       <form ref={formRef} onSubmit={handleSubmit} className="space-y-4" noValidate>
-        {isInstructorFlow ? (
-          <div className="flex items-start gap-2 rounded-[10px] border border-border bg-muted/40 p-3">
-            <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
-            <p className="text-xs text-muted-foreground">
-              Instructor accounts are created with an email address so we can verify your
-              identity before approval. Google sign-in is available after your account has been created.
-            </p>
-          </div>
-        ) : (
-          <div className="rounded-[10px] border border-primary/15 bg-primary/5 px-3 py-3">
-            <p className="text-sm font-medium text-foreground">Create your student account with email</p>
-            <p className="mt-1 text-xs text-muted-foreground">
-              Use your email address and a password. You can use Google to sign in later if this email already has an account.
-            </p>
-          </div>
-        )}
-
-        {errors.general && (
+          {errors.general && (
           <div role="alert" className="rounded-[10px] bg-destructive/10 px-3 py-2.5 text-sm text-destructive">{errors.general}</div>
         )}
 
@@ -543,7 +522,7 @@ export function SignupPage() {
         />
 
         {/* Password strength bar */}
-        {showRequirements && (
+        {(
           <div className="space-y-2">
             <div className="flex items-center gap-3">
               <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-muted">
@@ -658,7 +637,7 @@ export function SignupPage() {
               onIdConfirmChange={setIdConfirm}
             />
 
-            <div className={cn('flex items-start gap-2 rounded-xl border border-border/70 bg-muted/20 p-3',
+            <div className={cn('flex items-start gap-2',
               errors.verification && 'border-destructive bg-destructive/5 ring-1 ring-destructive')}>
               <input
                 type="checkbox"
@@ -668,7 +647,7 @@ export function SignupPage() {
                 aria-invalid={errors.verification ? true : undefined}
                 className="mt-1 h-4 w-4 rounded border-border accent-primary"
               />
-              <label htmlFor="verification" className="cursor-pointer text-sm text-muted-foreground">
+              <label htmlFor="verification" className="cursor-pointer text-[11px] leading-relaxed text-muted-foreground">
                 <span className="mr-1 text-destructive">*</span>I confirm that the information I have provided is accurate and truthful. I understand that
                 LearnAfrica may verify this information and that providing false or misleading information may
                 result in rejection, suspension, account termination, or referral to the appropriate authorities
