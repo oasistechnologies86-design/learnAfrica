@@ -301,7 +301,7 @@ export function SignupPage() {
             </p>
           </div>
 
-          <div className="grid grid-cols-1 gap-3 sm:gap-4 lg:grid-cols-2">
+          <div className="grid grid-cols-1 gap-4">
             {options.map((opt) => {
               const isInstructor = opt.id === 'instructor'
               const feeUnavailable = isInstructor && (regInfo === null || regInfo.error)
@@ -315,7 +315,8 @@ export function SignupPage() {
                   aria-label={opt.action}
                   onClick={() => chooseRole(opt.id)}
                   className={cn(
-                    'group flex min-h-[250px] min-w-0 w-full flex-col items-start rounded-2xl border border-border bg-card p-5 text-left shadow-sm transition-all duration-200 hover:-translate-y-1 hover:border-primary/50 hover:shadow-xl sm:min-h-[285px] sm:p-6',
+                    'la-role-card group flex min-h-[250px] min-w-0 w-full flex-col items-start rounded-3xl border p-4 text-left shadow-sm transition-all duration-200 hover:-translate-y-0.5 sm:p-5',
+                    isInstructor ? 'la-role-card--instructor' : 'la-role-card--student',
                     'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2',
                     selectedRole === opt.id && 'la-role-selected',
                     selectedRole && selectedRole !== opt.id && 'la-role-muted',
