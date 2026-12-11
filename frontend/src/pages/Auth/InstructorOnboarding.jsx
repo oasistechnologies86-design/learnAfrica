@@ -187,7 +187,7 @@ export default function InstructorOnboarding() {
       <div className="mx-auto w-full max-w-xl space-y-5">
         <div className="space-y-3 border-b border-border/70 pb-3">
           <div className="flex items-center justify-between gap-2">
-            <button type="button" onClick={() => navigate('/signup')} aria-label="Back to identity and KYC"
+            <button type="button" onClick={() => window.history.state?.idx > 0 ? navigate(-1) : navigate('/signup?type=instructor')} aria-label="Back to identity and KYC"
               className="inline-flex h-8 w-8 -ml-1 items-center justify-center rounded-full text-foreground transition hover:bg-muted">
               <ArrowLeft className="h-5 w-5" />
             </button>
