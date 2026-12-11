@@ -134,7 +134,7 @@ export function LoginPage() {
   }
 
   const form = (
-    <div className="w-full space-y-6">
+    <div className="mx-auto w-full max-w-md space-y-4">
       <div className="mb-1 flex items-center justify-start">
         <button
           type="button"
@@ -159,7 +159,7 @@ export function LoginPage() {
         <p className="text-[11px] font-bold text-foreground">Sign In Credentials</p>
       </div>
 
-      <form ref={formRef} onSubmit={handleSubmit} className="space-y-4" noValidate>
+      <form ref={formRef} onSubmit={handleSubmit} className="space-y-3" noValidate>
         <Field
           id="email"
           label="Email address"
