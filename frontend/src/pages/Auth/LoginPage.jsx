@@ -154,7 +154,6 @@ export function LoginPage() {
 
       <div className="space-y-1">
         <p className="text-[11px] font-bold text-foreground">Sign In Credentials</p>
-        <p className="text-xs text-muted-foreground">Enter your account details to continue.</p>
       </div>
 
       <form ref={formRef} onSubmit={handleSubmit} className="space-y-4" noValidate>
@@ -162,7 +161,6 @@ export function LoginPage() {
           id="email"
           label="Email address"
           required
-          icon={Mail}
           type="email"
           value={email}
           onChange={(e) => setEmail(e.target.value)}
@@ -174,7 +172,6 @@ export function LoginPage() {
           id="password"
           label="Password"
           required
-          icon={Lock}
           type={showPassword ? 'text' : 'password'}
           value={password}
           onChange={(e) => setPassword(e.target.value)}
