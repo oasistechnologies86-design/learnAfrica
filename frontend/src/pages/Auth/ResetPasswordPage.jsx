@@ -162,10 +162,9 @@ export function ResetPasswordPage() {
           <div className="space-y-1.5">
             <Label htmlFor="password">New Password</Label>
             <div className="relative">
-              <Lock className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
               <input id="password" type={show ? 'text' : 'password'} value={password}
                 onChange={e => setPassword(e.target.value)} placeholder="Enter new password"
-                className="w-full rounded-xl border border-input bg-background py-3 pl-10 pr-11 text-sm outline-none focus:border-primary" />
+                className="w-full rounded-xl border border-input bg-background px-3 py-3 pr-11 text-sm outline-none focus:border-primary" />
               <button type="button" onClick={() => setShow(s => !s)} aria-label={show ? 'Hide password' : 'Show password'}
                 className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground">
                 {show ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
