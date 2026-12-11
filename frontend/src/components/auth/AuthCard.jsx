@@ -101,9 +101,6 @@ export function AuthCard({ children }) {
           </div>
         </section>
       </div>
-      <footer className="relative z-10 px-4 pb-4 pt-1 text-center text-xs font-medium text-muted-foreground">
-        Secure learning. Real progress. Built for Africa.
-      </footer>
     </main>
   );
 }
