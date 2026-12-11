@@ -254,3 +254,77 @@
 .la-role-card--instructor .bg-primary { background: #b45309 !important; }
 .la-role-card--instructor .text-primary { color: #f59e0b !important; }
 .la-role-card--student .bg-foreground { background: #15803d !important; color: #fff !important; }
+
+
+/* Exact desktop split-stage structure from the supplied auth HTML.
+   The HTML's preview-only step navigator and viewport switcher are omitted. */
+.la-auth-stage {
+  display: flex;
+  width: min(100%, 1180px);
+  min-height: min(820px, calc(100svh - 150px));
+  overflow: hidden;
+  border: 1px solid #e2e8f0;
+  border-radius: 24px;
+  background: #f8fafc;
+  box-shadow: 0 24px 60px -15px rgba(15,23,42,.28);
+}
+.dark .la-auth-stage {
+  border-color: #1e293b;
+  background: #020617;
+  box-shadow: 0 24px 60px -15px rgba(0,0,0,.42);
+}
+.la-auth-brand-panel {
+  display: flex;
+  width: 290px;
+  flex: 0 0 290px;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 28px 22px;
+  border-right: 1px solid #1e293b;
+  background: #0f172a;
+  color: #fff;
+}
+.la-auth-brand-security {
+  border: 1px solid rgba(148,163,184,.22);
+  border-radius: 16px;
+  background: rgba(51,65,85,.55);
+  padding: 14px;
+}
+.la-auth-form-panel {
+  display: flex;
+  min-width: 0;
+  min-height: 0;
+  flex: 1 1 auto;
+  align-items: flex-start;
+  justify-content: center;
+  overflow-y: auto;
+  background: #f8fafc;
+  color: #0f172a;
+}
+.dark .la-auth-form-panel { background: #020617; color: #f8fafc; }
+.la-auth-form-content {
+  width: min(100%, 720px);
+  min-width: 0;
+  margin-inline: auto;
+  padding: 30px clamp(24px, 4vw, 52px) 34px;
+}
+.dark .la-auth-brand-panel { border-color: #1e293b; }
+.la-auth-form-content h1 { font-size: clamp(20px, 2.2vw, 26px); }
+@media (max-width: 899px) {
+  .la-auth-stage { width: min(100%, 600px); min-height: 0; }
+  .la-auth-brand-panel { display: none; }
+  .la-auth-form-panel { overflow: visible; }
+  .la-auth-form-content { padding: 22px 20px 26px; }
+}
+@media (max-width: 599px) {
+  .la-auth-stage-wrap { padding: 8px 8px 24px; }
+  .la-auth-stage { width: 100%; border-radius: 18px; }
+  .la-auth-form-content { padding: 20px 18px 24px; }
+}
+@media (max-width: 360px) {
+  .la-auth-form-content { padding-inline: 14px; }
+}
+@media (min-width: 900px) and (max-height: 760px) {
+  .la-auth-stage { min-height: 620px; }
+  .la-auth-form-panel { max-height: calc(100svh - 150px); }
+}
