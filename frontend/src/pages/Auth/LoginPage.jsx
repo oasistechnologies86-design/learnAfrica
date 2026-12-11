@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { Eye, EyeOff, ArrowLeft, LifeBuoy } from 'lucide-react';
-import { AuthCard, StudentIllustration } from '@/components/auth/AuthCard';
+import { AuthCard, AuthThemeToggle, StudentIllustration } from '@/components/auth/AuthCard';
 import { Field } from '@/components/auth/Field';
 import { SocialButtons } from '@/components/auth/SocialButtons';
 import { useAuth } from '@/context/AuthContext';
@@ -135,7 +135,7 @@ export function LoginPage() {
 
   const form = (
     <div className="mx-auto w-full max-w-md space-y-4">
-      <div className="mb-1 flex items-center justify-start">
+      <div className="mb-1 flex items-center justify-start gap-2">
         <button
           type="button"
           onClick={() => navigate('/signup')}
@@ -145,6 +145,7 @@ export function LoginPage() {
         >
           <ArrowLeft className="h-5 w-5" />
         </button>
+        <AuthThemeToggle />
       </div>
 
       <h1 className="text-center text-[20px] font-extrabold leading-snug tracking-tight text-foreground">
