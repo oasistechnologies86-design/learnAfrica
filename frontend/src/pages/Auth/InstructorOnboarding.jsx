@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { Globe, FileText, ArrowLeft, Loader2, Clock, Briefcase, CreditCard } from 'lucide-react';
+import { ArrowLeft, Loader2, CheckCircle2 } from 'lucide-react';
 import { Button } from '@/components/common/Button';
 import { Input, Label } from '@/components/common/Input';
 import { PhoneField } from '@/components/common/PhoneField';
@@ -145,22 +145,37 @@ export default function InstructorOnboarding() {
   if (done) {
     return (
       <AuthCard view="instructor" onSwitch={() => navigate('/login')}>
-        <div className="space-y-6 max-w-md mx-auto text-center py-10">
-          <div className="w-16 h-16 mx-auto rounded-full bg-warning/10 flex items-center justify-center">
-            <Clock className="h-8 w-8 text-warning" />
+        <div className="mx-auto flex w-full max-w-md flex-col items-center space-y-4 py-6 text-center">
+          <div className="mb-1 flex h-16 w-16 items-center justify-center rounded-2xl bg-[#16A34A] text-white shadow-lg shadow-[#16A34A]/25">
+            <CheckCircle2 className="h-8 w-8" strokeWidth={2.5} />
           </div>
-          <h1 className="text-2xl font-bold">Application Submitted!</h1>
-          <p className="text-muted-foreground text-sm leading-relaxed">
-            Your instructor application has been received and is now under review. Please allow up to
-            <strong className="text-foreground"> 5 working days</strong> for the review process.
-            LearnAfrica may contact you using the phone number or email address you provided if we
-            need more information. We may also contact you after the review to communicate the decision.
+          <span className="rounded-full bg-amber-500/15 px-3 py-1 text-[10px] font-extrabold uppercase tracking-wider text-amber-700 dark:text-amber-400">
+            Pending Faculty Review
+          </span>
+          <h1 className="text-[21px] font-extrabold tracking-tight">Application Submitted!</h1>
+          <p className="text-xs leading-relaxed text-muted-foreground">
+            Your instructor application has been received and is now under review. Please <strong className="text-foreground">allow up to 5 working days</strong> while our team reviews your professional profile and payout details.
+            LearnAfrica may contact you using the phone number or email address you provided if more information is needed.
           </p>
-          <div className="rounded-xl border border-border bg-muted/30 p-4 text-left space-y-1">
-            <p className="text-sm font-semibold text-foreground">What happens next?</p>
-            <p className="text-xs text-muted-foreground">You can sign in while your application is being reviewed. We will notify you when a decision has been made.</p>
+          <div className="w-full space-y-2 rounded-2xl border border-border bg-card p-4 text-left">
+            <div className="flex items-center justify-between gap-3 text-xs">
+              <span className="text-muted-foreground">Review Window</span>
+              <strong>Up to 5 working days</strong>
+            </div>
+            <div className="flex items-center justify-between gap-3 text-xs">
+              <span className="text-muted-foreground">Specialisation</span>
+              <strong className="max-w-[60%] truncate text-right">{formData.title || 'Submitted'}</strong>
+            </div>
+            <div className="flex items-center justify-between gap-3 text-xs">
+              <span className="text-muted-foreground">Payout Method</span>
+              <strong>{paymentMethod.method === 'momo' ? 'Mobile Money' : 'Bank Transfer'}</strong>
+            </div>
+            <div className="flex items-center justify-between gap-3 text-xs">
+              <span className="text-muted-foreground">Application Status</span>
+              <strong className="text-[#16A34A] dark:text-[#22C55E]">Under review</strong>
+            </div>
           </div>
-          <Button onClick={() => navigate('/')} className="w-full">Back to Home</Button>
+          <Button onClick={() => navigate('/login')} className="h-12 w-full rounded-xl">Return to Sign In</Button>
         </div>
       </AuthCard>
     );
@@ -169,122 +184,111 @@ export default function InstructorOnboarding() {
   /* ── Form ── */
   return (
     <AuthCard view="instructor" onSwitch={() => navigate('/login')}>
-      <div className="space-y-6 max-w-md mx-auto">
-        <div className="space-y-2">
-          <button onClick={() => navigate('/signup')}
-            className="flex items-center text-xs text-muted-foreground hover:text-primary transition-colors mb-4">
-            <ArrowLeft className="mr-1 h-3 w-3" /> Back to account details
-          </button>
-          <h1 className="text-2xl font-bold tracking-tight text-foreground">Professional Profile</h1>
-          <p className="text-sm text-muted-foreground">
-            Complete your instructor profile and submit it for review. Applications may take up to
-            5 working days to review. LearnAfrica may contact you using the phone number or email you provide.
+      <div className="mx-auto w-full max-w-xl space-y-5">
+        <div className="space-y-3 border-b border-border/70 pb-3">
+          <div className="flex items-center justify-between gap-2">
+            <button type="button" onClick={() => navigate('/signup')} aria-label="Back to identity and KYC"
+              className="inline-flex h-8 w-8 -ml-1 items-center justify-center rounded-full text-foreground transition hover:bg-muted">
+              <ArrowLeft className="h-5 w-5" />
+            </button>
+            <span className="rounded-full bg-primary/10 px-2.5 py-1 text-[10px] font-extrabold text-primary">
+              STEP 2 OF 2 • PAYOUTS
+            </span>
+          </div>
+          <div className="flex gap-1.5" aria-label="Step 2 of 2">
+            <span className="h-1.5 flex-1 rounded-full bg-[#16A34A]" />
+            <span className="h-1.5 flex-1 rounded-full bg-[#F59E0B]" />
+          </div>
+        </div>
+
+        <div className="space-y-1">
+          <h1 className="text-[18px] font-extrabold tracking-tight text-foreground">Instructor Profile &amp; Payouts</h1>
+          <p className="text-xs leading-relaxed text-muted-foreground">
+            Configure your teaching specialisation and the account where your course earnings will be paid.
           </p>
         </div>
 
-      <form onSubmit={handleSubmit} className="space-y-5">
+        <form onSubmit={handleSubmit} className="space-y-4">
+          <div className="space-y-1.5">
+            <Label htmlFor="title" required className="text-[11px] font-bold">Field / Specialisation</Label>
+            <Input id="title" required value={formData.title}
+              onChange={e => set('title', e.target.value)}
+              placeholder="e.g. Professional Computing & Ethics"
+              className="h-11 rounded-xl text-sm" />
+            <p className="text-[10px] text-muted-foreground">This appears on your instructor profile and course pages.</p>
+            {errors.title && <p className="text-xs font-medium text-destructive">{errors.title}</p>}
+          </div>
 
-        {/* Professional Bio */}
-        <div className="space-y-2">
-          <Label htmlFor="bio" required className="text-xs font-bold uppercase tracking-wider">
-            Professional Bio
-          </Label>
-          <div className="relative">
-            <FileText className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
-            <textarea id="bio" required value={formData.bio}
+          <div className="space-y-1.5">
+            <div className="flex items-center justify-between gap-2">
+              <Label htmlFor="bio" required className="text-[11px] font-bold">Professional Bio</Label>
+              <span className={`shrink-0 text-[10px] font-bold tabular-nums ${bioIsValid ? 'text-[#16A34A] dark:text-[#22C55E]' : 'text-rose-500'}`}>
+                {bioWordCount} / {BIO_MIN_WORDS} words min {bioIsValid ? '✓' : ''}
+              </span>
+            </div>
+            <textarea id="bio" required rows={3} value={formData.bio}
               aria-invalid={!!errors.bio || (formData.bio.length > 0 && !bioIsValid)}
               aria-describedby="bio-guidance bio-counter bio-error"
               onChange={e => { set('bio', e.target.value); if (errors.bio) setErrors(p => ({ ...p, bio: '' })); }}
-              placeholder="Tell students about your experience, expertise, and teaching style…"
-              className={`flex min-h-[140px] w-full rounded-md border bg-background pl-10 pr-3 py-2 text-sm placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 resize-none ${errors.bio || (formData.bio.length > 0 && !bioIsValid) ? 'border-destructive focus-visible:ring-destructive' : 'border-input'}`} />
+              placeholder="Write at least 20 words describing your teaching background..."
+              className={`min-h-[88px] w-full rounded-xl border bg-background px-3 py-2 text-xs leading-relaxed outline-none focus:border-primary ${errors.bio || (formData.bio.length > 0 && !bioIsValid) ? 'border-destructive' : 'border-input'}`} />
+            <p id="bio-guidance" className="text-[10px] leading-relaxed text-muted-foreground">
+              Write about your experience, expertise, and teaching approach. A strong bio helps learners understand your background.
+            </p>
+            <span id="bio-counter" className="sr-only">{bioWordCount} of {BIO_MIN_WORDS} words</span>
+            {errors.bio && <p id="bio-error" role="alert" className="text-xs font-medium text-destructive">{errors.bio}</p>}
+            {!errors.bio && formData.bio.length > 0 && !bioIsValid && <p className="text-xs text-destructive">Add {BIO_MIN_WORDS - bioWordCount} more word(s) to meet the requirement.</p>}
           </div>
-          <div className="flex items-center justify-between gap-3 text-xs">
-            <p id="bio-guidance" className="text-muted-foreground">Write at least 20 words or more about your experience, expertise, and teaching approach. A strong bio increases your chances of being approved as a LearnAfrica instructor.</p>
-            <span id="bio-counter" className={`shrink-0 font-semibold tabular-nums ${formData.bio.length > 0 && !bioIsValid ? 'text-destructive' : 'text-muted-foreground'}`}>{bioWordCount}/{BIO_MIN_WORDS} words</span>
-          </div>
-          {errors.bio && <p id="bio-error" role="alert" className="text-xs text-destructive font-medium">{errors.bio}</p>}
-          {!errors.bio && formData.bio.length > 0 && !bioIsValid && <p className="text-xs text-destructive">Add {BIO_MIN_WORDS - bioWordCount} more word(s) to meet the requirement.</p>}
-        </div>
 
-        {/* Field / Specialisation — the key field the user asked about */}
-        <div className="space-y-2">
-          <Label htmlFor="title" required className="text-xs font-bold uppercase tracking-wider">
-            Your Field / Specialisation
-          </Label>
-          <div className="relative">
-            <Briefcase className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-            <Input id="title" required value={formData.title}
-              onChange={e => set('title', e.target.value)}
-              placeholder="e.g. Web Developer, Data Scientist, UI/UX Designer, Cybersecurity Expert…"
-              className="pl-10" />
-          </div>
-          <p className="text-2xs text-muted-foreground">
-            This appears on your profile and course pages so students know your expertise.
-          </p>
-          {errors.title && <p className="text-xs text-destructive font-medium">{errors.title}</p>}
-        </div>
+          {viaGoogle && (
+            <div className="space-y-1.5">
+              <Label htmlFor="phone" required className="text-[11px] font-bold">Phone Number</Label>
+              <PhoneField id="phone" required value={formData.phone}
+                onChange={e => set('phone', e.target.value)}
+                error={errors.phone} placeholder="Enter your phone number" />
+              {errors.phone && <p className="text-xs text-destructive">{errors.phone}</p>}
+            </div>
+          )}
 
-        {/* Google-created accounts have not passed through the signup phone field. */}
-        {viaGoogle && (
-          <div className="space-y-2">
-            <Label htmlFor="phone" required className="text-xs font-bold uppercase tracking-wider">Phone Number</Label>
-            <PhoneField id="phone" required value={formData.phone}
-              onChange={e => set('phone', e.target.value)}
-              error={errors.phone} placeholder="Enter your phone number" />
-            {errors.phone && <p className="text-xs text-destructive">{errors.phone}</p>}
-          </div>
-        )}
-
-        {/* Portfolio / Website */}
-        <div className="space-y-2">
-          <Label htmlFor="website" className="text-xs font-bold uppercase tracking-wider">
-            Portfolio / Website <span className="text-muted-foreground font-normal normal-case">(optional)</span>
-          </Label>
-          <div className="relative">
-            <Globe className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+          <div className="space-y-1.5">
+            <Label htmlFor="website" className="text-[11px] font-bold">
+              Portfolio / Website <span className="font-normal text-muted-foreground">(Optional)</span>
+            </Label>
             <Input id="website" type="url" value={formData.website}
               onChange={e => set('website', e.target.value)}
-              placeholder="https://yourportfolio.com" className="pl-10" />
+              placeholder="https://yourportfolio.com" className="h-11 rounded-xl text-sm" />
           </div>
-        </div>
 
-        {/* ── REQUIRED: Payment method for receiving payouts ── */}
-        <div className="pt-2 space-y-2">
-          <Label required className="text-xs font-bold uppercase tracking-wider flex items-center gap-1.5">
-            <CreditCard className="h-3.5 w-3.5" /> Payout Method
-          </Label>
-          <p className="text-xs text-muted-foreground -mt-1">
-            Required — this is where your course earnings will be sent. You can update it later from your profile.
-          </p>
-          <div className="p-4 rounded-xl border border-border bg-muted/20">
+          <div className="space-y-2 rounded-2xl border border-border bg-card p-3.5">
+            <p className="text-xs font-extrabold text-foreground">Payout Setup (Enrollment Earnings)</p>
+            <p className="text-[10px] leading-relaxed text-muted-foreground">
+              Required — this is where your course earnings will be sent. You can update it later from your profile.
+            </p>
             <PaymentMethodForm
               value={paymentMethod}
               onChange={setPaymentMethod}
               showSaveButton={false}
               country={payoutCountry}
             />
+            {errors.payment && <p className="text-xs font-bold text-destructive">{errors.payment}</p>}
           </div>
-          {errors.payment && (
-            <p className="text-xs text-destructive font-bold">{errors.payment}</p>
+
+          {errors.submit && (
+            <div role="alert" className="rounded-xl bg-destructive/10 p-3 text-center text-xs font-bold text-destructive">
+              {errors.submit}
+            </div>
           )}
-        </div>
 
-        {errors.submit && (
-          <div className="p-3 rounded-lg bg-destructive/10 text-destructive text-xs font-bold text-center">
-            {errors.submit}
-          </div>
-        )}
+          <Button type="submit" className="h-12 w-full rounded-xl" disabled={isLoading}>
+            {isLoading
+              ? <><Loader2 className="mr-2 h-4 w-4 animate-spin" />Submitting application…</>
+              : 'Submit Instructor Application'}
+          </Button>
+        </form>
 
-        <Button type="submit" className="w-full" disabled={isLoading}>
-          {isLoading
-            ? <><Loader2 className="mr-2 h-4 w-4 animate-spin" />Verifying Profile…</>
-            : 'Complete Registration'}
-        </Button>
-      </form>
-
-      <p className="text-center text-2xs text-muted-foreground px-4 leading-relaxed italic">
-        By completing this registration, you agree to our Instructor Guidelines and Content Quality Standards.
-      </p>
+        <p className="px-4 text-center text-[10px] italic leading-relaxed text-muted-foreground">
+          By completing this registration, you agree to our Instructor Guidelines and Content Quality Standards.
+        </p>
       </div>
     </AuthCard>
   );
