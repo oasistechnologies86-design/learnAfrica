@@ -23,8 +23,7 @@ export default function LogoutButton({
 
   const doLogout = useCallback(async () => {
     setBusy(true);
-    // Clear local credentials immediately; server logout remains best-effort.
-    sessionStorage.removeItem('auth_token');
+    // AuthContext starts server revocation with the current token, then clears local state.
     setConfirming(false);
     onLoggedOut?.();
     try { await logout(); } catch {}

@@ -1,6 +1,6 @@
 import { useState, useRef, useEffect, useCallback } from 'react';
 import { Link } from 'react-router-dom';
-import { LayoutDashboard, GraduationCap, Settings, ChevronDown, User, Shield, BookMarked, BarChart2, Receipt, Award } from 'lucide-react';
+import { LayoutDashboard, GraduationCap, Settings, ChevronDown, ChevronRight, User, Shield, BookMarked, BarChart2, Receipt, Award } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 import { cn } from '@/lib/utils';
 import MobileProfileDrawer from './MobileProfileDrawer';
@@ -53,6 +53,7 @@ export default function ProfileDropdown({ hideChevron = false, closeMainMenu, da
               ? <img src={user.avatar} onError={() => setImgError(true)} className="h-full w-full object-cover" alt="" />
               : <User className={cn("h-5 w-5", dashboardHeader ? "text-foreground" : "text-primary")} />}
           </span>
+          {dashboardHeader && <span aria-hidden="true" className="absolute -bottom-0.5 -right-0.5 flex h-4 w-4 items-center justify-center rounded-full border border-card bg-primary text-primary-foreground shadow-sm"><ChevronRight className="h-3 w-3" strokeWidth={3} /></span>}
         </span>
         <span className={cn("text-sm font-bold", dashboardHeader ? "hidden sm:inline sm:ml-1" : "ml-3 md:hidden")}>Profile</span>
         {dashboardHeader ? (

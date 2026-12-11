@@ -1,77 +1,50 @@
-import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowLeft, ArrowUpRight, CheckCircle2, LockKeyhole, ShieldCheck } from 'lucide-react';
+import { ArrowLeft, ArrowRight, CheckCircle2, LockKeyhole, ShieldCheck } from 'lucide-react';
 import { VerifySection } from './VerifySection';
 
-const credentialImages = [
-  { src: '/carousel-collab.jpg', alt: 'Learners collaborating during a course' },
-  { src: '/carousel-lab.webp', alt: 'Practical learning in a computer lab' },
-  { src: '/carousel-library.webp', alt: 'Independent study and research' },
-  { src: '/feature-student.jpg', alt: 'A student learning new skills' },
-  { src: '/tech-skills.jpg', alt: 'Technology skills training' },
-];
-
 export default function VerifyCredentialPage() {
-  const [activeImage, setActiveImage] = useState(0);
-
-  useEffect(() => {
-    const timer = window.setInterval(() => {
-      setActiveImage((current) => (current + 1) % credentialImages.length);
-    }, 5000);
-    return () => window.clearInterval(timer);
-  }, []);
-
   return (
     <main className="min-h-screen bg-background text-foreground">
       <section className="border-b border-border bg-muted/20">
-        <div className="container mx-auto max-w-6xl px-4 py-7 sm:py-10">
+        <div className="container mx-auto max-w-6xl px-4 py-7 sm:py-9">
           <Link to="/" className="inline-flex items-center gap-2 text-sm font-medium text-muted-foreground transition hover:text-primary">
             <ArrowLeft className="h-4 w-4" /> Back to LearnAfrica
           </Link>
-          <div className="grid items-center gap-8 py-8 sm:py-12 lg:grid-cols-[1fr_0.9fr]">
-            <div className="max-w-2xl">
-              <p className="text-sm font-semibold text-primary">Certificate verification</p>
-              <h1 className="mt-3 text-3xl font-bold tracking-tight sm:text-4xl lg:text-5xl">Check a LearnAfrica certificate</h1>
-              <p className="mt-4 max-w-xl text-base leading-7 text-muted-foreground">
-                Enter the certificate or achievement badge ID to confirm that it was issued by LearnAfrica.
-                You do not need an account to check a credential.
+          <div className="relative mt-5 grid items-center gap-5 overflow-hidden rounded-3xl border border-primary/15 bg-card px-5 py-7 shadow-sm sm:px-8 sm:py-9 lg:grid-cols-[1fr_0.95fr] lg:px-10">
+            <div className="pointer-events-none absolute -left-20 -top-24 h-72 w-72 rounded-full bg-primary/5 blur-3xl" />
+            <div className="relative z-10 max-w-2xl">
+              <span className="inline-flex items-center gap-2 rounded-full border border-primary/20 bg-primary/10 px-3 py-1.5 text-xs font-bold tracking-wide text-primary">
+                <ShieldCheck className="h-3.5 w-3.5" /> VERIFIED LEARNAFRICA CREDENTIALS
+              </span>
+              <h1 className="mt-4 text-3xl font-extrabold leading-tight tracking-tight sm:text-4xl lg:text-[2.7rem]">
+                Achievement you can <span className="text-primary">prove.</span>
+              </h1>
+              <p className="mt-3 max-w-xl text-sm leading-6 text-muted-foreground sm:text-base sm:leading-7">
+                Confirm that a LearnAfrica certificate or achievement badge is genuine. Every result is checked against our official records, and no account is required.
               </p>
-              <a href="#verify-section" className="mt-6 inline-flex h-11 items-center gap-2 rounded-lg bg-primary px-5 text-sm font-semibold text-primary-foreground transition hover:bg-primary/90">
-                Enter certificate ID <ArrowUpRight className="h-4 w-4" />
+              <a href="#verify-section" className="mt-5 inline-flex h-11 items-center gap-2 rounded-xl bg-primary px-5 text-sm font-semibold text-primary-foreground shadow-sm transition hover:-translate-y-0.5 hover:brightness-105">
+                Verify a certificate <ArrowRight className="h-4 w-4" />
               </a>
-              <div className="mt-6 flex flex-wrap gap-x-6 gap-y-3 text-sm text-muted-foreground">
+              <div className="mt-5 flex flex-wrap gap-x-6 gap-y-3 text-xs font-medium text-muted-foreground sm:text-sm">
                 <span className="inline-flex items-center gap-2"><LockKeyhole className="h-4 w-4 text-primary" /> No sign-in required</span>
-                <span className="inline-flex items-center gap-2"><CheckCircle2 className="h-4 w-4 text-primary" /> Results from our records</span>
+                <span className="inline-flex items-center gap-2"><CheckCircle2 className="h-4 w-4 text-primary" /> Checked against official records</span>
               </div>
             </div>
-            <div className="relative aspect-[1.35] min-h-[220px] overflow-hidden rounded-xl bg-muted sm:min-h-[300px]" aria-label="LearnAfrica course and student photographs">
-              {credentialImages.map((item, index) => (
-                <img
-                  key={item.src}
-                  src={item.src}
-                  alt={item.alt}
-                  aria-hidden={activeImage !== index}
-                  className={`absolute inset-0 h-full w-full object-cover transition-opacity duration-1000 ${activeImage === index ? 'opacity-100' : 'opacity-0'}`}
-                  loading={index === 0 ? 'eager' : 'lazy'}
-                />
-              ))}
-              <div className="absolute bottom-3 left-0 right-0 flex justify-center gap-2">
-                {credentialImages.map((item, index) => (
-                  <span key={item.src} className={`h-1.5 rounded-full transition-all ${activeImage === index ? 'w-6 bg-white' : 'w-1.5 bg-white/60'}`} />
-                ))}
-              </div>
+            <div className="relative mx-auto flex w-full max-w-[470px] items-center justify-center">
+              <div className="absolute inset-8 rounded-full bg-primary/10 blur-2xl" />
+              <img src="/verified-certificate-illustration.svg" alt="A LearnAfrica graduate proudly holding a verified certificate" className="relative z-10 h-auto w-full drop-shadow-sm" />
             </div>
           </div>
         </div>
       </section>
 
-      <section className="container mx-auto max-w-6xl px-4 py-10 sm:py-14">
+      <section className="container mx-auto max-w-6xl px-4 py-9 sm:py-12">
         <VerifySection />
         <div className="mx-auto mt-8 flex max-w-3xl flex-col items-center justify-center gap-3 text-center text-xs text-muted-foreground sm:flex-row">
           <span className="inline-flex items-center gap-2"><ShieldCheck className="h-4 w-4 text-primary" /> Official LearnAfrica verification</span>
           <span className="hidden h-1 w-1 rounded-full bg-border sm:block" />
           <span>Only relevant credential details are displayed</span>
-          <Link to="/courses" className="inline-flex items-center gap-1 font-semibold text-primary hover:underline">Browse courses <ArrowUpRight className="h-3.5 w-3.5" /></Link>
+          <Link to="/courses" className="inline-flex items-center gap-1 font-semibold text-primary hover:underline">Browse courses <ArrowRight className="h-3.5 w-3.5" /></Link>
         </div>
       </section>
     </main>

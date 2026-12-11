@@ -138,8 +138,8 @@ export function LoginPage() {
       <div className="mb-1 flex items-center justify-start gap-2">
         <button
           type="button"
-          onClick={() => navigate('/signup')}
-          aria-label="Back to account options"
+          onClick={() => window.history.state?.idx > 0 ? navigate(-1) : navigate('/')}
+          aria-label="Back to previous page"
           title="Back to account options"
           className="inline-flex h-9 w-9 -ml-1 items-center justify-center rounded-full text-foreground transition-colors hover:bg-muted"
         >

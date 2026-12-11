@@ -1,4 +1,3 @@
-import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight, BookOpen, MessageCircle, ShieldCheck, UsersRound } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
@@ -10,76 +9,53 @@ const communityValues = [
   { icon: ShieldCheck, title: 'Keep it respectful', text: 'Help make the space welcoming, useful, and safe for everyone.' },
 ];
 
-const communityImages = [
-  { src: '/hero-community.jpg', alt: 'LearnAfrica learners connecting and learning together' },
-  { src: '/student1.jpg', alt: 'A student learning on LearnAfrica' },
-  { src: '/student2.jpg', alt: 'A learner studying' },
-  { src: '/student3.jpg', alt: 'A student taking part in learning' },
-  { src: '/student4.jpg', alt: 'A learner building new skills' },
-  { src: '/student5.jpg', alt: 'A student developing their knowledge' },
-];
-
 export default function CommunityPage() {
   const { user, isAuthenticated } = useAuth();
-  const [activeImage, setActiveImage] = useState(0);
-
-  useEffect(() => {
-    const timer = window.setInterval(() => {
-      setActiveImage((current) => (current + 1) % communityImages.length);
-    }, 5000);
-    return () => window.clearInterval(timer);
-  }, []);
 
   return (
     <main className="bg-background text-foreground">
       <section className="border-b border-border bg-muted/20">
-        <div className="container mx-auto max-w-6xl px-4 py-8 sm:py-10">
-          <div className="grid items-center gap-7 overflow-hidden rounded-2xl border border-border bg-card p-4 sm:p-6 lg:grid-cols-[0.9fr_1.1fr] lg:p-8">
-            <div className="max-w-xl py-2">
-              <p className="text-sm font-semibold text-primary">LearnAfrica community</p>
-              <h1 className="mt-2 text-3xl font-bold tracking-tight sm:text-4xl lg:text-5xl">Learning is better when we share it.</h1>
-              <p className="mt-3 text-sm leading-6 text-muted-foreground sm:text-base sm:leading-7">
-                Meet other learners, ask questions, share your progress, and help someone else move forward.
+        <div className="container mx-auto max-w-6xl px-4 py-7 sm:py-10">
+          <div className="relative grid items-center gap-5 overflow-hidden rounded-3xl border border-primary/15 bg-card px-5 py-7 shadow-sm sm:px-8 sm:py-9 lg:grid-cols-[1fr_0.95fr] lg:px-10">
+            <div className="pointer-events-none absolute -right-20 -top-24 h-72 w-72 rounded-full bg-primary/5 blur-3xl" />
+            <div className="relative z-10 max-w-xl">
+              <span className="inline-flex items-center gap-2 rounded-full border border-primary/20 bg-primary/10 px-3 py-1.5 text-xs font-bold tracking-wide text-primary">
+                <UsersRound className="h-3.5 w-3.5" /> LEARNAFRICA COMMUNITY
+              </span>
+              <h1 className="mt-4 text-3xl font-extrabold leading-tight tracking-tight sm:text-4xl lg:text-[2.7rem]">
+                Learning grows <span className="text-primary">when we share.</span>
+              </h1>
+              <p className="mt-3 max-w-lg text-sm leading-6 text-muted-foreground sm:text-base sm:leading-7">
+                Meet fellow learners, exchange ideas, ask questions and celebrate progress together in one welcoming space.
               </p>
               <div className="mt-5 flex flex-wrap gap-3">
-                <a href="#community-discussion" className="inline-flex h-11 items-center gap-2 rounded-lg bg-primary px-5 text-sm font-semibold text-primary-foreground transition hover:opacity-90">
+                <a href="#community-discussion" className="inline-flex h-11 items-center gap-2 rounded-xl bg-primary px-5 text-sm font-semibold text-primary-foreground shadow-sm transition hover:-translate-y-0.5 hover:brightness-105">
                   Join the discussion <ArrowRight className="h-4 w-4" />
                 </a>
-                <Link to="/courses" className="inline-flex h-11 items-center gap-2 rounded-lg border border-border bg-background px-5 text-sm font-semibold transition hover:bg-muted">
-                  <BookOpen className="h-4 w-4" /> Browse courses
+                <Link to="/courses" className="inline-flex h-11 items-center gap-2 rounded-xl border border-border bg-background px-5 text-sm font-semibold transition hover:border-primary/40 hover:bg-primary/5">
+                  <BookOpen className="h-4 w-4 text-primary" /> Browse courses
                 </Link>
               </div>
               <p className="mt-4 text-xs text-muted-foreground">{isAuthenticated ? 'You are signed in and can take part in the discussion.' : 'You can read discussions without signing in.'}</p>
             </div>
-            <div className="relative aspect-[1.35] min-h-[220px] overflow-hidden rounded-xl bg-muted sm:min-h-[300px]" aria-label="LearnAfrica learner photographs">
-              {communityImages.map((item, index) => (
-                <img
-                  key={item.src}
-                  src={item.src}
-                  alt={item.alt}
-                  aria-hidden={activeImage !== index}
-                  className={`absolute inset-0 h-full w-full object-cover transition-opacity duration-1000 ${activeImage === index ? 'opacity-100' : 'opacity-0'}`}
-                  loading={index === 0 ? 'eager' : 'lazy'}
-                />
-              ))}
-              <div className="absolute bottom-3 left-0 right-0 flex justify-center gap-2">
-                {communityImages.map((item, index) => (
-                  <span key={item.src} className={`h-1.5 rounded-full transition-all ${activeImage === index ? 'w-6 bg-white' : 'w-1.5 bg-white/60'}`} />
-                ))}
-              </div>
+            <div className="relative mx-auto flex w-full max-w-[510px] items-center justify-center">
+              <div className="absolute inset-8 rounded-full bg-primary/10 blur-2xl" />
+              <img src="/community-learners-illustration.svg" alt="A diverse group of LearnAfrica students sharing ideas and learning together" className="relative z-10 h-auto w-full drop-shadow-sm" />
             </div>
           </div>
-          <div className="mt-7 grid gap-5 lg:grid-cols-[0.9fr_1.1fr]">
+
+          <div className="mt-7 grid gap-5 lg:grid-cols-[0.85fr_1.15fr] lg:items-center">
             <div className="max-w-xl">
-              <h2 className="text-xl font-bold tracking-tight">A community for sharing what you learn</h2>
+              <p className="text-xs font-bold uppercase tracking-[0.16em] text-primary">Learn together</p>
+              <h2 className="mt-2 text-xl font-bold tracking-tight sm:text-2xl">A space to learn from one another</h2>
               <p className="mt-2 text-sm leading-6 text-muted-foreground">
-                Ask for help, share useful resources, and encourage other learners. Sign in or create an account to post, reply, and like discussions.
+                Share a useful resource, ask for guidance, or encourage someone taking the same learning journey.
               </p>
             </div>
             <div className="grid gap-3 sm:grid-cols-3">
               {communityValues.map(({ icon: Icon, title, text }) => (
-                <div key={title} className="rounded-xl border border-border bg-card p-4">
-                  <Icon className="h-5 w-5 text-primary" />
+                <div key={title} className="rounded-2xl border border-border bg-card p-4 transition-colors hover:border-primary/30">
+                  <span className="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-primary/10"><Icon className="h-4.5 w-4.5 text-primary" /></span>
                   <h3 className="mt-3 text-sm font-semibold">{title}</h3>
                   <p className="mt-1 text-xs leading-5 text-muted-foreground">{text}</p>
                 </div>
@@ -88,10 +64,10 @@ export default function CommunityPage() {
           </div>
         </div>
       </section>
-      <section className="container mx-auto max-w-6xl px-4 py-10 sm:py-14">
+      <section className="container mx-auto max-w-6xl px-4 py-9 sm:py-12">
         <div className="mb-6 max-w-2xl">
-          <p className="text-sm font-semibold text-primary">Community discussion</p>
-          <h2 className="mt-2 text-2xl font-bold tracking-tight sm:text-3xl">What is everyone talking about?</h2>
+          <p className="text-xs font-bold uppercase tracking-[0.16em] text-primary">Community discussion</p>
+          <h2 className="mt-2 text-2xl font-bold tracking-tight sm:text-3xl">Conversations that move us forward</h2>
           <p className="mt-2 text-sm leading-6 text-muted-foreground">Read the latest posts or add your own question, idea, or learning update.</p>
         </div>
       </section>

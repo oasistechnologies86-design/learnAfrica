@@ -1658,7 +1658,7 @@ button:disabled,
    Light page = charcoal header; dark page = light neutral header.
    Keep LearnAfrica green as an accent, never as a forced header surface. */
 .la-inverted-header {
-  --background: oklch(0.20 0.02 255);
+  --background: color-mix(in oklab, oklch(0.20 0.02 255) 94%, var(--primary) 6%);
   --foreground: oklch(0.97 0.01 240);
   --card: oklch(0.25 0.02 255);
   --card-foreground: oklch(0.97 0.01 240);
@@ -1668,13 +1668,13 @@ button:disabled,
   --secondary-foreground: oklch(0.97 0.01 240);
   --muted: oklch(0.30 0.02 255);
   --muted-foreground: oklch(0.78 0.01 240);
-  --border: oklch(0.97 0.01 240 / 18%);
-  --input: oklch(0.97 0.01 240 / 22%);
+  --border: color-mix(in oklab, var(--primary) 30%, oklch(0.97 0.01 240 / 18%));
+  --input: color-mix(in oklab, var(--primary) 34%, oklch(0.97 0.01 240 / 22%));
   color-scheme: dark;
 }
 
 .dark .la-inverted-header {
-  --background: oklch(0.97 0.006 240);
+  --background: color-mix(in oklab, oklch(0.97 0.006 240) 96%, var(--primary) 4%);
   --foreground: oklch(0.17 0.02 255);
   --card: oklch(1 0 0);
   --card-foreground: oklch(0.17 0.02 255);
@@ -1684,7 +1684,7 @@ button:disabled,
   --secondary-foreground: oklch(0.17 0.02 255);
   --muted: oklch(0.92 0.008 240);
   --muted-foreground: oklch(0.40 0.015 255);
-  --border: oklch(0.17 0.02 255 / 16%);
-  --input: oklch(0.17 0.02 255 / 20%);
+  --border: color-mix(in oklab, var(--primary) 28%, oklch(0.17 0.02 255 / 16%));
+  --input: color-mix(in oklab, var(--primary) 32%, oklch(0.17 0.02 255 / 20%));
   color-scheme: light;
 }

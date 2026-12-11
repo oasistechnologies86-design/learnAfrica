@@ -786,14 +786,7 @@ export default function StudentDashboard() {
     <div className="w-full max-w-7xl mx-auto space-y-4 pb-10 px-1 sm:px-0">
 
       {/* ── Header ── */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div className="min-w-0">
-          <h1 className="text-lg sm:text-xl font-semibold tracking-tight text-foreground">
-            Welcome, <span className="text-primary">{user?.name?.trim() || 'Student'}</span>!
-          </h1>
-          <p className="text-muted-foreground mt-0.5 text-xs">Welcome back to your dashboard.</p>
-
-        </div>
+      <div className="flex items-center justify-end gap-3">
         <Link to="/courses" className="self-start sm:self-auto">
           <Button className="gap-2 whitespace-nowrap">
             <BookOpen className="h-4 w-4" /> Browse Courses

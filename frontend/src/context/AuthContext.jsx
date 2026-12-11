@@ -308,8 +308,8 @@ export function AuthProvider({ children }) {
     if (!parsed) throw new Error('Login response missing user');
     setUser(parsed);
     setEnrollmentMap(buildEnrollmentMap(data.user?.enrollments));
-    await loadCourses();
-    await loadNotifications();
+    void loadCourses();
+    void loadNotifications();
     initSocket(data.token);
     showToast({ type: 'success', message: `Welcome back, ${parsed.name?.split(' ')[0] || ''}!` });
     // Pass through paid-registration info so a pending instructor who still owes
@@ -337,7 +337,7 @@ export function AuthProvider({ children }) {
     if (!parsed) throw new Error('Signup response missing user');
     setUser(parsed);
     setEnrollmentMap(buildEnrollmentMap(data.user?.enrollments));
-    await loadCourses();
+    void loadCourses();
     initSocket(data.token);
     showToast({ type: 'success', message: `Welcome to LearnAfrica, ${parsed.name?.split(' ')[0] || ''}!` });
     // Pass through paid-registration info so onboarding can route to checkout.
@@ -358,8 +358,8 @@ export function AuthProvider({ children }) {
     if (!parsed) throw new Error('Google response missing user');
     setUser(parsed);
     setEnrollmentMap(buildEnrollmentMap(data.user?.enrollments));
-    await loadCourses();
-    await loadNotifications();
+    void loadCourses();
+    void loadNotifications();
     initSocket(data.token);
     showToast({ type: 'success', message: `Welcome${data.created ? '' : ' back'}, ${parsed.name?.split(' ')[0] || ''}!` });
     setRegistrationPaymentDue(!!data.requires_registration_payment);
@@ -370,19 +370,18 @@ export function AuthProvider({ children }) {
   }, [loadCourses, loadNotifications, initSocket, showToast]);
 
   const logout = useCallback(async () => {
-    // 1. Disconnect socket FIRST before clearing token
+    // Revoke remotely in the background; local sign-out must not wait for a slow API.
     disconnectSocket();
-    // 2. Call API (best-effort)
-    try { await api('/api/auth/logout', { method: 'POST' }); } catch {}
-    // 3. Clear all state
+    const revokeRequest = api('/api/auth/logout', { method: 'POST' }).catch(() => {});
     sessionStorage.removeItem('auth_token');
     setUser(null);
     setEnrollmentMap({});
     setNotifications([]);
+    setRawCourses([]);
     setRegistrationPaymentDue(false);
     setProfileComplete(true);
-    // 4. Reload public courses
-    await loadCourses();
+    void revokeRequest;
+    void loadCourses();
     showToast({ type: 'success', message: "You've been signed out." });
   }, [disconnectSocket, loadCourses, showToast]);
 
