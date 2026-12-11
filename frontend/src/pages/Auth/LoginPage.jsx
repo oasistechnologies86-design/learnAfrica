@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
-import { Eye, EyeOff, Mail, Lock, ArrowLeft } from 'lucide-react';
+import { Eye, EyeOff, ArrowLeft } from 'lucide-react';
 import { AuthCard, StudentIllustration } from '@/components/auth/AuthCard';
 import { Field } from '@/components/auth/Field';
 import { SocialButtons } from '@/components/auth/SocialButtons';
