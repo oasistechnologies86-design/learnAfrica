@@ -71,31 +71,6 @@ export function InstructorIllustration({ className = 'h-auto w-full max-w-[180px
   );
 }
 
-function LearnAfricaBrandPanel() {
-  return (
-    <aside className="la-auth-brand-panel" aria-label="LearnAfrica account security">
-      <div className="flex items-center gap-2.5">
-        <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#16A34A] text-white shadow-sm">
-          <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2.4" aria-hidden="true">
-            <path d="M22 10v6M2 10l10-5 10 5-10 5z" />
-            <path d="M6 12v5c3 3 9 3 12 0v-5" />
-          </svg>
-        </span>
-        <span>
-          <strong className="block text-sm font-extrabold leading-none">LearnAfrica</strong>
-          <span className="mt-1 block text-[10px] font-bold text-[#F59E0B]">Official Auth &amp; Onboarding</span>
-        </span>
-      </div>
-      <div className="la-auth-brand-security">
-        <p className="text-xs font-extrabold text-white">LearnAfrica Security</p>
-        <p className="mt-1 text-[11px] leading-relaxed text-slate-300">
-          Secure account access, verified email, protected personal information and a clear instructor application process.
-        </p>
-      </div>
-    </aside>
-  );
-}
-
 export function AuthCard({ children }) {
   return (
     <main className="la-auth-shell relative isolate flex min-h-screen flex-col overflow-x-clip">
