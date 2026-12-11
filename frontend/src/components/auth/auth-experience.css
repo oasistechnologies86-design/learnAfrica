@@ -431,3 +431,114 @@
   .la-auth-form-content button[type="submit"],
   .la-auth-form-content button[type="submit"]::after { transition: none !important; }
 }
+
+
+/* Responsive parity correction: the supplied suite uses a compact layout below
+   600px, a 392px handset presentation from 600–899px, and the split desktop
+   presentation from 900px upward. Keep these rules last so earlier exploratory
+   media-query layers cannot override the reference breakpoints. */
+@media (max-width: 599px) {
+  .la-auth-stage-wrap { align-items: flex-start; padding: 10px 8px 14px; }
+  .la-auth-stage {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    min-height: 0;
+    max-height: none;
+    overflow: visible;
+    border-radius: 22px;
+  }
+  .la-auth-brand-panel { display: none !important; }
+  .la-auth-form-panel {
+    display: flex;
+    width: 100%;
+    min-height: 0;
+    overflow: visible;
+    border-radius: 20px;
+  }
+  .la-auth-form-content {
+    width: 100%;
+    min-height: 0;
+    padding: 20px 18px 24px;
+    justify-content: flex-start;
+  }
+  .la-auth-mobile-illustration { display: flex; }
+  .la-auth-form-content input:not([type="checkbox"]):not([type="radio"]),
+  .la-auth-form-content select,
+  .la-auth-form-content textarea { font-size: 16px; }
+}
+@media (min-width: 600px) and (max-width: 899px) {
+  .la-auth-stage-wrap { justify-content: center; align-items: center; padding: 10px 12px; }
+  .la-auth-stage {
+    display: flex;
+    flex-direction: column;
+    width: min(100%, 392px);
+    height: min(790px, calc(100svh - 132px));
+    min-height: 500px;
+    max-height: calc(100svh - 132px);
+    padding: 9px;
+    border: 3px solid #334155;
+    border-radius: 40px;
+    background: #0f172a;
+    box-shadow: 0 28px 70px -15px rgba(15,23,42,.45);
+    overflow: hidden;
+  }
+  .la-auth-stage::before {
+    content: "3:00                                      ▮  ◉  ▰";
+    display: block;
+    flex: 0 0 29px;
+    padding: 6px 16px 2px;
+    border-radius: 30px 30px 0 0;
+    background: #f8fafc;
+    color: #0f172a;
+    font-size: 11px;
+    font-weight: 700;
+    white-space: pre;
+  }
+  .dark .la-auth-stage::before { background: #020617; color: #f8fafc; }
+  .la-auth-brand-panel { display: none !important; }
+  .la-auth-form-panel {
+    display: flex;
+    flex: 1 1 auto;
+    width: 100%;
+    min-height: 0;
+    overflow: hidden;
+    border-radius: 0 0 30px 30px;
+  }
+  .la-auth-form-content {
+    width: 100%;
+    min-height: 0;
+    padding: 18px 18px 22px;
+    justify-content: flex-start;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+  .la-auth-mobile-illustration { display: flex; min-height: 112px; }
+  .la-auth-form-content input:not([type="checkbox"]):not([type="radio"]),
+  .la-auth-form-content select,
+  .la-auth-form-content textarea { font-size: 16px; }
+  .la-auth-shell footer { display: none; }
+}
+@media (min-width: 900px) {
+  .la-auth-stage-wrap { max-width: 1212px; padding-inline: 16px; }
+  .la-auth-stage {
+    display: grid;
+    grid-template-columns: minmax(250px, 310px) minmax(0, 1fr);
+    width: min(100%, 1180px);
+    min-height: min(820px, calc(100svh - 150px));
+    max-height: none;
+    padding: 0;
+    border-radius: 28px;
+    overflow: hidden;
+  }
+  .la-auth-brand-panel { display: flex !important; padding: 28px 22px; }
+  .la-auth-form-panel { display: flex; min-height: min(820px, calc(100svh - 150px)); overflow-y: auto; }
+  .la-auth-form-content { width: min(100%, 760px); padding: clamp(24px, 4vw, 56px); }
+  .la-auth-mobile-illustration { display: none !important; }
+}
+@media (max-height: 560px) and (min-width: 600px) {
+  .la-auth-stage-wrap { align-items: flex-start; }
+  .la-auth-stage { min-height: 0; height: auto; max-height: none; }
+  .la-auth-form-panel { overflow: visible; }
+  .la-auth-form-content { justify-content: flex-start; }
+}
