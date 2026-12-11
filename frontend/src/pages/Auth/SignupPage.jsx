@@ -847,18 +847,18 @@ export function SignupPage() {
         </button>
       </div>
       {supportOpen && (
-        <div className="fixed inset-0 z-[11000] flex items-center justify-center bg-black/55 p-4" onMouseDown={event => { if (event.target === event.currentTarget) setSupportOpen(false) }}>
-          <section role="dialog" aria-modal="true" aria-labelledby="signup-support-title" className="w-full max-w-xs rounded-2xl border border-primary/30 bg-card p-5 text-card-foreground shadow-2xl">
-            <div className="mb-3 flex items-center justify-between gap-3">
-              <h2 id="signup-support-title" className="text-base font-bold">LearnAfrica Support</h2>
-              <button type="button" onClick={() => setSupportOpen(false)} aria-label="Close support" className="rounded-full p-1.5 text-muted-foreground hover:bg-muted"><X className="h-4 w-4" /></button>
-            </div>
-            <p className="mb-3 text-xs text-muted-foreground">Contact our team if you need help creating your account.</p>
-            {supportContact?.email && <a href={`mailto:${supportContact.email}`} className="mb-2 block break-all rounded-lg border border-border p-3 text-sm font-medium text-primary hover:bg-primary/5">{supportContact.email}</a>}
-            {supportContact?.phone && <a href={`tel:${String(supportContact.phone).replace(/\s+/g, '')}`} className="block rounded-lg border border-border p-3 text-sm font-medium text-primary hover:bg-primary/5">{supportContact.phone}</a>}
-            {!supportContact && <p className="text-xs text-muted-foreground">Loading support contacts…</p>}
-          </section>
-        </div>
+        <section role="region" aria-label="LearnAfrica support"
+          className="relative z-30 mx-auto mt-2 w-full max-w-sm rounded-xl border border-primary/25 bg-card p-3 text-left text-card-foreground shadow-lg">
+          <div className="mb-2 flex items-center justify-between gap-2">
+            <h2 className="text-xs font-extrabold">LearnAfrica Support</h2>
+            <button type="button" onClick={() => setSupportOpen(false)} aria-label="Close support panel"
+              className="rounded-full p-1 text-muted-foreground hover:bg-muted"><X className="h-4 w-4" /></button>
+          </div>
+          <p className="mb-2 text-[11px] leading-relaxed text-muted-foreground">Contact our team if you need help creating your account.</p>
+          {supportContact?.email && <a href={`mailto:${supportContact.email}`} className="mb-2 block break-all rounded-lg border border-border px-3 py-2 text-xs font-semibold text-primary hover:bg-primary/5">{supportContact.email}</a>}
+          {supportContact?.phone && <a href={`tel:${String(supportContact.phone).replace(/\\s+/g, '')}`} className="block rounded-lg border border-border px-3 py-2 text-xs font-semibold text-primary hover:bg-primary/5">{supportContact.phone}</a>}
+          {!supportContact && <p className="text-[11px] text-muted-foreground">Loading support contacts…</p>}
+        </section>
       )}
     </AuthCard>
   )
