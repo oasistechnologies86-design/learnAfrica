@@ -626,6 +626,7 @@ export function SignupPage() {
               value={instructor}
               onChange={handleInstructorChange}
               showPhone={false}
+              authTemplate
               config={countryConfig}
               requirements={requirements}
               errors={errors}
