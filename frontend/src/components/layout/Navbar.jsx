@@ -186,7 +186,7 @@ export default function Navbar({ authMode = false } = {}) {
               <div className="relative z-[70] flex shrink-0 items-center gap-1 sm:gap-2">
                 <NotificationsDropdown compact />
                 <ThemeToggle compact iconOnlyOnMobile />
-                <LogoutButton variant="icon" label="Logout" className="dark:text-red-600" />
+                <LogoutButton variant="icon" label="Logout" className="text-red-300 dark:text-red-700" />
                 <button type="button" onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)} aria-label={isMobileMenuOpen ? "Close navigation menu" : "Open navigation menu"} aria-expanded={isMobileMenuOpen} aria-controls="learnafrica-navigation-menu" className="relative z-[90] flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border border-input bg-card text-foreground shadow-sm transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 xl:hidden">
                   {isMobileMenuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
                 </button>
