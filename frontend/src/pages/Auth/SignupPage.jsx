@@ -123,6 +123,19 @@ export function SignupPage() {
     return () => { alive = false }
   }, [])
 
+  const retryInstructorFee = async () => {
+    setRegInfo(null)
+    try {
+      const response = await fetch(`${API_BASE}/api/instructor-registration`)
+      if (!response.ok) throw new Error('Fee lookup failed')
+      const data = await response.json()
+      if (data?.error) throw new Error('Fee lookup failed')
+      setRegInfo(data)
+    } catch {
+      setRegInfo({ error: true })
+    }
+  }
+
   // Live evaluation of each rule
   const ruleStatuses = useMemo(
     () => PASSWORD_RULES.map(r => ({ ...r, passed: r.test(formData.password) })),
@@ -372,6 +385,12 @@ export function SignupPage() {
                       ? 'Checking the current registration fee…'
                       : 'One-time registration fee. The current amount is shown above.'}
               </p>
+              {regInfo?.error && (
+                <button type="button" onClick={retryInstructorFee}
+                  className="mt-1 w-full text-center text-[11px] font-bold text-[#FBBF24] underline underline-offset-2 hover:text-white">
+                  Retry fee check
+                </button>
+              )}
               <details className="mt-2 text-center">
                 <summary className="cursor-pointer list-none text-[11px] font-bold text-[#F59E0B] hover:underline">
                   What you’ll need &amp; fee information
