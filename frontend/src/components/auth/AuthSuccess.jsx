@@ -10,6 +10,7 @@ export function AuthSuccess({ created = false, onContinue, destination = '/dashb
   const navigate = useNavigate();
   const [confirmLogout, setConfirmLogout] = useState(false);
   const [busy, setBusy] = useState(false);
+  const destinationLabel = destination === '/admin' ? 'Admin Dashboard' : destination === '/instructor' ? 'Instructor Dashboard' : destination === '/instructor/registration-payment' ? 'Registration Payment' : role === 'Instructor' ? 'Instructor Dashboard' : 'Student Learning Dashboard';
   const confetti = Array.from({ length: 28 }, (_, i) => ({
     x: `${Math.cos((i / 28) * Math.PI * 2) * (90 + (i % 4) * 20)}px`,
     y: `${Math.sin((i / 28) * Math.PI * 2) * (90 + (i % 4) * 20)}px`,
@@ -47,7 +48,7 @@ export function AuthSuccess({ created = false, onContinue, destination = '/dashb
         </div>
         <div className="flex items-center justify-between gap-3 text-xs">
           <span className="text-muted-foreground">Destination</span>
-          <strong className="max-w-[65%] truncate text-right text-primary">{destination}</strong>
+          <strong className="max-w-[65%] truncate text-right text-primary">{destinationLabel}</strong>
         </div>
         <div className="flex items-center justify-between gap-3 text-xs">
           <span className="text-muted-foreground">Session Security</span><strong>Protected session</strong>
