@@ -49,7 +49,7 @@ export default function EmailVerificationPage() {
   }, [cooldown > 0]);
 
   const updateDigit = (index, raw) => {
-    const digits = String(raw || '').replace(/\\D/g, '');
+    const digits = String(raw || '').replace(/\D/g, '');
     if (digits.length > 1) {
       const next = code.split('');
       digits.slice(0, 6 - index).split('').forEach((digit, offset) => { next[index + offset] = digit; });
@@ -74,7 +74,7 @@ export default function EmailVerificationPage() {
   };
 
   const handlePaste = (event) => {
-    const digits = (event.clipboardData?.getData('text') || '').replace(/\\D/g, '').slice(0, 6);
+    const digits = (event.clipboardData?.getData('text') || '').replace(/\D/g, '').slice(0, 6);
     if (!digits) return;
     event.preventDefault();
     setCode(digits);
@@ -84,7 +84,7 @@ export default function EmailVerificationPage() {
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError(''); setInfo('');
-    const clean = (code || '').replace(/\\D/g, '');
+    const clean = (code || '').replace(/\D/g, '');
     if (clean.length !== 6) {
       setError('Please enter the 6-digit code sent to your email.');
       return;
@@ -195,7 +195,7 @@ export default function EmailVerificationPage() {
           {error && <div role="alert" className="rounded-xl border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-sm text-rose-600 dark:text-rose-400">{error}</div>}
           {info && <div role="status" className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-3 py-2 text-sm text-emerald-700 dark:text-emerald-400">{info}</div>}
 
-          <Button type="submit" className="w-full h-12 rounded-xl gap-2" disabled={isLoading || code.replace(/\\D/g, '').length !== 6}>
+          <Button type="submit" className="w-full h-12 rounded-xl gap-2" disabled={isLoading || code.replace(/\D/g, '').length !== 6}>
             {isLoading ? 'Verifying…' : <>Verify &amp; Activate Account <ArrowRight className="h-4 w-4" /></>}
           </Button>
         </form>
