@@ -1,11 +1,11 @@
-import Navbar from '@/components/layout/Navbar';
 import './auth-experience.css';
 
 /**
  * Shared LearnAfrica authentication frame.
- * Layout follows the supplied authentication HTML: a centered auth surface,
- * the existing top-left Back control and top-right theme toggle, and the
- * desktop LearnAfrica identity panel. Demo-only screen navigation and
+ * Layout follows the supplied authentication HTML: a centered auth surface
+ * and the desktop LearnAfrica identity panel. The extra floating Back to
+ * LearnAfrica and theme controls are intentionally omitted from auth pages.
+ * Demo-only screen navigation and
  * viewport controls from the HTML are intentionally not rendered.
  */
 export function StudentIllustration({ className = 'h-auto w-full max-w-[210px]' }) {
@@ -90,7 +90,6 @@ export function AuthCard({ children }) {
   return (
     <main className="la-auth-shell relative isolate flex min-h-screen flex-col overflow-x-clip">
       <div aria-hidden="true" className="la-auth-atmosphere" />
-      <Navbar authMode />
       <div className="la-auth-stage-wrap relative z-10 mx-auto flex w-full flex-1 items-start justify-center px-3 pb-8 pt-3 sm:px-5 sm:pt-5">
         <section aria-label="LearnAfrica account access" className="la-auth-stage">
           <LearnAfricaBrandPanel />
