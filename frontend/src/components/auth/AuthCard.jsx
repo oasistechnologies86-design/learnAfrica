@@ -117,7 +117,12 @@ export function AuthCard({ children, view = 'login', onSwitch }) {
             </div>
           </aside>
           <div className="la-auth-form-panel min-w-0">
-            <div className="la-auth-form-content">{children}</div>
+            <div className="la-auth-form-content">
+              <div className="la-auth-mobile-illustration" aria-hidden="true">
+                {copy.instructor ? <InstructorIllustration className="la-auth-illustration" /> : <StudentIllustration className="la-auth-illustration" />}
+              </div>
+              {children}
+            </div>
           </div>
         </section>
       </div>
