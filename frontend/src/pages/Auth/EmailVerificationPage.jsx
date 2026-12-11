@@ -144,7 +144,7 @@ export default function EmailVerificationPage() {
   return (
     <AuthCard view="verify" onSwitch={() => navigate('/signup')}>
       <div className="w-full space-y-5">
-        <button type="button" onClick={() => navigate('/signup')} aria-label="Back to sign up"
+        <button type="button" onClick={() => window.history.state?.idx > 0 ? navigate(-1) : navigate('/signup?type=student')} aria-label="Back to sign up"
           className="inline-flex h-8 w-8 -ml-1 items-center justify-center rounded-full text-foreground transition hover:bg-muted">
           <ArrowRight className="h-5 w-5 rotate-180" />
         </button>
