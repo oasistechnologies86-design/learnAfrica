@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
-import { Eye, EyeOff, ArrowLeft } from 'lucide-react';
+import { Eye, EyeOff, ArrowLeft, LifeBuoy } from 'lucide-react';
 import { AuthCard, StudentIllustration } from '@/components/auth/AuthCard';
 import { Field } from '@/components/auth/Field';
 import { SocialButtons } from '@/components/auth/SocialButtons';
@@ -217,6 +217,14 @@ export function LoginPage() {
           </div>
         )}
 
+        <div className="flex items-center justify-between gap-2">
+          <span className="text-[10px] font-medium text-muted-foreground">Protected by Act 843 Security</span>
+          <a href="mailto:support@learnafrica.com"
+            className="inline-flex items-center gap-1.5 rounded-full bg-primary/10 px-2.5 py-1 text-[10px] font-bold text-primary transition hover:bg-primary/20">
+            <LifeBuoy className="h-3.5 w-3.5" /> Need Help?
+          </a>
+        </div>
+
         <button
           type="submit"
           disabled={isLoading}
@@ -232,17 +240,6 @@ export function LoginPage() {
           {isLoading ? 'Signing in…' : 'Sign in'}
         </button>
       </form>
-
-      <div className="relative">
-        <div className="absolute inset-0 flex items-center">
-          <span className="w-full border-t border-border" />
-        </div>
-        <div className="relative flex justify-center">
-          <span className="bg-card px-3 text-[11px] uppercase tracking-wide text-muted-foreground">
-            or continue with
-          </span>
-        </div>
-      </div>
 
       <SocialButtons
         googleClientId={import.meta.env.VITE_GOOGLE_CLIENT_ID || ''}
