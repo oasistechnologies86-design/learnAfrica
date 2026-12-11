@@ -139,10 +139,11 @@ export function LessonPage() {
   const [buyingExtraAttempt, setBuyingExtraAttempt] = useState(false);
   const [extraAttemptError, setExtraAttemptError] = useState('');
 
-  // Align the mobile contents drawer to the real toolbar height.
+  // Keep the mobile Course Contents drawer flush beneath the actual lesson
+  // toolbar for every lesson type (video, custom page, and lesson test).
   useEffect(() => {
-    if (lesson?.type !== 'custom') return undefined;
-    const root = document.querySelector('.la-zip-welcome-layout');
+    if (!lesson) return undefined;
+    const root = document.querySelector('.la-lesson-workspace');
     const toolbar = document.querySelector('.la-lesson-toolbar');
     if (!root || !toolbar) return undefined;
     const updateOffset = () => {
@@ -1008,7 +1009,7 @@ export function LessonPage() {
           setShowSidebar={setShowSidebar}
           desktopContentsOpen={desktopContentsOpen}
           setDesktopContentsOpen={setDesktopContentsOpen}
-          mobileTopClass={lesson.type === 'custom' ? 'top-[var(--la-mobile-contents-top,9rem)]' : 'top-[6.75rem]'}
+          mobileTopClass="top-[var(--la-mobile-contents-top,8rem)]"
         />
       </div>
     </div>
