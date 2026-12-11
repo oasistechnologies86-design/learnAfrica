@@ -1,7 +1,8 @@
 import { useState, useMemo, useEffect, useRef } from 'react'
 import { createPortal } from 'react-dom'
 import { Link, useNavigate, useSearchParams, useLocation } from 'react-router-dom'
-import { Eye, EyeOff, GraduationCap, X, Check, BookOpen, ArrowRight, ArrowLeft, IdCard, CreditCard } from 'lucide-react'
+import { Eye, EyeOff, GraduationCap, X, Check, BookOpen, ArrowRight, ArrowLeft, IdCard, CreditCard, Sun, Moon } from 'lucide-react'
+import { useTheme } from '@/context/ThemeContext'
 import { AuthCard, StudentIllustration, InstructorIllustration } from '@/components/auth/AuthCard'
 import { Field } from '@/components/auth/Field'
 import { PhoneField } from '@/components/common/PhoneField'
@@ -68,6 +69,7 @@ export function SignupPage() {
   const [regInfo, setRegInfo] = useState(null)
   const [modal, setModal] = useState(null) // 'terms' | 'privacy' | 'cookies' | null
   const { signup } = useAuth()
+  const { theme, toggleTheme } = useTheme()
   const navigate = useNavigate()
   const location = useLocation()
   const [searchParams] = useSearchParams()
@@ -275,10 +277,16 @@ export function SignupPage() {
     return (
       <AuthCard view="choose" onSwitch={() => navigate('/login')}>
         <div className="w-full space-y-4">
-          <button type="button" onClick={() => navigate('/login')} aria-label="Back to sign in"
-            className="inline-flex h-8 w-8 -ml-1.5 items-center justify-center rounded-full text-foreground transition hover:bg-muted">
-            <ArrowLeft className="h-5 w-5" />
-          </button>
+          <div className="flex w-full items-center justify-end gap-2">
+            <button type="button" onClick={() => navigate('/login')} aria-label="Back to sign in"
+              className="inline-flex h-8 w-8 items-center justify-center rounded-full text-foreground transition hover:bg-muted">
+              <ArrowLeft className="h-5 w-5" />
+            </button>
+            <button type="button" onClick={toggleTheme} aria-label="Toggle theme"
+              className="inline-flex h-8 w-8 items-center justify-center rounded-full text-foreground transition hover:bg-muted">
+              {theme === 'dark' ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
+            </button>
+          </div>
 
           <div className="space-y-1">
             <h1 className="text-[20px] font-extrabold tracking-tight">Get Started with LearnAfrica</h1>
@@ -404,12 +412,18 @@ export function SignupPage() {
 
   const form = (
     <div className="w-full space-y-5">
-      <div className="flex items-center justify-between gap-3 border-b border-border/70 pb-3">
-        <button type="button" onClick={() => { setRoleChoice(null); setSelectedRole(null); }}
-          aria-label="Back to account type selection"
-          className="inline-flex h-9 w-9 items-center justify-center rounded-full text-foreground transition hover:bg-muted">
-          <ArrowLeft className="h-5 w-5" />
-        </button>
+      <div className="flex flex-col items-end gap-2 border-b border-border/70 pb-3">
+        <div className="flex items-center justify-end gap-2">
+          <button type="button" onClick={() => { setRoleChoice(null); setSelectedRole(null); }}
+            aria-label="Back to account type selection"
+            className="inline-flex h-9 w-9 items-center justify-center rounded-full text-foreground transition hover:bg-muted">
+            <ArrowLeft className="h-5 w-5" />
+          </button>
+          <button type="button" onClick={toggleTheme} aria-label="Toggle theme"
+            className="inline-flex h-9 w-9 items-center justify-center rounded-full text-foreground transition hover:bg-muted">
+            {theme === 'dark' ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
+          </button>
+        </div>
         <span className={cn(
           'rounded-full px-2.5 py-1 text-[10px] font-extrabold tracking-wide',
           isInstructorFlow ? 'bg-amber-500/15 text-amber-700 dark:text-amber-400' : 'bg-primary/10 text-primary'
@@ -604,7 +618,7 @@ export function SignupPage() {
           </div>
           <button
             type="button"
-            onClick={() => { setRoleChoice(null); setErrors({}) }}
+            onClick={() => { setRoleChoice(null); setSelectedRole(null); setFormData(prev => ({ ...prev, isInstructor: false })); setErrors({}) }}
             className="shrink-0 text-xs font-medium text-primary hover:underline"
           >
             Change
