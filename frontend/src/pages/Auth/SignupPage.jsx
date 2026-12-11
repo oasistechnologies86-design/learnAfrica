@@ -439,7 +439,7 @@ export function SignupPage() {
           <button type="button" onClick={() => { setRoleChoice(null); setSelectedRole(null); }}
             aria-label="Back to account type selection"
             className="inline-flex h-9 w-9 items-center justify-center rounded-full text-foreground transition hover:bg-muted">
-            <ArrowLeft className="h-5 w-5" />
+            <ArrowLeft className="h-6 w-6" />
           </button>
         </div>
         <span className={cn(
