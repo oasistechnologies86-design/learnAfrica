@@ -414,9 +414,15 @@ export function SignupPage() {
           'rounded-full px-2.5 py-1 text-[10px] font-extrabold tracking-wide',
           isInstructorFlow ? 'bg-amber-500/15 text-amber-700 dark:text-amber-400' : 'bg-primary/10 text-primary'
         )}>
-          {isInstructorFlow ? 'INSTRUCTOR APPLICATION' : 'STUDENT REGISTRATION • FREE'}
+          {isInstructorFlow ? 'STEP 1 OF 2 • IDENTITY & KYC' : 'STUDENT REGISTRATION • FREE'}
         </span>
       </div>
+      {isInstructorFlow && (
+        <div className="flex gap-1.5" aria-label="Step 1 of 2">
+          <span className="h-1.5 flex-1 rounded-full bg-[#16A34A]" />
+          <span className="h-1.5 flex-1 rounded-full bg-muted" />
+        </div>
+      )}
 
       <div className="space-y-1.5">
         <p className="text-[11px] font-bold uppercase tracking-[0.22em] text-primary">Start building in minutes</p>
