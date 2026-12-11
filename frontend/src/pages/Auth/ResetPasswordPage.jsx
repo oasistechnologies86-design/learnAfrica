@@ -8,7 +8,7 @@
  */
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { Lock, CheckCircle2, AlertTriangle, Eye, EyeOff, LifeBuoy, ArrowLeft } from 'lucide-react';
+import { CheckCircle2, AlertTriangle, Eye, EyeOff, LifeBuoy, ArrowLeft } from 'lucide-react';
 import { Button } from '@/components/common/Button';
 import { Label } from '@/components/common/Input';
 import { AuthCard, StudentIllustration } from '@/components/auth/AuthCard';
