@@ -1,4 +1,7 @@
 {
+  "github": {
+    "autoAlias": false
+  },
   "rewrites": [
     {
       "source": "/:path((?!assets/).*)",
