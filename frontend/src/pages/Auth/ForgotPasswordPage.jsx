@@ -47,6 +47,7 @@ function AuthShell({ children }) {
 }
 
 export function ForgotPasswordPage() {
+  const navigate = useNavigate();
   const [email, setEmail] = useState('');
   const [reason, setReason] = useState('Forgot Password');
   const [error, setError] = useState('');
