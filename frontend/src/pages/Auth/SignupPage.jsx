@@ -254,7 +254,7 @@ export function SignupPage() {
   }
 
   if (success) {
-    return <AuthCard view="signup"><AuthSuccess created destination="/dashboard" /></AuthCard>
+    return <AuthCard view="signup"><AuthSuccess created destination="/dashboard" role={formData.isInstructor ? "Instructor" : "Student"} /></AuthCard>
   }
 
   // Show the requirements panel when the user focuses the password field or has typed something
