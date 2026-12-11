@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
 import { useParams, Link, useNavigate, useLocation } from 'react-router-dom';
-import { ChevronLeft, ChevronRight, ChevronUp, ChevronDown, Clock, CheckCircle2, Loader2, Sparkles, ClipboardList, List, X } from 'lucide-react';
+import { ChevronLeft, ChevronRight, ChevronUp, ChevronDown, Clock, CheckCircle2, Loader2, Sparkles, ClipboardList } from 'lucide-react';
 import { Button } from '@/components/common/Button';
 import { Card } from '@/components/common/Card';
 import { QuizQuestion } from '@/components/quiz/QuizQuestion';
@@ -29,7 +29,7 @@ export function QuizPage() {
 
   const { sections, allLessons } = useCourseContents(courseId);
   const [showSidebar, setShowSidebar] = useState(false);
-  const [desktopContentsOpen, setDesktopContentsOpen] = useState(true);
+  const [desktopContentsOpen, setDesktopContentsOpen] = useState(false);
   useScrollActivity();
 
   const [currentQuestion, setCurrentQuestion] = useState(0);
@@ -442,22 +442,6 @@ export function QuizPage() {
             <Link to={`/learn/course/${courseId}/lesson/${lessonId}`} onClick={() => sessionStorage.removeItem(attemptStorageKey)} className="flex items-center gap-1 rounded-full px-3 py-2 text-sm font-semibold text-muted-foreground transition-colors hover:bg-muted hover:text-foreground">
               <ChevronLeft className="h-4 w-4" /> Exit
             </Link>
-            <button
-              type="button"
-              onClick={() => { setShowSidebar(false); setDesktopContentsOpen(open => !open); }}
-              aria-label={desktopContentsOpen ? 'Hide course contents' : 'Show course contents'}
-              className="hidden lg:inline-flex h-9 items-center gap-1.5 rounded-full border border-border px-3 text-xs font-semibold text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
-            >
-              <List className="h-4 w-4" /> Contents
-            </button>
-            <button
-              type="button"
-              onClick={() => setShowSidebar(open => !open)}
-              aria-label={showSidebar ? 'Close course contents' : 'Open course contents'}
-              className="inline-flex lg:hidden h-9 w-9 items-center justify-center rounded-full border border-border text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
-            >
-              {showSidebar ? <X className="h-4 w-4" /> : <List className="h-4 w-4" />}
-            </button>
           </div>
           <div className="text-center">
             <p className="text-sm font-bold">{isFinalQuiz ? 'Final Examination' : 'Lesson Test'}</p>
