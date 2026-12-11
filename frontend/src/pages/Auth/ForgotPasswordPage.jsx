@@ -20,6 +20,7 @@ import { Label } from '@/components/common/Input';
 import { Modal } from '@/components/common/Modal';
 import { AuthCard } from '@/components/auth/AuthCard';
 import { API_BASE } from '@/lib/api';
+import { fetchFooterConfig } from '@/lib/footerConfig';
 
 const REASONS = [
   { value: 'Forgot Password',      label: 'Forgot Password' },
@@ -63,6 +64,12 @@ export function ForgotPasswordPage() {
   const [cooldown, setCooldown] = useState(0);   // seconds left before resend
   const [lastResult, setLastResult] = useState(null); // 'sent' | 'manual_review'
   const timerRef = useRef(null);
+
+  useEffect(() => {
+    let active = true;
+    fetchFooterConfig().then(config => { if (active) setSupportEmail(config.email); });
+    return () => { active = false; };
+  }, []);
 
   useEffect(() => {
     fetch(`${API_BASE}/api/auth/password-reset-mode`)

@@ -22,7 +22,9 @@ export function AuthSuccess({ created = false, onContinue, destination = '/dashb
   const finishLogout = async () => {
     setBusy(true);
     try { await logout(); } catch {}
-    navigate('/login', { replace: true });
+    // Leave the login route after clearing the session. Staying on /login keeps
+    // LoginPage's local success=true state mounted, making this screen appear frozen.
+    navigate('/', { replace: true });
   };
 
   return (

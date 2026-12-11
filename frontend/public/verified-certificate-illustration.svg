@@ -1,12 +1,55 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 460" fill="none">
-<defs><linearGradient id="halo" x1="55" y1="30" x2="490" y2="420" gradientUnits="userSpaceOnUse"><stop stop-color="#E1F8E9"/><stop offset="1" stop-color="#B8EACB"/></linearGradient><linearGradient id="robe" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#176C42"/><stop offset="1" stop-color="#073E2B"/></linearGradient></defs>
-<path d="M54 222C40 110 138 39 247 57 355 7 498 89 497 209c40 97-41 190-147 194H170C75 403 18 317 54 222Z" fill="url(#halo)"/><ellipse cx="285" cy="416" rx="208" ry="19" fill="#0B6B3A" opacity=".10"/>
-<!-- graduate robe -->
-<path d="M75 408c7-111 42-180 137-190l77 41 74-41c93 13 123 84 130 190H75Z" fill="url(#robe)"/><path d="m212 221 77 38 74-38 27 187H187l25-187Z" fill="#fff"/><path d="m249 247 40 19 39-19-18 141h-43l-18-141Z" fill="#16A34A"/><path d="m266 264 23 14 23-14-23 46-23-46Z" fill="#F5C542"/>
-<!-- face -->
-<path d="M214 161c0-57 29-94 76-94 48 0 78 37 78 94v38c0 53-35 91-78 91-42 0-76-38-76-91v-38Z" fill="#965A3C"/><path d="M206 159c-8-68 29-117 88-117 62 0 94 43 87 112-17-13-29-32-35-51-27 23-74 34-139 31l-1 25Z" fill="#202B27"/><path d="M212 112 179 79l111-56 112 55-32 33-79-38-79 39Z" fill="#16231D"/><path d="m179 79 111-56 112 55-111 61-112-60Z" fill="#26372E"/><path d="M399 80v93" stroke="#D5A52B" stroke-width="5"/><path d="M399 173c-15 18-13 36 0 48 14-12 15-30 0-48Z" fill="#E9B832"/><circle cx="250" cy="166" r="5" fill="#202B27"/><circle cx="327" cy="166" r="5" fill="#202B27"/><path d="M260 202c14 15 39 15 54 0" stroke="#5D3025" stroke-width="6" stroke-linecap="round"/><path d="M240 151c10-8 22-8 32-2M310 149c10-7 22-7 32 1" stroke="#202B27" stroke-width="6" stroke-linecap="round"/>
-<!-- diploma -->
-<g transform="rotate(-8 414 274)"><rect x="355" y="177" width="150" height="205" rx="9" fill="#0A6037"/><rect x="365" y="187" width="130" height="185" rx="5" fill="#FFFEF5"/><path d="M382 215h95" stroke="#176C42" stroke-width="8" stroke-linecap="round"/><path d="M382 235h74M382 250h85M382 265h63" stroke="#A7B8AC" stroke-width="5" stroke-linecap="round"/><circle cx="430" cy="315" r="24" fill="#F2C64B"/><circle cx="430" cy="315" r="17" fill="#0E8A4B"/><path d="m420 315 7 7 14-16" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><path d="m416 335-8 22 21-8 21 8-8-22" fill="#15934F"/></g>
-<!-- celebratory sparkles -->
-<path d="m105 153 9 19 19 9-19 9-9 19-9-19-19-9 19-9 9-19Z" fill="#fff"/><path d="m474 91 7 14 14 7-14 7-7 14-7-14-14-7 14-7 7-14Z" fill="#16A34A"/><circle cx="113" cy="270" r="7" fill="#F3C64E"/><circle cx="484" cy="151" r="6" fill="#F3C64E"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 500" fill="none">
+<defs>
+ <linearGradient id="backdrop" x1="75" y1="30" x2="565" y2="470" gradientUnits="userSpaceOnUse"><stop stop-color="#F7F3E9"/><stop offset="1" stop-color="#DDEBDD"/></linearGradient>
+ <linearGradient id="robe" x1="205" y1="210" x2="450" y2="470" gradientUnits="userSpaceOnUse"><stop stop-color="#2E7950"/><stop offset="1" stop-color="#123F2B"/></linearGradient>
+ <linearGradient id="paper" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#FFFEF8"/><stop offset="1" stop-color="#EFE4C9"/></linearGradient>
+ <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#F0D58C"/><stop offset="1" stop-color="#B8863C"/></linearGradient>
+ <filter id="shade" x="-30%" y="-30%" width="160%" height="170%"><feGaussianBlur stdDeviation="11"/></filter>
+</defs>
+<ellipse cx="321" cy="460" rx="214" ry="20" fill="#1B4931" opacity=".14" filter="url(#shade)"/>
+<rect x="73" y="30" width="494" height="410" rx="34" fill="url(#backdrop)"/>
+<circle cx="320" cy="223" r="167" fill="#E8EFE2"/>
+<circle cx="320" cy="223" r="145" stroke="#B8CBB6" stroke-width="2" stroke-dasharray="3 9"/>
+<!-- subtle laurel details -->
+<path d="M132 315q-28-49 4-88 27 36-4 88Zm10-9q-2-57 34-72 3 42-34 72Zm-17-4q-40-30-30-60 33 17 30 60Z" fill="#91AE8E" opacity=".7"/>
+<path d="M510 315q28-49-4-88-27 36 4 88Zm-10-9q2-57-34-72-3 42 34 72Zm17-4q40-30 30-60-33 17-30 60Z" fill="#91AE8E" opacity=".7"/>
+<!-- graduate gown -->
+<path d="M202 440q6-150 83-183 35-17 70 0 77 33 83 183H202Z" fill="url(#robe)" stroke="#123F2B" stroke-width="2"/>
+<path d="M284 260l36 63 37-63 27 25-29 155h-70l-29-155z" fill="#F4F0E5"/>
+<path d="M320 323v116" stroke="#D3B56D" stroke-width="4"/>
+<!-- face and neck -->
+<path d="M292 230v48q28 31 56 0v-48z" fill="#8F573B"/>
+<ellipse cx="320" cy="206" rx="58" ry="69" fill="#A96D4B"/>
+<path d="M261 203q-5-76 61-83 67 6 59 82-17-28-34-31-29 6-48-13-12 28-38 45Z" fill="#29201D"/>
+<path d="M266 192q-13-31 4-56 17-30 52-30 44 0 58 39-27-15-52-8-29 21-62 55Z" fill="#29201D"/>
+<path d="M293 210h5m43 0h5" stroke="#30211C" stroke-width="4" stroke-linecap="round"/>
+<path d="M311 236q9 7 18 0" stroke="#63392C" stroke-width="3" stroke-linecap="round"/>
+<!-- cap -->
+<path d="M242 145l78-40 80 40-80 40-78-40Z" fill="#1D3F2E" stroke="#102C20" stroke-width="2"/>
+<path d="M275 161v25q45 26 91 0v-25" fill="#285D40"/>
+<path d="M399 145v43" stroke="#C69B4C" stroke-width="3" stroke-linecap="round"/>
+<path d="M399 188q-10 8-2 18 8 6 14-2" stroke="#C69B4C" stroke-width="3" stroke-linecap="round"/>
+<circle cx="399" cy="145" r="5" fill="#E6C577"/>
+<!-- arms holding framed certificate -->
+<path d="M220 320q-35 30-22 83 8 29 39 15l68-56-20-30-54 32-11-44Z" fill="#A96D4B"/>
+<path d="M420 320q35 30 22 83-8 29-39 15l-68-56 20-30 54 32 11-44Z" fill="#A96D4B"/>
+<g transform="rotate(-5 321 344)">
+ <rect x="248" y="277" width="146" height="142" rx="5" fill="url(#gold)" stroke="#9E7438" stroke-width="3"/>
+ <rect x="258" y="287" width="126" height="122" rx="2" fill="url(#paper)" stroke="#B38A4B" stroke-width="1.5"/>
+ <path d="M270 300h102" stroke="#C7A768" stroke-width="2"/>
+ <path d="M270 309h102" stroke="#D9C9A7" stroke-width="1.5"/>
+ <text x="321" y="329" text-anchor="middle" font-family="Georgia,serif" font-size="11" font-weight="bold" letter-spacing="1.2" fill="#27583D">CERTIFICATE</text>
+ <text x="321" y="344" text-anchor="middle" font-family="Georgia,serif" font-size="7" letter-spacing=".7" fill="#6E654F">OF ACHIEVEMENT</text>
+ <path d="M278 356h86M286 364h70" stroke="#C9B98F" stroke-width="1.5" stroke-linecap="round"/>
+ <circle cx="321" cy="388" r="11" fill="#D5B56C" stroke="#A77B3C" stroke-width="1.5"/>
+ <path d="M315 388l4 4 8-9" stroke="#fffdf4" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+</g>
+<!-- gold seal and ribbon -->
+<circle cx="454" cy="122" r="31" fill="#FFFCF3" stroke="#C8A65E" stroke-width="2"/>
+<circle cx="454" cy="122" r="23" stroke="#C8A65E" stroke-width="1.5" stroke-dasharray="2 3"/>
+<path d="M444 119l7 7 14-16" stroke="#2C754B" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M444 150l-5 30 15-9 15 9-5-30" fill="#C69B4C"/>
+<!-- small decorative stars -->
+<path d="M185 113l5 12 12 5-12 5-5 12-5-12-12-5 12-5 5-12Z" fill="#D4B46F"/>
+<path d="M478 359l4 9 9 4-9 4-4 9-4-9-9-4 9-4 4-9Z" fill="#D4B46F"/>
 </svg>
