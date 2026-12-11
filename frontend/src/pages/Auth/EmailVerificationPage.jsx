@@ -15,12 +15,7 @@ function formatWait(seconds) {
   return `0:${String(s).padStart(2, '0')}`;
 }
 
-/**
- * EmailVerificationPage — shown after signup when admin has enabled OTP mode.
- * Receives the email in navigation state, prompts user for the 6-digit code,
- * and calls /api/auth/verify-code. On success, saves the returned login token
- * and navigates to /dashboard.
- */
+/** Real email OTP flow styled as the supplied six-cell verification screen. */
 export default function EmailVerificationPage() {
   const navigate = useNavigate();
   const location = useLocation();
@@ -34,13 +29,12 @@ export default function EmailVerificationPage() {
   const [cooldown, setCooldown] = useState(0);
   const [supportEmail, setSupportEmail] = useState('support@learnafrica.com');
   const timerRef = useRef(null);
+  const codeRefs = useRef([]);
 
-  // If someone navigates here directly without an email, send them back to signup
   useEffect(() => {
     if (!email) navigate('/signup', { replace: true });
   }, [email, navigate]);
 
-  // Support address — same value as the site footer.
   useEffect(() => {
     fetch(`${API_BASE}/api/site/footer`)
       .then(r => (r.ok ? r.json() : null))
@@ -48,17 +42,49 @@ export default function EmailVerificationPage() {
       .catch(() => {});
   }, []);
 
-  // Resend countdown ticker.
   useEffect(() => {
     if (cooldown <= 0) return undefined;
     timerRef.current = setInterval(() => setCooldown(c => (c <= 1 ? 0 : c - 1)), 1000);
     return () => clearInterval(timerRef.current);
-  }, [cooldown > 0]);  // eslint-disable-line react-hooks/exhaustive-deps
+  }, [cooldown > 0]);
+
+  const updateDigit = (index, raw) => {
+    const digits = String(raw || '').replace(/\\D/g, '');
+    if (digits.length > 1) {
+      const next = code.split('');
+      digits.slice(0, 6 - index).split('').forEach((digit, offset) => { next[index + offset] = digit; });
+      const value = next.join('').slice(0, 6);
+      setCode(value);
+      codeRefs.current[Math.min(index + digits.length, 5)]?.focus();
+      return;
+    }
+    const next = code.split('');
+    next[index] = digits;
+    const value = next.join('').slice(0, 6);
+    setCode(value);
+    if (digits && index < 5) codeRefs.current[index + 1]?.focus();
+  };
+
+  const handleCodeKeyDown = (index, event) => {
+    if (event.key === 'Backspace' && !code[index] && index > 0) {
+      codeRefs.current[index - 1]?.focus();
+    }
+    if (event.key === 'ArrowLeft' && index > 0) codeRefs.current[index - 1]?.focus();
+    if (event.key === 'ArrowRight' && index < 5) codeRefs.current[index + 1]?.focus();
+  };
+
+  const handlePaste = (event) => {
+    const digits = (event.clipboardData?.getData('text') || '').replace(/\\D/g, '').slice(0, 6);
+    if (!digits) return;
+    event.preventDefault();
+    setCode(digits);
+    codeRefs.current[Math.min(digits.length, 5)]?.focus();
+  };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError(''); setInfo('');
-    const clean = (code || '').replace(/\D/g, '');
+    const clean = (code || '').replace(/\\D/g, '');
     if (clean.length !== 6) {
       setError('Please enter the 6-digit code sent to your email.');
       return;
@@ -79,7 +105,6 @@ export default function EmailVerificationPage() {
       if (!r.ok) {
         setError(data.error || 'Verification failed. Please try again.');
       } else {
-        // Save the token and go to dashboard
         if (data.token) {
           sessionStorage.setItem('auth_token', data.token);
           window.location.href = '/dashboard';
@@ -109,6 +134,8 @@ export default function EmailVerificationPage() {
         setError(data.error || 'Failed to resend code.');
       } else {
         setCooldown(Math.floor(data.resend_cooldown ?? 60));
+        setCode('');
+        codeRefs.current[0]?.focus();
         setInfo('A new code has been sent to your email. The previous code no longer works.');
       }
     } catch (err) {
@@ -119,82 +146,67 @@ export default function EmailVerificationPage() {
   };
 
   return (
-    <AuthCard view="verify" onSwitch={() => navigate('/login')}>
-      <div className="space-y-6">
-        <div className="space-y-2 text-center">
-          <div className="mx-auto h-12 w-12 rounded-full bg-primary/10 flex items-center justify-center">
-            <Mail className="h-6 w-6 text-primary" />
+    <AuthCard view="verify" onSwitch={() => navigate('/signup')}>
+      <div className="w-full space-y-5">
+        <button type="button" onClick={() => navigate('/signup')} aria-label="Back to sign up"
+          className="inline-flex h-8 w-8 -ml-1 items-center justify-center rounded-full text-foreground transition hover:bg-muted">
+          <ArrowRight className="h-5 w-5 rotate-180" />
+        </button>
+
+        <div className="space-y-2">
+          <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[#16A34A] text-white shadow-sm">
+            <Mail className="h-6 w-6" />
           </div>
-          <h1 className="text-2xl font-bold">Verify your email</h1>
-          <p className="text-muted-foreground text-sm">
-            We sent a 6-digit code to <span className="font-semibold text-foreground">{email}</span>.
-            Enter it below to activate your account.
-          </p>
-          <p className="text-xs text-muted-foreground">
-            The code is valid for 15 minutes. Check your spam folder if you don't see it.
+          <h1 className="text-[20px] font-extrabold tracking-tight">Verify Your Email Address</h1>
+          <p className="text-xs leading-relaxed text-muted-foreground">
+            Enter the 6-digit verification code sent to <strong className="text-foreground break-all">{email || 'your registered email address'}</strong>. You can also paste all 6 digits directly.
           </p>
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-4">
-          <div>
-            <label htmlFor="code" className="block text-sm font-semibold mb-1.5">
-              6-digit code
-            </label>
-            <input
-              id="code"
-              type="text"
-              inputMode="numeric"
-              autoComplete="one-time-code"
-              maxLength={6}
-              value={code}
-              onChange={e => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
-              placeholder="000000"
-              className="w-full h-14 px-4 rounded-xl border border-input bg-background text-center text-2xl font-mono tracking-[0.5em] focus:outline-none focus:ring-2 focus:ring-primary"
-              autoFocus
-            />
+          <div className="grid grid-cols-6 gap-2" onPaste={handlePaste}>
+            {Array.from({ length: 6 }, (_, index) => (
+              <input
+                key={index}
+                ref={node => { codeRefs.current[index] = node; }}
+                type="text"
+                inputMode="numeric"
+                autoComplete={index === 0 ? 'one-time-code' : 'off'}
+                maxLength={1}
+                value={code[index] || ''}
+                onChange={event => updateDigit(index, event.target.value)}
+                onKeyDown={event => handleCodeKeyDown(index, event)}
+                aria-label={`Verification digit ${index + 1}`}
+                className={`h-12 min-w-0 rounded-xl border-2 text-center text-base font-extrabold text-foreground outline-none transition focus:border-[#F59E0B] ${code[index] ? 'border-[#16A34A] bg-card' : 'border-border bg-card'}`}
+              />
+            ))}
           </div>
 
-          {error && (
-            <div className="rounded-lg bg-red-500/10 border border-red-500/30 text-red-500 text-sm px-3 py-2">
-              {error}
-            </div>
-          )}
-          {info && (
-            <div className="rounded-lg bg-green-500/10 border border-green-500/30 text-green-500 text-sm px-3 py-2">
-              {info}
-            </div>
-          )}
-
-          <Button type="submit" className="w-full h-12 rounded-xl gap-2" disabled={isLoading || code.length !== 6}>
-            {isLoading ? 'Verifying…' : <>Verify email <ArrowRight className="h-4 w-4" /></>}
-          </Button>
-
-          <div className="text-center pt-2">
-            <button
-              type="button"
-              onClick={handleResend}
-              disabled={resending || cooldown > 0}
-              className="text-sm text-primary hover:underline inline-flex items-center gap-1.5 disabled:opacity-60 disabled:no-underline disabled:cursor-default"
-            >
-              <RefreshCcw className={`h-3.5 w-3.5 ${resending ? 'animate-spin' : ''}`} />
-              {cooldown > 0
-                ? `Resend in ${formatWait(cooldown)}`
-                : (resending ? 'Sending…' : 'Resend code')}
+          <div className="flex items-center justify-between gap-2 text-xs">
+            <span className="font-medium text-muted-foreground">
+              {cooldown > 0 ? `Resend code in ${formatWait(cooldown)}` : 'You can request a new code now'}
+            </span>
+            <button type="button" onClick={handleResend} disabled={resending || cooldown > 0}
+              className="shrink-0 font-bold text-primary hover:underline disabled:cursor-not-allowed disabled:opacity-50">
+              {resending ? 'Sending…' : 'Resend code'}
             </button>
           </div>
 
-          <div className="text-center text-xs text-muted-foreground space-y-2 pt-4 border-t border-border">
-            <p>
-              Need help? Contact support at{' '}
-              <a href={`mailto:${supportEmail}`} className="text-primary hover:underline font-medium inline-flex items-center gap-1">
-                <LifeBuoy className="h-3 w-3" /> {supportEmail}
-              </a>
-            </p>
-            <p>
-              Wrong email? <Link to="/signup" className="text-primary hover:underline">Start over</Link>
-            </p>
-          </div>
+          {error && <div role="alert" className="rounded-xl border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-sm text-rose-600 dark:text-rose-400">{error}</div>}
+          {info && <div role="status" className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-3 py-2 text-sm text-emerald-700 dark:text-emerald-400">{info}</div>}
+
+          <Button type="submit" className="w-full h-12 rounded-xl gap-2" disabled={isLoading || code.replace(/\\D/g, '').length !== 6}>
+            {isLoading ? 'Verifying…' : <>Verify &amp; Activate Account <ArrowRight className="h-4 w-4" /></>}
+          </Button>
         </form>
+
+        <div className="border-t border-border pt-4 text-xs text-muted-foreground">
+          <p className="flex items-center gap-1.5">
+            <LifeBuoy className="h-3.5 w-3.5" /> Need help? Contact support at{' '}
+            <a href={`mailto:${supportEmail}`} className="font-semibold text-primary hover:underline">{supportEmail}</a>
+          </p>
+          <p className="mt-2">Wrong email? <Link to="/signup" className="font-semibold text-primary hover:underline">Start over</Link></p>
+        </div>
       </div>
     </AuthCard>
   );
