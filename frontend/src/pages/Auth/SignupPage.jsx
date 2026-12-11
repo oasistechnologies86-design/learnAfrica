@@ -275,10 +275,13 @@ export function SignupPage() {
     return (
       <AuthCard view="choose" onSwitch={() => navigate('/login')}>
         <div className="w-full space-y-4">
-          <button type="button" onClick={() => navigate('/login')} aria-label="Back to sign in"
-            className="inline-flex h-8 w-8 -ml-1.5 items-center justify-center rounded-full text-foreground transition hover:bg-muted">
-            <ArrowLeft className="h-5 w-5" />
-          </button>
+          <div className="flex items-center gap-2">
+            <button type="button" onClick={() => navigate('/login')} aria-label="Back to sign in"
+              className="inline-flex h-8 w-8 -ml-1.5 items-center justify-center rounded-full text-foreground transition hover:bg-muted">
+              <ArrowLeft className="h-5 w-5" />
+            </button>
+            <AuthThemeToggle />
+          </div>
 
           <div className="space-y-1">
             <h1 className="text-[20px] font-extrabold tracking-tight">Get Started with LearnAfrica</h1>
