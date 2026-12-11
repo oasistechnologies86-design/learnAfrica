@@ -7,6 +7,7 @@ import { Field } from '@/components/auth/Field'
 import { PhoneField } from '@/components/common/PhoneField'
 import { useAuth } from '@/context/AuthContext'
 import { isValidIntlPhone } from '@/lib/payoutDetails'
+import { fetchFooterConfig } from '@/lib/footerConfig'
 import { API_BASE } from '@/lib/api'
 import { cn } from '@/lib/utils'
 import { InstructorProfileFields } from '@/components/instructor/InstructorProfileFields'
@@ -67,6 +68,8 @@ export function SignupPage() {
   const [requirements, setRequirements] = useState(null)
   const [regInfo, setRegInfo] = useState(null)
   const [modal, setModal] = useState(null) // 'terms' | 'privacy' | 'cookies' | null
+  const [supportOpen, setSupportOpen] = useState(false)
+  const [supportContact, setSupportContact] = useState(null)
   const { signup } = useAuth()
   const navigate = useNavigate()
   const location = useLocation()
@@ -75,6 +78,12 @@ export function SignupPage() {
   useEffect(() => {
     if (location.state?.showAuthSuccess) setSuccess(true)
   }, [location.state])
+
+  useEffect(() => {
+    let active = true
+    fetchFooterConfig().then(config => { if (active) setSupportContact(config) })
+    return () => { active = false }
+  }, [])
 
   // Deep link: /signup?type=instructor|student preselects the account type.
   useEffect(() => {
@@ -289,9 +298,9 @@ export function SignupPage() {
       <AuthCard view="choose" onSwitch={() => navigate('/login')}>
         <div className="w-full space-y-4">
           <div className="flex items-center gap-2">
-            <button type="button" onClick={() => navigate('/login')} aria-label="Back to sign in"
-              className="inline-flex h-8 w-8 -ml-1.5 items-center justify-center rounded-full text-foreground transition hover:bg-muted">
-              <ArrowLeft className="h-5 w-5" />
+            <button type="button" onClick={() => window.history.state?.idx > 0 ? navigate(-1) : navigate('/')} aria-label="Back to LearnAfrica"
+              className="inline-flex h-10 w-10 -ml-1.5 items-center justify-center rounded-full text-foreground transition hover:bg-muted">
+              <ArrowLeft className="h-6 w-6" />
             </button>
           </div>
 
@@ -832,6 +841,25 @@ export function SignupPage() {
       onSwitch={() => navigate('/login')}
     >
       {form}
+      <div className="mt-4 border-t border-border/70 pt-3 text-center">
+        <button type="button" onClick={() => setSupportOpen(true)} className="text-xs font-semibold text-primary underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded-sm">
+          Need Help?
+        </button>
+      </div>
+      {supportOpen && (
+        <div className="fixed inset-0 z-[11000] flex items-center justify-center bg-black/55 p-4" onMouseDown={event => { if (event.target === event.currentTarget) setSupportOpen(false) }}>
+          <section role="dialog" aria-modal="true" aria-labelledby="signup-support-title" className="w-full max-w-xs rounded-2xl border border-primary/30 bg-card p-5 text-card-foreground shadow-2xl">
+            <div className="mb-3 flex items-center justify-between gap-3">
+              <h2 id="signup-support-title" className="text-base font-bold">LearnAfrica Support</h2>
+              <button type="button" onClick={() => setSupportOpen(false)} aria-label="Close support" className="rounded-full p-1.5 text-muted-foreground hover:bg-muted"><X className="h-4 w-4" /></button>
+            </div>
+            <p className="mb-3 text-xs text-muted-foreground">Contact our team if you need help creating your account.</p>
+            {supportContact?.email && <a href={`mailto:${supportContact.email}`} className="mb-2 block break-all rounded-lg border border-border p-3 text-sm font-medium text-primary hover:bg-primary/5">{supportContact.email}</a>}
+            {supportContact?.phone && <a href={`tel:${String(supportContact.phone).replace(/\\s+/g, '')}`} className="block rounded-lg border border-border p-3 text-sm font-medium text-primary hover:bg-primary/5">{supportContact.phone}</a>}
+            {!supportContact && <p className="text-xs text-muted-foreground">Loading support contacts…</p>}
+          </section>
+        </div>
+      )}
     </AuthCard>
   )
 }
