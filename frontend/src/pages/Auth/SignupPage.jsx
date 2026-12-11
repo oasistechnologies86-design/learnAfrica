@@ -855,7 +855,7 @@ export function SignupPage() {
             </div>
             <p className="mb-3 text-xs text-muted-foreground">Contact our team if you need help creating your account.</p>
             {supportContact?.email && <a href={`mailto:${supportContact.email}`} className="mb-2 block break-all rounded-lg border border-border p-3 text-sm font-medium text-primary hover:bg-primary/5">{supportContact.email}</a>}
-            {supportContact?.phone && <a href={`tel:${String(supportContact.phone).replace(/\\s+/g, '')}`} className="block rounded-lg border border-border p-3 text-sm font-medium text-primary hover:bg-primary/5">{supportContact.phone}</a>}
+            {supportContact?.phone && <a href={`tel:${String(supportContact.phone).replace(/\s+/g, '')}`} className="block rounded-lg border border-border p-3 text-sm font-medium text-primary hover:bg-primary/5">{supportContact.phone}</a>}
             {!supportContact && <p className="text-xs text-muted-foreground">Loading support contacts…</p>}
           </section>
         </div>
