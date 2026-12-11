@@ -118,11 +118,15 @@ export function ForgotPasswordPage() {
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
-        // An unknown account is a clear, non-retryable result. Keep the user on
-        // this form and explain that no reset can be started for this address.
+        // Do not disclose whether an email address has an account. Match the
+        // same confirmation state shown for a valid address; the server remains
+        // responsible for deciding whether any recovery message can be sent.
         if (data.code === 'account_not_found') {
-          setSent(false);
-          setError(data.error || "We couldn't find an account with that email address. Please check the email and try again.");
+          setMessage('If an account exists for this email address, recovery instructions will be sent or made available according to the account recovery settings.');
+          setLastResult(mode === 'manual' ? 'manual_review' : 'sent');
+          startCooldown(60);
+          setSent(true);
+          setModalOpen(false);
           return;
         }
         // Rate-limited (or cooldown): show how long to wait, don't fake success.
