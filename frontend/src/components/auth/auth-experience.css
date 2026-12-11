@@ -2,6 +2,12 @@
 
 /* LearnAfrica auth suite — production implementation of the supplied HTML layout. */
 .la-auth-shell {
+  --auth-illustration-shadow: #e2e8f0;
+  --auth-card-outer: #16a34a;
+  --auth-card-inner: #22c55e;
+  --auth-avatar-bg: #dcfce7;
+  --auth-dark-accent: #0f172a;
+  --auth-instructor-board: #166534;
   isolation: isolate;
   min-height: 100svh;
   color: #0f172a;
@@ -10,6 +16,12 @@
   -webkit-tap-highlight-color: transparent;
 }
 .dark .la-auth-shell {
+  --auth-illustration-shadow: #1e293b;
+  --auth-card-outer: #15803d;
+  --auth-card-inner: #16a34a;
+  --auth-avatar-bg: #bbf7d0;
+  --auth-dark-accent: #020617;
+  --auth-instructor-board: #14532d;
   color: #f8fafc;
   background: radial-gradient(circle at top left, #052e16 0%, #020617 50%, #0f172a 100%);
 }
