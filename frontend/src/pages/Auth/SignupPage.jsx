@@ -2,7 +2,7 @@ import { useState, useMemo, useEffect, useRef } from 'react'
 import { createPortal } from 'react-dom'
 import { Link, useNavigate, useSearchParams, useLocation } from 'react-router-dom'
 import { Eye, EyeOff, GraduationCap, X, Check, BookOpen, ArrowRight, ArrowLeft, IdCard, CreditCard } from 'lucide-react'
-import { AuthCard, StudentIllustration, InstructorIllustration } from '@/components/auth/AuthCard'
+import { AuthCard, AuthThemeToggle, StudentIllustration, InstructorIllustration } from '@/components/auth/AuthCard'
 import { Field } from '@/components/auth/Field'
 import { PhoneField } from '@/components/common/PhoneField'
 import { useAuth } from '@/context/AuthContext'
@@ -275,10 +275,13 @@ export function SignupPage() {
     return (
       <AuthCard view="choose" onSwitch={() => navigate('/login')}>
         <div className="w-full space-y-4">
-          <button type="button" onClick={() => navigate('/login')} aria-label="Back to sign in"
-            className="inline-flex h-8 w-8 -ml-1.5 items-center justify-center rounded-full text-foreground transition hover:bg-muted">
-            <ArrowLeft className="h-5 w-5" />
-          </button>
+          <div className="flex items-center gap-2">
+            <button type="button" onClick={() => navigate('/login')} aria-label="Back to sign in"
+              className="inline-flex h-8 w-8 -ml-1.5 items-center justify-center rounded-full text-foreground transition hover:bg-muted">
+              <ArrowLeft className="h-5 w-5" />
+            </button>
+            <AuthThemeToggle />
+          </div>
 
           <div className="space-y-1">
             <h1 className="text-[20px] font-extrabold tracking-tight">Get Started with LearnAfrica</h1>
@@ -405,11 +408,14 @@ export function SignupPage() {
   const form = (
     <div className="w-full space-y-5">
       <div className="flex items-center justify-between gap-3 border-b border-border/70 pb-3">
-        <button type="button" onClick={() => { setRoleChoice(null); setSelectedRole(null); }}
-          aria-label="Back to account type selection"
-          className="inline-flex h-9 w-9 items-center justify-center rounded-full text-foreground transition hover:bg-muted">
-          <ArrowLeft className="h-5 w-5" />
-        </button>
+        <div className="flex items-center gap-2">
+          <button type="button" onClick={() => { setRoleChoice(null); setSelectedRole(null); }}
+            aria-label="Back to account type selection"
+            className="inline-flex h-9 w-9 items-center justify-center rounded-full text-foreground transition hover:bg-muted">
+            <ArrowLeft className="h-5 w-5" />
+          </button>
+          <AuthThemeToggle />
+        </div>
         <span className={cn(
           'rounded-full px-2.5 py-1 text-[10px] font-extrabold tracking-wide',
           isInstructorFlow ? 'bg-amber-500/15 text-amber-700 dark:text-amber-400' : 'bg-primary/10 text-primary'
