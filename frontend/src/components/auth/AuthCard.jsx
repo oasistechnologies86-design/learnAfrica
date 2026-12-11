@@ -118,9 +118,11 @@ export function AuthCard({ children, view = 'login', onSwitch }) {
           </aside>
           <div className="la-auth-form-panel min-w-0">
             <div className="la-auth-form-content">
-              <div className="la-auth-mobile-illustration" aria-hidden="true">
-                {copy.instructor ? <InstructorIllustration className="la-auth-illustration" /> : <StudentIllustration className="la-auth-illustration" />}
-              </div>
+              {['login', 'signup', 'choose', 'instructor-signup', 'instructor', 'profile'].includes(view) && (
+                <div className="la-auth-mobile-illustration" aria-hidden="true">
+                  {copy.instructor ? <InstructorIllustration className="la-auth-illustration" /> : <StudentIllustration className="la-auth-illustration" />}
+                </div>
+              )}
               {children}
             </div>
           </div>
