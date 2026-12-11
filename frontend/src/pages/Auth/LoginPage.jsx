@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
-import { Eye, EyeOff, Mail, Lock } from 'lucide-react';
-import { AuthCard } from '@/components/auth/AuthCard';
+import { Eye, EyeOff, Mail, Lock, ArrowLeft } from 'lucide-react';
+import { AuthCard, StudentIllustration } from '@/components/auth/AuthCard';
 import { Field } from '@/components/auth/Field';
 import { SocialButtons } from '@/components/auth/SocialButtons';
 import { useAuth } from '@/context/AuthContext';
@@ -132,20 +132,29 @@ export function LoginPage() {
 
   const form = (
     <div className="w-full space-y-6">
-      {/* Brand lockup (desktop shows it here; the phone card shows its own) */}
-      <div className="hidden items-center gap-2 lg:flex">
-        <span className="flex h-9 w-9 items-center justify-center rounded-[10px] bg-primary text-primary-foreground">
-          <Lock className="h-4 w-4" />
-        </span>
-        <span className="text-lg font-bold">
-          Learn<span className="text-primary">Africa</span>
-        </span>
+      <div className="mb-1 flex items-center justify-start">
+        <button
+          type="button"
+          onClick={() => navigate('/signup')}
+          aria-label="Back to account options"
+          title="Back to account options"
+          className="inline-flex h-9 w-9 -ml-1 items-center justify-center rounded-full text-foreground transition-colors hover:bg-muted"
+        >
+          <ArrowLeft className="h-5 w-5" />
+        </button>
       </div>
 
-      <div className="space-y-1.5">
-        <p className="text-[11px] font-bold uppercase tracking-[0.22em] text-primary">Your workspace awaits</p>
-        <h1 className="text-3xl font-bold tracking-tight text-foreground">Welcome back</h1>
-        <p className="text-sm text-muted-foreground">Sign in to continue to your account.</p>
+      <h1 className="text-center text-[20px] font-extrabold leading-snug tracking-tight text-foreground">
+        Welcome back to<br />LearnAfrica
+      </h1>
+
+      <div className="flex w-full justify-center">
+        <StudentIllustration className="h-auto w-full max-w-[210px]" />
+      </div>
+
+      <div className="space-y-1">
+        <p className="text-[11px] font-bold text-foreground">Sign In Credentials</p>
+        <p className="text-xs text-muted-foreground">Enter your account details to continue.</p>
       </div>
 
       <form ref={formRef} onSubmit={handleSubmit} className="space-y-4" noValidate>
