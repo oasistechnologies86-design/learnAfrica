@@ -1657,8 +1657,9 @@ button:disabled,
 /* The application header intentionally uses the opposite surface palette from
    the page. Keep theme-aware controls inside it on that same inverted surface. */
 .la-inverted-header {
-  --background: oklch(0.30 0.13 145);
-  --foreground: oklch(0.98 0.008 145);
+  /* The header must use the same brand token as the rest of LearnAfrica. */
+  --background: var(--primary);
+  --foreground: var(--primary-foreground);
   --card: oklch(0.35 0.13 145);
   --card-foreground: oklch(0.98 0.008 145);
   --popover: oklch(0.35 0.13 145);
@@ -1673,8 +1674,9 @@ button:disabled,
 }
 
 .dark .la-inverted-header {
-  --background: oklch(0.94 0.025 145);
-  --foreground: oklch(0.20 0.045 145);
+  /* Keep the brand-green header in dark mode too; only its inner surfaces invert. */
+  --background: var(--primary);
+  --foreground: var(--primary-foreground);
   --card: oklch(0.98 0.012 145);
   --card-foreground: oklch(0.20 0.045 145);
   --popover: oklch(0.98 0.012 145);
