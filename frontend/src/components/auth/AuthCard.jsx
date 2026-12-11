@@ -2,12 +2,11 @@ import Navbar from '@/components/layout/Navbar';
 import './auth-experience.css';
 
 /**
- * Shared production shell for the authentication suite.
- *
- * The uploaded HTML is the visual source of truth: a quiet page canvas,
- * floating back/theme controls, and one centered authentication surface.
- * The HTML's screen switcher and desktop preview navigation are intentionally
- * not included here; real React routes and their real handlers own navigation.
+ * Shared LearnAfrica authentication frame.
+ * Layout follows the supplied authentication HTML: a centered auth surface,
+ * the existing top-left Back control and top-right theme toggle, and the
+ * desktop LearnAfrica identity panel. Demo-only screen navigation and
+ * viewport controls from the HTML are intentionally not rendered.
  */
 export function StudentIllustration({ className = 'h-auto w-full max-w-[210px]' }) {
   return (
@@ -62,13 +61,39 @@ export function InstructorIllustration({ className = 'h-auto w-full max-w-[180px
   );
 }
 
+function LearnAfricaBrandPanel() {
+  return (
+    <aside className="la-auth-brand-panel" aria-label="LearnAfrica account security">
+      <div className="flex items-center gap-2.5">
+        <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#16A34A] text-white shadow-sm">
+          <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2.4" aria-hidden="true">
+            <path d="M22 10v6M2 10l10-5 10 5-10 5z" />
+            <path d="M6 12v5c3 3 9 3 12 0v-5" />
+          </svg>
+        </span>
+        <span>
+          <strong className="block text-sm font-extrabold leading-none">LearnAfrica</strong>
+          <span className="mt-1 block text-[10px] font-bold text-[#F59E0B]">Official Auth &amp; Onboarding</span>
+        </span>
+      </div>
+      <div className="la-auth-brand-security">
+        <p className="text-xs font-extrabold text-white">LearnAfrica Security</p>
+        <p className="mt-1 text-[11px] leading-relaxed text-slate-300">
+          Secure account access, verified email, protected personal information and a clear instructor application process.
+        </p>
+      </div>
+    </aside>
+  );
+}
+
 export function AuthCard({ children }) {
   return (
     <main className="la-auth-shell relative isolate flex min-h-screen flex-col overflow-x-clip">
       <div aria-hidden="true" className="la-auth-atmosphere" />
       <Navbar authMode />
       <div className="la-auth-stage-wrap relative z-10 mx-auto flex w-full flex-1 items-start justify-center px-3 pb-8 pt-3 sm:px-5 sm:pt-5">
-        <section aria-label="LearnAfrica account access" className="la-auth-stage w-full">
+        <section aria-label="LearnAfrica account access" className="la-auth-stage">
+          <LearnAfricaBrandPanel />
           <div className="la-auth-form-panel">
             <div className="la-auth-form-content">
               {children}
