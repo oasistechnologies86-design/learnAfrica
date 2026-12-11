@@ -408,11 +408,14 @@ export function SignupPage() {
   const form = (
     <div className="w-full space-y-5">
       <div className="flex items-center justify-between gap-3 border-b border-border/70 pb-3">
-        <button type="button" onClick={() => { setRoleChoice(null); setSelectedRole(null); }}
-          aria-label="Back to account type selection"
-          className="inline-flex h-9 w-9 items-center justify-center rounded-full text-foreground transition hover:bg-muted">
-          <ArrowLeft className="h-5 w-5" />
-        </button>
+        <div className="flex items-center gap-2">
+          <button type="button" onClick={() => { setRoleChoice(null); setSelectedRole(null); }}
+            aria-label="Back to account type selection"
+            className="inline-flex h-9 w-9 items-center justify-center rounded-full text-foreground transition hover:bg-muted">
+            <ArrowLeft className="h-5 w-5" />
+          </button>
+          <AuthThemeToggle />
+        </div>
         <span className={cn(
           'rounded-full px-2.5 py-1 text-[10px] font-extrabold tracking-wide',
           isInstructorFlow ? 'bg-amber-500/15 text-amber-700 dark:text-amber-400' : 'bg-primary/10 text-primary'
