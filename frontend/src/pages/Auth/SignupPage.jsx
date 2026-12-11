@@ -326,6 +326,14 @@ export function SignupPage() {
                       : 'hover:bg-muted/20'
                   )}
                 >
+                  <span className="la-role-card-art mb-2 flex w-full items-center justify-between gap-3">
+                    {isInstructor
+                      ? <InstructorIllustration className="h-auto w-[132px] shrink-0" />
+                      : <StudentIllustration className="h-auto w-[132px] shrink-0" />}
+                    <span className="rounded-full bg-white/15 px-3 py-1 text-[10px] font-extrabold text-white">
+                      {isInstructor ? (regInfo?.is_free ? 'FREE PROMO' : regInfo?.fee ? 'ONE-TIME FEE' : 'INSTRUCTOR') : 'ALWAYS FREE'}
+                    </span>
+                  </span>
                   <span className="mb-1.5 flex h-9 w-9 items-center justify-center rounded-xl bg-primary/10 text-primary ring-1 ring-primary/15 transition-transform duration-200 group-hover:scale-105 sm:mb-3 sm:h-12 sm:w-12">
                     <Icon className="h-4 w-4 sm:h-6 sm:w-6" strokeWidth={1.9} />
                   </span>
