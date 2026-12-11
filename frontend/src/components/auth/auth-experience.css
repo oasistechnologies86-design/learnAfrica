@@ -542,3 +542,19 @@
   .la-auth-form-panel { overflow: visible; }
   .la-auth-form-content { justify-content: flex-start; }
 }
+
+/* Theme-aware illustration palette copied from the supplied authentication HTML. */
+.la-auth-shell {
+  --auth-student-outer: #16a34a;
+  --auth-student-inner: #22c55e;
+  --auth-student-avatar: #dcfce7;
+  --auth-dark-accent: #0f172a;
+  --auth-instructor-board: #166534;
+}
+.dark .la-auth-shell {
+  --auth-student-outer: #15803d;
+  --auth-student-inner: #16a34a;
+  --auth-student-avatar: #bbf7d0;
+  --auth-dark-accent: #020617;
+  --auth-instructor-board: #14532d;
+}
