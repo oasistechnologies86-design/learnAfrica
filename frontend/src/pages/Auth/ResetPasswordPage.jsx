@@ -71,7 +71,7 @@ export function ResetPasswordPage() {
   const submit = async (e) => {
     e.preventDefault();
     setError('');
-    if (password.length < 8) { setError('Password must be at least 8 characters.'); return; }
+    if (!RESET_RULES.every(rule => rule.test(password))) { setError('Password does not meet all requirements.'); return; }
     if (password !== confirm) { setError('Passwords do not match.'); return; }
     setBusy(true);
     try {
