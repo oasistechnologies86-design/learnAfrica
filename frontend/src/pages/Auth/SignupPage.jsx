@@ -2,7 +2,7 @@ import { useState, useMemo, useEffect, useRef } from 'react'
 import { createPortal } from 'react-dom'
 import { Link, useNavigate, useSearchParams, useLocation } from 'react-router-dom'
 import { Eye, EyeOff, GraduationCap, X, Check, BookOpen, ArrowRight, ArrowLeft, IdCard, CreditCard } from 'lucide-react'
-import { AuthCard, AuthThemeToggle, StudentIllustration, InstructorIllustration } from '@/components/auth/AuthCard'
+import { AuthCard, StudentIllustration, InstructorIllustration } from '@/components/auth/AuthCard'
 import { Field } from '@/components/auth/Field'
 import { PhoneField } from '@/components/common/PhoneField'
 import { useAuth } from '@/context/AuthContext'
@@ -280,7 +280,6 @@ export function SignupPage() {
               className="inline-flex h-8 w-8 -ml-1.5 items-center justify-center rounded-full text-foreground transition hover:bg-muted">
               <ArrowLeft className="h-5 w-5" />
             </button>
-            <AuthThemeToggle />
           </div>
 
           <div className="space-y-1">
