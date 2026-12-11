@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef } from 'react';
+import { createPortal } from 'react-dom';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
-import { Eye, EyeOff, ArrowLeft, LifeBuoy } from 'lucide-react';
+import { Eye, EyeOff, ArrowLeft, LifeBuoy, Mail, Phone, X } from 'lucide-react';
 import { AuthCard, StudentIllustration } from '@/components/auth/AuthCard';
 import { Field } from '@/components/auth/Field';
 import { SocialButtons } from '@/components/auth/SocialButtons';
@@ -234,19 +235,32 @@ export function LoginPage() {
               className="inline-flex items-center gap-1.5 rounded-full bg-primary/10 px-2.5 py-1 text-[10px] font-bold text-primary transition hover:bg-primary/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
               <LifeBuoy className="h-3.5 w-3.5" /> Need Help?
             </button>
-            {supportOpen && (
-              <section id="login-support-panel" role="region" aria-label="LearnAfrica support"
-                className="absolute right-0 top-full z-30 mt-2 w-[min(19rem,calc(100vw-2.5rem))] rounded-xl border border-primary/25 bg-card p-3 text-left text-card-foreground shadow-xl">
-                <div className="mb-2 flex items-center justify-between gap-2">
-                  <h2 className="text-xs font-extrabold">LearnAfrica Support</h2>
-                  <button type="button" onClick={() => setSupportOpen(false)} aria-label="Close support panel"
-                    className="rounded-full p-1 text-muted-foreground hover:bg-muted"><span aria-hidden="true">×</span></button>
-                </div>
-                <p className="mb-2 text-[11px] leading-relaxed text-muted-foreground">Contact our team if you need help signing in.</p>
-                {supportContact?.email && <a href={`mailto:${supportContact.email}`} className="mb-2 block break-all rounded-lg border border-border px-3 py-2 text-xs font-semibold text-primary hover:bg-primary/5">{supportContact.email}</a>}
-                {supportContact?.phone && <a href={`tel:${String(supportContact.phone).replace(/\s+/g, '')}`} className="block rounded-lg border border-border px-3 py-2 text-xs font-semibold text-primary hover:bg-primary/5">{supportContact.phone}</a>}
-                {!supportContact && <p className="text-[11px] text-muted-foreground">Loading support contacts…</p>}
-              </section>
+            {supportOpen && createPortal(
+              <div className="fixed inset-0 z-[10050] grid place-items-center bg-slate-950/50 px-4 py-6 backdrop-blur-[3px]"
+                onMouseDown={(event) => { if (event.target === event.currentTarget) setSupportOpen(false); }}>
+                <section id="login-support-panel" role="dialog" aria-modal="true" aria-labelledby="login-support-title"
+                  className="relative w-full max-w-sm rounded-2xl border border-border bg-card p-5 text-card-foreground shadow-2xl">
+                  <button type="button" onClick={() => setSupportOpen(false)} aria-label="Close support window"
+                    className="absolute right-3 top-3 inline-flex h-8 w-8 items-center justify-center rounded-full text-muted-foreground transition hover:bg-muted">
+                    <X className="h-4 w-4" />
+                  </button>
+                  <div className="mb-3 flex h-11 w-11 items-center justify-center rounded-full bg-primary/10 text-primary"><LifeBuoy className="h-5 w-5" /></div>
+                  <h2 id="login-support-title" className="text-base font-extrabold">LearnAfrica Support</h2>
+                  <p className="mt-1 mb-4 text-xs leading-relaxed text-muted-foreground">Need help signing in? Contact our support team using either option below.</p>
+                  <div className="space-y-2">
+                    {supportContact?.email && <a href={`mailto:${supportContact.email}`} className="flex min-w-0 items-center gap-3 rounded-xl border border-border bg-background px-3 py-3 transition hover:border-primary/40 hover:bg-primary/5">
+                      <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary"><Mail className="h-4 w-4" /></span>
+                      <span className="min-w-0"><span className="block text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">Email us</span><span className="block break-all text-sm font-semibold text-foreground">{supportContact.email}</span></span>
+                    </a>}
+                    {supportContact?.phone && <a href={`tel:${String(supportContact.phone).replace(/\s+/g, '')}`} className="flex min-w-0 items-center gap-3 rounded-xl border border-border bg-background px-3 py-3 transition hover:border-primary/40 hover:bg-primary/5">
+                      <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary"><Phone className="h-4 w-4" /></span>
+                      <span className="min-w-0"><span className="block text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">Call us</span><span className="block text-sm font-semibold text-foreground">{supportContact.phone}</span></span>
+                    </a>}
+                    {!supportContact && <p className="rounded-xl bg-muted/50 px-3 py-4 text-center text-xs text-muted-foreground">Loading support contacts…</p>}
+                    {supportContact && !supportContact.email && !supportContact.phone && <p className="rounded-xl bg-muted/50 px-3 py-4 text-center text-xs text-muted-foreground">Support contact details are currently unavailable.</p>}
+                  </div>
+                </section>
+              </div>, document.body
             )}
           </div>
         </div>
