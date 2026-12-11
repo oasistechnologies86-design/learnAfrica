@@ -79,10 +79,10 @@ export function InstructorProfileFields({
     normalizeIdNumber(country, idType, idConfirm) !== normalizeIdNumber(country, idType, idNumber)
 
   return (
-    <div className="space-y-5">
+    <div className={authTemplate ? "space-y-4" : "space-y-5"}>
       {/* ── Country ── */}
       <div className={fieldGap}>
-        <Label htmlFor="country" required>Country</Label>
+        <Label htmlFor="country" required className={authTemplate ? "text-[11px] font-bold" : undefined}>Country</Label>
         <div className="relative">
           {!authTemplate && <Globe className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />}
           <BrandedSelect
@@ -93,7 +93,7 @@ export function InstructorProfileFields({
             onChange={(e) => onChange({ country: e.target.value, id_type: '', id_number: '',
                                          region: '', city: '', postal_code: '', digital_address: '' })}
             aria-invalid={errors.country ? true : undefined}
-            className={cn(selectClass, iconPad, lockIdentity && 'opacity-70 cursor-not-allowed',
+            className={cn(selectClass, authTemplate && 'h-11 rounded-xl text-xs', iconPad, lockIdentity && 'opacity-70 cursor-not-allowed',
               errors.country && 'border-destructive focus-visible:ring-destructive')}
           >
             <option value="">Select your country…</option>
@@ -102,9 +102,9 @@ export function InstructorProfileFields({
             ))}
           </BrandedSelect>
         </div>
-        {lockIdentity
+        {!authTemplate && (lockIdentity
           ? <Hint>Country is locked after you submit. Contact support if it needs changing.</Hint>
-          : <Hint>Pick the country on your identity document.</Hint>}
+          : <Hint>Pick the country on your identity document.</Hint>)}
         <FieldError>{errors.country}</FieldError>
       </div>
 
@@ -112,7 +112,7 @@ export function InstructorProfileFields({
       {country && (
         <>
           <div className={fieldGap}>
-            <Label htmlFor="id_type" required>Identification type</Label>
+            <Label htmlFor="id_type" required className={authTemplate ? "text-[11px] font-bold" : undefined}>Identification type</Label>
             <div className="relative">
               {!authTemplate && <IdCard className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />}
               <BrandedSelect
@@ -122,7 +122,7 @@ export function InstructorProfileFields({
                 disabled={lockIdentity}
                 onChange={(e) => onChange({ id_type: e.target.value, id_number: '' })}
                 aria-invalid={errors.id_type ? true : undefined}
-                className={cn(selectClass, iconPad, lockIdentity && 'opacity-70 cursor-not-allowed',
+                className={cn(selectClass, authTemplate && 'h-11 rounded-xl text-xs', iconPad, lockIdentity && 'opacity-70 cursor-not-allowed',
                   errors.id_type && 'border-destructive focus-visible:ring-destructive')}
               >
                 <option value="">Choose a document…</option>
@@ -135,7 +135,7 @@ export function InstructorProfileFields({
           {idType && (
             <>
               <div className={fieldGap}>
-                <Label htmlFor="id_number" required>Identification number</Label>
+                <Label htmlFor="id_number" required className={authTemplate ? "text-[11px] font-bold" : undefined}>Identification number</Label>
                 <div className="relative">
                   {!authTemplate && <IdCard className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />}
                   <Input
@@ -150,7 +150,7 @@ export function InstructorProfileFields({
                     }}
                     placeholder={country === 'GH' && idType === 'ghana_card' ? 'GHA-123456789-0' : 'Enter the number on the document'}
                     invalid={!!errors.id_number}
-                    className={cn(iconPad, lockIdentity && 'opacity-70 cursor-not-allowed')}
+                    className={cn(iconPad, authTemplate && 'h-11 rounded-xl text-xs', lockIdentity && 'opacity-70 cursor-not-allowed')}
                   />
                 </div>
                 <FieldError>{errors.id_number}</FieldError>
@@ -158,7 +158,7 @@ export function InstructorProfileFields({
 
               {!lockIdentity && (
                 <div className={fieldGap}>
-                  <Label htmlFor="id_confirm" required>Re-enter identification number</Label>
+                  <Label htmlFor="id_confirm" required className={authTemplate ? "text-[11px] font-bold" : undefined}>Re-enter identification number</Label>
                   <div className="relative">
                     {!authTemplate && <Check className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />}
                     <Input
@@ -167,12 +167,12 @@ export function InstructorProfileFields({
                       value={idConfirm}
                       onChange={(e) => setIdConfirm(e.target.value)}
                       placeholder="Type it again to confirm"
-                      className={cn('pl-10', idMismatch && 'border-destructive focus-visible:ring-destructive')}
+                      className={cn(iconPad, authTemplate && 'h-11 rounded-xl text-xs', idMismatch && 'border-destructive focus-visible:ring-destructive')}
                     />
                   </div>
                   {idMismatch
                     ? <p className="text-sm text-destructive">The two numbers do not match. Please check and re-enter.</p>
-                    : <Hint>Please double-check this number. It is locked after you submit and cannot be edited by you.</Hint>}
+                    : (!authTemplate && <Hint>Please double-check this number. It is locked after you submit and cannot be edited by you.</Hint>)}
                 </div>
               )}
 
@@ -196,7 +196,7 @@ export function InstructorProfileFields({
           {/* ── Location ── */}
           <div className="grid gap-4 sm:grid-cols-2">
             <div className={fieldGap}>
-              <Label htmlFor="region">{hasSubdivisions ? 'State / region' : 'Region (optional)'}</Label>
+              <Label htmlFor="region" className={authTemplate ? "text-[11px] font-bold" : undefined}>{hasSubdivisions ? 'State / region' : 'Region (optional)'}</Label>
               {hasSubdivisions ? (
                 <BrandedSelect
                   id="region"
@@ -214,21 +214,21 @@ export function InstructorProfileFields({
                   invalid={!!errors.region}
                   placeholder="Type your region" />
               )}
-              {!hasSubdivisions && <Hint>We do not have a verified list for this country, so please type it.</Hint>}
+              {!authTemplate && !hasSubdivisions && <Hint>We do not have a verified list for this country, so please type it.</Hint>}
             </div>
             <div className={fieldGap}>
-              <Label htmlFor="city" required>City / locality</Label>
+              <Label htmlFor="city" required className={authTemplate ? "text-[11px] font-bold" : undefined}>City / locality</Label>
               <div className="relative">
                 {!authTemplate && <Building2 className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />}
                 <Input id="city" required value={value.city || ''}
                   onChange={(e) => onChange({ city: e.target.value })}
                   invalid={!!errors.city}
-                  placeholder="Type your city or town" className={iconPad} />
+                  placeholder="Type your city or town" className={cn(iconPad, authTemplate && 'h-11 rounded-xl text-xs')} />
               </div>
               <FieldError>{errors.city}</FieldError>
             </div>
             <div className={fieldGap}>
-              <Label htmlFor="postal_code" required={postalRequired}>
+              <Label htmlFor="postal_code" required={postalRequired} className={authTemplate ? "text-[11px] font-bold" : undefined}>
                 Postal code{postalRequired ? '' : ' (optional)'}
               </Label>
               <Input id="postal_code" value={value.postal_code || ''}
@@ -241,21 +241,21 @@ export function InstructorProfileFields({
 
           {digital && (
             <div className={fieldGap}>
-              <Label htmlFor="digital_address" required>{digital.label}</Label>
+              <Label htmlFor="digital_address" required className={authTemplate ? "text-[11px] font-bold" : undefined}>{digital.label}</Label>
               <div className="relative">
                 {!authTemplate && <MapPin className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />}
                 <Input id="digital_address" required={country === 'GH'} value={value.digital_address || ''}
                   onChange={(e) => onChange({ digital_address: e.target.value })}
                   invalid={!!errors.digital_address}
-                  placeholder={digital.placeholder} className={iconPad} />
+                  placeholder={digital.placeholder} className={cn(iconPad, authTemplate && 'h-11 rounded-xl text-xs')} />
               </div>
-              <Hint>Enter your own digital address for this location.</Hint>
+              {!authTemplate && <Hint>Enter your own digital address for this location.</Hint>}
             </div>
           )}
 
           {showPhone && (
             <div className={fieldGap}>
-              <Label htmlFor="phone" required>Phone number</Label>
+              <Label htmlFor="phone" required className={authTemplate ? "text-[11px] font-bold" : undefined}>Phone number</Label>
               <PhoneField id="phone" required value={value.phone || ''}
                 onChange={(e) => onChange({ phone: e.target.value })}
                 error={errors.phone}
