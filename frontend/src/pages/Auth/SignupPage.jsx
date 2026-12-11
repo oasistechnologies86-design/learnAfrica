@@ -334,12 +334,6 @@ export function SignupPage() {
                       {isInstructor ? (regInfo?.is_free ? 'FREE PROMO' : regInfo?.fee ? 'ONE-TIME FEE' : 'INSTRUCTOR') : 'ALWAYS FREE'}
                     </span>
                   </span>
-                  <span className="mb-1.5 flex h-9 w-9 items-center justify-center rounded-xl bg-primary/10 text-primary ring-1 ring-primary/15 transition-transform duration-200 group-hover:scale-105 sm:mb-3 sm:h-12 sm:w-12">
-                    <Icon className="h-4 w-4 sm:h-6 sm:w-6" strokeWidth={1.9} />
-                  </span>
-                  <span className="mb-0.5 text-[9px] font-bold tracking-[0.16em] text-primary sm:mb-1 sm:text-[10px]">
-                    {opt.eyebrow}
-                  </span>
                   <span className="text-[15px] font-bold leading-snug text-foreground sm:text-lg">
                     {opt.title}
                   </span>
