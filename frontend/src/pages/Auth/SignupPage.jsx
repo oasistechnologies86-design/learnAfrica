@@ -1,7 +1,7 @@
 import { useState, useMemo, useEffect, useRef } from 'react'
 import { createPortal } from 'react-dom'
 import { Link, useNavigate, useSearchParams, useLocation } from 'react-router-dom'
-import { Eye, EyeOff, GraduationCap, X, Check, BookOpen, ArrowRight, ArrowLeft, IdCard, ShieldCheck, CreditCard } from 'lucide-react'
+import { Eye, EyeOff, GraduationCap, X, Check, BookOpen, ArrowRight, ArrowLeft, IdCard, CreditCard } from 'lucide-react'
 import { AuthCard } from '@/components/auth/AuthCard'
 import { Field } from '@/components/auth/Field'
 import { PhoneField } from '@/components/common/PhoneField'
@@ -49,7 +49,6 @@ export function SignupPage() {
   const [selectedRole, setSelectedRole] = useState(null)
   const [showPassword, setShowPassword] = useState(false)
   const [showConfirmPassword, setShowConfirmPassword] = useState(false)
-  const [passwordFocused, setPasswordFocused] = useState(false)
   const [errors, setErrors] = useState({})
   const formRef = useRef(null)
   const [isLoading, setIsLoading] = useState(false)
@@ -503,8 +502,6 @@ export function SignupPage() {
           onChange={handleChange}
           invalid={!!errors.password}
           error={errors.password}
-          onFocus={() => setPasswordFocused(true)}
-          onBlur={() => setPasswordFocused(false)}
           placeholder="Create a password"
           autoComplete="new-password"
           hint="Use 8+ characters with a number or symbol."
@@ -658,7 +655,7 @@ export function SignupPage() {
           </>
         )}
 
-        <div className={cn('flex items-start gap-2 rounded-xl border border-border/70 bg-muted/20 p-3',
+        <div className={cn('flex items-start gap-2',
           errors.terms && 'border-destructive bg-destructive/5 ring-1 ring-destructive')}>
           <input
             type="checkbox"
@@ -668,7 +665,7 @@ export function SignupPage() {
             aria-invalid={errors.terms ? true : undefined}
             className="mt-1 h-4 w-4 rounded border-border accent-primary"
           />
-          <label htmlFor="terms" className="cursor-pointer text-sm text-muted-foreground">
+          <label htmlFor="terms" className="cursor-pointer text-[11px] leading-relaxed text-muted-foreground">
             <span className="mr-1 text-destructive">*</span>I agree to the{' '}
             <button type="button" onClick={() => setModal('terms')} className="font-medium text-primary hover:underline">Terms</button>
             {' '}and{' '}
