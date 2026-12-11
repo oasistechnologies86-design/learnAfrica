@@ -135,7 +135,7 @@ export function LoginPage() {
 
   const form = (
     <div className="mx-auto w-full max-w-md space-y-4">
-      <div className="mb-1 flex items-center justify-start">
+      <div className="mb-1 flex w-full items-center justify-end">
         <button
           type="button"
           onClick={() => navigate('/signup')}
