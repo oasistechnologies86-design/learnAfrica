@@ -20,14 +20,14 @@ function StudentIllustration({ className }) {
   return (
     <svg className={className} viewBox="0 0 260 165" fill="none" role="img" aria-label="Student learning at a desk">
       <ellipse cx="130" cy="148" rx="95" ry="7" fill="var(--auth-illustration-shadow)" />
-      <rect x="44" y="42" width="76" height="94" rx="10" fill="#15803D" />
-      <rect x="48" y="46" width="68" height="86" rx="8" fill="#22C55E" />
-      <circle cx="82" cy="66" r="11" fill="#DCFCE7" />
+      <rect x="44" y="42" width="76" height="94" rx="10" fill="var(--auth-student-outer)" />
+      <rect x="48" y="46" width="68" height="86" rx="8" fill="var(--auth-student-inner)" />
+      <circle cx="82" cy="66" r="11" fill="var(--auth-student-avatar)" />
       <rect x="60" y="84" width="44" height="6" rx="3" fill="#F0FDF4" />
       <rect x="66" y="94" width="32" height="5" rx="2.5" fill="#BBF7D0" />
-      <rect x="62" y="109" width="40" height="12" rx="6" fill="#0F172A" />
+      <rect x="62" y="109" width="40" height="12" rx="6" fill="var(--auth-dark-accent)" />
       <circle cx="138" cy="40" r="10" fill="#F59E0B" />
-      <path d="M134 40L137 43L143 37" stroke="#0F172A" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="M134 40L137 43L143 37" stroke="var(--auth-dark-accent)" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
       <rect x="115" y="102" width="74" height="5" rx="2.5" fill="#64748B" />
       <rect x="115" y="112" width="74" height="6" rx="3" fill="#475569" />
       <rect x="122" y="118" width="4" height="28" fill="#334155" />
@@ -48,7 +48,7 @@ function InstructorIllustration({ className }) {
     <svg className={className} viewBox="0 0 260 165" fill="none" role="img" aria-label="Instructor teaching at a board">
       <ellipse cx="130" cy="148" rx="95" ry="7" fill="var(--auth-illustration-shadow)" />
       <rect x="26" y="24" width="124" height="88" rx="8" fill="#F59E0B" />
-      <rect x="32" y="30" width="112" height="76" rx="5" fill="#166534" />
+      <rect x="32" y="30" width="112" height="76" rx="5" fill="var(--auth-instructor-board)" />
       <path d="M42 48H96M42 60H120M42 72H86" stroke="#DCFCE7" strokeWidth="3" strokeLinecap="round" />
       <circle cx="122" cy="46" r="9" fill="#F59E0B" />
       <path d="M118 46L121 49L127 43" stroke="#0F172A" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
