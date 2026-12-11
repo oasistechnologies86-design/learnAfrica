@@ -149,26 +149,43 @@ export default function Navbar({ authMode = false } = {}) {
 
   return (
     <>
-      <header className={cn("la-inverted-header sticky top-0 z-[60] w-full border-b border-border bg-background text-foreground shadow-sm", "[&_nav>a]:text-white/80 dark:[&_nav>a]:text-slate-700")}>
-        <div className={cn("container mx-auto flex w-full min-w-0 max-w-full items-center justify-between px-3 sm:px-4 gap-2 sm:gap-4", isStudentDashboard ? "h-16 sm:h-[4.5rem]" : "h-16")}>
-          {isStudentDashboard ? (
+      <header className="la-inverted-header sticky top-0 z-[60] w-full border-b border-border bg-background text-foreground shadow-sm">
+        <div className={cn("container mx-auto flex w-full min-w-0 max-w-full items-center justify-between px-3 sm:px-4 gap-2 sm:gap-4", isAuthenticated ? "h-16 sm:h-[4.5rem]" : "h-16")}>
+          {isAuthenticated ? (
             <div className="flex w-full min-w-0 items-center justify-between gap-2 sm:gap-4">
-              <div className="flex min-w-0 flex-1 items-center gap-2.5 sm:gap-3">
+              <div className="flex min-w-0 flex-1 items-center gap-2.5 sm:gap-3 lg:flex-none">
                 <ProfileDropdown dashboardHeader />
-                <div className="min-w-0 flex-1">
-                  <p className="text-[11px] font-medium leading-tight text-white/70 dark:text-slate-600 sm:text-sm">Welcome,</p>
-                  <p className="max-w-full truncate text-sm font-bold leading-snug text-white dark:text-slate-900 sm:text-lg">
-                    {user?.name?.trim() || 'Student'}
+                <div className="min-w-0 flex-1 lg:w-44 lg:flex-none">
+                  <p className="text-[11px] font-medium leading-tight text-white/75 sm:text-sm">Welcome,</p>
+                  <p className="max-w-full truncate text-sm font-bold leading-snug text-white sm:text-lg">
+                    {user?.name?.trim() || (isAdmin ? 'Administrator' : isInstructor ? 'Instructor' : 'Student')}
                   </p>
-                  <p className="hidden text-xs text-white/65 dark:text-slate-600 sm:block">{user?.last_login && !Number.isNaN(new Date(user.last_login).getTime()) ? `Last login: ${new Date(user.last_login).toLocaleString()}` : "Your learning dashboard"}</p>
+                  <p className="hidden text-xs text-white/70 sm:block">{user?.last_login && !Number.isNaN(new Date(user.last_login).getTime()) ? `Last login: ${new Date(user.last_login).toLocaleString()}` : `Your ${isAdmin ? 'admin' : isInstructor ? 'instructor' : 'learning'} workspace`}</p>
                 </div>
               </div>
+
+              <nav aria-label="Main navigation" className="hidden min-w-0 flex-1 items-center justify-center gap-3 xl:gap-5 lg:flex">
+                {navLinks.map(link => (
+                  <Link key={link.href} to={link.href}
+                    className={cn('whitespace-nowrap rounded-md px-2 py-2 text-xs font-semibold transition-colors hover:bg-white/10 hover:text-white xl:text-sm',
+                      isActive(link.href) ? 'bg-white/15 text-white' : 'text-white/80')}>
+                    {link.label}
+                  </Link>
+                ))}
+                {pageLinks.map(link => (
+                  <Link key={link.href} to={link.href}
+                    className={cn('whitespace-nowrap rounded-md px-2 py-2 text-xs font-semibold transition-colors hover:bg-white/10 hover:text-white xl:text-sm',
+                      location.pathname.startsWith(link.href) ? 'bg-white/15 text-white' : 'text-white/80')}>
+                    {link.label}
+                  </Link>
+                ))}
+              </nav>
 
               <div className="relative z-[70] flex shrink-0 items-center gap-1 sm:gap-2">
                 <NotificationsDropdown compact />
                 <ThemeToggle compact iconOnlyOnMobile />
                 <LogoutButton variant="icon" label="Logout" className="dark:text-red-600" />
-                <button type="button" onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)} aria-label={isMobileMenuOpen ? "Close navigation menu" : "Open navigation menu"} aria-expanded={isMobileMenuOpen} aria-controls="learnafrica-navigation-menu" className="relative z-[90] flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border border-white/25 bg-white/10 text-white transition hover:bg-white/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary dark:border-slate-400 dark:bg-white/70 dark:text-slate-900 dark:hover:bg-white">
+                <button type="button" onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)} aria-label={isMobileMenuOpen ? "Close navigation menu" : "Open navigation menu"} aria-expanded={isMobileMenuOpen} aria-controls="learnafrica-navigation-menu" className="relative z-[90] flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border border-white/25 bg-white/10 text-white transition hover:bg-white/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70 lg:hidden">
                   {isMobileMenuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
                 </button>
               </div>
