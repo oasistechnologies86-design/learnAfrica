@@ -121,9 +121,11 @@ export default function Navbar({ authMode = false } = {}) {
   }, [isMobileMenuOpen]);
 
   const closeMenu = () => setIsMobileMenuOpen(false);
-  const isActive = (href) => href === '/'
-    ? location.pathname === '/'
-    : location.pathname.startsWith(href);
+  const isActive = (href) => {
+    if (href === '/') return location.pathname === '/';
+    // Avoid marking a parent destination active alongside its selected child.
+    return location.pathname === href || location.pathname.startsWith(`${href}/`);
+  };
 
   if (isLoading && !authMode) return <div className="h-16 bg-background border-b border-border" />;
 
@@ -156,26 +158,26 @@ export default function Navbar({ authMode = false } = {}) {
               <div className="flex min-w-0 flex-1 items-center gap-2.5 sm:gap-3 lg:flex-none">
                 <ProfileDropdown dashboardHeader />
                 <div className="min-w-0 flex-1 lg:w-44 lg:flex-none">
-                  <p className="text-[11px] font-medium leading-tight text-white/75 sm:text-sm">Welcome,</p>
-                  <p className="max-w-full truncate text-sm font-bold leading-snug text-white sm:text-lg">
-                    {user?.name?.trim() || (isAdmin ? 'Administrator' : isInstructor ? 'Instructor' : 'Student')}
+                  <p className="text-[11px] font-medium leading-tight text-foreground/70 sm:text-sm">Welcome,</p>
+                  <p className="max-w-full truncate text-sm font-bold leading-snug text-foreground sm:text-lg">
+                    {user?.name?.trim() || (isAdmin ? 'Administrator' : isInstructor || isPendingInstructor ? 'Instructor' : 'Student')}
                   </p>
-                  <p className="hidden text-xs text-white/70 sm:block">{user?.last_login && !Number.isNaN(new Date(user.last_login).getTime()) ? `Last login: ${new Date(user.last_login).toLocaleString()}` : `Your ${isAdmin ? 'admin' : isInstructor ? 'instructor' : 'learning'} workspace`}</p>
+                  <p className="hidden text-xs text-muted-foreground sm:block">{user?.last_login && !Number.isNaN(new Date(user.last_login).getTime()) ? `Last login: ${new Date(user.last_login).toLocaleString()}` : `Your ${isAdmin ? 'admin' : isInstructor || isPendingInstructor ? 'instructor' : 'learning'} workspace`}</p>
                 </div>
               </div>
 
               <nav aria-label="Main navigation" className="hidden min-w-0 flex-1 items-center justify-center gap-3 xl:flex xl:gap-5">
                 {navLinks.map(link => (
                   <Link key={link.href} to={link.href}
-                    className={cn('whitespace-nowrap rounded-md px-2 py-2 text-xs font-semibold transition-colors hover:bg-white/10 hover:text-white xl:text-sm',
-                      isActive(link.href) ? 'bg-white/15 text-white' : 'text-white/80')}>
+                    className={cn('whitespace-nowrap rounded-md px-2 py-2 text-xs font-semibold transition-colors hover:bg-muted hover:text-foreground xl:text-sm',
+                      isActive(link.href) ? 'bg-primary/10 text-primary' : 'text-foreground/75')}>
                     {link.label}
                   </Link>
                 ))}
                 {pageLinks.map(link => (
                   <Link key={link.href} to={link.href}
-                    className={cn('whitespace-nowrap rounded-md px-2 py-2 text-xs font-semibold transition-colors hover:bg-white/10 hover:text-white xl:text-sm',
-                      location.pathname.startsWith(link.href) ? 'bg-white/15 text-white' : 'text-white/80')}>
+                    className={cn('whitespace-nowrap rounded-md px-2 py-2 text-xs font-semibold transition-colors hover:bg-muted hover:text-foreground xl:text-sm',
+                      location.pathname.startsWith(link.href) ? 'bg-primary/10 text-primary' : 'text-foreground/75')}>
                     {link.label}
                   </Link>
                 ))}
@@ -184,8 +186,8 @@ export default function Navbar({ authMode = false } = {}) {
               <div className="relative z-[70] flex shrink-0 items-center gap-1 sm:gap-2">
                 <NotificationsDropdown compact />
                 <ThemeToggle compact iconOnlyOnMobile />
-                <LogoutButton variant="icon" label="Logout" className="dark:text-red-600" />
-                <button type="button" onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)} aria-label={isMobileMenuOpen ? "Close navigation menu" : "Open navigation menu"} aria-expanded={isMobileMenuOpen} aria-controls="learnafrica-navigation-menu" className="relative z-[90] flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border border-white/25 bg-white/10 text-white transition hover:bg-white/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70 xl:hidden">
+                <LogoutButton variant="icon" label="Logout" className="text-red-300 dark:text-red-700" />
+                <button type="button" onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)} aria-label={isMobileMenuOpen ? "Close navigation menu" : "Open navigation menu"} aria-expanded={isMobileMenuOpen} aria-controls="learnafrica-navigation-menu" className="relative z-[90] flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border border-input bg-card text-foreground shadow-sm transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 xl:hidden">
                   {isMobileMenuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
                 </button>
               </div>

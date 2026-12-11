@@ -44,14 +44,14 @@ export default function ProfileDropdown({ hideChevron = false, closeMainMenu, da
       <button type="button" onClick={() => setIsOpen(!isOpen)}
         aria-label="Open profile menu" aria-expanded={isOpen}
         className={cn(
-          dashboardHeader ? 'group relative flex h-12 w-12 shrink-0 items-center justify-center gap-1.5 rounded-full border border-white/35 bg-white/12 p-1 text-white shadow-sm transition-all hover:border-white/60 hover:bg-white/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/80 focus-visible:ring-offset-2 active:scale-[0.98] sm:h-12 sm:w-auto sm:min-w-0 sm:rounded-full sm:px-2' : 'group flex w-full px-3 md:w-auto md:min-w-[64px] md:px-2 md:gap-1 md:h-10 h-14 cursor-pointer items-center md:justify-center rounded-xl border border-primary/25 bg-primary/10 text-primary hover:bg-primary/15 hover:border-primary/40 transition-all active:scale-[0.98]',
-          isOpen && 'bg-primary/15 border-primary/50'
+          dashboardHeader ? 'group relative flex h-12 w-12 shrink-0 items-center justify-center gap-1.5 rounded-full border border-input bg-card p-1 text-foreground shadow-sm transition-all hover:border-primary/40 hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 active:scale-[0.98] sm:h-12 sm:w-auto sm:min-w-0 sm:rounded-full sm:px-2' : 'group flex w-full px-3 md:w-auto md:min-w-[64px] md:px-2 md:gap-1 md:h-10 h-14 cursor-pointer items-center md:justify-center rounded-xl border border-primary/25 bg-primary/10 text-primary hover:bg-primary/15 hover:border-primary/40 transition-all active:scale-[0.98]',
+          isOpen && 'ring-2 ring-primary/25'
         )}>
         <span className={cn("flex shrink-0 items-center justify-center", dashboardHeader ? "ml-0" : "ml-1 md:ml-0")}>
-          <span className={cn("relative inline-flex items-center justify-center rounded-full overflow-hidden ring-1", dashboardHeader ? "h-10 w-10 bg-white/15 ring-white/35 sm:h-9 sm:w-9" : "h-8 w-8 bg-primary/10 ring-primary/30")}>
+          <span className={cn("relative inline-flex items-center justify-center rounded-full overflow-hidden ring-1", dashboardHeader ? "h-9 w-9 bg-muted ring-border" : "h-8 w-8 bg-primary/10 ring-primary/30")}>
             {!imgError && user?.avatar
               ? <img src={user.avatar} onError={() => setImgError(true)} className="h-full w-full object-cover" alt="" />
-              : <User className={cn("h-5 w-5", dashboardHeader ? "text-white" : "text-primary")} />}
+              : <User className={cn("h-5 w-5", dashboardHeader ? "text-foreground" : "text-primary")} />}
           </span>
         </span>
         <span className={cn("text-sm font-bold", dashboardHeader ? "hidden sm:inline sm:ml-1" : "ml-3 md:hidden")}>Profile</span>
