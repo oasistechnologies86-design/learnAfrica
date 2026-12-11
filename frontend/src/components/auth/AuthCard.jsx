@@ -12,11 +12,11 @@ export function AuthThemeToggle() {
 
 /**
  * Shared LearnAfrica authentication frame.
- * Layout follows the supplied authentication HTML: a centered auth surface
- * and the desktop LearnAfrica identity panel. The extra floating Back to
- * LearnAfrica and theme controls are intentionally omitted from auth pages.
- * Demo-only screen navigation and
- * viewport controls from the HTML are intentionally not rendered.
+ * Keep the same compact, stacked authentication layout at every viewport.
+ * On desktop the form gets comfortable breathing room, but it does not switch
+ * to a separate branding column or oversized controls. The existing public
+ * header and its navigation/theme controls remain in place. Demo-only screen
+ * navigation and viewport controls from the HTML are not rendered.
  */
 export function StudentIllustration({ className = 'h-auto w-full max-w-[210px]' }) {
   return (
