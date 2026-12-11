@@ -374,6 +374,22 @@ export function SignupPage() {
                       ? 'Checking the current registration fee…'
                       : 'One-time registration fee. The current amount is shown above.'}
               </p>
+              <details className="mt-2 text-center">
+                <summary className="cursor-pointer list-none text-[11px] font-bold text-[#F59E0B] hover:underline">
+                  What you’ll need &amp; fee information
+                </summary>
+                <div className="mt-2 rounded-xl border border-slate-700 bg-slate-900/80 p-3 text-left text-[10px] leading-relaxed text-slate-300">
+                  <ul className="list-disc space-y-1 pl-4">
+                    <li>A valid government-issued identity document.</li>
+                    <li>Country-specific location and address details.</li>
+                    <li>A professional bio of at least 20 words.</li>
+                    <li>A supported mobile-money or bank payout method.</li>
+                  </ul>
+                  <p className="mt-2 border-t border-slate-700 pt-2">
+                    Registration: <strong className="text-amber-300">{instructorFeeLabel}</strong>. The fee is confirmed from LearnAfrica’s current registration settings.
+                  </p>
+                </div>
+              </details>
             </div>
           </section>
 
