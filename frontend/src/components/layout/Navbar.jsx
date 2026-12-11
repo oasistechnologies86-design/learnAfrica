@@ -121,9 +121,11 @@ export default function Navbar({ authMode = false } = {}) {
   }, [isMobileMenuOpen]);
 
   const closeMenu = () => setIsMobileMenuOpen(false);
-  const isActive = (href) => href === '/'
-    ? location.pathname === '/'
-    : location.pathname.startsWith(href);
+  const isActive = (href) => {
+    if (href === '/') return location.pathname === '/';
+    // Avoid marking a parent destination active alongside its selected child.
+    return location.pathname === href || location.pathname.startsWith(`${href}/`);
+  };
 
   if (isLoading && !authMode) return <div className="h-16 bg-background border-b border-border" />;
 
@@ -158,9 +160,9 @@ export default function Navbar({ authMode = false } = {}) {
                 <div className="min-w-0 flex-1 lg:w-44 lg:flex-none">
                   <p className="text-[11px] font-medium leading-tight text-foreground/70 sm:text-sm">Welcome,</p>
                   <p className="max-w-full truncate text-sm font-bold leading-snug text-foreground sm:text-lg">
-                    {user?.name?.trim() || (isAdmin ? 'Administrator' : isInstructor ? 'Instructor' : 'Student')}
+                    {user?.name?.trim() || (isAdmin ? 'Administrator' : isInstructor || isPendingInstructor ? 'Instructor' : 'Student')}
                   </p>
-                  <p className="hidden text-xs text-muted-foreground sm:block">{user?.last_login && !Number.isNaN(new Date(user.last_login).getTime()) ? `Last login: ${new Date(user.last_login).toLocaleString()}` : `Your ${isAdmin ? 'admin' : isInstructor ? 'instructor' : 'learning'} workspace`}</p>
+                  <p className="hidden text-xs text-muted-foreground sm:block">{user?.last_login && !Number.isNaN(new Date(user.last_login).getTime()) ? `Last login: ${new Date(user.last_login).toLocaleString()}` : `Your ${isAdmin ? 'admin' : isInstructor || isPendingInstructor ? 'instructor' : 'learning'} workspace`}</p>
                 </div>
               </div>
 
