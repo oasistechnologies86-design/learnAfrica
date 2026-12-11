@@ -573,7 +573,6 @@ export function SignupPage() {
           id="confirmPassword"
           label="Confirm password"
           required
-          icon={Lock}
           name="confirmPassword"
           type={showConfirmPassword ? 'text' : 'password'}
           value={formData.confirmPassword}
