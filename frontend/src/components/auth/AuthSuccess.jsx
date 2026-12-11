@@ -3,8 +3,9 @@ import { createPortal } from 'react-dom';
 import { ArrowRight, Check, LogOut } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '@/context/AuthContext';
+import { StudentIllustration, InstructorIllustration } from '@/components/auth/AuthCard';
 
-export function AuthSuccess({ created = false, onContinue, destination = '/dashboard' }) {
+export function AuthSuccess({ created = false, onContinue, destination = '/dashboard', role = 'Student' }) {
   const { logout } = useAuth();
   const navigate = useNavigate();
   const [confirmLogout, setConfirmLogout] = useState(false);
@@ -29,10 +30,29 @@ export function AuthSuccess({ created = false, onContinue, destination = '/dashb
         </div>,
         document.body
       )}
+      <div className="mb-2 flex w-full justify-center">
+        {role === 'Instructor'
+          ? <InstructorIllustration className="h-auto w-full max-w-[190px]" />
+          : <StudentIllustration className="h-auto w-full max-w-[190px]" />}
+      </div>
       <div className="la-auth-success-ring"><Check aria-hidden="true" /></div>
-      <p className="mb-2 text-[11px] font-bold uppercase tracking-[.2em] text-primary">LearnAfrica account</p>
-      <h1 className="mb-2 text-2xl font-bold tracking-tight">{created ? 'Account created!' : "You’re signed in"}</h1>
-      <p className="mb-7 text-sm leading-relaxed text-muted-foreground">Welcome to LearnAfrica. Your dashboard is ready.</p>
+      <span className="mb-2 rounded-full bg-amber-500/15 px-3 py-1 text-[10px] font-extrabold uppercase tracking-wider text-amber-700 dark:text-amber-400">
+        {role} Portal Authenticated
+      </span>
+      <h1 className="mb-1 text-[22px] font-extrabold tracking-tight">{created ? 'Account created!' : "You’re signed in"}</h1>
+      <p className="mb-4 text-sm font-semibold text-muted-foreground">Welcome to LearnAfrica</p>
+      <div className="mb-5 w-full space-y-2 rounded-2xl border border-border bg-card p-4 text-left">
+        <div className="flex items-center justify-between gap-3 text-xs">
+          <span className="text-muted-foreground">Active Role</span><strong>{role}</strong>
+        </div>
+        <div className="flex items-center justify-between gap-3 text-xs">
+          <span className="text-muted-foreground">Destination</span>
+          <strong className="max-w-[65%] truncate text-right text-primary">{destination}</strong>
+        </div>
+        <div className="flex items-center justify-between gap-3 text-xs">
+          <span className="text-muted-foreground">Session Security</span><strong>Protected session</strong>
+        </div>
+      </div>
       <button type="button" onClick={onContinue || (() => navigate(destination, { replace: true }))} className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-primary px-5 text-sm font-bold text-primary-foreground shadow-lg shadow-primary/20 transition hover:-translate-y-px hover:brightness-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2">
         Go to dashboard <ArrowRight className="h-4 w-4" />
       </button>
