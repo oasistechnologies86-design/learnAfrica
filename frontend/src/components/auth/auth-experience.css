@@ -341,3 +341,91 @@
 .la-auth-form-content .bg-primary { background-color: #16a34a; }
 .la-auth-form-content .border-input { border-color: #e2e8f0; }
 .dark .la-auth-form-content .border-input { border-color: #334155; }
+
+
+/* Final HTML-suite parity pass: preserve the same compact mobile composition
+   and full split-panel desktop composition across every real auth route. */
+.la-auth-shell,
+.la-auth-shell * { font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+.la-auth-stage { width: 100%; }
+.la-auth-brand-panel { min-height: 100%; }
+.la-auth-form-panel { display: flex; align-items: stretch; }
+.la-auth-form-content { flex: 1 1 auto; }
+.la-auth-mobile-illustration {
+  display: none;
+  width: 100%;
+  min-height: 124px;
+  align-items: center;
+  justify-content: center;
+  margin: 0 auto 12px;
+}
+.la-auth-mobile-illustration .la-auth-illustration {
+  display: block;
+  width: min(100%, 220px);
+  max-height: 132px;
+}
+.la-auth-form-content form { width: 100%; }
+.la-auth-form-content input:not([type="checkbox"]):not([type="radio"]),
+.la-auth-form-content select,
+.la-auth-form-content textarea {
+  min-width: 0;
+  max-width: 100%;
+  scroll-margin-block: 90px;
+}
+.la-auth-form-content button[type="submit"] {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  box-shadow: 0 2px 5px rgba(21,128,61,.16);
+  transition: transform .2s ease, background-color .2s ease, box-shadow .2s ease;
+}
+.la-auth-form-content button[type="submit"]::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  top: -60%;
+  left: -42%;
+  width: 30%;
+  height: 220%;
+  pointer-events: none;
+  background: linear-gradient(105deg, transparent, rgba(255,255,255,.3), transparent);
+  transform: translateX(-180%) skewX(-18deg);
+  transition: transform .62s cubic-bezier(.2,.7,.2,1);
+}
+.la-auth-form-content button[type="submit"]:hover:not(:disabled) { transform: translateY(-1px); }
+.la-auth-form-content button[type="submit"]:hover:not(:disabled)::after,
+.la-auth-form-content button[type="submit"]:focus-visible:not(:disabled)::after { transform: translateX(620%) skewX(-18deg); }
+.dark .la-auth-form-content button[type="submit"] { box-shadow: 0 2px 7px rgba(0,0,0,.28); }
+.la-auth-form-content button:focus-visible,
+.la-auth-panel-action:focus-visible { outline: 2px solid #16A34A; outline-offset: 2px; }
+@media (max-width: 767px) {
+  .la-auth-stage-wrap { padding: 10px 8px 14px; }
+  .la-auth-stage { overflow: visible; }
+  .la-auth-brand-panel { display: none; }
+  .la-auth-form-panel { width: 100%; overflow: visible; border-radius: 20px; }
+  .la-auth-form-content {
+    width: 100%;
+    min-height: 0;
+    padding: 20px 18px 24px;
+    justify-content: flex-start;
+  }
+  .la-auth-mobile-illustration { display: flex; }
+  .la-auth-form-content > * { width: 100%; }
+  .la-auth-form-content input:not([type="checkbox"]):not([type="radio"]),
+  .la-auth-form-content select { min-height: 46px; font-size: 16px; }
+  .la-auth-form-content textarea { font-size: 16px; }
+}
+@media (max-width: 380px) {
+  .la-auth-form-content { padding-inline: 14px; }
+  .la-auth-mobile-illustration { min-height: 110px; margin-bottom: 8px; }
+  .la-auth-mobile-illustration .la-auth-illustration { max-height: 116px; }
+}
+@media (min-width: 768px) {
+  .la-auth-mobile-illustration { display: none; }
+  .la-auth-stage { grid-template-columns: minmax(260px, 34%) minmax(0, 1fr); }
+  .la-auth-form-panel { min-height: min(820px, calc(100svh - 150px)); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .la-auth-form-content button[type="submit"],
+  .la-auth-form-content button[type="submit"]::after { transition: none !important; }
+}
