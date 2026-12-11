@@ -432,7 +432,6 @@ export function SignupPage() {
             className="inline-flex h-9 w-9 items-center justify-center rounded-full text-foreground transition hover:bg-muted">
             <ArrowLeft className="h-5 w-5" />
           </button>
-          <AuthThemeToggle />
         </div>
         <span className={cn(
           'rounded-full px-2.5 py-1 text-[10px] font-extrabold tracking-wide',
