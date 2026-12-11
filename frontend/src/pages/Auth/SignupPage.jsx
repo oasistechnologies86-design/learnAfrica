@@ -262,139 +262,127 @@ export function SignupPage() {
 
   // ── Step 1: choose how to sign up ──────────────────────────────────────────
   if (!roleChoice) {
-    const options = [
-      {
-        id: 'student',
-        eyebrow: 'LEARN',
-        title: 'Join as a Student',
-        description: 'Create your account for free, explore courses and build your skills with LearnAfrica.',
-        action: 'Sign Up as Student',
-      },
-      {
-        id: 'instructor',
-        eyebrow: 'TEACH',
-        title: 'Become an Instructor',
-        description: 'Share your knowledge, create and publish courses, reach learners, and earn commissions from course purchases.',
-        action: 'Register as Instructor',
-      },
-    ]
-
     const chooseRole = (id) => {
       if (selectedRole) return
       setSelectedRole(id)
       setFormData(prev => ({ ...prev, isInstructor: id === 'instructor' }))
       window.setTimeout(() => setRoleChoice(id), 260)
     }
+    const instructorFeeLabel = regInfo === null
+      ? 'CHECKING FEE…'
+      : regInfo.error
+        ? 'FEE TEMPORARILY UNAVAILABLE'
+        : regInfo.is_free
+          ? 'FREE REGISTRATION'
+          : `${regInfo.currency || 'GHS'} ${Number(regInfo.fee || 0).toFixed(2)} · ONE-TIME`
 
     return (
-      <AuthCard
-        view="choose"
-        onSwitch={() => navigate('/login')}
-      >
-        <div className="w-full space-y-4 sm:space-y-6">
+      <AuthCard view="choose" onSwitch={() => navigate('/login')}>
+        <div className="w-full space-y-4">
           <button type="button" onClick={() => navigate('/login')} aria-label="Back to sign in"
-            className="inline-flex h-9 w-9 -ml-1 items-center justify-center rounded-full text-foreground transition hover:bg-muted">
+            className="inline-flex h-8 w-8 -ml-1.5 items-center justify-center rounded-full text-foreground transition hover:bg-muted">
             <ArrowLeft className="h-5 w-5" />
           </button>
-          <div className="space-y-1 text-center">
-            <h1 className="text-xl font-bold tracking-tight sm:text-[28px]">Get Started with LearnAfrica</h1>
-            <p className="text-sm leading-relaxed text-muted-foreground">
-              Choose how you would like to join.
+
+          <div className="space-y-1">
+            <h1 className="text-[20px] font-extrabold tracking-tight">Get Started with LearnAfrica</h1>
+            <p className="text-xs leading-relaxed text-muted-foreground">
+              Choose how you want to participate in our African learning community.
             </p>
           </div>
 
-          <div className="grid grid-cols-1 gap-4">
-            {options.map((opt) => {
-              const isInstructor = opt.id === 'instructor'
-              const feeUnavailable = isInstructor && (regInfo === null || regInfo.error)
-              const feeIsFree = isInstructor && regInfo?.is_free === true
-              return (
-                <button
-                  key={opt.id}
-                  type="button"
-                  disabled={!!selectedRole}
-                  aria-label={opt.action}
-                  onClick={() => chooseRole(opt.id)}
-                  className={cn(
-                    'la-role-card group flex min-h-[250px] min-w-0 w-full flex-col items-start rounded-3xl border p-4 text-left shadow-sm transition-all duration-200 hover:-translate-y-0.5 sm:p-5',
-                    isInstructor ? 'la-role-card--instructor' : 'la-role-card--student',
-                    'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2',
-                    selectedRole === opt.id && 'la-role-selected',
-                    selectedRole && selectedRole !== opt.id && 'la-role-muted',
-                    'active:translate-y-0',
-                    isInstructor
-                      ? 'bg-gradient-to-br from-primary/[0.10] via-card to-card'
-                      : 'hover:bg-muted/20'
-                  )}
-                >
-                  <span className="la-role-card-art mb-2 flex w-full items-center justify-between gap-3">
-                    {isInstructor
-                      ? <InstructorIllustration className="h-auto w-[132px] shrink-0" />
-                      : <StudentIllustration className="h-auto w-[132px] shrink-0" />}
-                    <span className="rounded-full bg-white/15 px-3 py-1 text-[10px] font-extrabold text-white">
-                      {isInstructor ? (regInfo?.is_free ? 'FREE PROMO' : regInfo?.fee ? 'ONE-TIME FEE' : 'INSTRUCTOR') : 'ALWAYS FREE'}
-                    </span>
-                  </span>
-                  <span className="text-[15px] font-bold leading-snug text-foreground sm:text-lg">
-                    {opt.title}
-                  </span>
-                  <span className="mt-1 text-[11px] leading-snug text-muted-foreground sm:mt-2 sm:text-sm sm:leading-relaxed">
-                    {opt.description}
-                  </span>
+          <section className={cn(
+            'mb-4 overflow-hidden rounded-3xl border shadow-sm transition-all duration-200',
+            'border-border bg-card',
+            selectedRole === 'student' && 'ring-2 ring-primary shadow-lg shadow-primary/10',
+            selectedRole === 'instructor' && 'opacity-45'
+          )}>
+            <div className="flex items-center justify-between gap-2 bg-gradient-to-br from-[#14532D] to-[#166534] px-4 pb-2 pt-3">
+              <div className="min-w-0">
+                <span className="inline-block rounded-full bg-white/15 px-2.5 py-0.5 text-[10px] font-extrabold text-white">Always free</span>
+                <h2 className="mt-1.5 text-base font-extrabold leading-tight text-white">Join as a Student</h2>
+                <p className="mt-0.5 text-[11px] text-white/85">Learn at your pace, anywhere in Africa</p>
+              </div>
+              <StudentIllustration className="h-20 w-32 shrink-0" />
+            </div>
+            <div className="p-4">
+              <ul className="mb-3.5 space-y-1.5 text-[11px] text-muted-foreground">
+                {[
+                  'Interactive lessons and module quizzes',
+                  'Verified digital certificates',
+                  'No card needed to start',
+                ].map(item => (
+                  <li key={item} className="flex items-start gap-2">
+                    <Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#16A34A] dark:text-[#22C55E]" strokeWidth={3} />
+                    <span>{item}</span>
+                  </li>
+                ))}
+              </ul>
+              <button type="button" disabled={!!selectedRole} onClick={() => chooseRole('student')}
+                className="h-11 w-full rounded-xl bg-[#15803D] text-xs font-bold text-white transition hover:bg-[#166534] active:scale-[0.99] disabled:cursor-wait disabled:opacity-70">
+                {selectedRole === 'student' ? 'Opening student registration…' : 'Sign up as Student'}
+              </button>
+            </div>
+          </section>
 
-                  <div className="mt-5 flex w-full items-center justify-between gap-3 border-t border-border pt-4">
-                    <div className="min-w-0 flex-1">
-                      <p className="text-xs font-medium text-muted-foreground">Registration</p>
-                      {isInstructor && regInfo?.is_free === false && !regInfo?.error ? (
-                        <div className="mt-0.5">
-                          <p className="whitespace-nowrap text-[13px] font-bold leading-tight text-foreground sm:text-sm">
-                            {regInfo.currency || 'GHS'} {Number(regInfo.fee || 0).toFixed(2)}
-                          </p>
-                          <p className="mt-1 text-[11px] leading-tight text-muted-foreground">
-                            One-time payment
-                          </p>
-                        </div>
-                      ) : (
-                        <p className={cn('mt-0.5 text-sm font-semibold', isInstructor && !feeIsFree && !feeUnavailable ? 'text-foreground' : 'text-success')}>
-                          {isInstructor
-                            ? regInfo === null
-                              ? 'Checking current fee…'
-                              : regInfo.error
-                                ? 'Fee temporarily unavailable'
-                                : 'Free registration'
-                            : 'Always free for students'}
-                        </p>
-                      )}
-                    </div>
-                    <span className={cn(
-                      'shrink-0 whitespace-nowrap rounded-full px-3 py-1 text-[10px] font-bold sm:text-xs',
-                      isInstructor && !feeIsFree ? 'bg-primary/10 text-primary' : 'bg-success/10 text-success'
-                    )}>
-                      {isInstructor
-                        ? regInfo === null ? 'Checking' : regInfo.error ? 'Check later' : regInfo.is_free ? 'FREE' : 'ONE-TIME FEE'
-                        : 'FREE'}
-                    </span>
-                  </div>
+          <section className={cn(
+            'la-inst overflow-hidden rounded-3xl border border-[#F59E0B]/30 bg-[#0F172A] shadow-sm transition-all duration-200',
+            selectedRole === 'instructor' && 'ring-2 ring-[#F59E0B] shadow-lg shadow-amber-500/10',
+            selectedRole === 'student' && 'opacity-45'
+          )}>
+            <div className="flex h-1.5" aria-hidden="true">
+              <span className="flex-1 bg-[#CE1126]" />
+              <span className="flex-1 bg-[#FCD116]" />
+              <span className="flex-1 bg-[#006B3F]" />
+              <span className="flex-1 bg-[#FCD116]" />
+              <span className="flex-1 bg-[#CE1126]" />
+            </div>
+            <div className="flex items-center justify-between gap-2 px-4 pb-2 pt-3">
+              <div className="min-w-0">
+                <span className="inline-flex max-w-full whitespace-nowrap rounded-full bg-[#F59E0B]/15 px-2.5 py-0.5 text-[10px] font-extrabold text-[#FBBF24]">
+                  {instructorFeeLabel}
+                </span>
+                <h2 className="mt-1.5 text-base font-extrabold leading-tight text-white">Become an Instructor</h2>
+                <p className="mt-0.5 text-[11px] font-semibold text-slate-300">Earn a share from each course enrolment</p>
+              </div>
+              <InstructorIllustration className="h-20 w-32 shrink-0" />
+            </div>
+            <div className="px-4 pb-4">
+              <ul className="mb-3.5 space-y-1.5 text-[11px] text-slate-300">
+                {[
+                  'Publish courses and host live cohorts',
+                  'Payouts through supported mobile money or bank methods',
+                  'Identity and location verification',
+                ].map(item => (
+                  <li key={item} className="flex items-start gap-2">
+                    <Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#D97706]" strokeWidth={3} />
+                    <span>{item}</span>
+                  </li>
+                ))}
+              </ul>
+              <button type="button" disabled={!!selectedRole || regInfo === null || !!regInfo.error}
+                onClick={() => chooseRole('instructor')}
+                className="h-11 w-full rounded-xl bg-[#B45309] text-xs font-bold text-white transition hover:bg-[#92400E] active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-60">
+                {selectedRole === 'instructor' ? 'Opening instructor application…' : 'Register as Instructor'}
+              </button>
+              <p className="mt-2.5 text-center text-[10px] text-slate-400">
+                {regInfo?.error
+                  ? 'Registration fee could not be confirmed. Please try again shortly.'
+                  : regInfo?.is_free
+                    ? 'Registration is currently free.'
+                    : regInfo === null
+                      ? 'Checking the current registration fee…'
+                      : 'One-time registration fee. The current amount is shown above.'}
+              </p>
+            </div>
+          </section>
 
-                  <span className={cn(
-                    'mt-2 flex min-h-9 w-full items-center justify-center gap-2 rounded-xl px-3 py-2 text-[11px] font-semibold shadow-sm sm:mt-auto sm:min-h-11 sm:py-3 sm:text-sm',
-                    'transition-all duration-200 group-hover:shadow-md',
-                    isInstructor
-                      ? 'bg-primary text-primary-foreground group-hover:brightness-110'
-                      : 'bg-foreground text-background group-hover:bg-primary group-hover:text-primary-foreground'
-                  )}>
-                    {opt.action}
-                    <ArrowRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-1" />
-                  </span>
-                </button>
-              )
-            })}
+          <div className="pt-1">
+            <p className="text-center text-xs text-muted-foreground">
+              Already have an account?{' '}
+              <Link to="/login" className="ml-0.5 font-extrabold text-primary hover:underline">Sign in</Link>
+            </p>
           </div>
-
-          <p className="text-center text-sm text-muted-foreground">
-            Already have an account?{' '}
-            <Link to="/login" className="font-medium text-primary hover:underline">Sign in</Link>
-          </p>
         </div>
       </AuthCard>
     )
