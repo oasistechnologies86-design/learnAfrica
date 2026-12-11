@@ -8,6 +8,7 @@ import { useAuth } from '@/context/AuthContext';
 import { safeInternalPath } from '@/lib/navigation';
 import { cn } from '@/lib/utils';
 import { AuthSuccess } from '@/components/auth/AuthSuccess';
+import { fetchFooterConfig } from '@/lib/footerConfig';
 
 /**
  * The login form. Behaviour is unchanged from the original page: same
@@ -24,6 +25,8 @@ export function LoginPage() {
   const [success, setSuccess] = useState(false);
   const [destination, setDestination] = useState('/dashboard');
   const [successRole, setSuccessRole] = useState('Student');
+  const [supportOpen, setSupportOpen] = useState(false);
+  const [supportContact, setSupportContact] = useState(null);
   const { login, loginWithGoogle, sessionError, clearSessionError } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
@@ -34,6 +37,12 @@ export function LoginPage() {
 
   // If the session ended because the account was suspended, explain it here
   // rather than dropping the user on the login screen with no reason.
+  useEffect(() => {
+    let active = true;
+    fetchFooterConfig().then(config => { if (active) setSupportContact(config); });
+    return () => { active = false; };
+  }, []);
+
   useEffect(() => {
     if (sessionError) {
       setError(sessionError);
@@ -219,10 +228,27 @@ export function LoginPage() {
 
         <div className="flex items-center justify-between gap-2">
           <span className="text-[10px] font-medium text-muted-foreground">Protected by Act 843 Security</span>
-          <a href="mailto:support@learnafrica.com"
-            className="inline-flex items-center gap-1.5 rounded-full bg-primary/10 px-2.5 py-1 text-[10px] font-bold text-primary transition hover:bg-primary/20">
-            <LifeBuoy className="h-3.5 w-3.5" /> Need Help?
-          </a>
+          <div className="relative">
+            <button type="button" onClick={() => setSupportOpen(open => !open)}
+              aria-expanded={supportOpen} aria-controls="login-support-panel"
+              className="inline-flex items-center gap-1.5 rounded-full bg-primary/10 px-2.5 py-1 text-[10px] font-bold text-primary transition hover:bg-primary/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+              <LifeBuoy className="h-3.5 w-3.5" /> Need Help?
+            </button>
+            {supportOpen && (
+              <section id="login-support-panel" role="region" aria-label="LearnAfrica support"
+                className="absolute right-0 top-full z-30 mt-2 w-[min(19rem,calc(100vw-2.5rem))] rounded-xl border border-primary/25 bg-card p-3 text-left text-card-foreground shadow-xl">
+                <div className="mb-2 flex items-center justify-between gap-2">
+                  <h2 className="text-xs font-extrabold">LearnAfrica Support</h2>
+                  <button type="button" onClick={() => setSupportOpen(false)} aria-label="Close support panel"
+                    className="rounded-full p-1 text-muted-foreground hover:bg-muted"><span aria-hidden="true">×</span></button>
+                </div>
+                <p className="mb-2 text-[11px] leading-relaxed text-muted-foreground">Contact our team if you need help signing in.</p>
+                {supportContact?.email && <a href={`mailto:${supportContact.email}`} className="mb-2 block break-all rounded-lg border border-border px-3 py-2 text-xs font-semibold text-primary hover:bg-primary/5">{supportContact.email}</a>}
+                {supportContact?.phone && <a href={`tel:${String(supportContact.phone).replace(/\\s+/g, '')}`} className="block rounded-lg border border-border px-3 py-2 text-xs font-semibold text-primary hover:bg-primary/5">{supportContact.phone}</a>}
+                {!supportContact && <p className="text-[11px] text-muted-foreground">Loading support contacts…</p>}
+              </section>
+            )}
+          </div>
         </div>
 
         <button
