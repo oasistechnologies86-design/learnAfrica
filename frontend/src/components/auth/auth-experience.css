@@ -317,7 +317,7 @@
 }
 .dark .la-auth-form-panel { background: #020617; color: #f8fafc; }
 .la-auth-form-content {
-  width: min(100%, 720px);
+  width: min(100%, 620px);
   min-width: 0;
   margin-inline: auto;
   padding: 30px clamp(24px, 4vw, 52px) 34px;
