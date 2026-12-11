@@ -1,39 +1,30 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 460 360" fill="none" role="img" aria-labelledby="title desc">
-<title id="title">Verified LearnAfrica certificate</title><desc id="desc">A smiling graduate cartoon holding a certificate with a verification seal.</desc>
-<ellipse cx="230" cy="333" rx="142" ry="10" fill="#0F172A" opacity=".10"/>
-<circle cx="230" cy="167" r="139" fill="#DCFCE7" opacity=".68"/>
-<circle cx="230" cy="167" r="118" stroke="#86EFAC" stroke-width="2" stroke-dasharray="5 9"/>
-<!-- body and gown -->
-<path d="M118 319c5-84 43-125 112-125s107 41 112 125v7H118v-7Z" fill="#15803D"/>
-<path d="m185 203 45 66 45-66 23 25-22 98h-92l-22-98 23-25Z" fill="#F8FAFC"/>
-<path d="M230 268v58" stroke="#F59E0B" stroke-width="5" stroke-linecap="round"/>
-<!-- neck and face -->
-<path d="M207 174v40q23 22 46 0v-40h-46Z" fill="#8D573A"/>
-<ellipse cx="230" cy="147" rx="54" ry="62" fill="#A96D4B"/>
-<path d="M176 140c-3-53 28-78 60-76 34 2 53 29 48 74-14-17-31-25-50-24-19 15-37 22-58 26Z" fill="#1E293B"/>
-<circle cx="211" cy="151" r="3.5" fill="#1F2937"/><circle cx="249" cy="151" r="3.5" fill="#1F2937"/>
-<path d="M216 174q14 12 28 0" stroke="#63392C" stroke-width="3.5" stroke-linecap="round"/>
-<!-- graduation cap -->
-<path d="m157 94 73-38 73 38-73 38-73-38Z" fill="#0F172A"/>
-<path d="M187 111v23q43 25 86 0v-23" fill="#1E293B"/>
-<path d="M303 94v45" stroke="#F59E0B" stroke-width="4" stroke-linecap="round"/>
-<path d="M303 139q-9 8-2 16 8 6 14-2" stroke="#F59E0B" stroke-width="4" stroke-linecap="round"/>
-<!-- arms -->
-<path d="M131 238c-17 17-17 47-4 65 9 12 22 10 36-1l48-41-20-24-39 27-21-26Z" fill="#A96D4B"/>
-<path d="M329 238c17 17 17 47 4 65-9 12-22 10-36-1l-48-41 20-24 39 27 21-26Z" fill="#A96D4B"/>
-<!-- certificate held in front -->
-<g transform="rotate(-4 230 265)">
-<rect x="167" y="224" width="126" height="100" rx="8" fill="#F59E0B"/>
-<rect x="175" y="232" width="110" height="84" rx="4" fill="#FFFEF7" stroke="#D6B66B" stroke-width="2"/>
-<path d="M190 246h80" stroke="#CBD5E1" stroke-width="2"/>
-<text x="230" y="264" text-anchor="middle" font-family="Arial,sans-serif" font-size="10" font-weight="800" letter-spacing="1" fill="#166534">CERTIFICATE</text>
-<path d="M195 274h70m-62 8h54" stroke="#CBD5E1" stroke-width="2" stroke-linecap="round"/>
-<circle cx="230" cy="300" r="9" fill="#16A34A"/><path d="m226 300 3 3 6-7" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 260 165" fill="none" role="img" aria-labelledby="title desc">
+<title id="title">LearnAfrica certificate holder</title>
+<desc id="desc">A friendly flat-style cartoon learner holding a certificate.</desc>
+<ellipse cx="130" cy="151" rx="82" ry="7" fill="#E2E8F0"/>
+<rect x="34" y="33" width="76" height="75" rx="9" fill="#16A34A"/>
+<rect x="39" y="38" width="66" height="65" rx="6" fill="#22C55E"/>
+<circle cx="72" cy="57" r="11" fill="#DCFCE7"/>
+<path d="M65 57 70 62 80 51" stroke="#166534" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="51" y="78" width="42" height="5" rx="2.5" fill="#F0FDF4"/>
+<rect x="57" y="88" width="30" height="4" rx="2" fill="#BBF7D0"/>
+<circle cx="153" cy="45" r="12" fill="#A96D4B"/>
+<path d="M141 43c0-14 24-17 25 0-7-5-16-5-25 0Z" fill="#1E293B"/>
+<path d="M137 63c1-10 31-10 32 0l6 47h-44l6-47Z" fill="#16A34A"/>
+<path d="M145 65 153 80 162 65" stroke="#F0FDF4" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="149" cy="47" r="1.8" fill="#1F2937"/><circle cx="157" cy="47" r="1.8" fill="#1F2937"/>
+<path d="M150 54q3 3 6 0" stroke="#63392C" stroke-width="1.8" stroke-linecap="round"/>
+<path d="M138 76 119 91 109 85" stroke="#A96D4B" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M168 76 184 89" stroke="#A96D4B" stroke-width="5" stroke-linecap="round"/>
+<g transform="rotate(-5 194 103)">
+<rect x="177" y="79" width="55" height="48" rx="4" fill="#F59E0B"/>
+<rect x="181" y="83" width="47" height="40" rx="2" fill="#FFFEF7" stroke="#D6B66B"/>
+<path d="M188 91h33" stroke="#CBD5E1" stroke-width="2" stroke-linecap="round"/>
+<path d="M190 98h29m-25 5h21" stroke="#CBD5E1" stroke-width="1.8" stroke-linecap="round"/>
+<circle cx="204" cy="114" r="5" fill="#16A34A"/>
+<path d="m202 114 2 2 3-4" stroke="#fff" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
 </g>
-<!-- verification seal -->
-<circle cx="357" cy="103" r="35" fill="#FFFEF7" stroke="#F59E0B" stroke-width="3"/>
-<circle cx="357" cy="103" r="26" stroke="#F59E0B" stroke-width="2" stroke-dasharray="3 4"/>
-<path d="m343 104 9 9 19-21" stroke="#16A34A" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
-<path d="m344 136-5 26 18-9 18 9-5-26" fill="#F59E0B"/>
-<path d="m93 145 5 12 12 5-12 5-5 12-5-12-12-5 12-5 5-12Z" fill="#F59E0B"/>
+<rect x="120" y="111" width="57" height="5" rx="2.5" fill="#475569"/>
+<rect x="128" y="116" width="4" height="30" fill="#334155"/>
+<rect x="166" y="116" width="4" height="30" fill="#334155"/>
 </svg>
