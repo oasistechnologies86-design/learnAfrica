@@ -610,7 +610,7 @@ export function SignupPage() {
           </div>
           <button
             type="button"
-            onClick={() => { setRoleChoice(null); setErrors({}) }}
+            onClick={() => { setRoleChoice(null); setSelectedRole(null); setErrors({}) }}
             className="shrink-0 text-xs font-medium text-primary hover:underline"
           >
             Change
