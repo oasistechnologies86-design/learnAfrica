@@ -164,7 +164,7 @@ export default function Navbar({ authMode = false } = {}) {
                 </div>
               </div>
 
-              <nav aria-label="Main navigation" className="hidden min-w-0 flex-1 items-center justify-center gap-3 xl:gap-5 lg:flex">
+              <nav aria-label="Main navigation" className="hidden min-w-0 flex-1 items-center justify-center gap-3 xl:flex xl:gap-5">
                 {navLinks.map(link => (
                   <Link key={link.href} to={link.href}
                     className={cn('whitespace-nowrap rounded-md px-2 py-2 text-xs font-semibold transition-colors hover:bg-white/10 hover:text-white xl:text-sm',
@@ -185,7 +185,7 @@ export default function Navbar({ authMode = false } = {}) {
                 <NotificationsDropdown compact />
                 <ThemeToggle compact iconOnlyOnMobile />
                 <LogoutButton variant="icon" label="Logout" className="dark:text-red-600" />
-                <button type="button" onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)} aria-label={isMobileMenuOpen ? "Close navigation menu" : "Open navigation menu"} aria-expanded={isMobileMenuOpen} aria-controls="learnafrica-navigation-menu" className="relative z-[90] flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border border-white/25 bg-white/10 text-white transition hover:bg-white/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70 lg:hidden">
+                <button type="button" onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)} aria-label={isMobileMenuOpen ? "Close navigation menu" : "Open navigation menu"} aria-expanded={isMobileMenuOpen} aria-controls="learnafrica-navigation-menu" className="relative z-[90] flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border border-white/25 bg-white/10 text-white transition hover:bg-white/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70 xl:hidden">
                   {isMobileMenuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
                 </button>
               </div>
@@ -308,7 +308,7 @@ export default function Navbar({ authMode = false } = {}) {
       {isMobileMenuOpen && (
         <div
           id="learnafrica-navigation-menu"
-          className={cn("fixed inset-x-0 bottom-0 z-[58] bg-background flex flex-col", isStudentDashboard ? "top-[6.75rem] lg:top-[4.5rem]" : "top-16")}
+          className={cn("fixed inset-x-0 bottom-0 z-[58] bg-background flex flex-col", isStudentDashboard ? "top-[6.75rem] lg:top-[4.5rem]" : isAuthenticated ? "top-16 sm:top-[4.5rem]" : "top-16")}
         >
           <div className="flex-1 overflow-y-auto">
             <div className="px-4 pt-6 pb-10 space-y-8 max-w-sm mx-auto">
