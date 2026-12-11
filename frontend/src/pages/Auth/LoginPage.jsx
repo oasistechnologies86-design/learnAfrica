@@ -23,6 +23,7 @@ export function LoginPage() {
   const [isLoading, setIsLoading] = useState(false);
   const [success, setSuccess] = useState(false);
   const [destination, setDestination] = useState('/dashboard');
+  const [successRole, setSuccessRole] = useState('Student');
   const { login, loginWithGoogle, sessionError, clearSessionError } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
@@ -51,6 +52,7 @@ export function LoginPage() {
     navigate('/login', { replace: true, state: { authFlowInProgress: true } });
     try {
       const u = await loginWithGoogle(credential);
+      setSuccessRole(['admin', 'superadmin'].includes(u?.role) ? 'Administrator' : u?.role === 'instructor' ? 'Instructor' : 'Student');
       setDestination(returnUrl || (u?.requires_registration_payment ? '/instructor/registration-payment' : ['admin', 'superadmin'].includes(u?.role) ? '/admin' : u?.role === 'instructor' ? '/instructor' : '/dashboard'));
       navigate('/login', { replace: true, state: { showAuthSuccess: true } });
       setSuccess(true);
@@ -127,7 +129,7 @@ export function LoginPage() {
   };
 
   if (success) {
-    return <AuthCard view="login"><AuthSuccess destination={destination} /></AuthCard>;
+    return <AuthCard view="login"><AuthSuccess destination={destination} role={successRole} /></AuthCard>;
   }
 
   const form = (
