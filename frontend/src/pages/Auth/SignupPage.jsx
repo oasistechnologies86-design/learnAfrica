@@ -301,7 +301,7 @@ export function SignupPage() {
             </p>
           </div>
 
-          <div className="grid grid-cols-1 gap-3 sm:gap-4 lg:grid-cols-2">
+          <div className="grid grid-cols-1 gap-4">
             {options.map((opt) => {
               const isInstructor = opt.id === 'instructor'
               const feeUnavailable = isInstructor && (regInfo === null || regInfo.error)
@@ -315,7 +315,8 @@ export function SignupPage() {
                   aria-label={opt.action}
                   onClick={() => chooseRole(opt.id)}
                   className={cn(
-                    'group flex min-h-[250px] min-w-0 w-full flex-col items-start rounded-2xl border border-border bg-card p-5 text-left shadow-sm transition-all duration-200 hover:-translate-y-1 hover:border-primary/50 hover:shadow-xl sm:min-h-[285px] sm:p-6',
+                    'la-role-card group flex min-h-[250px] min-w-0 w-full flex-col items-start rounded-3xl border p-4 text-left shadow-sm transition-all duration-200 hover:-translate-y-0.5 sm:p-5',
+                    isInstructor ? 'la-role-card--instructor' : 'la-role-card--student',
                     'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2',
                     selectedRole === opt.id && 'la-role-selected',
                     selectedRole && selectedRole !== opt.id && 'la-role-muted',
@@ -325,11 +326,13 @@ export function SignupPage() {
                       : 'hover:bg-muted/20'
                   )}
                 >
-                  <span className="mb-1.5 flex h-9 w-9 items-center justify-center rounded-xl bg-primary/10 text-primary ring-1 ring-primary/15 transition-transform duration-200 group-hover:scale-105 sm:mb-3 sm:h-12 sm:w-12">
-                    <Icon className="h-4 w-4 sm:h-6 sm:w-6" strokeWidth={1.9} />
-                  </span>
-                  <span className="mb-0.5 text-[9px] font-bold tracking-[0.16em] text-primary sm:mb-1 sm:text-[10px]">
-                    {opt.eyebrow}
+                  <span className="la-role-card-art mb-2 flex w-full items-center justify-between gap-3">
+                    {isInstructor
+                      ? <InstructorIllustration className="h-auto w-[132px] shrink-0" />
+                      : <StudentIllustration className="h-auto w-[132px] shrink-0" />}
+                    <span className="rounded-full bg-white/15 px-3 py-1 text-[10px] font-extrabold text-white">
+                      {isInstructor ? (regInfo?.is_free ? 'FREE PROMO' : regInfo?.fee ? 'ONE-TIME FEE' : 'INSTRUCTOR') : 'ALWAYS FREE'}
+                    </span>
                   </span>
                   <span className="text-[15px] font-bold leading-snug text-foreground sm:text-lg">
                     {opt.title}
