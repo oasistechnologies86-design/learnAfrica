@@ -1,7 +1,7 @@
 import { useState, useMemo, useEffect, useRef } from 'react'
 import { createPortal } from 'react-dom'
 import { Link, useNavigate, useSearchParams, useLocation } from 'react-router-dom'
-import { Eye, EyeOff, Mail, Lock, User, GraduationCap, X, Check, BookOpen, ArrowRight, ArrowLeft, IdCard, ShieldCheck, CreditCard } from 'lucide-react'
+import { Eye, EyeOff, GraduationCap, X, Check, BookOpen, ArrowRight, ArrowLeft, IdCard, ShieldCheck, CreditCard } from 'lucide-react'
 import { AuthCard } from '@/components/auth/AuthCard'
 import { Field } from '@/components/auth/Field'
 import { PhoneField } from '@/components/common/PhoneField'
