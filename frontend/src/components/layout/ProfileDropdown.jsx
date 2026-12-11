@@ -48,10 +48,10 @@ export default function ProfileDropdown({ hideChevron = false, closeMainMenu, da
           isOpen && 'bg-primary/15 border-primary/50'
         )}>
         <span className={cn("flex shrink-0 items-center justify-center", dashboardHeader ? "ml-0" : "ml-1 md:ml-0")}>
-          <span className={cn("relative inline-flex items-center justify-center rounded-full overflow-hidden bg-primary/10 ring-1 ring-primary/30", dashboardHeader ? "h-10 w-10 sm:h-9 sm:w-9" : "h-8 w-8")}>
+          <span className={cn("relative inline-flex items-center justify-center rounded-full overflow-hidden ring-1", dashboardHeader ? "h-10 w-10 bg-white/15 ring-white/35 sm:h-9 sm:w-9" : "h-8 w-8 bg-primary/10 ring-primary/30")}>
             {!imgError && user?.avatar
               ? <img src={user.avatar} onError={() => setImgError(true)} className="h-full w-full object-cover" alt="" />
-              : <User className="h-5 w-5 text-primary" />}
+              : <User className={cn("h-5 w-5", dashboardHeader ? "text-white" : "text-primary")} />}
           </span>
         </span>
         <span className={cn("text-sm font-bold", dashboardHeader ? "hidden sm:inline sm:ml-1" : "ml-3 md:hidden")}>Profile</span>
