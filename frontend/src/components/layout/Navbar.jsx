@@ -266,23 +266,24 @@ export default function Navbar({ authMode = false } = {}) {
             </>
           )}
         </div>
-        {isStudentDashboard && (
-          <nav aria-label="Dashboard sections" className="lg:hidden flex min-h-9 items-center justify-center gap-2 border-t border-border/70 px-3 py-1">
-            <button type="button" onClick={() => scrollToDashboardSection('continue-learning')}
-              className="inline-flex min-h-8 items-center gap-1.5 rounded-full border border-border bg-muted/70 px-3 py-1 text-xs font-semibold text-foreground transition-colors hover:border-primary/40 hover:bg-primary/10 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
-              <BookOpen className="h-3.5 w-3.5" /> Progress
-            </button>
-            <button type="button" onClick={() => scrollToDashboardSection('badges-section')}
-              className="inline-flex min-h-8 items-center gap-1.5 rounded-full border border-border bg-muted/70 px-3 py-1 text-xs font-semibold text-foreground transition-colors hover:border-primary/40 hover:bg-primary/10 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
-              <Trophy className="h-3.5 w-3.5" /> Badges
-            </button>
-            <button type="button" onClick={() => scrollToDashboardSection('recommendations')}
-              className="inline-flex min-h-8 items-center gap-1.5 rounded-full border border-border bg-muted/70 px-3 py-1 text-xs font-semibold text-foreground transition-colors hover:border-primary/40 hover:bg-primary/10 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
-              <Compass className="h-3.5 w-3.5" /> For You
-            </button>
-          </nav>
-        )}
       </header>
+
+      {isStudentDashboard && (
+        <nav aria-label="Dashboard sections" className="relative z-[59] lg:hidden flex min-h-9 items-center justify-center gap-2 border-b border-border bg-background px-3 py-1">
+          <button type="button" onClick={() => scrollToDashboardSection('continue-learning')}
+            className="inline-flex min-h-8 items-center gap-1.5 rounded-full border border-border bg-muted/70 px-3 py-1 text-xs font-semibold text-foreground transition-colors hover:border-primary/40 hover:bg-primary/10 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+            <BookOpen className="h-3.5 w-3.5" /> Progress
+          </button>
+          <button type="button" onClick={() => scrollToDashboardSection('badges-section')}
+            className="inline-flex min-h-8 items-center gap-1.5 rounded-full border border-border bg-muted/70 px-3 py-1 text-xs font-semibold text-foreground transition-colors hover:border-primary/40 hover:bg-primary/10 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+            <Trophy className="h-3.5 w-3.5" /> Badges
+          </button>
+          <button type="button" onClick={() => scrollToDashboardSection('recommendations')}
+            className="inline-flex min-h-8 items-center gap-1.5 rounded-full border border-border bg-muted/70 px-3 py-1 text-xs font-semibold text-foreground transition-colors hover:border-primary/40 hover:bg-primary/10 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+            <Compass className="h-3.5 w-3.5" /> For You
+          </button>
+        </nav>
+      )}
 
       {/* ── Mobile Menu Overlay ──
           Starts BELOW the sticky header (top-16 = 4rem) so the header — and the
