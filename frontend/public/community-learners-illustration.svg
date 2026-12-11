@@ -1,59 +1,34 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 500" fill="none">
-<defs>
- <linearGradient id="wall" x1="100" y1="30" x2="630" y2="470" gradientUnits="userSpaceOnUse"><stop stop-color="#F6F2E8"/><stop offset="1" stop-color="#DDEBDD"/></linearGradient>
- <linearGradient id="green" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#32865B"/><stop offset="1" stop-color="#145236"/></linearGradient>
- <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#E9C77A"/><stop offset="1" stop-color="#B98536"/></linearGradient>
- <filter id="shadow" x="-30%" y="-30%" width="160%" height="170%"><feGaussianBlur stdDeviation="10"/></filter>
-</defs>
-<ellipse cx="361" cy="457" rx="260" ry="22" fill="#173E2C" opacity=".12" filter="url(#shadow)"/>
-<rect x="105" y="35" width="510" height="405" rx="32" fill="url(#wall)"/>
-<path d="M132 90Q360 -5 588 90" stroke="#B6CDB7" stroke-width="2"/>
-<circle cx="360" cy="215" r="158" fill="#E8EFE1"/>
-<circle cx="360" cy="215" r="137" stroke="#B7C9B5" stroke-width="2" stroke-dasharray="3 9"/>
-<!-- framed learning motto -->
-<rect x="278" y="58" width="164" height="58" rx="8" fill="#FFFCF4" stroke="#D7C6A2" stroke-width="2"/>
-<path d="M293 72h134M293 102h134" stroke="#E3D6BC"/>
-<text x="360" y="88" text-anchor="middle" font-family="Georgia,serif" font-size="16" fill="#27583D" letter-spacing="1.5">LEARN • SHARE</text>
-<!-- bookshelf -->
-<rect x="126" y="167" width="104" height="180" rx="8" fill="#B98A5C" opacity=".22"/>
-<path d="M133 225h90M133 286h90" stroke="#946A43" stroke-width="5" stroke-linecap="round"/>
-<path d="M142 211v-34h15v34M161 211v-43h17v43M183 211v-30h14v30M201 211v-39h13v39" fill="#477C5B" stroke="#28543B" stroke-width="1.5"/>
-<path d="M142 278v-42h16v42M163 278v-35h14v35M182 278v-48h17v48M203 278v-30h12v30" fill="#D9B56D" stroke="#8C693D" stroke-width="1.5"/>
-<path d="M139 345h78" stroke="#946A43" stroke-width="7" stroke-linecap="round"/>
-<!-- plant -->
-<path d="M573 349q-31-62 2-94 24 40-2 94ZM579 350q-4-69 39-82 1 48-39 82ZM574 350q-47-43-35-75 36 25 35 75Z" fill="#65936C"/>
-<path d="M575 350v-79" stroke="#416F4A" stroke-width="4"/>
-<path d="M550 350h53l-7 48h-39z" fill="#C18D5C"/><path d="M547 350h59" stroke="#8B603E" stroke-width="5"/>
-<!-- learners seated in conversation -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 340" fill="none" role="img" aria-labelledby="title desc">
+<title id="title">LearnAfrica community learners</title><desc id="desc">Three friendly cartoon learners sharing ideas around an open book.</desc>
+<ellipse cx="260" cy="310" rx="190" ry="13" fill="#0F172A" opacity=".10"/>
+<circle cx="260" cy="157" r="132" fill="#DCFCE7" opacity=".65"/>
+<circle cx="260" cy="157" r="111" stroke="#86EFAC" stroke-width="2" stroke-dasharray="5 9"/>
+<path d="M78 96h62m-31-31v62M414 78h34m-17-17v34" stroke="#F59E0B" stroke-width="5" stroke-linecap="round"/>
 <!-- left learner -->
-<path d="M202 365q8-82 76-87 63 8 67 88v54H202z" fill="url(#green)"/>
-<path d="M233 286q-8-22 8-43 20-24 48-9 24 13 17 43l-11 31h-49z" fill="#39291F"/>
-<ellipse cx="269" cy="270" rx="34" ry="41" fill="#8D573A"/>
-<path d="M237 263q-2-42 34-47 35 2 38 35-25-13-46-12-11 18-26 24Z" fill="#30241F"/>
-<path d="M250 272h3m29 0h3" stroke="#2A211B" stroke-width="3" stroke-linecap="round"/>
-<path d="M262 289q8 7 16 0" stroke="#5A3028" stroke-width="2.5" stroke-linecap="round"/>
-<path d="M224 323q35 25 79 0" stroke="#D9B56D" stroke-width="4"/>
+<path d="M74 287c4-62 31-94 78-94s74 32 78 94v12H74v-12Z" fill="#16A34A"/>
+<path d="M117 205c-10-14-8-41 4-55 13-17 43-20 59-3 15 15 15 42 4 58l-8 14h-51l-8-14Z" fill="#1E293B"/>
+<ellipse cx="149" cy="174" rx="34" ry="39" fill="#A96D4B"/>
+<path d="M115 165c1-34 24-51 47-45 20 4 29 20 26 43-13-9-24-15-38-13-11 11-21 15-35 15Z" fill="#1E293B"/>
+<circle cx="137" cy="177" r="2.7" fill="#1F2937"/><circle cx="160" cy="177" r="2.7" fill="#1F2937"/>
+<path d="M141 192q8 7 16 0" stroke="#7C3F2D" stroke-width="2.5" stroke-linecap="round"/>
 <!-- right learner -->
-<path d="M375 365q6-79 70-87 67 9 75 87v54H375z" fill="#D3A15C"/>
-<path d="M407 281q-8-29 13-47 29-24 55-1 17 17 8 47l-12 26h-51z" fill="#33241D"/>
-<ellipse cx="444" cy="267" rx="34" ry="41" fill="#633C2D"/>
-<path d="M410 260q-1-39 35-45 35 4 35 37-17-12-37-10-15 14-33 18Z" fill="#241D1A"/>
-<path d="M427 270h3m27 0h3" stroke="#1E1917" stroke-width="3" stroke-linecap="round"/>
-<path d="M437 287q8 7 16 0" stroke="#45251E" stroke-width="2.5" stroke-linecap="round"/>
-<path d="M399 325q43 25 88 0" stroke="#F0D8A5" stroke-width="4"/>
+<path d="M290 287c4-62 31-94 78-94s74 32 78 94v12H290v-12Z" fill="#F59E0B"/>
+<path d="M333 205c-10-14-8-41 4-55 13-17 43-20 59-3 15 15 15 42 4 58l-8 14h-51l-8-14Z" fill="#31241F"/>
+<ellipse cx="365" cy="174" rx="34" ry="39" fill="#7C4A32"/>
+<path d="M331 165c1-34 24-51 47-45 20 4 29 20 26 43-13-9-24-15-38-13-11 11-21 15-35 15Z" fill="#31241F"/>
+<circle cx="353" cy="177" r="2.7" fill="#1F2937"/><circle cx="376" cy="177" r="2.7" fill="#1F2937"/>
+<path d="M357 192q8 7 16 0" stroke="#5B3027" stroke-width="2.5" stroke-linecap="round"/>
 <!-- central learner -->
-<path d="M285 390q6-102 76-110 74 7 81 110v42H285z" fill="#F7F3E8" stroke="#C8BDA8" stroke-width="2"/>
-<path d="M325 281q-5-25 12-43 24-24 52-7 23 15 14 47l-10 25h-55z" fill="#241E1B"/>
-<ellipse cx="363" cy="269" rx="35" ry="42" fill="#A96D49"/>
-<path d="M328 259q0-40 36-46 34 2 37 37-20-12-39-8-14 14-34 17Z" fill="#251D1A"/>
-<path d="M345 270h3m29 0h3" stroke="#251C18" stroke-width="3" stroke-linecap="round"/>
-<path d="M354 289q9 7 18 0" stroke="#67382C" stroke-width="2.5" stroke-linecap="round"/>
-<path d="M333 322l30 28 30-28" stroke="#D5B46E" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
-<!-- shared open book and table -->
-<path d="M245 400q54-35 111 0 57-35 111 0v36q-58-32-111 2-57-34-111-2z" fill="#FFFCF4" stroke="#9C8058" stroke-width="2.5"/>
-<path d="M356 400v38M260 407q38-18 76-2M370 405q38-16 77 2" stroke="#D4C6A8" stroke-width="2"/>
-<path d="M245 443h222" stroke="#8A6949" stroke-width="5" stroke-linecap="round"/>
-<!-- small speech motif -->
-<circle cx="520" cy="151" r="25" fill="#FFFCF4" stroke="#C8B27C" stroke-width="2"/><path d="M509 151h22m-11-11v22" stroke="#3E7952" stroke-width="3" stroke-linecap="round"/>
-<circle cx="214" cy="130" r="17" fill="#FFFCF4" stroke="#C8B27C" stroke-width="2"/><circle cx="209" cy="130" r="2" fill="#3E7952"/><circle cx="218" cy="130" r="2" fill="#3E7952"/>
+<path d="M174 300c5-72 35-108 86-108s81 36 86 108v6H174v-6Z" fill="#2563EB"/>
+<path d="M218 218c-11-15-9-46 5-62 14-18 48-21 65-3 16 16 16 46 4 64l-9 15h-56l-9-14Z" fill="#1E293B"/>
+<ellipse cx="260" cy="182" rx="37" ry="43" fill="#8D573A"/>
+<path d="M223 171c1-37 27-56 51-49 22 4 32 22 28 47-14-10-26-16-41-14-12 12-23 16-38 16Z" fill="#1E293B"/>
+<circle cx="247" cy="185" r="3" fill="#1F2937"/><circle cx="273" cy="185" r="3" fill="#1F2937"/>
+<path d="M251 202q9 8 18 0" stroke="#63392C" stroke-width="2.7" stroke-linecap="round"/>
+<!-- shared open book -->
+<path d="M115 274c44-23 91-18 145 10 54-28 101-33 145-10v39c-49-22-96-17-145 12-49-29-96-34-145-12v-39Z" fill="#FFFEF7" stroke="#64748B" stroke-width="3" stroke-linejoin="round"/>
+<path d="M260 284v40m-128-31c29-9 57-5 84 7m68-7c27-12 55-16 84-7" stroke="#CBD5E1" stroke-width="2.5" stroke-linecap="round"/>
+<path d="M226 261h68" stroke="#F59E0B" stroke-width="5" stroke-linecap="round"/>
+<circle cx="100" cy="138" r="17" fill="#FEF3C7"/><path d="m100 128 3 7 7 3-7 3-3 7-3-7-7-3 7-3 3-7Z" fill="#D97706"/>
+<circle cx="426" cy="160" r="16" fill="#DBEAFE"/><path d="M418 160h16m-8-8v16" stroke="#2563EB" stroke-width="3" stroke-linecap="round"/>
 </svg>
