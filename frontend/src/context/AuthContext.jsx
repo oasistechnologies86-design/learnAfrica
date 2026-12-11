@@ -358,8 +358,8 @@ export function AuthProvider({ children }) {
     if (!parsed) throw new Error('Google response missing user');
     setUser(parsed);
     setEnrollmentMap(buildEnrollmentMap(data.user?.enrollments));
-    await loadCourses();
-    await loadNotifications();
+    void loadCourses();
+    void loadNotifications();
     initSocket(data.token);
     showToast({ type: 'success', message: `Welcome${data.created ? '' : ' back'}, ${parsed.name?.split(' ')[0] || ''}!` });
     setRegistrationPaymentDue(!!data.requires_registration_payment);
