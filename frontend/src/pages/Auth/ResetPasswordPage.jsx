@@ -8,11 +8,19 @@
  */
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { Lock, CheckCircle2, AlertTriangle, Eye, EyeOff, LifeBuoy } from 'lucide-react';
+import { CheckCircle2, AlertTriangle, Eye, EyeOff, LifeBuoy, ArrowLeft } from 'lucide-react';
 import { Button } from '@/components/common/Button';
 import { Label } from '@/components/common/Input';
-import { AuthCard } from '@/components/auth/AuthCard';
+import { AuthCard, StudentIllustration } from '@/components/auth/AuthCard';
 import { API_BASE } from '@/lib/api';
+
+const RESET_RULES = [
+  { label: 'At least 8 characters', test: p => p.length >= 8 },
+  { label: 'One uppercase letter', test: p => /[A-Z]/.test(p) },
+  { label: 'One lowercase letter', test: p => /[a-z]/.test(p) },
+  { label: 'One number', test: p => /[0-9]/.test(p) },
+  { label: 'One special character', test: p => /[^A-Za-z0-9]/.test(p) },
+];
 
 // Module-level so the card is not recreated on every render (see ForgotPasswordPage).
 function AuthShell({ children }) {
@@ -36,6 +44,9 @@ export function ResetPasswordPage() {
   const [done, setDone] = useState(false);
   const [busy, setBusy] = useState(false);
   const [supportEmail, setSupportEmail] = useState('support@learnafrica.com');
+  const passedRules = RESET_RULES.filter(rule => rule.test(password)).length;
+  const strengthLabel = passedRules <= 1 ? 'Add a secure password' : passedRules === 2 ? 'Weak' : passedRules === 3 ? 'Good' : 'Strong';
+  const strengthColor = passedRules <= 1 ? 'bg-muted-foreground/40' : passedRules === 2 ? 'bg-destructive' : passedRules === 3 ? 'bg-amber-500' : 'bg-success';
 
   useEffect(() => {
     fetch(`${API_BASE}/api/site/footer`)
@@ -60,7 +71,7 @@ export function ResetPasswordPage() {
   const submit = async (e) => {
     e.preventDefault();
     setError('');
-    if (password.length < 8) { setError('Password must be at least 8 characters.'); return; }
+    if (!RESET_RULES.every(rule => rule.test(password))) { setError('Password does not meet all requirements.'); return; }
     if (password !== confirm) { setError('Passwords do not match.'); return; }
     setBusy(true);
     try {
@@ -91,7 +102,8 @@ export function ResetPasswordPage() {
   if (done) {
     return (
       <AuthShell>
-        <div className="space-y-6 text-center">
+        <div className="space-y-5 text-center">
+          <StudentIllustration className="mx-auto h-auto w-full max-w-[190px]" />
           <div className="w-16 h-16 mx-auto rounded-full bg-success/10 flex items-center justify-center">
             <CheckCircle2 className="h-8 w-8 text-success" />
           </div>
@@ -110,7 +122,8 @@ export function ResetPasswordPage() {
   if (!valid) {
     return (
       <AuthShell>
-        <div className="space-y-6 text-center">
+        <div className="space-y-5 text-center">
+          <StudentIllustration className="mx-auto h-auto w-full max-w-[190px]" />
           <div className="w-16 h-16 mx-auto rounded-full bg-destructive/10 flex items-center justify-center">
             <AlertTriangle className="h-8 w-8 text-destructive" />
           </div>
@@ -132,36 +145,58 @@ export function ResetPasswordPage() {
 
   return (
     <AuthShell>
-      <div className="space-y-6">
-        <div className="space-y-2">
-          <h1 className="text-2xl font-bold">Set a new password</h1>
-          <p className="text-muted-foreground text-sm">
-            {accountEmail ? <>for <strong>{accountEmail}</strong></> : 'Choose a strong password you have not used before.'}
+      <div className="w-full space-y-4">
+        <button type="button" onClick={() => navigate('/forgot-password')} aria-label="Back to forgot password"
+          className="inline-flex h-9 w-9 -ml-1 items-center justify-center rounded-full text-foreground transition hover:bg-muted">
+          <ArrowLeft className="h-5 w-5" />
+        </button>
+        <div className="flex justify-center">
+          <StudentIllustration className="h-auto w-full max-w-[190px]" />
+        </div>
+        <div className="space-y-1">
+          <span className="inline-flex rounded-full bg-primary/10 px-2.5 py-1 text-[10px] font-extrabold tracking-wide text-primary">LINK VERIFIED</span>
+          <h1 className="text-[20px] font-extrabold tracking-tight">Set a New Password</h1>
+          <p className="text-xs leading-relaxed text-muted-foreground">
+            Create a strong new password for <strong className="text-foreground break-all">{accountEmail || 'your account'}</strong>.
           </p>
         </div>
-        <form onSubmit={submit} className="space-y-4">
-          <div className="space-y-2">
-            <Label htmlFor="password">New password</Label>
+        <form onSubmit={submit} className="space-y-3.5">
+          <div className="space-y-1.5">
+            <Label htmlFor="password">New Password</Label>
             <div className="relative">
-              <Lock className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
               <input id="password" type={show ? 'text' : 'password'} value={password}
-                onChange={e => setPassword(e.target.value)} placeholder="Create a password"
-                className="w-full pl-10 pr-10 py-2 border rounded-md bg-background border-input focus:ring-2 focus:ring-primary/20 outline-none" />
-              <button type="button" onClick={() => setShow(s => !s)}
+                onChange={e => setPassword(e.target.value)} placeholder="Enter new password"
+                className="w-full rounded-xl border border-input bg-background px-3 py-3 pr-11 text-sm outline-none focus:border-primary" />
+              <button type="button" onClick={() => setShow(s => !s)} aria-label={show ? 'Hide password' : 'Show password'}
                 className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground">
                 {show ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
               </button>
             </div>
+            <div className="space-y-2 pt-1" aria-live="polite">
+              <div className="flex items-center justify-between text-[11px]">
+                <span className="font-semibold text-muted-foreground">Password strength</span>
+                <span className="font-bold text-foreground">{strengthLabel}</span>
+              </div>
+              <div className="h-1.5 overflow-hidden rounded-full bg-muted">
+                <div className={`h-full rounded-full transition-all ${strengthColor}`} style={{ width: `${(passedRules / RESET_RULES.length) * 100}%` }} />
+              </div>
+              <ul className="grid grid-cols-1 gap-1 sm:grid-cols-2">
+                {RESET_RULES.map(rule => {
+                  const passed = rule.test(password);
+                  return <li key={rule.label} className={`text-[10px] ${passed ? 'font-semibold text-success' : 'text-muted-foreground'}`}>{passed ? '✓ ' : '○ '}{rule.label}</li>;
+                })}
+              </ul>
+            </div>
           </div>
-          <div className="space-y-2">
-            <Label htmlFor="confirm">Confirm new password</Label>
+          <div className="space-y-1.5">
+            <Label htmlFor="confirm">Confirm New Password</Label>
             <input id="confirm" type={show ? 'text' : 'password'} value={confirm}
-              onChange={e => setConfirm(e.target.value)} placeholder="Confirm your password"
-              className="w-full px-4 py-2 border rounded-md bg-background border-input focus:ring-2 focus:ring-primary/20 outline-none" />
+              onChange={e => setConfirm(e.target.value)} placeholder="Re-enter new password"
+              className="w-full rounded-xl border border-input bg-background px-3 py-3 text-sm outline-none focus:border-primary" />
           </div>
-          {error && <p className="text-sm text-destructive">{error}</p>}
-          <Button type="submit" className="w-full h-11" disabled={busy}>
-            {busy ? 'Saving…' : 'Reset Password'}
+          {error && <p role="alert" className="rounded-xl bg-destructive/10 px-3 py-2 text-sm text-destructive">{error}</p>}
+          <Button type="submit" className="w-full h-12 rounded-xl" disabled={busy}>
+            {busy ? 'Updating password…' : 'Update password'}
           </Button>
         </form>
       </div>

@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
-import { Eye, EyeOff, Mail, Lock } from 'lucide-react';
-import { AuthCard } from '@/components/auth/AuthCard';
+import { Eye, EyeOff, ArrowLeft, LifeBuoy } from 'lucide-react';
+import { AuthCard, StudentIllustration } from '@/components/auth/AuthCard';
 import { Field } from '@/components/auth/Field';
 import { SocialButtons } from '@/components/auth/SocialButtons';
 import { useAuth } from '@/context/AuthContext';
@@ -23,6 +23,7 @@ export function LoginPage() {
   const [isLoading, setIsLoading] = useState(false);
   const [success, setSuccess] = useState(false);
   const [destination, setDestination] = useState('/dashboard');
+  const [successRole, setSuccessRole] = useState('Student');
   const { login, loginWithGoogle, sessionError, clearSessionError } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
@@ -51,6 +52,7 @@ export function LoginPage() {
     navigate('/login', { replace: true, state: { authFlowInProgress: true } });
     try {
       const u = await loginWithGoogle(credential);
+      setSuccessRole(['admin', 'superadmin'].includes(u?.role) ? 'Administrator' : u?.role === 'instructor' ? 'Instructor' : 'Student');
       setDestination(returnUrl || (u?.requires_registration_payment ? '/instructor/registration-payment' : ['admin', 'superadmin'].includes(u?.role) ? '/admin' : u?.role === 'instructor' ? '/instructor' : '/dashboard'));
       navigate('/login', { replace: true, state: { showAuthSuccess: true } });
       setSuccess(true);
@@ -86,6 +88,7 @@ export function LoginPage() {
     navigate('/login', { replace: true, state: { authFlowInProgress: true } });
     try {
       const u = await login({ email, password });
+      setSuccessRole(['admin', 'superadmin'].includes(u?.role) ? 'Administrator' : u?.role === 'instructor' ? 'Instructor' : 'Student');
       // Keep the real session and role checks; only delay navigation until the
       // user confirms the success screen.
       setDestination(returnUrl || (u?.requires_registration_payment ? '/instructor/registration-payment' : ['admin', 'superadmin'].includes(u?.role) ? '/admin' : u?.role === 'instructor' ? '/instructor' : '/dashboard'));
@@ -127,33 +130,40 @@ export function LoginPage() {
   };
 
   if (success) {
-    return <AuthCard view="login"><AuthSuccess destination={destination} /></AuthCard>;
+    return <AuthCard view="login"><AuthSuccess destination={destination} role={successRole} /></AuthCard>;
   }
 
   const form = (
-    <div className="w-full space-y-6">
-      {/* Brand lockup (desktop shows it here; the phone card shows its own) */}
-      <div className="hidden items-center gap-2 lg:flex">
-        <span className="flex h-9 w-9 items-center justify-center rounded-[10px] bg-primary text-primary-foreground">
-          <Lock className="h-4 w-4" />
-        </span>
-        <span className="text-lg font-bold">
-          Learn<span className="text-primary">Africa</span>
-        </span>
+    <div className="mx-auto w-full max-w-md space-y-4">
+      <div className="mb-1 flex items-center justify-start">
+        <button
+          type="button"
+          onClick={() => navigate('/signup')}
+          aria-label="Back to account options"
+          title="Back to account options"
+          className="inline-flex h-9 w-9 -ml-1 items-center justify-center rounded-full text-foreground transition-colors hover:bg-muted"
+        >
+          <ArrowLeft className="h-5 w-5" />
+        </button>
       </div>
 
-      <div className="space-y-1.5">
-        <p className="text-[11px] font-bold uppercase tracking-[0.22em] text-primary">Your workspace awaits</p>
-        <h1 className="text-3xl font-bold tracking-tight text-foreground">Welcome back</h1>
-        <p className="text-sm text-muted-foreground">Sign in to continue to your account.</p>
+      <h1 className="text-center text-[20px] font-extrabold leading-snug tracking-tight text-foreground">
+        Welcome back to<br />LearnAfrica
+      </h1>
+
+      <div className="flex w-full justify-center">
+        <StudentIllustration className="h-auto w-full max-w-[210px]" />
       </div>
 
-      <form ref={formRef} onSubmit={handleSubmit} className="space-y-4" noValidate>
+      <div className="space-y-1">
+        <p className="text-[11px] font-bold text-foreground">Sign In Credentials</p>
+      </div>
+
+      <form ref={formRef} onSubmit={handleSubmit} className="space-y-3" noValidate>
         <Field
           id="email"
           label="Email address"
           required
-          icon={Mail}
           type="email"
           value={email}
           onChange={(e) => setEmail(e.target.value)}
@@ -165,7 +175,6 @@ export function LoginPage() {
           id="password"
           label="Password"
           required
-          icon={Lock}
           type={showPassword ? 'text' : 'password'}
           value={password}
           onChange={(e) => setPassword(e.target.value)}
@@ -208,6 +217,14 @@ export function LoginPage() {
           </div>
         )}
 
+        <div className="flex items-center justify-between gap-2">
+          <span className="text-[10px] font-medium text-muted-foreground">Protected by Act 843 Security</span>
+          <a href="mailto:support@learnafrica.com"
+            className="inline-flex items-center gap-1.5 rounded-full bg-primary/10 px-2.5 py-1 text-[10px] font-bold text-primary transition hover:bg-primary/20">
+            <LifeBuoy className="h-3.5 w-3.5" /> Need Help?
+          </a>
+        </div>
+
         <button
           type="submit"
           disabled={isLoading}
@@ -223,17 +240,6 @@ export function LoginPage() {
           {isLoading ? 'Signing in…' : 'Sign in'}
         </button>
       </form>
-
-      <div className="relative">
-        <div className="absolute inset-0 flex items-center">
-          <span className="w-full border-t border-border" />
-        </div>
-        <div className="relative flex justify-center">
-          <span className="bg-card px-3 text-[11px] uppercase tracking-wide text-muted-foreground">
-            or continue with
-          </span>
-        </div>
-      </div>
 
       <SocialButtons
         googleClientId={import.meta.env.VITE_GOOGLE_CLIENT_ID || ''}

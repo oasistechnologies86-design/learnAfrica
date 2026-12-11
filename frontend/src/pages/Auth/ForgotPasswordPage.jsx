@@ -14,7 +14,7 @@
 import { BrandedSelect } from '@/components/common/BrandedSelect';
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Mail, CheckCircle2, Send, LifeBuoy, LifeBuoy as Support } from 'lucide-react';
+import { Mail, CheckCircle2, Send, LifeBuoy, LifeBuoy as Support, ArrowLeft } from 'lucide-react';
 import { Button } from '@/components/common/Button';
 import { Label } from '@/components/common/Input';
 import { Modal } from '@/components/common/Modal';
@@ -47,6 +47,7 @@ function AuthShell({ children }) {
 }
 
 export function ForgotPasswordPage() {
+  const navigate = useNavigate();
   const [email, setEmail] = useState('');
   const [reason, setReason] = useState('Forgot Password');
   const [error, setError] = useState('');
@@ -156,6 +157,13 @@ export function ForgotPasswordPage() {
     submitRequest('Forgot Password');
   };
 
+  const backControl = (
+    <button type="button" onClick={() => navigate('/login')} aria-label="Back to sign in"
+      className="inline-flex h-9 w-9 -ml-1 items-center justify-center rounded-full text-foreground transition hover:bg-muted">
+      <ArrowLeft className="h-5 w-5" />
+    </button>
+  );
+
   const supportLine = (
     <p className="text-xs text-muted-foreground">
       Need help? Contact support at{' '}
@@ -176,6 +184,7 @@ export function ForgotPasswordPage() {
     })();
     return (
       <AuthShell>
+        {backControl}
         <div className="space-y-6 text-center">
           <div className="w-16 h-16 mx-auto rounded-full bg-success/10 flex items-center justify-center">
             <CheckCircle2 className="h-8 w-8 text-success" />
@@ -254,6 +263,7 @@ export function ForgotPasswordPage() {
   if (mode === null) {
     return (
       <AuthShell>
+        {backControl}
         <div className="py-10 text-center text-sm text-muted-foreground">
           {modeError
             ? 'Unable to load password reset options. Please refresh the page and try again.'
@@ -267,6 +277,7 @@ export function ForgotPasswordPage() {
   if (mode === 'email') {
     return (
       <AuthShell>
+        {backControl}
         <div className="space-y-6">
           <div className="space-y-2">
             <h1 className="text-2xl font-bold">Forgot password?</h1>
@@ -289,7 +300,8 @@ export function ForgotPasswordPage() {
   // ── Email OFF: manual request modal ───────────────────────────────────────
   return (
     <AuthShell>
-      <div className="space-y-6">
+      {backControl}
+        <div className="space-y-6">
         <div className="space-y-2">
           <h1 className="text-2xl font-bold">Forgot password?</h1>
           <p className="text-muted-foreground text-sm">
