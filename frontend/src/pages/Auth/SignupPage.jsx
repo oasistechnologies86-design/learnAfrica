@@ -265,7 +265,6 @@ export function SignupPage() {
     const options = [
       {
         id: 'student',
-        icon: BookOpen,
         eyebrow: 'LEARN',
         title: 'Join as a Student',
         description: 'Create your account for free, explore courses and build your skills with LearnAfrica.',
@@ -273,7 +272,6 @@ export function SignupPage() {
       },
       {
         id: 'instructor',
-        icon: GraduationCap,
         eyebrow: 'TEACH',
         title: 'Become an Instructor',
         description: 'Share your knowledge, create and publish courses, reach learners, and earn commissions from course purchases.',
@@ -310,7 +308,6 @@ export function SignupPage() {
               const isInstructor = opt.id === 'instructor'
               const feeUnavailable = isInstructor && (regInfo === null || regInfo.error)
               const feeIsFree = isInstructor && regInfo?.is_free === true
-              const Icon = opt.icon
               return (
                 <button
                   key={opt.id}
