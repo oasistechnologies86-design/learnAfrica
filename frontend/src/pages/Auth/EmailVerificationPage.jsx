@@ -1,9 +1,9 @@
 import { useState, useEffect, useRef } from 'react';
-import { useNavigate, useLocation, Link } from 'react-router-dom';
+import { useNavigate, useLocation } from 'react-router-dom';
 import { Button } from '@/components/common/Button';
 import { AuthCard } from '@/components/auth/AuthCard';
 import { API_BASE } from '@/lib/api';
-import { Mail, ArrowRight, RefreshCcw, LifeBuoy } from 'lucide-react';
+import { Mail, ArrowRight, RefreshCcw } from 'lucide-react';
 
 function formatWait(seconds) {
   const s = Math.max(0, Math.floor(seconds));
@@ -27,20 +27,12 @@ export default function EmailVerificationPage() {
   const [info, setInfo] = useState('');
   const [resending, setResending] = useState(false);
   const [cooldown, setCooldown] = useState(0);
-  const [supportEmail, setSupportEmail] = useState('support@learnafrica.com');
   const timerRef = useRef(null);
   const codeRefs = useRef([]);
 
   useEffect(() => {
     if (!email) navigate('/signup', { replace: true });
   }, [email, navigate]);
-
-  useEffect(() => {
-    fetch(`${API_BASE}/api/site/footer`)
-      .then(r => (r.ok ? r.json() : null))
-      .then(d => { if (d?.email) setSupportEmail(d.email); })
-      .catch(() => {});
-  }, []);
 
   useEffect(() => {
     if (cooldown <= 0) return undefined;
@@ -200,13 +192,6 @@ export default function EmailVerificationPage() {
           </Button>
         </form>
 
-        <div className="border-t border-border pt-4 text-xs text-muted-foreground">
-          <p className="flex items-center gap-1.5">
-            <LifeBuoy className="h-3.5 w-3.5" /> Need help? Contact support at{' '}
-            <a href={`mailto:${supportEmail}`} className="font-semibold text-primary hover:underline">{supportEmail}</a>
-          </p>
-          <p className="mt-2">Wrong email? <Link to="/signup" className="font-semibold text-primary hover:underline">Start over</Link></p>
-        </div>
       </div>
     </AuthCard>
   );
