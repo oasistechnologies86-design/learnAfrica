@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
-import { Eye, EyeOff, ArrowLeft, LifeBuoy } from 'lucide-react';
+import { Eye, EyeOff, ArrowLeft, LifeBuoy, Sun, Moon } from 'lucide-react';
+import { useTheme } from '@/context/ThemeContext';
 import { AuthCard, StudentIllustration } from '@/components/auth/AuthCard';
 import { Field } from '@/components/auth/Field';
 import { SocialButtons } from '@/components/auth/SocialButtons';
@@ -24,6 +25,7 @@ export function LoginPage() {
   const [success, setSuccess] = useState(false);
   const [destination, setDestination] = useState('/dashboard');
   const [successRole, setSuccessRole] = useState('Student');
+  const { theme, toggleTheme } = useTheme();
   const { login, loginWithGoogle, sessionError, clearSessionError } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
@@ -135,7 +137,7 @@ export function LoginPage() {
 
   const form = (
     <div className="mx-auto w-full max-w-md space-y-4">
-      <div className="mb-1 flex items-center justify-start">
+      <div className="mb-1 flex w-full items-center justify-end gap-2">
         <button
           type="button"
           onClick={() => navigate('/signup')}
@@ -144,6 +146,10 @@ export function LoginPage() {
           className="inline-flex h-9 w-9 -ml-1 items-center justify-center rounded-full text-foreground transition-colors hover:bg-muted"
         >
           <ArrowLeft className="h-5 w-5" />
+        </button>
+        <button type="button" onClick={toggleTheme} aria-label="Toggle theme"
+          className="inline-flex h-9 w-9 items-center justify-center rounded-full text-foreground transition-colors hover:bg-muted">
+          {theme === 'dark' ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
         </button>
       </div>
 
