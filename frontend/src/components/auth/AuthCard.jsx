@@ -1,6 +1,7 @@
 import './auth-experience.css';
 import { Moon, Sun } from 'lucide-react';
 import { useTheme } from '@/context/ThemeContext';
+import Navbar from '@/components/layout/Navbar';
 
 export function AuthThemeToggle() {
   const { theme, toggleTheme } = useTheme();
@@ -99,9 +100,9 @@ export function AuthCard({ children }) {
   return (
     <main className="la-auth-shell relative isolate flex min-h-screen flex-col overflow-x-clip">
       <div aria-hidden="true" className="la-auth-atmosphere" />
+      <Navbar />
       <div className="la-auth-stage-wrap relative z-10 mx-auto flex w-full flex-1 items-start justify-center px-3 pb-8 pt-3 sm:px-5 sm:pt-5">
         <section aria-label="LearnAfrica account access" className="la-auth-stage">
-          <LearnAfricaBrandPanel />
           <div className="la-auth-form-panel">
             <div className="la-auth-form-content">
               {children}
