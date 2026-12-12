@@ -325,7 +325,7 @@ export default function PaymentRecoveryPage({ admin = false }) {
                 </div>
                 {admin && <div className="flex shrink-0 flex-wrap gap-2">
                   <button onClick={() => showAudit(r.id)} className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-border px-3 text-xs font-medium hover:bg-muted"><History className="h-3.5 w-3.5" /> {auditOpen === r.id ? 'Hide history' : 'History'}</button>
-                  <button disabled={!!busy || r.status !== 'verified'} onClick={() => act(r.id, 'approve')} className="inline-flex min-h-9 items-center gap-1.5 rounded-lg bg-primary px-3 text-xs font-semibold text-primary-foreground disabled:opacity-40"><CheckCircle2 className="h-3.5 w-3.5" /> {r.already_enrolled ? 'Enrollment complete' : 'Approve Enrollment'}</button>
+                  <button disabled={!!busy || r.status !== 'verified' || !!r.already_enrolled} onClick={() => act(r.id, 'approve')} className="inline-flex min-h-9 items-center gap-1.5 rounded-lg bg-primary px-3 text-xs font-semibold text-primary-foreground disabled:opacity-40"><CheckCircle2 className="h-3.5 w-3.5" /> {r.already_enrolled ? 'Enrollment complete' : 'Approve Enrollment'}</button>
                   <button disabled={!!busy || r.status === 'recovered'} onClick={() => act(r.id, 'reject', { note: 'Rejected by admin.' })} className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-destructive/30 px-3 text-xs font-medium text-destructive disabled:opacity-50"><XCircle className="h-3.5 w-3.5" /> Reject</button>
                 </div>}
               </div>
