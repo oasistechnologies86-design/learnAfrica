@@ -398,7 +398,8 @@
 .la-zip-welcome-layout .rl-al.is-scrolling::-webkit-scrollbar-thumb {
   background: var(--pri);
 }
-#audio-modal-backdrop { z-index: 10050 !important; }
+/* Audio's expanded panel must also stay below the global logout confirmation. */
+#audio-modal-backdrop { z-index: 9990 !important; }
 #audio-capsule {
   color: var(--foreground) !important;
   background: var(--card) !important;
@@ -1277,7 +1278,8 @@ html.dark .la-zip-welcome-layout #journey-svg .star-tw { fill: #D6EBE0; }
   right: 1.25rem;
   bottom: 5.5rem;
   left: auto;
-  z-index: 10040;
+  /* Keep the floating narration controls below global confirmation dialogs. */
+  z-index: 9990;
   display: flex;
   flex-direction: column;
   max-width: calc(100vw - 2rem);
