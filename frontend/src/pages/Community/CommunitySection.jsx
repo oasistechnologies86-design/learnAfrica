@@ -402,13 +402,7 @@ export function CommentsSection({ user, isAuthenticated }) {
 
         {/* Header */}
         <div className="text-center mb-8">
-          <div className="inline-flex items-center gap-2 rounded-full bg-primary/10 px-4 py-1.5 text-sm font-semibold text-primary mb-3">
-            <MessageSquare className="h-4 w-4" /> Community Discussion
-          </div>
-          <h2 className="text-2xl sm:text-3xl font-bold">Join the Conversation</h2>
-          <p className="text-muted-foreground mt-2 text-sm">
-            Share your thoughts and connect with fellow learners.
-          </p>
+          <h2 className="text-2xl sm:text-3xl font-bold">Community discussion</h2>
         </div>
 
         {/* Composer */}
