@@ -14058,4 +14058,8 @@ def create_app() -> Flask:
             app.logger.error('database_import error: ' + traceback.format_exc())
             return jsonify({'error': 'Restore failed', 'detail': _err_detail(e)}), 500
 
+    # Isolated payment recovery endpoints; existing checkout/webhook handlers remain unchanged.
+    from .payment_recovery import register_payment_recovery
+    register_payment_recovery(app)
+
     return app
