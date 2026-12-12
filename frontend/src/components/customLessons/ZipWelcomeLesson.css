@@ -981,7 +981,7 @@ html.dark .la-zip-welcome-layout #read-progress-metric { color: #fff; }
 .la-zip-welcome-layout #audio-modal-backdrop {
   position: fixed;
   inset: 0;
-  z-index: 10050 !important;
+  z-index: 9990 !important;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1085,7 +1085,7 @@ html.dark .la-zip-welcome-layout #read-progress-metric { color: #fff; }
 #audio-modal-backdrop {
   position: fixed;
   inset: 0;
-  z-index: 10050 !important;
+  z-index: 9990 !important;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1297,7 +1297,7 @@ html.dark .la-zip-welcome-layout #journey-svg .star-tw { fill: #D6EBE0; }
 html:not(.dark) #audio-capsule { border-color: var(--primary) !important; }
 html.dark #audio-capsule { border-color: var(--border) !important; }
 #audio-drawer { width: 100%; max-width: 320px; zoom: 1 !important; }
-#audio-modal-backdrop { z-index: 10050; }
+#audio-modal-backdrop { z-index: 9990 !important; }
 @media (min-width: 1024px) {
   #audio-dock-container { bottom: 1.5rem; right: 1.25rem; }
   #audio-dock-container.is-docked-left { right: auto; left: 1.25rem; }
