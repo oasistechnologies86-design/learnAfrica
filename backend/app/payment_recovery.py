@@ -61,6 +61,51 @@ def _audit(db, request_id, action, details=None):
     )
 
 
+def _verify_paystack_against_transaction(reference, tx):
+    """Verify the exact reference and match it to the stored student's payment."""
+    import requests
+    from decimal import Decimal, InvalidOperation
+
+    secret = os.environ.get("PAYSTACK_SECRET_KEY")
+    if not secret:
+        return {"status": "unavailable", "verified": False, "message": "Paystack server key is not configured."}
+    try:
+        response = requests.get(
+            "https://api.paystack.co/transaction/verify/" + requests.utils.quote(reference, safe=""),
+            headers={"Authorization": "Bearer " + secret},
+            timeout=15,
+        )
+        payload = response.json()
+    except Exception:
+        return {"status": "pending", "verified": False, "message": "Paystack could not be reached. Retry verification."}
+    if not response.ok or not payload.get("status"):
+        return {"status": "unable_to_verify", "verified": False, "message": payload.get("message") or "Paystack did not confirm this reference."}
+    data = payload.get("data") or {}
+    provider_status = str(data.get("status") or "").lower()
+    if provider_status != "success":
+        return {"status": provider_status or "pending", "verified": False, "message": "Paystack transaction is not successful."}
+    if str(data.get("reference") or "") != str(reference):
+        return {"status": "mismatch", "verified": False, "message": "Paystack returned a different transaction reference."}
+    customer_email = str((data.get("customer") or {}).get("email") or "").strip().lower()
+    expected_email = str(tx.get("user_email") or "").strip().lower()
+    if not customer_email or not expected_email or customer_email != expected_email:
+        return {"status": "mismatch", "verified": False, "message": "Paystack customer email does not match the LearnAfrica student account."}
+    try:
+        provider_amount = (Decimal(str(data.get("amount"))) / Decimal("100")).quantize(Decimal("0.01"))
+        expected_amount = Decimal(str(tx.get("amount"))).quantize(Decimal("0.01"))
+    except (InvalidOperation, TypeError, ValueError):
+        return {"status": "mismatch", "verified": False, "message": "The transaction amount could not be validated."}
+    provider_currency = str(data.get("currency") or "").upper()
+    expected_currency = str(tx.get("currency") or "GHS").upper()
+    if provider_amount != expected_amount or provider_currency != expected_currency:
+        return {"status": "mismatch", "verified": False, "message": "Paystack amount or currency does not match the LearnAfrica transaction."}
+    return {
+        "status": "success", "verified": True, "amount": str(provider_amount),
+        "currency": provider_currency, "customer_email": customer_email,
+        "channel": data.get("channel") or "", "message": "Paystack payment verified and matched."
+    }
+
+
 @bp.route("/api/instructor/payment-recovery", methods=["GET", "POST"])
 @token_required
 def instructor_requests():
@@ -151,20 +196,11 @@ def verify_recovery(request_id):
         return jsonify({"error": "This record is not a matching Paystack transaction."}), 400
     if not os.environ.get("PAYSTACK_SECRET_KEY"):
         return jsonify({"error": "Paystack verification is unavailable: server key is not configured."}), 503
-    from .payments import _paystack_verify
-    result = _paystack_verify(tx["provider_ref"])
+    result = _verify_paystack_against_transaction(tx["provider_ref"], tx)
     state = str(result.get("status") or "pending").lower()
-    verified = bool(result.get("verified")) and state == "success"
-    if verified:
-        try:
-            actual = Decimal(str(result.get("amount"))).quantize(Decimal("0.01"))
-            expected = Decimal(str(tx.get("amount"))).quantize(Decimal("0.01"))
-        except (InvalidOperation, TypeError, ValueError):
-            verified = False
-        if verified and (actual != expected or str(result.get("currency") or "").upper() != str(tx.get("currency") or "GHS").upper()):
-            verified = False
-    status = "verified" if verified else ("unable_to_verify" if state == "failed" else "under_verification")
-    safe = {"status": state, "verified": verified, "amount": result.get("amount"), "currency": result.get("currency"), "channel": result.get("channel"), "message": result.get("message")}
+    verified = bool(result.get("verified"))
+    status = "verified" if verified else ("unable_to_verify" if state in ("failed", "unable_to_verify", "mismatch", "reversed") else "under_verification")
+    safe = {key: result.get(key) for key in ("status", "verified", "amount", "currency", "customer_email", "channel", "message")}
     db.execute(
         "UPDATE payment_recovery_requests SET status=?,verification_json=?,updated_at=CURRENT_TIMESTAMP WHERE id=?",
         (status, json.dumps(safe), request_id)
@@ -193,16 +229,9 @@ def approve_recovery(request_id):
         return jsonify({"error": "Verify the matching Paystack transaction successfully before approval."}), 409
     # Recheck provider at approval time; a stored verification result is not a
     # substitute for a fresh server-side check.
-    from .payments import _paystack_verify
-    fresh = _paystack_verify(rec["provider_ref"])
-    if not fresh.get("verified") or fresh.get("status") != "success":
-        return jsonify({"error": "Paystack could not confirm a successful payment. No enrolment was changed."}), 409
-    try:
-        amount_ok = Decimal(str(fresh.get("amount"))).quantize(Decimal("0.01")) == Decimal(str(rec.get("amount") or 0)).quantize(Decimal("0.01"))
-    except (InvalidOperation, TypeError, ValueError):
-        amount_ok = False
-    if not amount_ok or str(fresh.get("currency") or "").upper() != str(rec.get("currency") or "GHS").upper():
-        return jsonify({"error": "The verified amount or currency does not match the recorded transaction."}), 409
+    fresh = _verify_paystack_against_transaction(rec["provider_ref"], rec)
+    if not fresh.get("verified"):
+        return jsonify({"error": fresh.get("message") or "Paystack could not confirm a matching successful payment. No enrolment was changed."}), 409
     already = db.execute("SELECT 1 FROM user_enrollments WHERE user_id=? AND course_id=?", (rec["student_id"], rec["course_id"])).fetchone()
     if not already:
         db.execute(
