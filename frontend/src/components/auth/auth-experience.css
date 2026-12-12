@@ -311,23 +311,3 @@
   .la-auth-stage { width: 100%; border-radius: 0; }
   .la-auth-form-content { padding: 12px 14px 24px; }
 }
-
-/* Persistent, transparent authentication back navigation. */
-.la-auth-form-content button[aria-label*="Back"] {
-  position: sticky; top: 4rem; z-index: 42; flex-shrink: 0;
-  width: 40px; height: 40px;
-}
-.la-auth-sticky-nav {
-  position: sticky;
-  top: 0;
-  z-index: 41;
-  background: transparent;
-  backdrop-filter: none;
-}
-
-@media (min-width: 640px) {
-  .la-auth-form-content button[aria-label*="Back"],
-  .la-auth-sticky-nav {
-    top: 4.5rem;
-  }
-}
