@@ -355,8 +355,9 @@ export default function PaymentRecoveryPage({ admin = false }) {
                           <div><p className="text-xs text-muted-foreground">Amount paid</p><p className="font-semibold">{v.currency || r.currency || 'GHS'} {Number(v.amount ?? r.amount ?? 0).toFixed(2)}</p></div>
                           <div><p className="text-xs text-muted-foreground">Paystack reference</p><p className="font-medium break-all">{r.reference || '—'}</p></div>
                           <div><p className="text-xs text-muted-foreground">Paystack status</p><p className="font-medium capitalize">{pretty(v.status || r.status)}</p></div>
-                          <div><p className="text-xs text-muted-foreground">Customer email match</p><p className="font-medium break-all">{v.customer_email || r.student_email || 'Not available'}</p></div>
-                          <div><p className="text-xs text-muted-foreground">LearnAfrica transaction record</p><p className="font-medium">{r.transaction_id ? 'Recorded' : 'Missing'}</p></div>
+                          <div><p className="text-xs text-muted-foreground">Paystack customer email</p><p className="font-medium break-all">{v.customer_email || 'Not returned by Paystack'}</p></div>
+                          <div><p className="text-xs text-muted-foreground">Customer email match</p><p className={`font-semibold ${v.customer_email_match === true ? 'text-success' : v.status === 'mismatch' ? 'text-destructive' : 'text-muted-foreground'}`}>{v.customer_email_match === true ? 'Matched to student account' : v.status === 'mismatch' ? 'Does not match student account' : 'Not confirmed'}</p></div>
+                          <div><p className="text-xs text-muted-foreground">LearnAfrica transaction record</p><p className="font-medium">{r.matched_transaction_id ? 'Recorded' : 'Missing'}</p></div>
                           <div><p className="text-xs text-muted-foreground">Course enrollment</p><p className={`font-semibold ${r.already_enrolled ? 'text-success' : 'text-destructive'}`}>{r.already_enrolled ? 'Active' : 'Not activated'}</p></div>
                         </div>
                         {paymentOk && !r.already_enrolled && (
