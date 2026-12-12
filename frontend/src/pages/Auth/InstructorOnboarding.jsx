@@ -146,7 +146,7 @@ export default function InstructorOnboarding() {
     return (
       <AuthCard view="instructor" onSwitch={() => navigate('/login')}>
         <div className="mx-auto flex w-full max-w-md flex-col items-center space-y-4 py-6 text-center">
-          <div className="mb-1 flex h-16 w-16 items-center justify-center rounded-2xl bg-[#16A34A] text-white shadow-lg shadow-[#16A34A]/25">
+          <div className="mb-1 flex h-16 w-16 items-center justify-center rounded-2xl bg-primary text-white shadow-lg shadow-[#16A34A]/25">
             <CheckCircle2 className="h-8 w-8" strokeWidth={2.5} />
           </div>
           <span className="rounded-full bg-amber-500/15 px-3 py-1 text-[10px] font-extrabold uppercase tracking-wider text-amber-700 dark:text-amber-400">
@@ -196,7 +196,7 @@ export default function InstructorOnboarding() {
             </span>
           </div>
           <div className="flex gap-1.5" aria-label="Step 2 of 2">
-            <span className="h-1.5 flex-1 rounded-full bg-[#16A34A]" />
+            <span className="h-1.5 flex-1 rounded-full bg-primary" />
             <span className="h-1.5 flex-1 rounded-full bg-[#F59E0B]" />
           </div>
         </div>
