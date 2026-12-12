@@ -230,12 +230,12 @@
 /* Role-choice cards follow the two stacked cards in the supplied HTML. */
 .la-role-card { overflow: hidden; border-radius: 22px; }
 .la-role-card--student {
-  border-color: rgba(22,163,74,.28) !important;
+  border-color: color-mix(in oklab, var(--primary) 28%, transparent) !important;
   background: #fff !important;
   color: #0f172a !important;
 }
 .dark .la-role-card--student {
-  border-color: #14532d !important;
+  border-color: color-mix(in oklab, var(--primary) 55%, black) !important;
   background: #0f172a !important;
   color: #f8fafc !important;
 }
@@ -253,7 +253,7 @@
   padding: 8px 12px;
   margin: -16px -16px 10px;
   width: calc(100% + 32px);
-  background: linear-gradient(135deg,#14532d,#166534);
+  background: linear-gradient(135deg, color-mix(in oklab, var(--primary) 76%, black), var(--primary));
 }
 .la-role-card--instructor .la-role-card-art {
   margin-top: -16px;
@@ -266,7 +266,7 @@
 .la-role-card--instructor .border-border { border-color: rgba(245,158,11,.25) !important; }
 .la-role-card--instructor .bg-primary { background: #b45309 !important; }
 .la-role-card--instructor .text-primary { color: #f59e0b !important; }
-.la-role-card--student .bg-foreground { background: #15803d !important; color: #fff !important; }
+.la-role-card--student .bg-foreground { background: var(--primary) !important; color: #fff !important; }
 
 
 /* Auth screens sit directly beneath the existing public LearnAfrica header.
@@ -317,9 +317,10 @@
   position: sticky; top: 4px; z-index: 42; flex-shrink: 0;
   width: 40px; height: 40px;
 }
-.la-auth-form-content > div:has(> button[aria-label*="Back"]),
-.la-auth-form-content > div:has(> div > button[aria-label*="Back"]),
-.la-auth-form-content > div > div:has(> button[aria-label*="Back"]) {
-  position: sticky; top: 0; z-index: 41;
-  background: transparent; backdrop-filter: none;
+.la-auth-sticky-nav {
+  position: sticky;
+  top: 0;
+  z-index: 41;
+  background: transparent;
+  backdrop-filter: none;
 }
