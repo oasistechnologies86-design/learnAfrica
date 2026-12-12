@@ -398,7 +398,8 @@
 .la-zip-welcome-layout .rl-al.is-scrolling::-webkit-scrollbar-thumb {
   background: var(--pri);
 }
-#audio-modal-backdrop { z-index: 10050 !important; }
+/* Audio's expanded panel must also stay below the global logout confirmation. */
+#audio-modal-backdrop { z-index: 9990 !important; }
 #audio-capsule {
   color: var(--foreground) !important;
   background: var(--card) !important;
@@ -980,7 +981,7 @@ html.dark .la-zip-welcome-layout #read-progress-metric { color: #fff; }
 .la-zip-welcome-layout #audio-modal-backdrop {
   position: fixed;
   inset: 0;
-  z-index: 10050 !important;
+  z-index: 9990 !important;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1084,7 +1085,7 @@ html.dark .la-zip-welcome-layout #read-progress-metric { color: #fff; }
 #audio-modal-backdrop {
   position: fixed;
   inset: 0;
-  z-index: 10050 !important;
+  z-index: 9990 !important;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1277,7 +1278,8 @@ html.dark .la-zip-welcome-layout #journey-svg .star-tw { fill: #D6EBE0; }
   right: 1.25rem;
   bottom: 5.5rem;
   left: auto;
-  z-index: 10040;
+  /* Keep the floating narration controls below global confirmation dialogs. */
+  z-index: 9990;
   display: flex;
   flex-direction: column;
   max-width: calc(100vw - 2rem);
@@ -1295,7 +1297,7 @@ html.dark .la-zip-welcome-layout #journey-svg .star-tw { fill: #D6EBE0; }
 html:not(.dark) #audio-capsule { border-color: var(--primary) !important; }
 html.dark #audio-capsule { border-color: var(--border) !important; }
 #audio-drawer { width: 100%; max-width: 320px; zoom: 1 !important; }
-#audio-modal-backdrop { z-index: 10050; }
+#audio-modal-backdrop { z-index: 9990 !important; }
 @media (min-width: 1024px) {
   #audio-dock-container { bottom: 1.5rem; right: 1.25rem; }
   #audio-dock-container.is-docked-left { right: auto; left: 1.25rem; }
@@ -1563,7 +1565,7 @@ html.dark .la-zip-welcome-layout #reading-column .custom-lesson-reading-active {
 .la-zip-welcome-layout #audio-modal-backdrop {
   position: fixed !important;
   inset: 0 !important;
-  z-index: 10050 !important;
+  z-index: 9990 !important;
   display: flex !important;
   align-items: center !important;
   justify-content: center !important;
@@ -1666,3 +1668,4 @@ html.dark .la-zip-welcome-layout #reading-column .custom-lesson-reading-active {
   }
   .la-zip-welcome-layout #audio-drawer #audio-rate { width: 100% !important; max-width: none !important; }
 }
+

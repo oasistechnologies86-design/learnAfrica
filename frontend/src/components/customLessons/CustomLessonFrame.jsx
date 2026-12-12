@@ -1137,7 +1137,7 @@ const dragonHeaderArt = (
 
                 <div className="la-audio-speed-row flex items-center justify-between gap-3">
                   <label htmlFor="audio-rate" className="text-xs font-semibold text-muted-foreground">Reading speed</label>
-                  <BrandedSelect id="audio-rate" value={rate} onChange={handleRateChange} aria-label="Reading speed" menuZIndex={10070}>
+                  <BrandedSelect id="audio-rate" value={rate} onChange={handleRateChange} aria-label="Reading speed" menuZIndex={9990}>
                     <option value="0.8">Slow (0.8x)</option>
                     <option value="1">Normal (1.0x)</option>
                     <option value="1.2">Fast (1.2x)</option>
