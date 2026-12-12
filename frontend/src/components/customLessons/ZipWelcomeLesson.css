@@ -1492,9 +1492,12 @@ html.dark .la-zip-welcome-layout #reading-column .custom-lesson-reading-active {
 }
 @media (min-width: 1024px) {
   .la-zip-welcome-layout .custom-lesson-page.la-zip-welcome .la-original-journey-header {
-    position: relative;
-    top: auto;
-    z-index: 1;
+    /* #la-main is the desktop scroll container. Stick to its top edge, which
+       is already directly below the lesson toolbar, so the journey strip stays
+       visible while the lesson text scrolls independently. */
+    position: sticky;
+    top: 0;
+    z-index: 45;
   }
   /* The audio capsule overlays the reading lane; it must not reserve a text column. */
   .la-zip-welcome-layout .la-read-wrap {
