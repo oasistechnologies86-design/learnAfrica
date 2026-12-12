@@ -290,7 +290,7 @@ def approve_recovery(request_id):
     db = get_db()
     _ensure_tables(db)
     row = db.execute(
-        "SELECT r.*,t.provider,t.provider_ref,t.status AS transaction_status,t.type,t.amount,t.currency "
+        "SELECT r.*,t.provider,t.provider_ref,t.status AS transaction_status,t.type,t.amount,t.currency,t.user_email "
         "FROM payment_recovery_requests r JOIN transactions t ON t.id=r.transaction_id WHERE r.id=?",
         (request_id,)
     ).fetchone()
