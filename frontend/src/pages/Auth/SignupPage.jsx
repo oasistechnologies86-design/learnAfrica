@@ -297,7 +297,7 @@ export function SignupPage() {
     return (
       <AuthCard view="choose" onSwitch={() => navigate('/login')}>
         <div className="w-full space-y-4">
-          <div className="flex items-center gap-2">
+          <div className="la-auth-sticky-nav flex items-center gap-2">
             <button type="button" onClick={() => window.history.state?.idx > 0 ? navigate(-1) : navigate('/')} aria-label="Back to LearnAfrica"
               className="inline-flex h-10 w-10 -ml-1.5 items-center justify-center rounded-full text-foreground transition hover:bg-muted">
               <ArrowLeft className="h-6 w-6" />
@@ -333,13 +333,13 @@ export function SignupPage() {
                   'No card needed to start',
                 ].map(item => (
                   <li key={item} className="flex items-start gap-2">
-                    <Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#16A34A] dark:text-[#22C55E]" strokeWidth={3} />
+                    <Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-primary dark:text-primary" strokeWidth={3} />
                     <span>{item}</span>
                   </li>
                 ))}
               </ul>
               <button type="button" disabled={!!selectedRole} onClick={() => chooseRole('student')}
-                className="h-11 w-full rounded-xl bg-[#15803D] text-xs font-bold text-white transition hover:bg-[#166534] active:scale-[0.99] disabled:cursor-wait disabled:opacity-70">
+                className="h-11 w-full rounded-xl bg-primary text-xs font-bold text-white transition hover:bg-[#166534] active:scale-[0.99] disabled:cursor-wait disabled:opacity-70">
                 {selectedRole === 'student' ? 'Opening student registration…' : 'Sign up as Student'}
               </button>
             </div>
@@ -434,7 +434,7 @@ export function SignupPage() {
 
   const form = (
     <div className="w-full space-y-5">
-      <div className="flex items-center justify-between gap-3 border-b border-border/70 pb-3">
+      <div className="la-auth-sticky-nav flex items-center justify-between gap-3 border-b border-border/70 pb-3">
         <div className="flex items-center gap-2">
           <button type="button" onClick={() => { setRoleChoice(null); setSelectedRole(null); }}
             aria-label="Back to account type selection"
@@ -451,7 +451,7 @@ export function SignupPage() {
       </div>
       {isInstructorFlow && (
         <div className="flex gap-1.5" aria-label="Step 1 of 2">
-          <span className="h-1.5 flex-1 rounded-full bg-[#16A34A]" />
+          <span className="h-1.5 flex-1 rounded-full bg-primary" />
           <span className="h-1.5 flex-1 rounded-full bg-muted" />
         </div>
       )}

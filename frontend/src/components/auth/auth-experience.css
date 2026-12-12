@@ -3,11 +3,11 @@
 /* LearnAfrica auth suite — production implementation of the supplied HTML layout. */
 .la-auth-shell {
   --auth-illustration-shadow: #e2e8f0;
-  --auth-card-outer: #16a34a;
-  --auth-card-inner: #22c55e;
+  --auth-card-outer: var(--primary);
+  --auth-card-inner: color-mix(in oklab, var(--primary) 82%, white);
   --auth-avatar-bg: #dcfce7;
   --auth-dark-accent: #0f172a;
-  --auth-instructor-board: #166534;
+  --auth-instructor-board: color-mix(in oklab, var(--primary) 72%, black);
   isolation: isolate;
   min-height: 100svh;
   color: #0f172a;
@@ -17,11 +17,11 @@
 }
 .dark .la-auth-shell {
   --auth-illustration-shadow: #1e293b;
-  --auth-card-outer: #15803d;
-  --auth-card-inner: #16a34a;
+  --auth-card-outer: var(--primary);
+  --auth-card-inner: color-mix(in oklab, var(--primary) 82%, white);
   --auth-avatar-bg: #bbf7d0;
   --auth-dark-accent: #020617;
-  --auth-instructor-board: #14532d;
+  --auth-instructor-board: color-mix(in oklab, var(--primary) 68%, black);
   color: #f8fafc;
   background: radial-gradient(circle at top left, #052e16 0%, #020617 50%, #0f172a 100%);
 }
@@ -117,17 +117,17 @@
 .la-auth-form-content input:focus,
 .la-auth-form-content select:focus,
 .la-auth-form-content textarea:focus {
-  border-color: #16a34a;
+  border-color: var(--primary);
   outline: none;
   box-shadow: 0 0 0 3px rgba(22,163,74,.12);
 }
 .dark .la-auth-form-content input:focus,
 .dark .la-auth-form-content select:focus,
 .dark .la-auth-form-content textarea:focus {
-  border-color: #22c55e;
+  border-color: var(--primary);
   box-shadow: 0 0 0 3px rgba(34,197,94,.13);
 }
-.la-auth-form-content input[type="checkbox"] { accent-color: #16a34a; }
+.la-auth-form-content input[type="checkbox"] { accent-color: var(--primary); }
 .la-auth-form-content button[type="submit"],
 .la-auth-form-content .auth-cta {
   position: relative;
@@ -135,7 +135,7 @@
   overflow: hidden;
   min-height: 44px;
   border-radius: 12px;
-  background: #16a34a;
+  background: var(--primary);
   color: #fff;
   font-family: inherit;
   font-weight: 800;
@@ -145,14 +145,14 @@
 .la-auth-form-content button[type="submit"]:hover:not(:disabled),
 .la-auth-form-content .auth-cta:hover:not(:disabled) {
   transform: translateY(-1px);
-  background: #15803d;
+  background: color-mix(in oklab, var(--primary) 84%, black);
   box-shadow: 0 5px 12px rgba(21,128,61,.22);
 }
 .la-auth-form-content button[type="submit"]:active:not(:disabled),
 .la-auth-form-content .auth-cta:active:not(:disabled) { transform: scale(.985); }
 .la-auth-form-content button:focus-visible,
 .la-auth-form-content a:focus-visible {
-  outline: 2px solid #16a34a;
+  outline: 2px solid var(--primary);
   outline-offset: 2px;
 }
 .la-auth-form-content button:disabled { cursor: wait; opacity: .62; }
@@ -185,18 +185,18 @@
 .la-auth-success { text-align: center; animation: la-auth-enter .35s ease both; }
 .la-auth-success-ring {
   width: 76px; height: 76px; margin: 0 auto 24px; display: grid; place-items: center;
-  border: 3px solid #16a34a; border-radius: 50%; color: #16a34a;
-  box-shadow: 0 0 0 0 rgba(22,163,74,.24); animation: la-auth-ring 1.8s ease-out infinite;
+  border: 3px solid var(--primary); border-radius: 50%; color: var(--primary);
+  box-shadow: 0 0 0 0 color-mix(in oklab, var(--primary) 24%, transparent); animation: la-auth-ring 1.8s ease-out infinite;
 }
 .la-auth-success-ring svg { width: 38px; height: 38px; stroke-width: 2.7; }
-@keyframes la-auth-ring { 0% { box-shadow: 0 0 0 0 rgba(22,163,74,.24); } 70%,100% { box-shadow: 0 0 0 14px rgba(22,163,74,0); } }
+@keyframes la-auth-ring { 0% { box-shadow: 0 0 0 0 color-mix(in oklab, var(--primary) 24%, transparent); } 70%,100% { box-shadow: 0 0 0 14px color-mix(in oklab, var(--primary) 0%, transparent); } }
 .la-auth-confetti { position: fixed; inset: 0; z-index: 3; overflow: hidden; pointer-events: none; }
 .la-auth-confetti i { position: absolute; top: 50%; left: 50%; width: 7px; height: 7px; border-radius: 2px; background: hsl(var(--hue) 78% 52%); animation: la-auth-burst .85s ease-out forwards; }
 @keyframes la-auth-burst { to { transform: translate(var(--x),var(--y)) rotate(540deg); opacity: 0; } }
 .la-auth-logout-backdrop { position: fixed; inset: 0; z-index: 10000; display: grid; place-items: center; padding: 1rem; background: rgba(2,6,23,.78); backdrop-filter: blur(8px); }
 .la-auth-logout-dialog { width: min(100%,390px); padding: 28px; border: 1px solid rgba(255,255,255,.2); border-radius: 24px; background: #fff; color: #0f172a; text-align: center; box-shadow: 0 30px 100px rgba(0,0,0,.5); }
 .dark .la-auth-logout-dialog { background: #0f172a; color: #f8fafc; border-color: #334155; }
-.la-auth-form-content .la-role-selected { border-color: #16a34a; box-shadow: 0 16px 34px -18px #16a34a; }
+.la-auth-form-content .la-role-selected { border-color: var(--primary); box-shadow: 0 16px 34px -18px color-mix(in oklab, var(--primary) 72%, transparent); }
 .la-auth-form-content .la-role-muted { opacity: .42; transform: scale(.985); }
 @media (max-width: 599px) {
   .la-auth-stage-wrap { padding-inline: 8px; padding-top: 8px; }
@@ -230,12 +230,12 @@
 /* Role-choice cards follow the two stacked cards in the supplied HTML. */
 .la-role-card { overflow: hidden; border-radius: 22px; }
 .la-role-card--student {
-  border-color: rgba(22,163,74,.28) !important;
+  border-color: color-mix(in oklab, var(--primary) 28%, transparent) !important;
   background: #fff !important;
   color: #0f172a !important;
 }
 .dark .la-role-card--student {
-  border-color: #14532d !important;
+  border-color: color-mix(in oklab, var(--primary) 55%, black) !important;
   background: #0f172a !important;
   color: #f8fafc !important;
 }
@@ -253,7 +253,7 @@
   padding: 8px 12px;
   margin: -16px -16px 10px;
   width: calc(100% + 32px);
-  background: linear-gradient(135deg,#14532d,#166534);
+  background: linear-gradient(135deg, color-mix(in oklab, var(--primary) 76%, black), var(--primary));
 }
 .la-role-card--instructor .la-role-card-art {
   margin-top: -16px;
@@ -266,7 +266,7 @@
 .la-role-card--instructor .border-border { border-color: rgba(245,158,11,.25) !important; }
 .la-role-card--instructor .bg-primary { background: #b45309 !important; }
 .la-role-card--instructor .text-primary { color: #f59e0b !important; }
-.la-role-card--student .bg-foreground { background: #15803d !important; color: #fff !important; }
+.la-role-card--student .bg-foreground { background: var(--primary) !important; color: #fff !important; }
 
 
 /* Auth screens sit directly beneath the existing public LearnAfrica header.
@@ -310,4 +310,24 @@
   .la-auth-stage-wrap { padding: 10px 8px 24px; }
   .la-auth-stage { width: 100%; border-radius: 0; }
   .la-auth-form-content { padding: 12px 14px 24px; }
+}
+
+/* Persistent, transparent authentication back navigation. */
+.la-auth-form-content button[aria-label*="Back"] {
+  position: sticky; top: 4rem; z-index: 42; flex-shrink: 0;
+  width: 40px; height: 40px;
+}
+.la-auth-sticky-nav {
+  position: sticky;
+  top: 0;
+  z-index: 41;
+  background: transparent;
+  backdrop-filter: none;
+}
+
+@media (min-width: 640px) {
+  .la-auth-form-content button[aria-label*="Back"],
+  .la-auth-sticky-nav {
+    top: 4.5rem;
+  }
 }

@@ -2,16 +2,16 @@
 <title id="title">LearnAfrica certificate holder</title>
 <desc id="desc">A friendly flat-style cartoon learner holding a certificate.</desc>
 <ellipse cx="130" cy="151" rx="82" ry="7" fill="#E2E8F0"/>
-<rect x="34" y="33" width="76" height="75" rx="9" fill="#16A34A"/>
-<rect x="39" y="38" width="66" height="65" rx="6" fill="#22C55E"/>
-<circle cx="72" cy="57" r="11" fill="#DCFCE7"/>
-<path d="M65 57 70 62 80 51" stroke="#166534" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
-<rect x="51" y="78" width="42" height="5" rx="2.5" fill="#F0FDF4"/>
-<rect x="57" y="88" width="30" height="4" rx="2" fill="#BBF7D0"/>
+<rect x="34" y="33" width="76" height="75" rx="9" fill="oklch(0.55 0.22 145)"/>
+<rect x="39" y="38" width="66" height="65" rx="6" fill="oklch(0.62 0.20 145)"/>
+<circle cx="72" cy="57" r="11" fill="oklch(0.92 0.08 145)"/>
+<path d="M65 57 70 62 80 51" stroke="oklch(0.42 0.17 145)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="51" y="78" width="42" height="5" rx="2.5" fill="oklch(0.97 0.04 145)"/>
+<rect x="57" y="88" width="30" height="4" rx="2" fill="oklch(0.88 0.12 145)"/>
 <circle cx="153" cy="45" r="12" fill="#A96D4B"/>
 <path d="M141 43c0-14 24-17 25 0-7-5-16-5-25 0Z" fill="#1E293B"/>
-<path d="M137 63c1-10 31-10 32 0l6 47h-44l6-47Z" fill="#16A34A"/>
-<path d="M145 65 153 80 162 65" stroke="#F0FDF4" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M137 63c1-10 31-10 32 0l6 47h-44l6-47Z" fill="oklch(0.55 0.22 145)"/>
+<path d="M145 65 153 80 162 65" stroke="oklch(0.97 0.04 145)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
 <circle cx="149" cy="47" r="1.8" fill="#1F2937"/><circle cx="157" cy="47" r="1.8" fill="#1F2937"/>
 <path d="M150 54q3 3 6 0" stroke="#63392C" stroke-width="1.8" stroke-linecap="round"/>
 <path d="M138 76 119 91 109 85" stroke="#A96D4B" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
@@ -21,7 +21,7 @@
 <rect x="181" y="83" width="47" height="40" rx="2" fill="#FFFEF7" stroke="#D6B66B"/>
 <path d="M188 91h33" stroke="#CBD5E1" stroke-width="2" stroke-linecap="round"/>
 <path d="M190 98h29m-25 5h21" stroke="#CBD5E1" stroke-width="1.8" stroke-linecap="round"/>
-<circle cx="204" cy="114" r="5" fill="#16A34A"/>
+<circle cx="204" cy="114" r="5" fill="oklch(0.55 0.22 145)"/>
 <path d="m202 114 2 2 3-4" stroke="#fff" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
 </g>
 <rect x="120" y="111" width="57" height="5" rx="2.5" fill="#475569"/>
