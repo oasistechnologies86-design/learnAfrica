@@ -29,6 +29,7 @@ export default function PaymentRecoveryPage({ admin = false }) {
   const location = useLocation();
   const [rows, setRows] = useState([]);
   const [transactions, setTransactions] = useState([]);
+  const [courses, setCourses] = useState([]);
   const [query, setQuery] = useState('');
   const [busy, setBusy] = useState('');
   const [error, setError] = useState('');
@@ -55,6 +56,11 @@ export default function PaymentRecoveryPage({ admin = false }) {
   }, [admin, query]);
 
   useEffect(() => { load(); }, [load, location.key]);
+  useEffect(() => {
+    if (!admin) api('/api/instructor/payment-recovery/courses')
+      .then(data => setCourses(data.courses || []))
+      .catch(e => setError(e.message));
+  }, [admin]);
 
   const submit = async (e) => {
     e.preventDefault(); setBusy('submit'); setError(''); setNotice('');
@@ -110,7 +116,7 @@ export default function PaymentRecoveryPage({ admin = false }) {
         <form onSubmit={submit} className="grid grid-cols-1 gap-3 rounded-xl border border-border bg-card p-4 sm:grid-cols-2 sm:p-5">
           <div className="sm:col-span-2"><h2 className="font-semibold">Submit a recovery request</h2><p className="mt-1 text-xs text-muted-foreground">Use the original Paystack reference. A reference alone is not treated as proof of payment.</p></div>
           <label className="space-y-1 text-sm"><span className="font-medium">Paystack reference</span><input required value={form.reference} onChange={e=>setForm({...form,reference:e.target.value})} className="min-h-11 w-full rounded-lg border border-input bg-background px-3" placeholder="Enter transaction reference" /></label>
-          <label className="space-y-1 text-sm"><span className="font-medium">Course ID</span><input required value={form.course_id} onChange={e=>setForm({...form,course_id:e.target.value})} className="min-h-11 w-full rounded-lg border border-input bg-background px-3" placeholder="Course ID" /></label>
+          <label className="space-y-1 text-sm"><span className="font-medium">Course</span><select required value={form.course_id} onChange={e=>setForm({...form,course_id:e.target.value})} className="min-h-11 w-full rounded-lg border border-input bg-background px-3"><option value="">Select your course</option>{courses.map(course=><option key={course.id} value={course.id}>{course.title}</option>)}</select></label>
           <label className="space-y-1 text-sm sm:col-span-2"><span className="font-medium">Student email</span><input required type="email" value={form.student_email} onChange={e=>setForm({...form,student_email:e.target.value})} className="min-h-11 w-full rounded-lg border border-input bg-background px-3" placeholder="student@example.com" /></label>
           <label className="space-y-1 text-sm sm:col-span-2"><span className="font-medium">What happened? (optional)</span><textarea rows={3} value={form.reason} onChange={e=>setForm({...form,reason:e.target.value})} className="w-full rounded-lg border border-input bg-background p-3" placeholder="Briefly describe the access issue." /></label>
           <div className="sm:col-span-2"><button disabled={!!busy} className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-lg bg-primary px-4 font-semibold text-primary-foreground disabled:opacity-60 sm:w-auto"><Send className="h-4 w-4" /> {busy === 'submit' ? 'Submitting…' : 'Submit request'}</button></div>
