@@ -65,6 +65,7 @@ const MyCertificatesPage       = lazyWithRetry(() => import('./pages/Certificate
 const LeaderboardPage          = lazyWithRetry(() => import('./pages/Leaderboard/LeaderboardPage'));
 const NotFoundPage             = lazyWithRetry(() => import('./pages/NotFound/NotFoundPage'));
 const AdminPage                = lazyWithRetry(() => import('./pages/Admin/AdminPage'));
+const PaymentRecoveryPage       = lazyWithRetry(() => import('./pages/PaymentRecovery/PaymentRecoveryPage'));
 const ReceiptsPage             = lazyWithRetry(() => import('./pages/Receipts/ReceiptsPage'));
 const ReceiptStatementPage     = lazyWithRetry(() => import('./pages/Receipts/ReceiptStatementPage'));
 const InstructorsPage          = lazyWithRetry(() => import('./pages/Directory/InstructorsPage'));
@@ -271,6 +272,7 @@ function AppRoutes() {
         <Route path="analytics"      element={<AnalyticsPage />} />
         <Route path="receipts"       element={<ReceiptsPage />} />
         <Route path="settings"       element={<SettingsPage />} />
+        <Route path="payment-issues" element={<PaymentRecoveryPage />} />
       </Route>
 
       {/* Registration checkout lives OUTSIDE the instructor layout: a pending
@@ -294,6 +296,7 @@ function AppRoutes() {
           <DashboardLayout />
         </ProtectedRoute>}>
         <Route index element={<AdminPage />} />
+        <Route path="payment-recovery" element={<PaymentRecoveryPage admin />} />
       </Route>
 
       <Route path="*" element={<NotFoundPage />} />

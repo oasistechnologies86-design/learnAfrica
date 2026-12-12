@@ -646,6 +646,7 @@ export default function AdminPage() {
               {stats.pending_instructors} pending
             </button>
           )}
+          <a href="/admin/payment-recovery" className="inline-flex items-center gap-2 rounded-lg border border-border px-3 py-2 text-sm font-medium hover:bg-muted transition-colors">Payment Recovery</a>
           <button onClick={() => load(tab)} className="p-2 rounded-lg border border-border hover:bg-muted transition-colors" title="Refresh">
             <RefreshCw className="h-4 w-4" />
           </button>
