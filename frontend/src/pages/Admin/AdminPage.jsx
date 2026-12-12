@@ -429,6 +429,15 @@ export default function AdminPage() {
     } catch (e) { showStatus('error', e.message); }
   };
 
+  // Payment Recovery links can open the exact student record directly.
+  useEffect(() => {
+    const studentId = new URLSearchParams(window.location.search).get('studentId');
+    if (studentId) {
+      setTab('Students');
+      viewUserDetail(studentId);
+    }
+  }, []);
+
   const viewCourseStudents = (course) => {
     setStudentsView({
       endpoint: `/api/admin/courses/${course.id}/students`,
