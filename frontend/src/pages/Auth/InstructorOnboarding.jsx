@@ -185,7 +185,7 @@ export default function InstructorOnboarding() {
   return (
     <AuthCard view="instructor" onSwitch={() => navigate('/login')}>
       <div className="mx-auto w-full max-w-xl space-y-5">
-        <div className="space-y-3 border-b border-border/70 pb-3">
+        <div className="la-auth-sticky-nav space-y-3 border-b border-border/70 pb-3">
           <div className="flex items-center justify-between gap-2">
             <button type="button" onClick={() => window.history.state?.idx > 0 ? navigate(-1) : navigate('/signup?type=instructor')} aria-label="Back to identity and KYC"
               className="inline-flex h-8 w-8 -ml-1 items-center justify-center rounded-full text-foreground transition hover:bg-muted">
