@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Link, useLocation } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { API_BASE } from '@/lib/api';
 import {
   Search, RefreshCw, ShieldCheck, Clock3, Send, CheckCircle2,
-  XCircle, UserRound, BookOpen, History, ExternalLink, Loader2
+  XCircle, UserRound, BookOpen, History, ExternalLink, Loader2, ArrowLeft
 } from 'lucide-react';
 
 const api = async (path, options = {}) => {
@@ -95,6 +95,7 @@ function StudentPicker({ value, onChange, disabled }) {
 
 export default function PaymentRecoveryPage({ admin = false }) {
   const location = useLocation();
+  const navigate = useNavigate();
   const [rows, setRows] = useState([]);
   const [transactions, setTransactions] = useState([]);
   const [courses, setCourses] = useState([]);
@@ -206,6 +207,11 @@ export default function PaymentRecoveryPage({ admin = false }) {
 
   return (
     <div className="mx-auto w-full max-w-6xl space-y-5">
+      {admin && (
+        <button type="button" onClick={() => navigate('/admin')} className="inline-flex min-h-9 items-center gap-2 text-sm font-medium text-muted-foreground transition-colors hover:text-primary">
+          <ArrowLeft className="h-4 w-4" /> Back
+        </button>
+      )}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <p className="text-xs font-semibold uppercase tracking-wider text-primary">Payments support</p>
@@ -319,7 +325,7 @@ export default function PaymentRecoveryPage({ admin = false }) {
                 </div>
                 {admin && <div className="flex shrink-0 flex-wrap gap-2">
                   <button onClick={() => showAudit(r.id)} className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-border px-3 text-xs font-medium hover:bg-muted"><History className="h-3.5 w-3.5" /> {auditOpen === r.id ? 'Hide history' : 'History'}</button>
-                  <button disabled={!!busy || r.status !== 'verified'} onClick={() => act(r.id, 'approve')} className="inline-flex min-h-9 items-center gap-1.5 rounded-lg bg-primary px-3 text-xs font-semibold text-primary-foreground disabled:opacity-40"><CheckCircle2 className="h-3.5 w-3.5" /> Restore access</button>
+                  <button disabled={!!busy || r.status !== 'verified'} onClick={() => act(r.id, 'approve')} className="inline-flex min-h-9 items-center gap-1.5 rounded-lg bg-primary px-3 text-xs font-semibold text-primary-foreground disabled:opacity-40"><CheckCircle2 className="h-3.5 w-3.5" /> {r.already_enrolled ? 'Enrollment complete' : 'Approve Enrollment'}</button>
                   <button disabled={!!busy || r.status === 'recovered'} onClick={() => act(r.id, 'reject', { note: 'Rejected by admin.' })} className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-destructive/30 px-3 text-xs font-medium text-destructive disabled:opacity-50"><XCircle className="h-3.5 w-3.5" /> Reject</button>
                 </div>}
               </div>
@@ -333,7 +339,39 @@ export default function PaymentRecoveryPage({ admin = false }) {
                   <button disabled={!!busy || !(referenceDrafts[r.id] ?? r.reference ?? '').trim() || r.status === 'recovered'} onClick={() => act(r.id, 'verify', { reference: (referenceDrafts[r.id] ?? r.reference ?? '').trim() })} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-primary/40 px-4 text-sm font-semibold text-primary hover:bg-primary/5 disabled:opacity-40">
                     <ShieldCheck className="h-4 w-4" /> {busy === r.id + 'verify' ? 'Verifying…' : 'Verify with Paystack'}
                   </button>
-                  {r.verification_json && <p className="sm:col-span-2 break-words text-xs text-muted-foreground">{(() => { try { const v = JSON.parse(r.verification_json); return v.message || 'Latest verification result is recorded.'; } catch { return 'Latest verification result is recorded.'; } })()}</p>}
+                  {r.verification_json && (() => {
+                    let v = {};
+                    try { v = JSON.parse(r.verification_json) || {}; } catch { v = {}; }
+                    const paymentOk = r.status === 'verified' && v.verified === true;
+                    return (
+                      <div className="sm:col-span-2 space-y-3 rounded-lg border border-border bg-background p-4">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <h3 className="font-semibold text-sm">Payment verification result</h3>
+                          <span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${paymentOk ? 'bg-success/10 text-success' : 'bg-destructive/10 text-destructive'}`}>{paymentOk ? 'Paystack payment successful' : pretty(r.status)}</span>
+                        </div>
+                        <div className="grid grid-cols-1 gap-3 text-sm sm:grid-cols-2">
+                          <div><p className="text-xs text-muted-foreground">Student</p><p className="font-medium break-all">{r.student_name || 'Student'}</p><p className="text-xs text-muted-foreground break-all">{r.student_email || ''}</p></div>
+                          <div><p className="text-xs text-muted-foreground">Course</p><p className="font-medium break-words">{r.course_title || r.course_id}</p></div>
+                          <div><p className="text-xs text-muted-foreground">Amount paid</p><p className="font-semibold">{v.currency || r.currency || 'GHS'} {Number(v.amount ?? r.amount ?? 0).toFixed(2)}</p></div>
+                          <div><p className="text-xs text-muted-foreground">Paystack reference</p><p className="font-medium break-all">{r.reference || '—'}</p></div>
+                          <div><p className="text-xs text-muted-foreground">Paystack status</p><p className="font-medium capitalize">{pretty(v.status || r.status)}</p></div>
+                          <div><p className="text-xs text-muted-foreground">Customer email match</p><p className="font-medium break-all">{v.customer_email || r.student_email || 'Not available'}</p></div>
+                          <div><p className="text-xs text-muted-foreground">LearnAfrica transaction record</p><p className="font-medium">{r.transaction_id ? 'Recorded' : 'Missing'}</p></div>
+                          <div><p className="text-xs text-muted-foreground">Course enrollment</p><p className={`font-semibold ${r.already_enrolled ? 'text-success' : 'text-destructive'}`}>{r.already_enrolled ? 'Active' : 'Not activated'}</p></div>
+                        </div>
+                        {paymentOk && !r.already_enrolled && (
+                          <div role="alert" className="rounded-lg border border-destructive/30 bg-destructive/5 p-3">
+                            <div className="flex items-start gap-2">
+                              <XCircle className="mt-0.5 h-4 w-4 shrink-0 text-destructive" />
+                              <div><p className="text-sm font-semibold text-destructive">Payment received, but enrollment is missing</p><p className="mt-1 text-xs text-muted-foreground">Paystack confirms this payment, but LearnAfrica has not activated this student's access to the selected course. Review the details, then use Approve Enrollment to restore access.</p></div>
+                            </div>
+                          </div>
+                        )}
+                        {paymentOk && r.already_enrolled && <p className="rounded-lg bg-success/5 p-3 text-sm font-medium text-success">Payment is verified and course enrollment is already active.</p>}
+                        {!paymentOk && <p className="text-xs text-muted-foreground">{v.message || 'Paystack has not confirmed a successful matching payment. Enrollment approval is unavailable.'}</p>}
+                      </div>
+                    );
+                  })()}
                 </div>
               )}
 
