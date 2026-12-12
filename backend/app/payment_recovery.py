@@ -106,6 +106,19 @@ def _verify_paystack_against_transaction(reference, tx):
     }
 
 
+@bp.route("/api/instructor/payment-recovery/courses", methods=["GET"])
+@token_required
+def instructor_recovery_courses():
+    if _role() not in ("instructor", "admin", "superadmin"):
+        return jsonify({"error": "Forbidden"}), 403
+    db = get_db()
+    rows = db.execute(
+        "SELECT id,title FROM courses WHERE instructor_id=? ORDER BY title",
+        (_uid(),)
+    ).fetchall()
+    return jsonify({"courses": [dict(row) for row in rows]})
+
+
 @bp.route("/api/instructor/payment-recovery", methods=["GET", "POST"])
 @token_required
 def instructor_requests():
