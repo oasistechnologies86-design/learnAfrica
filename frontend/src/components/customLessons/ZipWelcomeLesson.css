@@ -1668,3 +1668,13 @@ html.dark .la-zip-welcome-layout #reading-column .custom-lesson-reading-active {
   }
   .la-zip-welcome-layout #audio-drawer #audio-rate { width: 100% !important; max-width: none !important; }
 }
+
+
+/* A logout confirmation is a separate account flow, not part of the lesson.
+   Hide the body-portal narration UI completely while that dialog is open so
+   the Play Audio Narration control cannot remain visible through its backdrop.
+   The lesson reader itself is untouched and the dock returns when the dialog closes. */
+body:has([data-logout-confirm]) #audio-dock-container,
+body:has([data-logout-confirm]) #audio-modal-backdrop {
+  display: none !important;
+}
