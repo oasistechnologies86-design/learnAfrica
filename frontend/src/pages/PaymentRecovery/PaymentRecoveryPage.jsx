@@ -45,6 +45,7 @@ function StudentPicker({ value, onChange, disabled }) {
     if (value || query.trim().length < 2) {
       setResults([]);
       setError('');
+      setLoading(false);
       return undefined;
     }
     setLoading(true);
