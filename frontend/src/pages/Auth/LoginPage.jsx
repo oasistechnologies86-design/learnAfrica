@@ -145,7 +145,7 @@ export function LoginPage() {
 
   const form = (
     <div className="mx-auto w-full max-w-md space-y-4">
-      <div className="la-auth-sticky-nav mb-1 flex items-center justify-start gap-2">
+      <div className="mb-1 flex items-center justify-start gap-2">
         <button
           type="button"
           onClick={() => window.history.state?.idx > 0 ? navigate(-1) : navigate('/')}
