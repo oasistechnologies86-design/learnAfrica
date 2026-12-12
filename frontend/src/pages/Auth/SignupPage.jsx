@@ -297,7 +297,7 @@ export function SignupPage() {
     return (
       <AuthCard view="choose" onSwitch={() => navigate('/login')}>
         <div className="w-full space-y-4">
-          <div className="flex items-center gap-2">
+          <div className="la-auth-sticky-nav flex items-center gap-2">
             <button type="button" onClick={() => window.history.state?.idx > 0 ? navigate(-1) : navigate('/')} aria-label="Back to LearnAfrica"
               className="inline-flex h-10 w-10 -ml-1.5 items-center justify-center rounded-full text-foreground transition hover:bg-muted">
               <ArrowLeft className="h-6 w-6" />
