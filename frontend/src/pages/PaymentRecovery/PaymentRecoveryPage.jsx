@@ -28,6 +28,7 @@ const pretty = (s) => String(s || 'awaiting_review').replace(/_/g, ' ');
 export default function PaymentRecoveryPage({ admin = false }) {
   const location = useLocation();
   const [rows, setRows] = useState([]);
+  const [transactions, setTransactions] = useState([]);
   const [query, setQuery] = useState('');
   const [busy, setBusy] = useState('');
   const [error, setError] = useState('');
@@ -37,10 +38,19 @@ export default function PaymentRecoveryPage({ admin = false }) {
   const load = useCallback(async () => {
     setError('');
     try {
-      const data = await api(admin
-        ? `/api/admin/payment-recovery?q=${encodeURIComponent(query)}`
-        : '/api/instructor/payment-recovery');
-      setRows(data.requests || []);
+      if (admin) {
+        const [data, searchData] = await Promise.all([
+          api(`/api/admin/payment-recovery?q=${encodeURIComponent(query)}`),
+          query.trim().length >= 2
+            ? api(`/api/admin/payment-recovery/transactions?q=${encodeURIComponent(query)}`)
+            : Promise.resolve({ transactions: [] }),
+        ]);
+        setRows(data.requests || []);
+        setTransactions(searchData.transactions || []);
+      } else {
+        const data = await api('/api/instructor/payment-recovery');
+        setRows(data.requests || []);
+      }
     } catch (e) { setError(e.message); }
   }, [admin, query]);
 
@@ -52,6 +62,17 @@ export default function PaymentRecoveryPage({ admin = false }) {
       await api('/api/instructor/payment-recovery', { method: 'POST', body: JSON.stringify(form) });
       setForm({ reference: '', course_id: '', student_email: '', reason: '' });
       setNotice('Your recovery request has been sent to the LearnAfrica admin team.');
+      await load();
+    } catch (e) { setError(e.message); } finally { setBusy(''); }
+  };
+
+  const createFromTransaction = async (transactionId) => {
+    setBusy(transactionId); setError(''); setNotice('');
+    try {
+      const result = await api('/api/admin/payment-recovery/from-transaction', {
+        method: 'POST', body: JSON.stringify({ transaction_id: transactionId }),
+      });
+      setNotice(result.message || 'Transaction added to the recovery queue.');
       await load();
     } catch (e) { setError(e.message); } finally { setBusy(''); }
   };
@@ -99,8 +120,26 @@ export default function PaymentRecoveryPage({ admin = false }) {
       {admin && (
         <div className="relative">
           <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-          <input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Search reference, student, or course" className="min-h-11 w-full rounded-lg border border-input bg-background pl-10 pr-3" />
+          <input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Search all Paystack payments by reference, student, or course" className="min-h-11 w-full rounded-lg border border-input bg-background pl-10 pr-3" />
         </div>
+      )}
+
+      {admin && query.trim().length >= 2 && (
+        <section className="space-y-3">
+          <div className="flex items-center justify-between gap-3"><h2 className="font-semibold">Matching Paystack transactions</h2><span className="text-xs text-muted-foreground">{transactions.length} found</span></div>
+          {transactions.length === 0 ? <p className="rounded-lg border border-dashed border-border p-4 text-sm text-muted-foreground">No matching Paystack transactions found in LearnAfrica records.</p> : transactions.map(tx => (
+            <article key={tx.transaction_id} className="flex min-w-0 flex-col gap-3 rounded-xl border border-border bg-card p-4 sm:flex-row sm:items-center sm:justify-between">
+              <div className="min-w-0">
+                <p className="break-all font-semibold">{tx.course_title || tx.course_id}</p>
+                <p className="mt-1 break-all text-sm text-muted-foreground">Reference: {tx.provider_ref}</p>
+                <p className="mt-1 break-all text-sm text-muted-foreground">{tx.user_name || 'Student'} · {tx.user_email}</p>
+                <p className="mt-1 text-sm font-medium">{tx.currency || 'GHS'} {Number(tx.amount || 0).toFixed(2)} · Transaction: {pretty(tx.status)}</p>
+                {tx.already_enrolled ? <p className="mt-1 text-xs text-success">Student is already enrolled</p> : <p className="mt-1 text-xs text-warning">No course enrolment found</p>}
+              </div>
+              <button disabled={!!busy || !!tx.already_enrolled} onClick={()=>createFromTransaction(tx.transaction_id)} className="inline-flex min-h-10 shrink-0 items-center justify-center rounded-lg bg-primary px-3 text-sm font-semibold text-primary-foreground disabled:opacity-40">{busy===tx.transaction_id?'Adding…':'Create recovery review'}</button>
+            </article>
+          ))}
+        </section>
       )}
 
       <div className="space-y-3">
