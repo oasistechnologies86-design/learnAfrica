@@ -1,6 +1,6 @@
 import { useState, useRef, useEffect, useCallback } from 'react';
 import { Link } from 'react-router-dom';
-import { LayoutDashboard, GraduationCap, Settings, ChevronDown, ChevronRight, User, Shield, BookMarked, BarChart2, Receipt, Award } from 'lucide-react';
+import { LayoutDashboard, GraduationCap, Settings, ChevronDown, User, Shield, BookMarked, BarChart2, Receipt, Award } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 import { cn } from '@/lib/utils';
 import MobileProfileDrawer from './MobileProfileDrawer';
