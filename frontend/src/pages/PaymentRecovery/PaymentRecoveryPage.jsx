@@ -309,9 +309,9 @@ export default function PaymentRecoveryPage({ admin = false }) {
                   <p className="break-all text-sm text-muted-foreground">{r.student_email || r.user_email || 'Student email unavailable'}</p>
                   <p className="text-xs text-muted-foreground">Submitted {r.created_at ? new Date(r.created_at).toLocaleString() : 'recently'}</p>
                   {r.reason && <p className="mt-2 whitespace-pre-wrap text-sm text-muted-foreground">{r.reason}</p>}
-                  {admin && r.submitted_by && <p className="text-xs text-muted-foreground">Submitted by account: {r.submitted_by}</p>}
+                  {admin && r.submitted_by && <p className="text-xs text-muted-foreground">Reported by: {r.submitted_by_name || "Admin"}</p>}
                   {admin && (
-                    <Link to="/admin?tab=Students" className="mt-2 inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline">
+                    <Link to={`/admin?tab=Students&studentId=${encodeURIComponent(r.student_id)}`} className="mt-2 inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline">
                       Open student records <ExternalLink className="h-3 w-3" />
                     </Link>
                   )}
