@@ -1,10 +1,9 @@
-import { Link } from 'react-router-dom';
 import { ArrowRight, UsersRound } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 import { CommentsSection } from './CommunitySection';
 
 export default function CommunityPage() {
-  const { user } = useAuth();
+  const { user, isAuthenticated } = useAuth();
 
   return (
     <main className="bg-background text-foreground">
