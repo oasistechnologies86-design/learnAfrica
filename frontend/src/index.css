@@ -1668,7 +1668,7 @@ button:disabled,
   --secondary-foreground: oklch(0.97 0.01 240);
   --muted: oklch(0.30 0.02 255);
   --muted-foreground: oklch(0.78 0.01 240);
-  --border: color-mix(in oklab, var(--primary) 30%, oklch(0.97 0.01 240 / 18%));
+  --border: var(--primary);
   --input: color-mix(in oklab, var(--primary) 34%, oklch(0.97 0.01 240 / 22%));
   color-scheme: dark;
 }
@@ -1684,7 +1684,7 @@ button:disabled,
   --secondary-foreground: oklch(0.17 0.02 255);
   --muted: oklch(0.92 0.008 240);
   --muted-foreground: oklch(0.40 0.015 255);
-  --border: color-mix(in oklab, var(--primary) 28%, oklch(0.17 0.02 255 / 16%));
+  --border: var(--primary);
   --input: color-mix(in oklab, var(--primary) 32%, oklch(0.17 0.02 255 / 20%));
   color-scheme: light;
 }
