@@ -314,7 +314,7 @@
 
 /* Persistent, transparent authentication back navigation. */
 .la-auth-form-content button[aria-label*="Back"] {
-  position: sticky; top: 4px; z-index: 42; flex-shrink: 0;
+  position: sticky; top: 4rem; z-index: 42; flex-shrink: 0;
   width: 40px; height: 40px;
 }
 .la-auth-sticky-nav {
@@ -323,4 +323,11 @@
   z-index: 41;
   background: transparent;
   backdrop-filter: none;
+}
+
+@media (min-width: 640px) {
+  .la-auth-form-content button[aria-label*="Back"],
+  .la-auth-sticky-nav {
+    top: 4.5rem;
+  }
 }
