@@ -1,6 +1,6 @@
 import { Link, useLocation } from 'react-router-dom';
 import { cn } from '../../lib/utils';
-import { LayoutDashboard, Plus, BarChart2, BookMarked, Settings, X, ChevronLeft, Ticket, ArrowLeftRight } from 'lucide-react';
+import { LayoutDashboard, Plus, BarChart2, BookMarked, Settings, X, ChevronLeft, Ticket, ArrowLeftRight, LifeBuoy } from 'lucide-react';
 
 const sidebarLinks = [
   { href: '/instructor',               label: 'Overview',     Icon: LayoutDashboard },
@@ -9,6 +9,7 @@ const sidebarLinks = [
   { href: '/instructor/courses/create',label: 'Create Course',Icon: Plus },
   { href: '/instructor/coupons',       label: 'Coupons',      Icon: Ticket },
   { href: '/instructor/analytics',     label: 'Analytics',    Icon: BarChart2 },
+  { href: '/instructor/payment-issues', label: 'Payment Issues', Icon: LifeBuoy },
   { href: '/settings',                 label: 'Settings',     Icon: Settings },
 ];
 
