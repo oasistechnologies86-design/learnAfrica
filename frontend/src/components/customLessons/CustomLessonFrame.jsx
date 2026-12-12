@@ -786,9 +786,9 @@ export default function CustomLessonFrame({
       }, duration);
     };
     try {
-      // Resume and speak immediately inside the Play tap. Some mobile browsers
-      // suspend speech until resume() is called after a previous cancel/pause.
-      window.speechSynthesis.resume();
+      // Speak each sentence as soon as it is queued. Resume the native speech
+      // engine only from playFrom(), which is entered by a user interaction;
+      // speakAt() also runs from onend timers between sentences.
       window.speechSynthesis.speak(utterance);
       if (speechStartTimerRef.current) window.clearTimeout(speechStartTimerRef.current);
       speechStartTimerRef.current = window.setTimeout(() => {
@@ -856,8 +856,16 @@ export default function CustomLessonFrame({
     setIsPaused(false);
     setIsPlaying(true);
     setReaderStatus('Starting audio...');
-    // Do not defer this call: mobile browsers may require the speech request
-    // to happen directly from the user's tap.
+    // Keep both resume() and the first speech request inside the user's
+    // interaction. Later sentences are queued by speech callbacks and must not
+    // attempt to resume the underlying audio engine outside a user gesture.
+    if ('speechSynthesis' in window) {
+      try {
+        window.speechSynthesis.resume();
+      } catch {
+        // Some browser speech engines do not expose a resumable state.
+      }
+    }
     speakAt(Math.max(0, Math.min(index, sentencesRef.current.length - 1)), session);
   }, [speakAt]);
 
