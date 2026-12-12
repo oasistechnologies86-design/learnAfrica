@@ -44,7 +44,7 @@ export default function ProfileDropdown({ hideChevron = false, closeMainMenu, da
       <button type="button" onClick={() => setIsOpen(!isOpen)}
         aria-label="Open profile menu" aria-expanded={isOpen}
         className={cn(
-          dashboardHeader ? 'group relative flex h-12 w-12 shrink-0 items-center justify-center gap-1.5 rounded-full border border-input bg-card p-1 text-foreground shadow-sm transition-all hover:border-primary/40 hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 active:scale-[0.98] sm:h-12 sm:w-12 sm:min-w-0 sm:rounded-full sm:px-1' : 'group flex w-full px-3 md:w-auto md:min-w-[64px] md:px-2 md:gap-1 md:h-10 h-14 cursor-pointer items-center md:justify-center rounded-xl border border-primary/25 bg-primary/10 text-primary hover:bg-primary/15 hover:border-primary/40 transition-all active:scale-[0.98]',
+          dashboardHeader ? 'group relative flex h-12 w-[68px] shrink-0 items-center justify-center gap-1.5 rounded-full border border-input bg-card p-1 text-foreground shadow-sm transition-all hover:border-primary/40 hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 active:scale-[0.98] sm:h-12 sm:w-[68px] sm:min-w-0 sm:rounded-full sm:px-1' : 'group flex w-full px-3 md:w-auto md:min-w-[64px] md:px-2 md:gap-1 md:h-10 h-14 cursor-pointer items-center md:justify-center rounded-xl border border-primary/25 bg-primary/10 text-primary hover:bg-primary/15 hover:border-primary/40 transition-all active:scale-[0.98]',
           isOpen && 'ring-2 ring-primary/25'
         )}>
         <span className={cn("flex shrink-0 items-center justify-center", dashboardHeader ? "ml-0" : "ml-1 md:ml-0")}>
