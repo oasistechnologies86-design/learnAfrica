@@ -178,6 +178,65 @@ def admin_requests():
     return jsonify({"requests": [dict(x) for x in rows]})
 
 
+@bp.route("/api/admin/payment-recovery/transactions", methods=["GET"])
+@token_required
+def search_payment_transactions():
+    if _role() not in ("admin", "superadmin"):
+        return jsonify({"error": "Forbidden"}), 403
+    db = get_db()
+    ensure_transactions_table(db)
+    q = str(request.args.get("q") or "").strip()
+    if len(q) < 2:
+        return jsonify({"transactions": []})
+    like = "%" + q + "%"
+    rows = db.execute(
+        """SELECT t.id AS transaction_id,t.provider_ref,t.user_id,t.user_name,t.user_email,
+                  t.course_id,t.course_title,t.instructor_id,t.amount,t.currency,t.status,
+                  CASE WHEN e.id IS NULL THEN 0 ELSE 1 END AS already_enrolled
+           FROM transactions t
+           LEFT JOIN user_enrollments e ON e.user_id=t.user_id AND e.course_id=t.course_id
+           WHERE t.type='purchase' AND LOWER(COALESCE(t.provider,''))='paystack'
+             AND (t.provider_ref LIKE ? OR t.user_email LIKE ? OR t.user_name LIKE ? OR t.course_title LIKE ?)
+           ORDER BY t.created_at DESC LIMIT 100""",
+        (like, like, like, like)
+    ).fetchall()
+    return jsonify({"transactions": [dict(row) for row in rows]})
+
+
+@bp.route("/api/admin/payment-recovery/from-transaction", methods=["POST"])
+@token_required
+def create_admin_recovery_request():
+    if _role() not in ("admin", "superadmin"):
+        return jsonify({"error": "Forbidden"}), 403
+    db = get_db()
+    _ensure_tables(db)
+    data = request.get_json(silent=True) or {}
+    transaction_id = str(data.get("transaction_id") or "").strip()
+    tx = db.execute(
+        "SELECT * FROM transactions WHERE id=? AND type='purchase' AND LOWER(COALESCE(provider,''))='paystack'",
+        (transaction_id,)
+    ).fetchone()
+    if not tx:
+        return jsonify({"error": "A matching Paystack course transaction was not found."}), 404
+    tx = dict(tx)
+    existing = db.execute(
+        "SELECT id FROM payment_recovery_requests WHERE transaction_id=? AND status NOT IN ('rejected','unable_to_verify')",
+        (transaction_id,)
+    ).fetchone()
+    if existing:
+        return jsonify({"message": "A recovery request already exists.", "request_id": existing["id"]}), 200
+    if not tx.get("user_id") or not tx.get("course_id") or not tx.get("instructor_id") or not tx.get("provider_ref"):
+        return jsonify({"error": "This transaction is missing the student, course, instructor, or Paystack reference needed for safe recovery."}), 409
+    rid = str(uuid.uuid4())
+    db.execute(
+        "INSERT INTO payment_recovery_requests (id,transaction_id,reference,student_id,course_id,instructor_id,submitted_by,reason) VALUES (?,?,?,?,?,?,?,?)",
+        (rid, transaction_id, tx["provider_ref"], tx["user_id"], tx["course_id"], tx["instructor_id"], _uid(), "Created by admin from the transaction search.")
+    )
+    _audit(db, rid, "created_by_admin", {"transaction_id": transaction_id, "reference": tx["provider_ref"]})
+    db.commit()
+    return jsonify({"message": "Payment added to the recovery review queue.", "request_id": rid}), 201
+
+
 @bp.route("/api/admin/payment-recovery/<request_id>/verify", methods=["POST"])
 @token_required
 def verify_recovery(request_id):
