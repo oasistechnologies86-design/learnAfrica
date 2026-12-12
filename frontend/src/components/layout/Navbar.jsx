@@ -135,7 +135,7 @@ export default function Navbar({ authMode = false } = {}) {
       <div
         role="group"
         aria-label="Authentication page controls"
-        className="sticky top-0 z-[60] mx-auto flex w-full max-w-6xl items-center justify-between gap-3 px-3 pt-2 sm:px-6 sm:pt-3"
+        className="relative z-[60] mx-auto flex w-full max-w-6xl items-center justify-between gap-3 px-3 pt-4 sm:px-6 sm:pt-6"
       >
         <Link
           to="/"
