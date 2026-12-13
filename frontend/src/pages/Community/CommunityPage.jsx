@@ -1,12 +1,14 @@
 import { ArrowRight, UsersRound } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 import { CommentsSection } from './CommunitySection';
+import PublicPageBackButton from '@/components/common/PublicPageBackButton';
 
 export default function CommunityPage() {
   const { user, isAuthenticated } = useAuth();
 
   return (
     <main className="bg-background text-foreground">
+      <div className="container mx-auto max-w-6xl px-4 pt-4 sm:px-6"><PublicPageBackButton /></div>
       <section className="relative overflow-hidden bg-gradient-to-br from-primary/10 via-background to-muted/25">
         <div className="container mx-auto grid max-w-6xl items-center gap-5 px-4 py-9 sm:px-6 sm:py-12 lg:grid-cols-[1fr_0.72fr]">
           <div className="max-w-xl">
@@ -19,8 +21,8 @@ export default function CommunityPage() {
               Start a discussion <ArrowRight className="h-4 w-4" />
             </a>
           </div>
-          <div className="mx-auto flex w-full max-w-[300px] items-center justify-center sm:max-w-[340px]">
-            <img src="/community-learners-illustration.webp" alt="Two learners collaborating around a shared study document" className="h-auto w-full object-contain" loading="eager" decoding="async" />
+          <div className="mx-auto flex w-full max-w-[220px] items-center justify-center sm:max-w-[250px] group">
+            <img src="/community-learners-illustration.webp" alt="Two learners collaborating around a shared study document" className="h-auto w-full object-contain transition-transform duration-500 ease-out group-hover:-translate-y-1 group-hover:scale-[1.04] motion-reduce:transition-none" loading="eager" decoding="async" />
           </div>
         </div>
       </section>

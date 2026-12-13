@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom';
 import { ArrowRight, GraduationCap, Award, Users, Target, BookOpen } from 'lucide-react';
 import { Button } from '@/components/common/Button';
 import Logo from '@/components/common/Logo';
+import PublicPageBackButton from '@/components/common/PublicPageBackButton';
 
 const pillars = [
   { icon: BookOpen, title: 'Courses and lessons', description: 'Browse courses, follow their lessons and use the learning materials provided by instructors.' },
@@ -12,6 +13,7 @@ const pillars = [
 export default function AboutPage() {
   return (
     <main className="bg-background text-foreground">
+      <div className="container mx-auto max-w-6xl px-4 pt-4 sm:px-6"><PublicPageBackButton /></div>
       <section className="relative overflow-hidden bg-gradient-to-br from-primary/10 via-background to-muted/30">
         <div className="container mx-auto grid max-w-6xl items-center gap-8 px-4 py-12 sm:px-6 sm:py-16 lg:grid-cols-[1.15fr_0.85fr] lg:py-20">
           <div className="max-w-2xl">
@@ -46,9 +48,11 @@ export default function AboutPage() {
         <div className="grid gap-8 md:grid-cols-3 md:gap-10">
           {pillars.map(({ icon: Icon, title, description }, index) => (
             <article key={title} className="border-t-2 border-primary/25 pt-5">
-              <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-primary/10 text-primary"><Icon className="h-5 w-5" /></div>
-              <p className="mt-4 text-xs font-bold tracking-wider text-primary">0{index + 1}</p>
-              <h3 className="mt-1 text-lg font-bold">{title}</h3>
+              <div className="flex items-center gap-3">
+                <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary"><Icon className="h-5 w-5" /></div>
+                <span className="text-sm font-bold tabular-nums tracking-wider text-primary">0{index + 1}</span>
+              </div>
+              <h3 className="mt-4 text-lg font-bold">{title}</h3>
               <p className="mt-2 text-sm leading-7 text-muted-foreground">{description}</p>
             </article>
           ))}

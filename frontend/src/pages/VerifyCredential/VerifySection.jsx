@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback } from 'react';
 import {
-  ShieldCheck, Search, XCircle, CheckCircle2, Loader2,
+  ShieldCheck, Search, XCircle, CheckCircle2, Loader2, ChevronDown,
 } from 'lucide-react';
 import { Button } from '@/components/common/Button';
 import { cn } from '@/lib/utils';
@@ -131,6 +131,18 @@ export function VerifySection() {
             </div>
           )}
         </div>
+
+        <details className="group mt-4 border-t border-border/60 pt-4">
+          <summary className="flex cursor-pointer list-none items-center justify-between gap-3 rounded-lg py-2 text-sm font-semibold text-foreground transition hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+            <span>How credential verification works</span>
+            <ChevronDown className="h-4 w-4 shrink-0 text-muted-foreground transition-transform duration-200 group-open:rotate-180" />
+          </summary>
+          <ol className="grid gap-3 pb-2 pt-3 text-sm text-muted-foreground sm:grid-cols-3">
+            <li className="flex gap-2"><span className="font-bold text-primary">01</span><span>Enter the certificate or badge ID exactly as issued.</span></li>
+            <li className="flex gap-2"><span className="font-bold text-primary">02</span><span>LearnAfrica checks the ID against its credential registry.</span></li>
+            <li className="flex gap-2"><span className="font-bold text-primary">03</span><span>Review the matching credential details or the reason it could not be verified.</span></li>
+          </ol>
+        </details>
       </div>
     </section>
   );
