@@ -1017,7 +1017,9 @@ button:disabled,
 }
 @media (max-width: 1023px) {
   .la-lesson-reading-pane { padding-bottom: max(6rem, env(safe-area-inset-bottom)); }
-  .la-lesson-contents { top: 9.5rem; }
+  /* Use the measured toolbar bottom instead of a fixed offset. The toolbar
+     can grow when Required Study Time is shown, on either video or quiz pages. */
+  .la-lesson-contents { top: var(--la-mobile-contents-top, 8rem); }
 }
 .custom-lesson-page .custom-lesson-reader-controls {
   position: fixed; right: 1.25rem; bottom: max(1.25rem, env(safe-area-inset-bottom));
