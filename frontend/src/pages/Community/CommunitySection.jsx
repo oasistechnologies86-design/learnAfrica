@@ -454,7 +454,7 @@ export function CommentsSection({ user, isAuthenticated }) {
         {!loading && totalCount>0 && (
           <p className="text-xs text-muted-foreground font-medium mb-4 flex items-center gap-1.5">
             <MessageSquare className="h-3.5 w-3.5" />
-            {totalCount} comment{totalCount!==1?'s':''}
+            {totalCount} contribution{totalCount!==1?'s':''}
           </p>
         )}
 
