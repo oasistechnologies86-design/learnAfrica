@@ -62,11 +62,11 @@ export function VerifySection() {
 
   return (
     <section id="verify-section" ref={sectionRef} className="scroll-mt-24 py-0">
-      <div className="mx-auto max-w-3xl">
-        <div className="rounded-2xl bg-muted/30 p-4 sm:p-6">
+      <div className="mx-auto w-full min-w-0 max-w-3xl">
+        <div className="min-w-0 rounded-2xl bg-muted/30 p-3 sm:p-6">
           <form onSubmit={handleVerify} className="space-y-3">
             <div className="space-y-1.5">
-              <h3 className="text-lg font-bold text-foreground sm:text-xl">Enter Your Badge or Certificate ID</h3>
+              <h3 className="break-words text-lg font-bold text-foreground sm:text-xl">Enter Your Badge or Certificate ID</h3>
               <p className="text-sm leading-6 text-muted-foreground">Enter the unique ID printed on your LearnAfrica badge or certificate to verify its authenticity.</p>
             </div>
             <label htmlFor="credential-id" className="sr-only">Certificate or badge ID</label>
@@ -107,28 +107,28 @@ export function VerifySection() {
                     </div>
                     <div>
                       <p className="font-bold text-success">Valid {result.type === 'certificate' ? 'Certificate' : 'Badge'}</p>
-                      <p className="font-mono text-xs text-muted-foreground">{result.id}</p>
+                      <p className="break-all font-mono text-xs text-muted-foreground">{result.id}</p>
                     </div>
                   </div>
                   <div className="grid grid-cols-1 gap-3 border-t border-border/50 pt-3 sm:grid-cols-2">
-                    <div><p className="text-[10px] font-bold uppercase text-muted-foreground">Holder</p><p className="mt-0.5 font-semibold">{result.holder}</p></div>
+                    <div><p className="text-[10px] font-bold uppercase text-muted-foreground">Holder</p><p className="mt-0.5 break-words font-semibold">{result.holder}</p></div>
                     {result.type === 'certificate' && <>
-                      <div><p className="text-[10px] font-bold uppercase text-muted-foreground">Course</p><p className="mt-0.5 font-semibold">{result.course}</p></div>
-                      <div><p className="text-[10px] font-bold uppercase text-muted-foreground">Course Delivery</p><p className="mt-0.5 font-semibold">{result.delivery || 'Instructor-led'}</p></div>
+                      <div><p className="text-[10px] font-bold uppercase text-muted-foreground">Course</p><p className="mt-0.5 break-words font-semibold">{result.course}</p></div>
+                      <div><p className="text-[10px] font-bold uppercase text-muted-foreground">Course Delivery</p><p className="mt-0.5 break-words font-semibold">{result.delivery || 'Instructor-led'}</p></div>
                     </>}
-                    {result.type === 'badge' && <div><p className="text-[10px] font-bold uppercase text-muted-foreground">Achievement</p><p className="mt-0.5 font-semibold">{result.badge}</p></div>}
-                    <div><p className="text-[10px] font-bold uppercase text-muted-foreground">Issued</p><p className="mt-0.5 font-semibold">{fmt(result.issued_at)}</p></div>
+                    {result.type === 'badge' && <div><p className="text-[10px] font-bold uppercase text-muted-foreground">Achievement</p><p className="mt-0.5 break-words font-semibold">{result.badge}</p></div>}
+                    <div><p className="text-[10px] font-bold uppercase text-muted-foreground">Issued</p><p className="mt-0.5 break-words font-semibold">{fmt(result.issued_at)}</p></div>
                   </div>
                   <p className="pt-1 text-xs text-muted-foreground">This {result.type} was issued by LearnAfrica and is authentic.</p>
                 </div>
               ) : (
-                <div className="flex items-center gap-3">
+                <div className="flex min-w-0 items-start gap-3">
                   <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-destructive/10">
                     <XCircle className="h-5 w-5 text-destructive" />
                   </div>
                   <div>
                     <p className="font-bold text-destructive">{result.revoked ? 'Credential Revoked' : 'Credential Not Found'}</p>
-                    <p className="mt-0.5 text-sm text-muted-foreground">{result.message || 'This ID does not match any issued certificate or badge.'}</p>
+                    <p className="mt-0.5 break-words text-sm text-muted-foreground">{result.message || 'This ID does not match any issued certificate or badge.'}</p>
                   </div>
                 </div>
               )}
