@@ -766,16 +766,16 @@ export function LessonPage() {
                 attempt is created or the quiz timer can begin. */}
             {isQuizLesson && (
               <>
-              <div className="w-full py-5 sm:py-6 px-4">
-                <div className="text-left mb-5">
-                  <div className="h-10 w-10 rounded-lg bg-primary/10 flex items-center justify-center mb-3">
-                    <HelpCircle className="h-5 w-5 text-primary" />
+              <div className="w-full max-w-5xl mx-auto py-6 sm:py-8 px-3 sm:px-5 lg:px-8">
+                <div className="relative mb-5 overflow-hidden rounded-2xl border border-primary/20 bg-gradient-to-br from-primary/10 via-card to-card p-5 shadow-sm sm:p-7">
+                  <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-xl border border-primary/20 bg-primary/10 shadow-sm sm:h-14 sm:w-14">
+                    <HelpCircle className="h-6 w-6 text-primary sm:h-7 sm:w-7" />
                   </div>
-                  <p className="text-xs font-bold uppercase tracking-[0.18em] text-primary mb-2">
+                  <p className="mb-2 text-[10px] font-extrabold uppercase tracking-[0.2em] text-primary sm:text-xs">
                     {lesson.is_final ? 'Final Examination' : 'Lesson Test'}
                   </p>
-                  <h2 className="text-lg sm:text-xl font-bold mb-2">{lesson.title || (lesson.is_final ? 'Final Examination' : 'Lesson Test')}</h2>
-                  <p className="text-sm text-muted-foreground leading-relaxed max-w-xl">
+                  <h2 className="mb-2 text-xl font-extrabold leading-tight tracking-tight text-foreground sm:text-2xl lg:text-3xl">{lesson.title || (lesson.is_final ? 'Final Examination' : 'Lesson Test')}</h2>
+                  <p className="max-w-2xl text-sm leading-relaxed text-muted-foreground sm:text-base">
                     {lesson.description || (lesson.is_final
                       ? courseHasCertificate === true
                         ? 'Passing this Final Examination contributes to course completion and certificate eligibility, provided all course requirements are met.'
@@ -787,24 +787,24 @@ export function LessonPage() {
                 </div>
 
                 {quizMetaLoading ? (
-                  <Card className="p-5 text-center text-sm text-muted-foreground">Loading test information…</Card>
+                  <Card className="rounded-2xl border-border/80 p-6 text-center text-sm text-muted-foreground shadow-sm">Loading test information…</Card>
                 ) : quizMeta ? (
-                  <Card className="p-3 sm:p-4 mb-4">
-                    <h3 className="font-bold text-sm mb-3 flex items-center gap-2">
+                  <Card className="mb-5 rounded-2xl border-border/80 p-4 shadow-sm sm:p-6">
+                    <h3 className="mb-4 flex items-center gap-2 text-sm font-extrabold sm:text-base">
                       <ClipboardList className="h-5 w-5 text-primary" /> Before you begin
                     </h3>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                      <div className="rounded-lg bg-muted/60 p-3">
+                    <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-2 sm:gap-3 lg:grid-cols-4">
+                      <div className="min-w-0 rounded-xl border border-border/70 bg-muted/50 p-3 sm:p-4">
                         <p className="text-xs text-muted-foreground mb-1">Number of questions</p>
                         <p className="text-base font-bold">{Number(quizMeta.questions_for_attempt_count ?? quizMeta.question_count ?? 0)}</p>
                       </div>
-                      <div className="rounded-lg bg-muted/60 p-3">
+                      <div className="min-w-0 rounded-xl border border-border/70 bg-muted/50 p-3 sm:p-4">
                         <p className="text-xs text-muted-foreground mb-1">Time allowed</p>
                         <p className="text-sm font-bold">{quizMeta.timer_enabled && Number(quizMeta.duration_seconds) > 0
                           ? formatDuration(Number(quizMeta.duration_seconds))
                           : 'No time limit'}</p>
                       </div>
-                      <div className="rounded-lg bg-muted/60 p-3">
+                      <div className="min-w-0 rounded-xl border border-border/70 bg-muted/50 p-3 sm:p-4">
                         <p className="text-xs text-muted-foreground mb-1">Attempts remaining</p>
                         <p className="text-sm font-bold">{quizMeta.attempts_enabled && Number(quizMeta.max_attempts) > 0
                           ? `${Math.max(0, Number(quizMeta.attempts_remaining ?? quizMeta.max_attempts))} of ${Number(quizMeta.effective_max_attempts ?? quizMeta.max_attempts)} available`
@@ -813,19 +813,19 @@ export function LessonPage() {
                           <p className="text-xs text-muted-foreground mt-1">Completed attempts in this allowance period: {Number(quizMeta.attempts_used || 0)}</p>
                         )}
                       </div>
-                      <div className="rounded-lg bg-muted/60 p-3">
+                      <div className="min-w-0 rounded-xl border border-border/70 bg-muted/50 p-3 sm:p-4">
                         <p className="text-xs text-muted-foreground mb-1">Passing score</p>
                         <p className="text-sm font-bold">{Number(quizMeta.pass_score ?? 70)}%</p>
                       </div>
                       {quizMeta.attempts_enabled && Number(quizMeta.max_attempts) > 0 && Number(quizMeta.extra_attempt_price) > 0 && (
-                        <div className="rounded-lg bg-muted/60 p-3">
+                        <div className="min-w-0 rounded-xl border border-border/70 bg-muted/50 p-3 sm:p-4">
                           <p className="text-xs text-muted-foreground mb-1">Extra attempt fee</p>
                           <p className="text-sm font-bold">GHS {Number(quizMeta.extra_attempt_price).toFixed(2)}</p>
                           <p className="text-xs text-muted-foreground mt-1">Only applies after your included attempts are used and payment is verified.</p>
                         </div>
                       )}
                     </div>
-                    <div className="mt-3 rounded-lg border border-primary/20 bg-primary/5 p-3 text-xs text-muted-foreground space-y-1">
+                    <div className="mt-4 rounded-xl border border-primary/20 bg-primary/5 p-4 text-xs leading-relaxed text-muted-foreground space-y-1.5 sm:p-5">
                       <p className="font-semibold text-foreground">Please note</p>
                       {quizMeta.timer_enabled && Number(quizMeta.duration_seconds) > 0 ? (
                         <p>Your {formatDuration(Number(quizMeta.duration_seconds))} countdown starts when you begin. It continues if you leave this page, so submit your answers before it reaches zero.</p>
@@ -835,7 +835,7 @@ export function LessonPage() {
                       <p>Your result is marked using the instructor’s passing score.</p>
                     </div>
                     {quizMeta.attempts_enabled && Number(quizMeta.max_attempts) > 0 && (
-                      <div className="mt-3 rounded-lg border border-primary/20 bg-primary/5 p-3 text-xs text-muted-foreground space-y-1">
+                      <div className="mt-4 rounded-xl border border-primary/20 bg-primary/5 p-4 text-xs leading-relaxed text-muted-foreground space-y-1.5 sm:p-5">
                         <p className="font-semibold text-foreground">{Number(quizMeta.extra_attempt_price) > 0 ? 'About extra attempts' : 'When you use your attempts'}</p>
                         {Number(quizMeta.extra_attempt_price) > 0 ? (
                           <p>After your included attempts are used, a verified payment of GHS {Number(quizMeta.extra_attempt_price).toFixed(2)} adds one attempt. {lesson.is_final ? 'When you pass this Final Examination for the first time, the attempt allowances for quizzes across this course reset to the instructor’s original settings.' : allLessons.some(item => item.is_final) ? 'The course-wide attempt allowances reset to the instructor’s original settings the first time you pass the course Final Examination.' : ''} Previous attempts and payment records remain in your history.</p>
@@ -849,7 +849,7 @@ export function LessonPage() {
                     )}
                   </Card>
                 ) : (
-                  <Card className="p-5 mb-5 border-warning/40 bg-warning/5">
+                  <Card className="mb-5 rounded-2xl border-warning/40 bg-warning/5 p-5 shadow-sm sm:p-6">
                     <p className="text-sm font-semibold">Test settings could not be loaded.</p>
                     <p className="text-xs text-muted-foreground mt-1">Please refresh this page before starting so you can review the test rules.</p>
                   </Card>
@@ -863,7 +863,7 @@ export function LessonPage() {
 
                 {quizMeta && quizMeta.attempts_enabled && Number(quizMeta.max_attempts) > 0
                   && Number(quizMeta.attempts_remaining ?? quizMeta.max_attempts) <= 0 ? (
-                  <Card className="p-4 border-warning/40 bg-warning/5 space-y-3">
+                  <Card className="rounded-2xl border-warning/40 bg-warning/5 p-5 shadow-sm sm:p-6 space-y-3">
                     <div>
                       <p className="font-semibold text-sm">You have used all available attempts.</p>
                       <p className="text-xs text-muted-foreground mt-1">
@@ -880,10 +880,10 @@ export function LessonPage() {
                     )}
                   </Card>
                 ) : (
-                  <div className="flex items-center justify-between gap-2 sm:gap-3">
+                  <div className="flex flex-col items-stretch justify-between gap-3 sm:flex-row sm:items-center sm:gap-3">
                     <div className="hidden min-w-0 flex-1 justify-start lg:flex">{prevLesson && <Link to={`/learn/course/${courseId}/lesson/${prevLesson.id}`}><Button type="button" variant="outline" className="h-11 px-3 text-xs border-2 border-primary"><ChevronLeft className="h-4 w-4" />Previous</Button></Link>}</div>
                     <div className="flex min-w-0 flex-1 justify-center">
-                      <Button size="lg" className="w-full sm:w-auto gap-2 px-3 sm:px-10 text-xs sm:text-sm" disabled={quizMetaLoading || !quizMeta || (lesson.is_final && !timeReady)} onClick={() => {
+                      <Button size="lg" className="w-full min-h-12 gap-2 px-4 text-sm font-bold shadow-md sm:w-auto sm:min-w-[230px] sm:px-8" disabled={quizMetaLoading || !quizMeta || (lesson.is_final && !timeReady)} onClick={() => {
                         if (lesson.is_final && timeLoadError) { setShowStudyTimeWarning(true); return; }
                         if (lesson.is_final && timeEnforce && timeRequired > 0 && !timeMet) { setShowStudyTimeWarning(true); return; }
                         setShowStartConfirm(true);
