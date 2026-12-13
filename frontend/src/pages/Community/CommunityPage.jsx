@@ -7,38 +7,24 @@ export default function CommunityPage() {
 
   return (
     <main className="bg-background text-foreground">
-      <section className="border-b border-border bg-muted/20">
-        <div className="container mx-auto max-w-6xl px-4 py-6 sm:py-8">
-          <div className="grid items-center gap-4 rounded-3xl border border-primary/15 bg-card px-5 py-5 shadow-sm sm:px-8 sm:py-6 lg:grid-cols-[1fr_0.72fr]">
-            <div className="max-w-xl">
-              <div className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-wide text-primary">
-                <UsersRound className="h-4 w-4" /> LearnAfrica Community
-              </div>
-              <h1 className="mt-2 text-2xl font-extrabold leading-tight tracking-tight sm:text-3xl">
-                Learn better, <span className="text-primary">together.</span>
-              </h1>
-              <p className="mt-2 max-w-md text-sm leading-6 text-muted-foreground">
-                Ask questions, share ideas and connect with fellow learners.
-              </p>
-              <div className="mt-4 flex flex-wrap gap-2">
-                <a href="#community-discussion" className="inline-flex h-10 items-center gap-2 rounded-xl bg-primary px-4 text-sm font-semibold text-primary-foreground transition hover:brightness-105">
-                  Join the discussion <ArrowRight className="h-4 w-4" />
-                </a>
-              </div>
-            </div>
-            <div className="mx-auto flex w-full max-w-[340px] items-center justify-center">
-              <img src="/community-learners-illustration.svg" alt="Two learners sharing ideas while studying together" className="h-auto w-full" />
-            </div>
+      <section className="relative overflow-hidden bg-gradient-to-br from-primary/10 via-background to-muted/25">
+        <div className="container mx-auto grid max-w-6xl items-center gap-5 px-4 py-9 sm:px-6 sm:py-12 lg:grid-cols-[1fr_0.72fr]">
+          <div className="max-w-xl">
+            <div className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-[0.16em] text-primary"><UsersRound className="h-4 w-4" /> Student forum</div>
+            <h1 className="mt-3 text-3xl font-extrabold leading-tight tracking-tight sm:text-4xl">Learn better, <span className="text-primary">together.</span></h1>
+            <p className="mt-3 max-w-lg text-sm leading-7 text-muted-foreground sm:text-base">
+              Ask course questions, share study notes and exchange ideas with fellow learners across LearnAfrica.
+            </p>
+            <a href="#community-discussion" className="mt-5 inline-flex h-11 items-center gap-2 rounded-xl bg-primary px-5 text-sm font-semibold text-primary-foreground transition hover:brightness-105">
+              Start a discussion <ArrowRight className="h-4 w-4" />
+            </a>
+          </div>
+          <div className="mx-auto flex w-full max-w-[300px] items-center justify-center sm:max-w-[340px]">
+            <img src="/community-learners-illustration.webp" alt="Two learners collaborating around a shared study document" className="h-auto w-full object-contain" loading="eager" decoding="async" />
           </div>
         </div>
       </section>
-
-      <section className="container mx-auto max-w-6xl px-4 py-7 sm:py-9">
-        <div className="mb-5">
-          <h2 className="text-xl font-bold tracking-tight sm:text-2xl">Community discussion</h2>
-        </div>
-      </section>
-      <div id="community-discussion" className="scroll-mt-24 border-t border-border">
+      <div id="community-discussion" className="scroll-mt-24">
         <CommentsSection user={user} isAuthenticated={isAuthenticated} />
       </div>
     </main>
