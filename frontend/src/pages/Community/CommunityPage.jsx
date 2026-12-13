@@ -2,6 +2,7 @@ import { ArrowRight, UsersRound } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 import { CommentsSection } from './CommunitySection';
 import PublicPageBackButton from '@/components/common/PublicPageBackButton';
+import { StudentIllustration } from '@/components/auth/AuthCard';
 
 export default function CommunityPage() {
   const { user, isAuthenticated } = useAuth();
@@ -21,8 +22,8 @@ export default function CommunityPage() {
               Start a discussion <ArrowRight className="h-4 w-4" />
             </a>
           </div>
-          <div className="mx-auto flex w-full max-w-[min(100%,360px)] items-center justify-center rounded-3xl border border-white/70 bg-white p-2 shadow-[0_18px_45px_-24px_rgba(15,80,42,0.35)] sm:max-w-[400px] sm:p-3">
-            <img src="/community-learners-illustration.svg" alt="Three LearnAfrica learners collaborating around a laptop" className="h-auto w-full object-contain" loading="eager" decoding="async" />
+          <div className="mx-auto flex w-full max-w-[min(100%,300px)] items-center justify-center sm:max-w-[340px]">
+            <StudentIllustration className="h-auto w-full max-w-[300px] drop-shadow-[0_14px_24px_rgba(22,101,52,0.10)] sm:max-w-[340px]" />
           </div>
         </div>
       </section>
