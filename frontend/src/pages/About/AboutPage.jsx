@@ -15,10 +15,10 @@ export default function AboutPage() {
     <main className="bg-background text-foreground">
       <div className="container mx-auto max-w-6xl px-4 pt-4 sm:px-6"><PublicPageBackButton /></div>
       <section className="relative overflow-hidden bg-gradient-to-br from-primary/10 via-background to-muted/30">
-        <div className="container mx-auto grid max-w-6xl items-center gap-8 px-4 py-12 sm:px-6 sm:py-16 lg:grid-cols-[1.15fr_0.85fr] lg:py-20">
+        <div className="container mx-auto grid max-w-6xl min-w-0 items-center gap-8 px-4 py-9 sm:px-6 sm:py-14 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)] lg:gap-10 lg:py-20">
           <div className="max-w-2xl">
             <p className="text-xs font-bold uppercase tracking-[0.18em] text-primary">About LearnAfrica</p>
-            <h1 className="mt-3 text-4xl font-extrabold leading-tight tracking-tight sm:text-5xl">A place to learn and teach</h1>
+            <h1 className="mt-3 max-w-[16ch] text-[clamp(2rem,5vw,3.25rem)] font-extrabold leading-[1.12] tracking-tight">A place to learn and teach</h1>
             <p className="mt-5 text-base leading-8 text-muted-foreground sm:text-lg">
               LearnAfrica is an online learning platform built in Ghana. It brings learners and instructors together, making it easier to access courses, share knowledge and follow learning progress.
             </p>
@@ -30,9 +30,9 @@ export default function AboutPage() {
               <Link to="/signup"><Button variant="outline">Join LearnAfrica</Button></Link>
             </div>
           </div>
-          <div className="flex min-h-[220px] flex-col items-center justify-center py-4 text-center sm:min-h-[270px]">
+          <div className="flex min-h-[200px] min-w-0 flex-col items-center justify-center py-4 text-center sm:min-h-[270px]">
             <div className="rounded-full bg-primary/10 p-5"><Logo size={112} /></div>
-            <p className="mt-5 text-3xl font-extrabold tracking-tight">Learn<span className="text-primary">Africa</span></p>
+            <p className="mt-5 break-words text-2xl font-extrabold tracking-tight sm:text-3xl">Learn<span className="text-primary">Africa</span></p>
             <p className="mt-2 text-sm font-medium text-muted-foreground">Learn. Teach. Make progress.</p>
             <span className="mt-4 inline-flex items-center rounded-full bg-primary/10 px-4 py-1.5 text-xs font-semibold text-primary">Built in Ghana</span>
           </div>
