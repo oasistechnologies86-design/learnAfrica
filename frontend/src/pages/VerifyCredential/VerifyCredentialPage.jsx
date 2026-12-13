@@ -21,8 +21,8 @@ export default function VerifyCredentialPage() {
 
           <div className="order-1 flex min-w-0 items-center justify-center md:order-2">
             <img
-              src="/verified-certificate-illustration.webp"
-              alt="A learner holding a verified certificate"
+              src="/verified-certificate-illustration-clean.svg"
+              alt="A learner beside a verified LearnAfrica credential"
               className="h-auto w-full max-w-[220px] object-contain drop-shadow-[0_12px_20px_rgba(0,0,0,0.10)] dark:drop-shadow-[0_12px_22px_rgba(0,0,0,0.24)] sm:max-w-[260px] md:max-w-[290px] lg:max-w-[300px]"
               loading="eager"
               decoding="async"
