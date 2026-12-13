@@ -70,15 +70,17 @@ export function VerifySection() {
               <p className="text-sm leading-6 text-muted-foreground">Use the ID printed on the certificate or badge.</p>
             </div>
             <label htmlFor="credential-id" className="sr-only">Certificate or badge ID</label>
-            <input
-              id="credential-id"
-              type="text"
-              value={credId}
-              onChange={e => { setCredId(e.target.value); setSearched(false); setResult(null); }}
-              placeholder="e.g. LA-CERT-ABCD-123456"
-              autoComplete="off"
-              className="h-14 w-full rounded-xl border border-input bg-background px-4 text-base outline-none transition-all duration-200 placeholder:text-muted-foreground/65 hover:border-primary/60 focus:border-primary focus:shadow-[0_0_0_4px_color-mix(in_oklab,var(--primary)_14%,transparent)] sm:h-15 sm:px-5 sm:text-lg"
-            />
+            <div className="credential-id-glow relative isolate overflow-hidden rounded-xl p-[1.5px] shadow-[0_0_14px_color-mix(in_oklab,var(--primary)_16%,transparent)] transition-shadow duration-200 focus-within:shadow-[0_0_22px_color-mix(in_oklab,var(--primary)_30%,transparent)]">
+              <input
+                id="credential-id"
+                type="text"
+                value={credId}
+                onChange={e => { setCredId(e.target.value); setSearched(false); setResult(null); }}
+                placeholder="e.g. LA-CERT-ABCD-123456"
+                autoComplete="off"
+                className="relative z-10 h-14 w-full rounded-[10px] border-0 bg-background px-4 text-base text-foreground outline-none ring-0 transition-colors placeholder:text-muted-foreground/65 focus:outline-none focus:ring-0 sm:h-15 sm:px-5 sm:text-lg"
+              />
+            </div>
             <Button type="submit" disabled={loading || !credId.trim()} className="h-12 w-full gap-2 rounded-xl px-6 text-sm font-semibold shadow-sm sm:h-14 sm:text-base">
               {loading ? <Loader2 className="h-5 w-5 animate-spin" /> : <Search className="h-5 w-5" />}
               {loading ? 'Checking credential...' : 'Verify credential'}
@@ -125,6 +127,25 @@ export function VerifySection() {
               )}
             </div>
           )}
+        </div>
+
+        <div className="mt-6 grid gap-x-8 gap-y-5 border-t border-border/60 pt-5 sm:grid-cols-2 sm:pt-6">
+          <div>
+            <h3 className="text-sm font-semibold text-foreground">Where to find your ID</h3>
+            <p className="mt-1.5 text-sm leading-6 text-muted-foreground">Open your LearnAfrica certificate or achievement badge. Its credential ID is printed on the document.</p>
+          </div>
+          <div>
+            <h3 className="text-sm font-semibold text-foreground">What a valid result means</h3>
+            <p className="mt-1.5 text-sm leading-6 text-muted-foreground">A valid result confirms that the credential was issued by LearnAfrica and matches our verification records.</p>
+          </div>
+          <div>
+            <h3 className="text-sm font-semibold text-foreground">If your ID is not recognised</h3>
+            <p className="mt-1.5 text-sm leading-6 text-muted-foreground">Check that you entered the full ID correctly, then try again. If the problem continues, contact LearnAfrica support.</p>
+          </div>
+          <div>
+            <h3 className="text-sm font-semibold text-foreground">Need help?</h3>
+            <p className="mt-1.5 text-sm leading-6 text-muted-foreground">If you still cannot verify your credential, reach out to LearnAfrica support for assistance.</p>
+          </div>
         </div>
       </div>
     </section>
