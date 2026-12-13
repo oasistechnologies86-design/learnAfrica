@@ -6,7 +6,7 @@ export default function VerifyCredentialPage() {
     <main className="min-h-screen bg-background text-foreground">
       <section className="relative overflow-hidden bg-gradient-to-br from-primary/10 via-background to-muted/25">
         <div className="container mx-auto max-w-5xl px-4 pt-4 sm:px-6"><PublicPageBackButton /></div>
-        <div className="container mx-auto max-w-5xl px-4 pb-8 pt-4 sm:px-6 sm:pb-10 sm:pt-5">
+        <div className="container mx-auto max-w-5xl px-4 pb-2 pt-4 sm:px-6 sm:pb-3 sm:pt-5">
           <div className="mt-7 grid items-center gap-5 rounded-3xl bg-primary/[0.06] px-5 py-6 sm:px-8 sm:py-8 lg:grid-cols-[1fr_190px]">
             <div>
               <p className="text-xs font-bold uppercase tracking-[0.16em] text-primary">Credential registry</p>
@@ -17,7 +17,7 @@ export default function VerifyCredentialPage() {
           </div>
         </div>
       </section>
-      <section className="container mx-auto max-w-5xl px-4 py-8 sm:px-6 sm:py-12"><VerifySection /></section>
+      <section className="container mx-auto max-w-5xl px-4 pb-6 pt-2 sm:px-6 sm:pb-8 sm:pt-3"><VerifySection /></section>
     </main>
   );
 }
