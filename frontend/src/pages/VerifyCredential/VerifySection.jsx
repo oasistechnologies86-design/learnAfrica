@@ -15,7 +15,7 @@ export function VerifySection() {
   const [sectionRef] = useOnScreen({ threshold: 0.2 });
 
   const runVerify = useCallback(async (raw) => {
-    const normalized = raw.replace(/\\s+/g, '').toUpperCase();
+    const normalized = raw.replace(/\s+/g, '').toUpperCase();
     if (!normalized) return;
     setCredId(normalized);
     setLoading(true);
@@ -63,7 +63,7 @@ export function VerifySection() {
   return (
     <section id="verify-section" ref={sectionRef} className="scroll-mt-24 py-0">
       <div className="mx-auto w-full min-w-0 max-w-3xl">
-        <div className="min-w-0 rounded-2xl border border-border/70 bg-card p-4 shadow-[0_12px_40px_-28px_hsl(var(--foreground)/0.25)] sm:rounded-3xl sm:p-7 lg:p-8">
+        <div className="min-w-0 rounded-2xl border border-border/70 bg-card p-4 shadow-lg sm:rounded-3xl sm:p-7 lg:p-8">
           <form onSubmit={handleVerify} className="space-y-3">
             <div className="space-y-1.5">
               <h3 className="break-words text-lg font-bold text-foreground sm:text-xl">Enter Your Badge or Certificate ID</h3>
