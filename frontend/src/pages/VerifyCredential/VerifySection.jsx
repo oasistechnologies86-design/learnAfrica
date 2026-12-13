@@ -61,7 +61,7 @@ export function VerifySection() {
   };
 
   return (
-    <section id="verify-section" ref={sectionRef} className="scroll-mt-24 py-2 sm:py-4">
+    <section id="verify-section" ref={sectionRef} className="scroll-mt-24 py-0">
       <div className="mx-auto max-w-3xl">
         <div className="rounded-2xl bg-muted/30 p-4 sm:p-6">
           <form onSubmit={handleVerify} className="space-y-3">
