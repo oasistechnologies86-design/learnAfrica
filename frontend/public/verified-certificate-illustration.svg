@@ -1,7 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 260 165" fill="none" role="img" aria-labelledby="title desc">
 <title id="title">LearnAfrica certificate holder</title>
 <desc id="desc">A friendly flat-style cartoon learner holding a certificate.</desc>
-<ellipse cx="130" cy="151" rx="82" ry="7" fill="#E2E8F0"/>
+<ellipse cx="130" cy="151" rx="82" ry="7" fill="#64748B" opacity=".22"/>
 <rect x="34" y="33" width="76" height="75" rx="9" fill="oklch(0.55 0.22 145)"/>
 <rect x="39" y="38" width="66" height="65" rx="6" fill="oklch(0.62 0.20 145)"/>
 <circle cx="72" cy="57" r="11" fill="oklch(0.92 0.08 145)"/>
