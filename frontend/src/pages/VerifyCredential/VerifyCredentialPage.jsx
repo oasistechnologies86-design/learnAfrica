@@ -4,50 +4,56 @@ import { VerifySection } from './VerifySection';
 export default function VerifyCredentialPage() {
   return (
     <main className="min-h-screen overflow-x-clip bg-background text-foreground">
-      <div className="pointer-events-none fixed inset-x-0 top-0 -z-0 h-[28rem] bg-gradient-to-b from-primary/5 to-transparent" />
-      <div className="relative z-10 mx-auto w-full max-w-6xl px-4 pb-10 pt-3 sm:px-6 sm:pt-5 lg:px-8 lg:pb-14">
-        <div className="mb-4 flex min-h-10 items-center sm:mb-6">
+      <div className="mx-auto w-full max-w-6xl px-4 pb-12 pt-3 sm:px-6 sm:pt-5 lg:px-8 lg:pb-16">
+        <div className="mb-5 flex min-h-10 items-center sm:mb-7">
           <PublicPageBackButton />
           <span className="ml-2 text-sm font-medium text-muted-foreground">Back</span>
         </div>
 
-        <section className="relative isolate overflow-hidden rounded-[1.75rem] border border-border/70 bg-card shadow-lg sm:rounded-[2rem]">
-          <div className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-primary/40 via-primary to-primary/35" />
-          <div className="grid items-center gap-7 px-5 py-7 sm:px-8 sm:py-9 md:gap-8 md:px-10 lg:grid-cols-[minmax(0,1fr)_minmax(230px,300px)] lg:gap-12 lg:px-14 lg:py-12">
-            <div className="min-w-0">
-              <div className="inline-flex max-w-full items-center gap-2 rounded-full border border-primary/20 bg-primary/10 px-3 py-1.5 text-[11px] font-bold uppercase tracking-[0.15em] text-primary sm:text-xs">
-                <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-primary " />
-                LearnAfrica · Credential registry
-              </div>
-              <h1 className="mt-5 max-w-[15ch] text-[clamp(2rem,5vw,3.35rem)] font-extrabold leading-[1.08] tracking-[-0.045em] text-foreground">
-                Verify a LearnAfrica credential
-              </h1>
-              <p className="mt-4 max-w-2xl text-sm leading-7 text-muted-foreground sm:text-base sm:leading-8">
-                Confirm the authenticity of a LearnAfrica certificate or achievement badge. Enter its unique ID to check the official credential record.
-              </p>
-              <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs font-medium text-muted-foreground sm:text-sm">
-                <span className="inline-flex items-center gap-2"><span className="h-1.5 w-1.5 rounded-full bg-primary" /> Official registry check</span>
-                <span className="inline-flex items-center gap-2"><span className="h-1.5 w-1.5 rounded-full bg-primary/60" /> Certificates and badges</span>
-              </div>
+        <section className="grid items-center gap-5 sm:gap-7 md:grid-cols-[minmax(0,1.1fr)_minmax(250px,0.9fr)] md:gap-8 lg:gap-12">
+          <div className="order-2 min-w-0 md:order-1">
+            <p className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-[0.18em] text-primary sm:text-sm">
+              <span className="h-2 w-2 rounded-full bg-primary" />
+              LearnAfrica · Official credential verification
+            </p>
+            <h1 className="mt-3 max-w-[17ch] text-[clamp(2.15rem,5.5vw,4rem)] font-extrabold leading-[1.04] tracking-[-0.05em] text-foreground">
+              Every achievement deserves to be trusted.
+            </h1>
+            <p className="mt-4 max-w-xl text-sm leading-7 text-muted-foreground sm:text-base sm:leading-8">
+              Check that a LearnAfrica certificate or achievement badge is genuine. Verify the credential directly against the official LearnAfrica registry using its unique ID.
+            </p>
+            <a
+              href="#verify-section"
+              className="mt-6 inline-flex min-h-12 items-center justify-center rounded-xl bg-primary px-6 py-3 text-sm font-bold text-primary-foreground shadow-md shadow-primary/20 transition hover:-translate-y-0.5 hover:shadow-lg hover:shadow-primary/25 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
+            >
+              Verify a credential
+            </a>
+            <div className="mt-5 flex flex-wrap gap-x-5 gap-y-2 text-xs font-medium text-muted-foreground sm:text-sm">
+              <span className="inline-flex items-center gap-2"><span className="h-1.5 w-1.5 rounded-full bg-primary" /> Certificates</span>
+              <span className="inline-flex items-center gap-2"><span className="h-1.5 w-1.5 rounded-full bg-primary" /> Achievement badges</span>
             </div>
+          </div>
 
-            <div className="mx-auto flex aspect-[1.55/1] w-full max-w-[320px] items-center justify-center overflow-hidden rounded-2xl border border-slate-200/80 bg-slate-50 px-5 py-3 shadow-inner dark:border-slate-200 dark:bg-slate-100 sm:aspect-[1.5/1] lg:aspect-square lg:max-w-[280px]">
-              <img
-                src="/verified-certificate-illustration.webp"
-                alt="A learner holding a certificate beside a verified credential record"
-                className="h-auto max-h-full w-full max-w-[250px] object-contain"
-                loading="eager"
-                decoding="async"
-              />
-            </div>
+          <div className="order-1 flex min-w-0 items-center justify-center md:order-2">
+            <img
+              src="/verified-certificate-illustration.webp"
+              alt="A learner proudly holding a certificate beside a verified credential"
+              className="h-auto w-full max-w-[260px] object-contain drop-shadow-[0_18px_24px_rgba(22,101,52,0.12)] sm:max-w-[310px] md:max-w-[360px] lg:max-w-[400px]"
+              loading="eager"
+              decoding="async"
+            />
           </div>
         </section>
 
-        <section className="mx-auto mt-7 w-full max-w-4xl sm:mt-9 lg:mt-10">
-          <div className="mb-4 max-w-2xl">
-            <p className="text-xs font-bold uppercase tracking-[0.16em] text-primary">Check a credential</p>
-            <h2 className="mt-2 text-xl font-bold tracking-tight sm:text-2xl">Search the LearnAfrica registry</h2>
-            <p className="mt-2 text-sm leading-6 text-muted-foreground sm:text-base">Use the ID shown on the certificate or badge. The matching record will appear below.</p>
+        <section className="mx-auto mt-9 w-full max-w-4xl scroll-mt-6 sm:mt-12 lg:mt-14" aria-labelledby="verification-heading">
+          <div className="mb-5 text-center sm:mb-7">
+            <p className="text-xs font-bold uppercase tracking-[0.18em] text-primary sm:text-sm">Quick and official check</p>
+            <h2 id="verification-heading" className="mt-2 text-2xl font-extrabold tracking-tight sm:text-3xl">
+              Verify a certificate or badge
+            </h2>
+            <p className="mx-auto mt-2 max-w-2xl text-sm leading-6 text-muted-foreground sm:text-base">
+              Enter the credential ID printed on the document. We’ll look up its official record for you.
+            </p>
           </div>
           <VerifySection />
         </section>
