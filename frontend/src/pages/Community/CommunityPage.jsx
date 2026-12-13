@@ -21,8 +21,8 @@ export default function CommunityPage() {
               Start a discussion <ArrowRight className="h-4 w-4" />
             </a>
           </div>
-          <div className="mx-auto flex w-full max-w-[220px] items-center justify-center sm:max-w-[250px] group">
-            <img src="/community-learners-illustration.webp" alt="Two learners collaborating around a shared study document" className="h-auto w-full object-contain transition-transform duration-500 ease-out group-hover:-translate-y-1 group-hover:scale-[1.04] motion-reduce:transition-none" loading="eager" decoding="async" />
+          <div className="mx-auto flex w-full max-w-[150px] items-center justify-center sm:max-w-[175px] group">
+            <img src="/community-learners-illustration.svg" alt="Two learners collaborating around a shared study document" className="h-auto w-full object-contain transition-transform duration-500 ease-out group-hover:-translate-y-1 group-hover:scale-[1.04] motion-reduce:transition-none" loading="eager" decoding="async" />
           </div>
         </div>
       </section>
