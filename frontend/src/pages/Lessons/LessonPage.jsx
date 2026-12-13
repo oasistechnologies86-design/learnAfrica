@@ -21,6 +21,7 @@ import { getCustomLesson } from '@/components/customLessons/registry';
 import CustomLessonFrame from '@/components/customLessons/CustomLessonFrame';
 import BoundedYouTubePlayer, { getYouTubeVideoId } from '@/components/common/BoundedYouTubePlayer';
 import { LessonContentsSidebar, useScrollActivity } from '@/components/lesson/LessonContentsSidebar';
+import ExamStudentIllustration from '@/components/lesson/ExamStudentIllustration';
 
 // ── helpers ───────────────────────────────────────────────────────────────
 const getEmbedUrl = (url, startSeconds = 0, endSeconds = 0) => {
@@ -767,15 +768,15 @@ export function LessonPage() {
             {isQuizLesson && (
               <>
               <div className="w-full max-w-5xl mx-auto py-6 sm:py-8 px-3 sm:px-5 lg:px-8">
-                <div className="relative mb-5 overflow-hidden rounded-2xl border border-primary/20 bg-gradient-to-br from-primary/10 via-card to-card p-5 shadow-sm sm:p-7">
-                  <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-xl border border-primary/20 bg-primary/10 shadow-sm sm:h-14 sm:w-14">
-                    <HelpCircle className="h-6 w-6 text-primary sm:h-7 sm:w-7" />
+                <div className="relative mb-5 overflow-hidden rounded-2xl border border-primary/20 bg-gradient-to-br from-primary/10 via-card to-card px-5 py-6 text-center shadow-sm sm:px-7 sm:py-8">
+                  <div className="mx-auto mb-4 flex w-full justify-center">
+                    <ExamStudentIllustration className="h-auto w-[174px] max-w-[55vw] sm:w-[196px]" />
                   </div>
                   <p className="mb-2 text-[10px] font-extrabold uppercase tracking-[0.2em] text-primary sm:text-xs">
                     {lesson.is_final ? 'Final Examination' : 'Lesson Test'}
                   </p>
                   <h2 className="mb-2 text-xl font-extrabold leading-tight tracking-tight text-foreground sm:text-2xl lg:text-3xl">{lesson.title || (lesson.is_final ? 'Final Examination' : 'Lesson Test')}</h2>
-                  <p className="max-w-2xl text-sm leading-relaxed text-muted-foreground sm:text-base">
+                  <p className="mx-auto max-w-2xl text-sm leading-relaxed text-muted-foreground sm:text-base">
                     {lesson.description || (lesson.is_final
                       ? courseHasCertificate === true
                         ? 'Passing this Final Examination contributes to course completion and certificate eligibility, provided all course requirements are met.'
