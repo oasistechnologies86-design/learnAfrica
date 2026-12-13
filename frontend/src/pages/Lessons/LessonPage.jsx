@@ -767,10 +767,10 @@ export function LessonPage() {
                 attempt is created or the quiz timer can begin. */}
             {isQuizLesson && (
               <>
-              <div className="w-full max-w-5xl mx-auto py-6 sm:py-8 px-3 sm:px-5 lg:px-8">
-                <div className="relative mb-5 overflow-hidden rounded-2xl border border-primary/20 bg-gradient-to-br from-primary/10 via-card to-card px-5 py-6 text-center shadow-sm sm:px-7 sm:py-8">
-                  <div className="mx-auto mb-4 flex w-full justify-center">
-                    <ExamStudentIllustration className="h-auto w-[174px] max-w-[55vw] sm:w-[196px]" />
+              <div className="w-full max-w-5xl mx-auto py-4 sm:py-6 px-3 sm:px-5 lg:px-8">
+                <div className="relative mb-4 overflow-hidden rounded-2xl border border-primary/20 bg-gradient-to-br from-primary/10 via-card to-card px-4 py-4 text-center shadow-sm sm:px-6 sm:py-5">
+                  <div className="mx-auto mb-2 flex w-full justify-center">
+                    <ExamStudentIllustration className="h-auto w-[142px] max-w-[48vw] sm:w-[158px]" />
                   </div>
                   <p className="mb-2 text-[10px] font-extrabold uppercase tracking-[0.2em] text-primary sm:text-xs">
                     {lesson.is_final ? 'Final Examination' : 'Lesson Test'}
