@@ -110,7 +110,7 @@ function CommentCard({ comment, user, isAuthenticated, onDelete, onEdit, onLike,
 
       <div className="flex-1 min-w-0">
         {/* Bubble */}
-        <div className="bg-card border border-border/60 rounded-2xl rounded-tl-sm px-3.5 py-2.5 relative">
+        <div className="relative rounded-2xl border border-border/70 bg-card px-4 py-3.5 shadow-sm sm:px-5 sm:py-4">
           {/* Header */}
           <div className="flex items-center justify-between gap-2 mb-1">
             <div className="flex items-center gap-1.5 flex-wrap min-w-0">
@@ -124,7 +124,7 @@ function CommentCard({ comment, user, isAuthenticated, onDelete, onEdit, onLike,
             {(isOwner||isAdmin) && (
               <div className="relative shrink-0" ref={menuRef}>
                 <button onClick={()=>setShowMenu(s=>!s)}
-                  className="opacity-0 group-hover:opacity-100 p-1 rounded-full hover:bg-muted transition-all">
+                  aria-label="Comment options" className="rounded-full p-1 text-muted-foreground transition hover:bg-muted sm:opacity-0 sm:group-hover:opacity-100">
                   <MoreHorizontal className="h-3.5 w-3.5 text-muted-foreground" />
                 </button>
                 {showMenu && (
@@ -397,12 +397,16 @@ export function CommentsSection({ user, isAuthenticated }) {
   const totalCount = comments.reduce((a,c)=>a+1+(Array.isArray(c.replies)?c.replies.length:0),0);
 
   return (
-    <section id="comments-section" className="py-14 sm:py-20 bg-muted/10 border-t border-border">
-      <div className="container mx-auto px-4 max-w-2xl">
+    <section id="comments-section" className="bg-background py-9 sm:py-12">
+      <div className="container mx-auto max-w-4xl px-4">
 
-        {/* Header */}
-        <div className="text-center mb-8">
-          <h2 className="text-2xl sm:text-3xl font-bold">Community discussion</h2>
+        {/* Section heading */}
+        <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <p className="text-xs font-bold uppercase tracking-[0.16em] text-primary">Community</p>
+            <h2 className="mt-1 text-2xl font-extrabold tracking-tight sm:text-3xl">Recent discussions</h2>
+            <p className="mt-1 text-sm text-muted-foreground">Questions, ideas and updates from fellow learners.</p>
+          </div>
         </div>
 
         {/* Composer */}
@@ -435,7 +439,7 @@ export function CommentsSection({ user, isAuthenticated }) {
             </div>
           </form>
         ) : (
-          <div className="mb-6 p-5 rounded-2xl bg-card border border-border text-center shadow-sm">
+          <div className="mb-6 rounded-2xl bg-muted/35 p-5 text-center">
             <MessageSquare className="h-8 w-8 text-primary/50 mx-auto mb-2" />
             <p className="font-semibold text-sm text-foreground mb-1">Join the discussion</p>
             <p className="text-muted-foreground text-xs mb-4">Log in to comment, reply, and like.</p>
@@ -471,7 +475,7 @@ export function CommentsSection({ user, isAuthenticated }) {
             <p className="text-xs text-muted-foreground/60 mt-1">Be the first to share your thoughts!</p>
           </div>
         ) : (
-          <div className="space-y-3 max-h-[450px] overflow-y-auto pr-2 scroll-smooth"
+          <div className="space-y-4"
                style={{ scrollbarWidth: 'thin' }}>
             {comments.map(c=>(
               <CommentCard key={c.id} comment={c} user={user}
