@@ -71,9 +71,9 @@ export function VerifySection() {
               type="text"
               value={credId}
               onChange={e => { setCredId(e.target.value); setSearched(false); setResult(null); }}
-              placeholder="Enter your credential ID here"
+              placeholder="e.g. LA-CERT-ABCD-123456"
               autoComplete="off"
-              className="h-14 w-full rounded-xl border border-input bg-card px-4 text-base outline-none transition placeholder:text-muted-foreground/60 focus:border-primary focus:ring-4 focus:ring-primary/10 sm:h-16 sm:px-5 sm:text-lg"
+              className="h-14 w-full rounded-xl border border-primary/50 bg-card px-4 text-base outline-none shadow-[0_0_0_1px_hsl(var(--primary)/0.10),0_0_14px_hsl(var(--primary)/0.16)] transition-all duration-200 placeholder:text-muted-foreground/65 hover:border-primary/75 hover:shadow-[0_0_0_1px_hsl(var(--primary)/0.18),0_0_18px_hsl(var(--primary)/0.22)] focus:border-primary focus:shadow-[0_0_0_2px_hsl(var(--primary)/0.20),0_0_22px_hsl(var(--primary)/0.30)] focus:ring-4 focus:ring-primary/15 sm:h-16 sm:px-5 sm:text-lg"
             />
             <Button type="submit" disabled={loading || !credId.trim()} className="h-12 w-full gap-2 rounded-xl px-6 text-sm font-semibold sm:h-14 sm:text-base">
               {loading ? <Loader2 className="h-5 w-5 animate-spin" /> : <Search className="h-5 w-5" />}
