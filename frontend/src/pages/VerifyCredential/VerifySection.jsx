@@ -83,7 +83,7 @@ export function VerifySection() {
 
           <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
             <p className="text-xs leading-5 text-muted-foreground">Enter the ID exactly as it appears on the credential.</p>
-            <span className="inline-flex items-center gap-2 rounded-full bg-primary/10 px-3 py-1.5 text-xs font-semibold text-primary"><ShieldCheck className="h-3.5 w-3.5" /> Secure verification</span>
+            <span className="inline-flex items-center gap-2 rounded-full bg-primary/10 px-3 py-1.5 text-xs font-semibold text-primary"><ShieldCheck className="h-3.5 w-3.5" /> Registry lookup</span>
           </div>
           <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
             <span>Example format:</span>
