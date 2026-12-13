@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom';
 import { ArrowRight, GraduationCap, Award, Users, Target, BookOpen } from 'lucide-react';
 import { Button } from '@/components/common/Button';
 import Logo from '@/components/common/Logo';
+import PublicPageBackButton from '@/components/common/PublicPageBackButton';
 
 const pillars = [
   { icon: BookOpen, title: 'Courses and lessons', description: 'Browse courses, follow their lessons and use the learning materials provided by instructors.' },
@@ -12,6 +13,7 @@ const pillars = [
 export default function AboutPage() {
   return (
     <main className="bg-background text-foreground">
+      <div className="container mx-auto max-w-6xl px-4 pt-4 sm:px-6"><PublicPageBackButton /></div>
       <section className="relative overflow-hidden bg-gradient-to-br from-primary/10 via-background to-muted/30">
         <div className="container mx-auto grid max-w-6xl items-center gap-8 px-4 py-12 sm:px-6 sm:py-16 lg:grid-cols-[1.15fr_0.85fr] lg:py-20">
           <div className="max-w-2xl">
