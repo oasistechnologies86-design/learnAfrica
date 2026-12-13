@@ -48,9 +48,11 @@ export default function AboutPage() {
         <div className="grid gap-8 md:grid-cols-3 md:gap-10">
           {pillars.map(({ icon: Icon, title, description }, index) => (
             <article key={title} className="border-t-2 border-primary/25 pt-5">
-              <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-primary/10 text-primary"><Icon className="h-5 w-5" /></div>
-              <p className="mt-4 text-xs font-bold tracking-wider text-primary">0{index + 1}</p>
-              <h3 className="mt-1 text-lg font-bold">{title}</h3>
+              <div className="flex items-center gap-3">
+                <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary"><Icon className="h-5 w-5" /></div>
+                <span className="text-sm font-bold tabular-nums tracking-wider text-primary">0{index + 1}</span>
+              </div>
+              <h3 className="mt-4 text-lg font-bold">{title}</h3>
               <p className="mt-2 text-sm leading-7 text-muted-foreground">{description}</p>
             </article>
           ))}
