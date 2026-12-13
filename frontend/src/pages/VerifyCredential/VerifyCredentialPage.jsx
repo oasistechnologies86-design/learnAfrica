@@ -4,19 +4,19 @@ import { VerifySection } from './VerifySection';
 export default function VerifyCredentialPage() {
   return (
     <main className="min-h-screen overflow-x-clip bg-background text-foreground">
-      <div className="pointer-events-none fixed inset-x-0 top-0 -z-0 h-[28rem] bg-[radial-gradient(ellipse_at_top,hsl(var(--primary)/0.10),transparent_68%)]" />
+      <div className="pointer-events-none fixed inset-x-0 top-0 -z-0 h-[28rem] bg-gradient-to-b from-primary/5 to-transparent" />
       <div className="relative z-10 mx-auto w-full max-w-6xl px-4 pb-10 pt-3 sm:px-6 sm:pt-5 lg:px-8 lg:pb-14">
         <div className="mb-4 flex min-h-10 items-center sm:mb-6">
           <PublicPageBackButton />
           <span className="ml-2 text-sm font-medium text-muted-foreground">Back</span>
         </div>
 
-        <section className="relative isolate overflow-hidden rounded-[1.75rem] border border-border/70 bg-card shadow-[0_18px_60px_-34px_hsl(var(--foreground)/0.24)] sm:rounded-[2rem]">
+        <section className="relative isolate overflow-hidden rounded-[1.75rem] border border-border/70 bg-card shadow-lg sm:rounded-[2rem]">
           <div className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-primary/40 via-primary to-primary/35" />
           <div className="grid items-center gap-7 px-5 py-7 sm:px-8 sm:py-9 md:gap-8 md:px-10 lg:grid-cols-[minmax(0,1fr)_minmax(230px,300px)] lg:gap-12 lg:px-14 lg:py-12">
             <div className="min-w-0">
               <div className="inline-flex max-w-full items-center gap-2 rounded-full border border-primary/20 bg-primary/10 px-3 py-1.5 text-[11px] font-bold uppercase tracking-[0.15em] text-primary sm:text-xs">
-                <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-primary shadow-[0_0_0_3px_hsl(var(--primary)/0.13)]" />
+                <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-primary " />
                 LearnAfrica · Credential registry
               </div>
               <h1 className="mt-5 max-w-[15ch] text-[clamp(2rem,5vw,3.35rem)] font-extrabold leading-[1.08] tracking-[-0.045em] text-foreground">
