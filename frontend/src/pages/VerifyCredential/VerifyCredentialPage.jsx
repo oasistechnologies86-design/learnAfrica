@@ -23,7 +23,7 @@ export default function VerifyCredentialPage() {
             <img
               src="/verified-certificate-illustration.webp"
               alt="A learner holding a verified certificate"
-              className="h-auto w-full max-w-[220px] object-contain drop-shadow-[0_12px_20px_rgba(0,0,0,0.10)] dark:drop-shadow-[0_12px_22px_rgba(0,0,0,0.32)] sm:max-w-[260px] md:max-w-[300px] lg:max-w-[330px]"
+              className="h-auto w-full max-w-[220px] object-contain drop-shadow-[0_12px_20px_rgba(0,0,0,0.10)] dark:brightness-[1.12] dark:contrast-[1.12] dark:saturate-[1.08] dark:drop-shadow-[0_12px_22px_rgba(0,0,0,0.38)] sm:max-w-[260px] md:max-w-[290px] lg:max-w-[300px]"
               loading="eager"
               decoding="async"
             />
