@@ -71,7 +71,7 @@ export function VerifySection() {
               <p className="text-sm leading-6 text-muted-foreground">You can also scan the QR code printed on your LearnAfrica certificate with your phone camera. It opens this page and verifies the credential automatically.</p>
             </div>
             <label htmlFor="credential-id" className="sr-only">Certificate or badge ID</label>
-            <div className="relative isolate overflow-hidden rounded-xl p-[1.5px] shadow-[0_0_14px_color-mix(in_oklab,var(--primary)_16%,transparent)] transition-shadow duration-200 before:absolute before:inset-[-150%] before:animate-[spin_3.5s_linear_infinite] before:bg-[conic-gradient(from_0deg,transparent_0deg,transparent_285deg,var(--primary)_325deg,transparent_360deg)] before:opacity-90 before:content-[''] focus-within:shadow-[0_0_22px_color-mix(in_oklab,var(--primary)_30%,transparent)]">
+            <div className="relative isolate overflow-hidden rounded-xl p-[1.5px] shadow-[0_0_18px_color-mix(in_oklab,var(--primary)_22%,transparent)] transition-shadow duration-200 before:absolute before:inset-[-150%] before:animate-[spin_3.5s_linear_infinite] before:bg-[conic-gradient(from_0deg,transparent_0deg,transparent_270deg,var(--primary)_340deg,transparent_360deg)] before:opacity-90 before:content-[''] focus-within:shadow-[0_0_26px_color-mix(in_oklab,var(--primary)_36%,transparent)]">
               <input
                 id="credential-id"
                 type="text"
