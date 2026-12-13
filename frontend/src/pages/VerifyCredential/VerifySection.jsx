@@ -66,7 +66,7 @@ export function VerifySection() {
         <div className="rounded-2xl bg-muted/30 p-4 sm:p-6">
           <form onSubmit={handleVerify} className="space-y-3">
             <div className="space-y-1.5">
-              <h3 className="text-base font-bold text-foreground sm:text-lg">Enter Your Badge or Certificate ID</h3>
+              <h3 className="text-lg font-bold text-foreground sm:text-xl">Enter Your Badge or Certificate ID</h3>
               <p className="text-sm leading-6 text-muted-foreground">Enter the unique ID printed on your LearnAfrica badge or certificate to verify its authenticity.</p>
             </div>
             <label htmlFor="credential-id" className="sr-only">Certificate or badge ID</label>
