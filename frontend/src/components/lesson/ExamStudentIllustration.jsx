@@ -11,8 +11,8 @@ export default function ExamStudentIllustration({ className = 'h-auto w-full max
       <ellipse cx="130" cy="148" rx="95" ry="7" fill="var(--auth-illustration-shadow, #e2e8f0)" />
       <rect x="44" y="42" width="76" height="94" rx="10" fill="var(--auth-card-outer, #16A34A)" />
       <rect x="48" y="46" width="68" height="86" rx="8" fill="var(--auth-card-inner, #22C55E)" />
-      <circle cx="82" cy="66" r="11" fill="var(--auth-avatar-bg, #DCFCE7)" />
-      <path d="M76 66H88M82 60V72" stroke="#16A34A" strokeWidth="2" strokeLinecap="round" />
+      <rect x="70" y="55" width="24" height="22" rx="3" fill="var(--auth-avatar-bg, #DCFCE7)" />
+      <path d="M75 61H89M75 66H84M75 71L78 74L84 68" stroke="#16A34A" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
       <rect x="60" y="84" width="44" height="6" rx="3" fill="#F0FDF4" />
       <rect x="66" y="94" width="32" height="5" rx="2.5" fill="#BBF7D0" />
       <rect x="62" y="109" width="40" height="12" rx="6" fill="var(--auth-dark-accent, #0F172A)" />
