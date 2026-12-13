@@ -7,7 +7,7 @@ export default function VerifyCredentialPage() {
       <section className="relative overflow-hidden bg-gradient-to-br from-primary/10 via-background to-muted/25">
         <div className="container mx-auto max-w-5xl px-4 pt-4 sm:px-6"><PublicPageBackButton /></div>
         <div className="container mx-auto max-w-5xl px-4 pb-2 pt-4 sm:px-6 sm:pb-3 sm:pt-5">
-          <div className="mt-7 grid items-center gap-5 rounded-3xl bg-primary/[0.06] px-5 py-6 sm:px-8 sm:py-8 lg:grid-cols-[1fr_190px]">
+          <div className="mt-2 grid items-center gap-5 rounded-3xl bg-primary/[0.06] px-5 py-6 sm:px-8 sm:py-8 lg:grid-cols-[1fr_190px]">
             <div>
               <p className="text-xs font-bold uppercase tracking-[0.16em] text-primary">Credential registry</p>
               <h1 className="mt-2 text-3xl font-extrabold leading-tight tracking-tight sm:text-4xl">Verify a LearnAfrica credential</h1>
