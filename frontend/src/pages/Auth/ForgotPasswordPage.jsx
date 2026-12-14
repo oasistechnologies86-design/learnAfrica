@@ -205,11 +205,20 @@ export function ForgotPasswordPage() {
           </h1>
           <p className="text-muted-foreground text-sm">
             {sentOk
-              ? <span>{message || 'If an account exists for this address, a password reset link has been accepted for sending. Check your inbox and spam folder.'}</span>
+              ? <span>{message || 'If an account exists for this address, a password reset link has been accepted for sending. Check your inbox for the password reset link.'}</span>
               : mode === 'manual'
                 ? <span>Your request has been submitted for administrator review. If an account matches this address, the team can assist. Requests are normally reviewed within <strong>{slaHours} hours</strong>.</span>
                 : <span>Automatic email delivery was not completed. If an account matches this address, administrator assistance may be needed. Please contact support if you need help. Manual requests are normally reviewed within <strong>{slaHours} hours</strong>.</span>}
           </p>
+
+          {sentOk && (
+            <div role="note" className="rounded-lg border border-primary/20 bg-primary/5 px-4 py-3 text-left">
+              <p className="text-sm font-semibold text-foreground">Can't find the email?</p>
+              <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
+                Check your Spam or Junk folder. If you find it there, mark it as not spam so future LearnAfrica emails reach your inbox.
+              </p>
+            </div>
+          )}
           <div className="rounded-lg bg-muted/50 px-4 py-3 text-left space-y-1">
             <p className="text-xs text-muted-foreground">Email address used</p>
             <p className="text-sm font-semibold break-all">{maskedEmail}</p>
