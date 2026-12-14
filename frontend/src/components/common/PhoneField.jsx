@@ -100,6 +100,7 @@ export function PhoneField({
   }
 
   const onNationalChange = (event) => {
+    validationRequest.current += 1
     setValidationError('')
     let digits = sanitizePhoneInput(event.target.value).replace(/^\+/, '').replace(/\D/g, '').slice(0, 15)
     if (country === 'GH') digits = digits.replace(/^0+/, '')
@@ -108,6 +109,7 @@ export function PhoneField({
   }
 
   const onCountryChange = (event) => {
+    validationRequest.current += 1
     setValidationError('')
     const next = event.target.value
     userCountry.current = next
@@ -119,7 +121,6 @@ export function PhoneField({
     const digits = String(national || '').replace(/\D/g, '')
     if (!digits) { setValidationError(''); return }
     const requestId = ++validationRequest.current
-    const option = countryOptions.find(item => item.code === country)
     try {
       const response = await fetch(`${API_BASE}/api/validate-phone`, {
         method: 'POST',
