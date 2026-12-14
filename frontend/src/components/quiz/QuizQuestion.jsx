@@ -20,6 +20,9 @@ export function QuizQuestion({
     fill_blank: 'Fill in the Blank',
   };
   const questionTypeLabel = questionTypeLabels[qType] || 'Question';
+  const fillBlankCorrectText = typeof correctAnswer === 'string'
+    ? correctAnswer
+    : (options[correctAnswer] || '');
 
   return (
     <div className="space-y-5 animate-in fade-in duration-300">
@@ -184,7 +187,7 @@ export function QuizQuestion({
               'w-full rounded-xl border bg-background px-4 py-3 text-sm outline-none transition-all focus:ring-4 focus:ring-primary/10',
               showResult
                 ? typeof selectedAnswer === 'string' &&
-                  selectedAnswer.trim().toLowerCase() === (options[correctAnswer] || '').toString().trim().toLowerCase()
+                  selectedAnswer.trim().toLowerCase() === fillBlankCorrectText.toString().trim().toLowerCase()
                   ? 'border-success bg-success/10 text-success'
                   : 'border-destructive bg-destructive/10'
                 : 'border-border focus:border-primary focus:ring-2 focus:ring-primary/20'
@@ -194,14 +197,14 @@ export function QuizQuestion({
             <div className={cn(
               'p-3 rounded-xl text-sm font-medium',
               typeof selectedAnswer === 'string' &&
-              selectedAnswer.trim().toLowerCase() === (options[correctAnswer] || '').toString().trim().toLowerCase()
+              selectedAnswer.trim().toLowerCase() === fillBlankCorrectText.toString().trim().toLowerCase()
                 ? 'bg-success/10 text-success border border-success/20'
                 : 'bg-destructive/10 text-destructive border border-destructive/20'
             )}>
               {typeof selectedAnswer === 'string' &&
-               selectedAnswer.trim().toLowerCase() === (options[correctAnswer] || '').toString().trim().toLowerCase()
+               selectedAnswer.trim().toLowerCase() === fillBlankCorrectText.toString().trim().toLowerCase()
                 ? '✓ Correct!'
-                : `✗ Correct answer: ${options[correctAnswer] || ''}`}
+                : `✗ Correct answer: ${fillBlankCorrectText}`}
             </div>
           )}
         </div>
