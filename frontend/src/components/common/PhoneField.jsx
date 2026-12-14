@@ -144,6 +144,14 @@ export function PhoneField({
   }
 
   const inputError = (error || validationError) && 'border-destructive focus:ring-destructive'
+  // Apply the same measured border-box height directly to both interactive controls.
+  const controlHeightPx = controlHeightClass === 'h-11' ? 44 : 40
+  const controlStyle = {
+    height: `${controlHeightPx}px`,
+    minHeight: `${controlHeightPx}px`,
+    maxHeight: `${controlHeightPx}px`,
+    boxSizing: 'border-box',
+  }
 
   return (
     <div className={cn('space-y-2', className)}>
@@ -154,6 +162,7 @@ export function PhoneField({
           value={country}
           onChange={onCountryChange}
           disabled={disabled}
+          triggerStyle={controlStyle}
           className={cn(
             cn('box-border h-10 w-full self-stretch rounded-lg border border-input bg-background px-2 text-sm leading-5 outline-none', controlHeightClass),
             'focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50',
@@ -179,6 +188,7 @@ export function PhoneField({
             disabled={disabled}
             required={required}
             placeholder={country === 'GH' ? placeholder : 'Enter national number'}
+            style={controlStyle}
             className={cn('box-border h-10 w-full min-w-0 self-stretch rounded-lg pl-10 leading-5', controlHeightClass, inputError, inputClassName)}
           />
         </div>
