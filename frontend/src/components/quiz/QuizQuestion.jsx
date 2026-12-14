@@ -124,24 +124,26 @@ export function QuizQuestion({
       {/* ── True / False ── */}
       {qType === 'true_false' && (
         <div className="grid grid-cols-2 gap-4">
-          {['True', 'False'].map((label, index) => {
-            const isSelected = selectedAnswer === index;
-            const isCorrect  = correctAnswer === index;
+          {(options.length ? options : ['True', 'False']).map((option, index) => {
+            const label = String(option).trim();
+            const isSelected = Number(selectedAnswer) === index;
+            const isCorrect = Number(correctAnswer) === index;
             return (
-              <button key={index}
+              <button key={index} type="button"
                 onClick={() => !showResult && onSelectAnswer(index)}
                 disabled={showResult}
                 className={cn(
                   'rounded-xl border bg-card p-4 text-center text-base font-bold transition-colors duration-200',
                   showResult
-                    ? isCorrect   ? 'border-success bg-success/10 text-success'
-                    : isSelected  ? 'border-destructive bg-destructive/10 text-destructive'
-                    :               'border-border opacity-40 text-muted-foreground'
-                    : isSelected  ? 'border-primary bg-primary/10 text-primary'
-                    :               'border-border hover:border-primary/50 hover:bg-muted/30 text-foreground'
+                    ? isCorrect ? 'border-success bg-success/10 text-success'
+                    : isSelected ? 'border-destructive bg-destructive/10 text-destructive'
+                    : 'border-border opacity-40 text-muted-foreground'
+                    : isSelected ? 'border-primary bg-primary/10 text-primary'
+                    : 'border-border hover:border-primary/50 hover:bg-muted/30 text-foreground'
                 )}>
-                {index === 0 ? '✓ True' : '✗ False'}
+                {label}
                 {showResult && isCorrect && <div className="text-xs font-normal mt-1 text-success">Correct answer</div>}
+                {showResult && isSelected && !isCorrect && <div className="text-xs font-normal mt-1 text-destructive">Your answer</div>}
               </button>
             );
           })}
