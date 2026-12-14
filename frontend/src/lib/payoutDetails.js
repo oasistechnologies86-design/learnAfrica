@@ -165,7 +165,7 @@ export function parsePhone(raw, defaultCountry = DEFAULT_COUNTRY) {
   // This is only a client-side sanity check. Country-specific validity and
   // variable-length numbering plans are authoritatively checked by the API.
   const valid = national.length >= 6 && national.length <= 15 &&
-    (!e164 || e164.replace(/\\D/g, '').length <= 15)
+    (!e164 || e164.replace(/\D/g, '').length <= 15)
   return { country: countryCode, dial, national, e164, valid, empty: false }
 }
 
