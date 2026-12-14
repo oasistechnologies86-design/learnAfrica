@@ -56,7 +56,7 @@ def validate_signup(data: dict) -> Optional[str]:
 
     if len(name) < 2:
         return 'Name must be at least 2 characters'
-    if not re.fullmatch(r'[^\\s@]+@[^\\s@]+\\.[^\\s@]{2,}', email):
+    if not re.fullmatch(r'[^\s@]+@[^\s@]+\.[^\s@]{2,}', email):
         return 'Valid email is required'
     if len(password) < 8:
         return 'Password must be at least 8 characters'
@@ -64,7 +64,7 @@ def validate_signup(data: dict) -> Optional[str]:
         return 'Password must include an uppercase letter'
     if not re.search(r'[a-z]', password):
         return 'Password must include a lowercase letter'
-    if not re.search(r'\\d', password):
+    if not re.search(r'\d', password):
         return 'Password must include a number'
     if not re.search(r'[^A-Za-z0-9]', password):
         return 'Password must include a special character'
