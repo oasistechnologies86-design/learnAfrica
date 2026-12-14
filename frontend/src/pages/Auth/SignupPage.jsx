@@ -169,7 +169,7 @@ export function SignupPage() {
 
   const validate = () => {
     const newErrors = {}
-    if (!formData.name) newErrors.name = 'Name is required'
+    if (!String(formData.name || '').trim()) newErrors.name = 'Name is required'
     if (!formData.email) newErrors.email = 'Email is required'
     else if (!/\S+@\S+\.\S+/.test(formData.email)) newErrors.email = 'Invalid email address'
     if (!String(formData.phone || '').trim()) newErrors.phone = 'Phone number is required'
@@ -229,7 +229,7 @@ export function SignupPage() {
         navigate('/signup/instructor-onboarding', {
           state: {
             email:    formData.email,
-            name:     formData.name,
+            name:     String(formData.name || '').trim(),
             phone:    formData.phone,
             password: formData.password,
             country:  instructor.country,
