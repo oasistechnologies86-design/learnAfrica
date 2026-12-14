@@ -116,7 +116,7 @@ export function PhoneField({
   }
 
   const validateNational = async () => {
-    const digits = String(national || '').replace(/\\D/g, '')
+    const digits = String(national || '').replace(/\D/g, '')
     if (!digits) { setValidationError(''); return }
     const requestId = ++validationRequest.current
     const option = countryOptions.find(item => item.code === country)
@@ -124,13 +124,16 @@ export function PhoneField({
       const response = await fetch(`${API_BASE}/api/validate-phone`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ phone: (option?.dial || '') + digits, country }),
+        body: JSON.stringify({ phone: digits, country }),
       })
       const result = await response.json().catch(() => ({}))
       if (requestId !== validationRequest.current) return
       setValidationError(response.ok && result.valid
         ? ''
         : (result.error || 'Enter a valid phone number for the selected country.'))
+      if (response.ok && result.valid && result.e164) {
+        onChange?.({ target: { name, value: result.e164 } })
+      }
     } catch (_) {
       // The signup/profile API remains the authoritative validator if this
       // optional blur-time check is temporarily unreachable.
