@@ -506,6 +506,7 @@ export default function ProfilePage() {
                       required
                       disabled={!isEditing}
                       placeholder="244 123 456"
+                      controlHeightClass="h-11"
                       inputClassName={cn('h-11 rounded-xl',
                         isEditing ? 'bg-background border-primary/40 focus:ring-2 focus:ring-primary/20' : 'bg-muted/40 border-transparent text-muted-foreground')}
                     />

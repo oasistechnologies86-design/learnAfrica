@@ -47,6 +47,7 @@ export function PhoneField({
   className,
   selectClassName,
   inputClassName,
+  controlHeightClass = 'h-10',
   placeholder = '244 123 456',
   error,
   helperText,
@@ -146,15 +147,15 @@ export function PhoneField({
 
   return (
     <div className={cn('space-y-2', className)}>
-      <div className="flex w-full min-w-0 gap-2">
+      <div className="flex w-full min-w-0 items-stretch gap-2">
         <BrandedSelect
           aria-label="Country code"
-          containerClassName="w-[42%] min-w-[7.25rem] max-w-44 flex-none"
+          containerClassName={cn(controlHeightClass, "w-[42%] min-w-[7.25rem] max-w-44 flex-none")}
           value={country}
           onChange={onCountryChange}
           disabled={disabled}
           className={cn(
-            'box-border h-10 min-h-10 max-h-10 w-full self-stretch rounded-lg border border-input bg-background px-2 text-sm leading-none outline-none',
+            cn('box-border h-10 w-full self-stretch rounded-lg border border-input bg-background px-2 text-sm leading-5 outline-none', controlHeightClass),
             'focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50',
             (error || validationError) && 'border-destructive focus-visible:ring-destructive',
             selectClassName
@@ -164,7 +165,7 @@ export function PhoneField({
             <option key={option.code} value={option.code}>{option.flag || countryFlag(option.code)} {option.dial} · {option.name}</option>
           ))}
         </BrandedSelect>
-        <div className="relative min-w-0 flex-1">
+        <div className={cn("relative min-w-0 flex-1", controlHeightClass)}>
           <Phone className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
           <Input
             id={id}
@@ -178,7 +179,7 @@ export function PhoneField({
             disabled={disabled}
             required={required}
             placeholder={country === 'GH' ? placeholder : 'Enter national number'}
-            className={cn('box-border h-10 min-h-10 max-h-10 w-full min-w-0 self-stretch rounded-lg pl-10 leading-none', inputError, inputClassName)}
+            className={cn('box-border h-10 w-full min-w-0 self-stretch rounded-lg pl-10 leading-5', controlHeightClass, inputError, inputClassName)}
           />
         </div>
       </div>
