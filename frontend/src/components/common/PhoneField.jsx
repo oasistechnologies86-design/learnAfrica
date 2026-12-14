@@ -122,7 +122,7 @@ export function PhoneField({
           onChange={onCountryChange}
           disabled={disabled}
           className={cn(
-            'h-10 w-full rounded-lg border border-input bg-background px-2 text-sm outline-none',
+            'box-border h-10 min-h-10 max-h-10 w-full self-stretch rounded-lg border border-input bg-background px-2 text-sm leading-none outline-none',
             'focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50',
             error && 'border-destructive focus-visible:ring-destructive',
             selectClassName
@@ -144,8 +144,8 @@ export function PhoneField({
             onChange={onNationalChange}
             disabled={disabled}
             required={required}
-            placeholder={placeholder}
-            className={cn('w-full min-w-0 pl-10', inputError, inputClassName)}
+            placeholder={country === 'GH' ? placeholder : 'Enter national number'}
+            className={cn('box-border h-10 min-h-10 max-h-10 w-full min-w-0 self-stretch rounded-lg pl-10 leading-none', inputError, inputClassName)}
           />
         </div>
       </div>
