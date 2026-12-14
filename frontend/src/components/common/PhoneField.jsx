@@ -3,6 +3,7 @@ import { BrandedSelect } from '@/components/common/BrandedSelect';
 import { Phone } from 'lucide-react'
 import { Input } from '@/components/common/Input'
 import { cn } from '@/lib/utils'
+import { API_BASE } from '@/lib/api'
 import { COUNTRIES, DEFAULT_COUNTRY, countryByCode, sanitizePhoneInput } from '@/lib/payoutDetails'
 import { fetchCountryConfig } from '@/lib/countries'
 
@@ -55,6 +56,8 @@ export function PhoneField({
   const [country, setCountry] = useState(initial.country)
   const [national, setNational] = useState(initial.national)
   const userCountry = useRef(null)
+  const validationRequest = useRef(0)
+  const [validationError, setValidationError] = useState('')
 
   useEffect(() => {
     let alive = true
@@ -97,6 +100,7 @@ export function PhoneField({
   }
 
   const onNationalChange = (event) => {
+    setValidationError('')
     let digits = sanitizePhoneInput(event.target.value).replace(/^\+/, '').replace(/\D/g, '').slice(0, 15)
     if (country === 'GH') digits = digits.replace(/^0+/, '')
     setNational(digits)
@@ -104,13 +108,37 @@ export function PhoneField({
   }
 
   const onCountryChange = (event) => {
+    setValidationError('')
     const next = event.target.value
     userCountry.current = next
     setCountry(next)
     emit(next, national)
   }
 
-  const inputError = error && 'border-destructive focus:ring-destructive'
+  const validateNational = async () => {
+    const digits = String(national || '').replace(/\\D/g, '')
+    if (!digits) { setValidationError(''); return }
+    const requestId = ++validationRequest.current
+    const option = countryOptions.find(item => item.code === country)
+    try {
+      const response = await fetch(`${API_BASE}/api/validate-phone`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ phone: (option?.dial || '') + digits, country }),
+      })
+      const result = await response.json().catch(() => ({}))
+      if (requestId !== validationRequest.current) return
+      setValidationError(response.ok && result.valid
+        ? ''
+        : (result.error || 'Enter a valid phone number for the selected country.'))
+    } catch (_) {
+      // The signup/profile API remains the authoritative validator if this
+      // optional blur-time check is temporarily unreachable.
+      if (requestId === validationRequest.current) setValidationError('')
+    }
+  }
+
+  const inputError = (error || validationError) && 'border-destructive focus:ring-destructive'
 
   return (
     <div className={cn('space-y-2', className)}>
@@ -124,7 +152,7 @@ export function PhoneField({
           className={cn(
             'box-border h-10 min-h-10 max-h-10 w-full self-stretch rounded-lg border border-input bg-background px-2 text-sm leading-none outline-none',
             'focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50',
-            error && 'border-destructive focus-visible:ring-destructive',
+            (error || validationError) && 'border-destructive focus-visible:ring-destructive',
             selectClassName
           )}
         >
@@ -142,6 +170,7 @@ export function PhoneField({
             autoComplete="tel-national"
             value={national}
             onChange={onNationalChange}
+            onBlur={validateNational}
             disabled={disabled}
             required={required}
             placeholder={country === 'GH' ? placeholder : 'Enter national number'}
@@ -149,8 +178,8 @@ export function PhoneField({
           />
         </div>
       </div>
-      {error
-        ? <p className="text-sm text-destructive">{error}</p>
+      {(error || validationError)
+        ? <p className="text-sm text-destructive">{error || validationError}</p>
         : helperText
           ? <p className="text-xs text-muted-foreground">{helperText}</p>
           : null}
