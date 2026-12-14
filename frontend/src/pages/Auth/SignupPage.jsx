@@ -6,7 +6,6 @@ import { AuthCard, StudentIllustration, InstructorIllustration } from '@/compone
 import { Field } from '@/components/auth/Field'
 import { PhoneField } from '@/components/common/PhoneField'
 import { useAuth } from '@/context/AuthContext'
-import { isValidIntlPhone } from '@/lib/payoutDetails'
 import { fetchFooterConfig } from '@/lib/footerConfig'
 import { API_BASE } from '@/lib/api'
 import { cn } from '@/lib/utils'
@@ -173,9 +172,6 @@ export function SignupPage() {
     if (!formData.email) newErrors.email = 'Email is required'
     else if (!/\S+@\S+\.\S+/.test(formData.email)) newErrors.email = 'Invalid email address'
     if (!String(formData.phone || '').trim()) newErrors.phone = 'Phone number is required'
-    else if (!isValidIntlPhone(formData.phone)) {
-      newErrors.phone = 'Enter a valid phone number, e.g. 0244123456'
-    }
     if (!formData.password) newErrors.password = 'Password is required'
     else if (!isPasswordStrong(formData.password)) {
       newErrors.password = 'Password does not meet all requirements'
