@@ -573,7 +573,7 @@ export function LandingPage() {
         )}
 
         <div className={cn('container mx-auto w-full min-w-0 max-w-full px-4 relative py-14 sm:py-20 lg:py-24', !isAuthenticated && 'z-10')}>
-          <div className={cn('grid w-full min-w-0 grid-cols-1 items-center gap-12 lg:gap-16', isAuthenticated && 'lg:grid-cols-2')}>
+          <div className="grid w-full min-w-0 grid-cols-1 items-center gap-12 lg:gap-16">
             {/* ── Text column ── */}
             <div className={cn('w-full min-w-0', !isAuthenticated ? 'max-w-2xl lg:ml-6' : 'max-w-2xl')}>
               <div className={cn('inline-flex max-w-full min-w-0 items-center gap-2 rounded-full border px-4 py-1.5 text-sm font-medium whitespace-normal break-words', !isAuthenticated ? 'border-white/25 bg-black/25 text-white/90 backdrop-blur-md' : 'border-border bg-background/70 text-muted-foreground')}>
@@ -609,40 +609,7 @@ export function LandingPage() {
               </div>
             </div>
 
-            {/* ── Visual column ── */}
-            {isAuthenticated && <div className="relative mx-auto w-full max-w-lg lg:max-w-none">
-              <div className="relative rounded-3xl overflow-hidden shadow-2xl ring-1 ring-border/60 aspect-[4/3]">
-                  <img
-                    src="/hero-study-female.jpg"
-                    alt="A female LearnAfrica student using a laptop"
-                    loading="lazy"
-                    className="h-full w-full object-cover"
-                  />
-                  <div className="absolute inset-0 bg-gradient-to-t from-black/40 via-transparent to-transparent" />
-                </div>
 
-                {/* Floating: live learners */}
-                <div className="absolute -left-3 sm:-left-6 bottom-6 flex items-center gap-3 rounded-2xl border border-border bg-card/95 backdrop-blur px-4 py-3 shadow-xl">
-                  <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary/10">
-                    <Users className="h-5 w-5 text-primary" />
-                  </span>
-                  <div>
-                    <p className="text-sm font-bold leading-none">{statCourseCount}+ courses</p>
-                    <p className="text-xs text-muted-foreground mt-1">across Africa</p>
-                  </div>
-                </div>
-
-                {/* Floating: verifiable certificate */}
-                <div className="absolute -right-2 sm:-right-5 top-6 flex items-center gap-3 rounded-2xl border border-border bg-card/95 backdrop-blur px-4 py-3 shadow-xl">
-                  <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-success/10">
-                    <ShieldCheck className="h-5 w-5 text-success" />
-                  </span>
-                  <div>
-                    <p className="text-sm font-bold leading-none">Verifiable</p>
-                    <p className="text-xs text-muted-foreground mt-1">certificates</p>
-                  </div>
-                </div>
-              </div>}
           </div>
         </div>
       </section>
