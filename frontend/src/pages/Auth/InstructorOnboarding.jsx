@@ -54,7 +54,7 @@ export default function InstructorOnboarding() {
     const e = {};
     if (!bioIsValid)
       e.bio = `Your professional bio needs at least ${BIO_MIN_WORDS} words. You currently have ${bioWordCount}.`;
-    if (!formData.title)
+    if (!String(formData.title || '').trim())
       e.title = 'Your field / specialisation is required.';
     if (viaGoogle && !String(formData.phone || '').trim())
       e.phone = 'Phone number is required.';
