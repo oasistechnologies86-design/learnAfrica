@@ -169,7 +169,7 @@ export function SignupPage() {
 
   const validate = () => {
     const newErrors = {}
-    if (!formData.name) newErrors.name = 'Name is required'
+    if (!String(formData.name || '').trim()) newErrors.name = 'Name is required'
     if (!formData.email) newErrors.email = 'Email is required'
     else if (!/\S+@\S+\.\S+/.test(formData.email)) newErrors.email = 'Invalid email address'
     if (!String(formData.phone || '').trim()) newErrors.phone = 'Phone number is required'
@@ -229,7 +229,7 @@ export function SignupPage() {
         navigate('/signup/instructor-onboarding', {
           state: {
             email:    formData.email,
-            name:     formData.name,
+            name:     String(formData.name || '').trim(),
             phone:    formData.phone,
             password: formData.password,
             country:  instructor.country,
@@ -744,7 +744,7 @@ export function SignupPage() {
           >
             <header className="flex shrink-0 items-center justify-between gap-3 border-b border-border px-4 py-3 sm:px-6">
               <div className="min-w-0">
-                <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-primary">LearnAfrica · Account agreement</p>
+                <p className="text-xs text-muted-foreground">LearnAfrica policy</p>
                 <h2 id="signup-policy-title" className="mt-0.5 text-base font-bold sm:text-lg">
                   {modal === 'terms' ? (isInstructorFlow ? 'Instructor Terms of Service' : 'Student Terms of Service') : modal === 'privacy' ? 'Privacy Policy' : 'Cookie Policy'}
                 </h2>
@@ -755,10 +755,7 @@ export function SignupPage() {
             </header>
 
             <div className="min-h-0 min-w-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-contain break-words px-4 py-4 text-[13px] leading-6 text-muted-foreground [overflow-wrap:anywhere] sm:px-6 sm:py-5 sm:text-sm">
-              <div className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-primary/15 bg-primary/[0.05] px-3 py-2">
-                <span className="text-[11px] font-semibold text-primary">Effective 27 November 2026 · Version 2026-11</span>
-                <span className="text-[10px] text-muted-foreground">Please read before accepting</span>
-              </div>
+              <p className="mb-4 text-xs text-muted-foreground">Effective 27 November 2026 · Version 2026-11</p>
               {modal === 'terms' ? (
                 isInstructorFlow ? (
                   <div className="space-y-4">

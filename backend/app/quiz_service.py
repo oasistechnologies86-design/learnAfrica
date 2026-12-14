@@ -58,6 +58,24 @@ def build_served_questions(quiz, question_rows):
             if not isinstance(correct, list):
                 correct = [correct] if correct is not None else []
             correct = [int(value) for value in correct if str(value).lstrip('-').isdigit()]
+        elif qtype == 'true_false':
+            # True/False imports may store the semantic answer as a Boolean or
+            # text ("true"/"false"), while the served quiz uses option indexes.
+            # Resolve semantic values against the original option list before
+            # any option shuffle so the answer remains attached to its label.
+            semantic = None
+            if isinstance(raw_correct, bool):
+                semantic = 'true' if raw_correct else 'false'
+            elif isinstance(raw_correct, str) and raw_correct.strip().lower() in ('true', 'false'):
+                semantic = raw_correct.strip().lower()
+            if semantic is not None:
+                matching = [
+                    i for i, option in enumerate(opts)
+                    if str(option).strip().lower() == semantic
+                ]
+                correct = matching[0] if matching else (0 if semantic == 'true' else 1)
+            else:
+                correct = int(raw_correct or 0)
         else:
             correct = int(raw_correct or 0)
         if qtype == 'fill_blank':

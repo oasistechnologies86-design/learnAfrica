@@ -98,8 +98,8 @@ export default function InstructorProfileCompletion() {
         errs.id_number = 'The two identification numbers do not match.'
       }
     }
-    if (!profile.city) errs.city = 'City or locality is required.'
-    if (requirements?.postal_required && !profile.postal_code) {
+    if (!String(profile.city || '').trim()) errs.city = 'City or locality is required.'
+    if (requirements?.postal_required && !String(profile.postal_code || '').trim()) {
       errs.postal_code = 'Postal code is required for this country.'
     }
     if (!String(profile.phone || '').trim()) errs.phone = 'Phone number is required.'

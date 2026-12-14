@@ -9177,24 +9177,27 @@ def create_app() -> Flask:
         return bool(re.fullmatch(r'0\d{9}', _normalize_gh_phone(raw)))
 
     def _clean_profile_phone(raw):
-        """Validate/normalise an optional profile 'call line'. Returns
-        (normalised_or_None, error_or_None). Blank input is allowed and stored
-        as None, so the field stays optional at signup and on the profile.
+        """Validate and normalise a contact number using libphonenumber.
 
-        The UI sends an international value such as '+233244123456'; a local
-        number such as '0244123456' is accepted too for backward compatibility.
-        Only digits (and one optional leading '+') survive, so letters, spaces,
-        brackets and dashes are removed rather than rejected."""
+        PhoneField submits E.164 values, so international numbers are validated
+        against their own numbering plan. Legacy national-format values are
+        interpreted as Ghanaian for backward compatibility; they are never
+        accepted solely because their digit count falls within a broad range.
+        """
         if raw is None or str(raw).strip() == '':
             return None, None
         text = str(raw).strip()
-        plus = text.startswith('+')
-        digits = re.sub(r'\D', '', text)
-        if not digits:
-            return None, 'Enter a valid phone number, e.g. 0244123456 or +233244123456.'
-        if len(digits) < 6 or len(digits) > 15:
-            return None, 'Enter a valid phone number, e.g. 0244123456 or +233244123456.'
-        return ('+' if plus else '') + digits, None
+        try:
+            cm = _country_module()
+            # International input carries its own country code. Older local
+            # profile values were collected in Ghana, so retain that fallback.
+            region = None if text.startswith('+') else 'GH'
+            e164, error = cm.validate_phone(text, region)
+            if error:
+                return None, error
+            return e164, None
+        except Exception:
+            return None, 'Enter a valid phone number including its country code.'
 
     def _validate_payout_details(method, details, country='GH'):
         """Validate payout details server-side. Returns (clean_details, error).
