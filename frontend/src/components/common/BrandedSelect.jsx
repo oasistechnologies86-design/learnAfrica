@@ -37,7 +37,7 @@ function flattenOptions(children) {
  */
 export function BrandedSelect({
   children, value, defaultValue, onChange, className = '', containerClassName = '', disabled = false,
-  id, name, required = false, placeholder, 'aria-label': ariaLabel,
+  id, name, required = false, placeholder, triggerStyle, 'aria-label': ariaLabel,
   'aria-invalid': ariaInvalid, title, menuZIndex = 10050,
 }) {
   const rootRef = useRef(null);
@@ -206,6 +206,7 @@ export function BrandedSelect({
             event.preventDefault(); setOpen(true);
           }
         }}
+        style={triggerStyle}
         className={`relative flex w-full min-w-0 items-center justify-between gap-2 pr-9 text-left ${className} ${disabled ? 'cursor-not-allowed opacity-60' : 'cursor-pointer'}`}
       >
         <span className={`min-w-0 truncate ${selected ? '' : 'text-muted-foreground'}`}>
