@@ -145,7 +145,7 @@ export function PaymentMethodForm({ value, onChange, onSave, showSaveButton = tr
       {isGhana && method === 'momo' ? (
         <div className="space-y-3">
           <div className="space-y-2">
-            <Label>Mobile Money Provider *</Label>
+            <Label required>Mobile Money Provider</Label>
             <BrandedSelect
               value={details.provider || ''}
               onChange={e => setField('provider', e.target.value)}
@@ -160,7 +160,7 @@ export function PaymentMethodForm({ value, onChange, onSave, showSaveButton = tr
             {errFor('provider') && <p className="text-xs text-destructive">{errors.provider}</p>}
           </div>
           <div className="space-y-2">
-            <Label htmlFor="momo-phone">Mobile Money Number *</Label>
+            <Label htmlFor="momo-phone" required>Mobile Money Number</Label>
             <Input id="momo-phone" type="tel" placeholder="0241234567"
               className={cn(errFor('phone') && inputError)}
               value={details.phone || ''} onChange={e => setField('phone', e.target.value)} />
@@ -169,7 +169,7 @@ export function PaymentMethodForm({ value, onChange, onSave, showSaveButton = tr
               : <p className="text-xs text-muted-foreground">The number registered on the MoMo account.</p>}
           </div>
           <div className="space-y-2">
-            <Label htmlFor="momo-name">Account Holder Name *</Label>
+            <Label htmlFor="momo-name" required>Account Holder Name</Label>
             <Input id="momo-name" placeholder="As registered on the MoMo account"
               className={cn(errFor('account_name') && inputError)}
               value={details.account_name || ''} onChange={e => setField('account_name', e.target.value)} />
@@ -180,7 +180,7 @@ export function PaymentMethodForm({ value, onChange, onSave, showSaveButton = tr
         <div className="space-y-3">
           {isGhana ? (
             <div className="space-y-2">
-              <Label>Bank *</Label>
+              <Label required>Bank</Label>
               <BrandedSelect
                 value={details.bank_code || ''}
                 onChange={e => {
@@ -201,7 +201,7 @@ export function PaymentMethodForm({ value, onChange, onSave, showSaveButton = tr
             </div>
           ) : (
             <div className="space-y-2">
-              <Label htmlFor="bank-name">Bank name *</Label>
+              <Label htmlFor="bank-name" required>Bank name</Label>
               <Input id="bank-name" placeholder="e.g. Chase, Barclays, Ecobank"
                 className={cn(errFor('bank_name') && inputError)}
                 value={details.bank_name || ''} onChange={e => setField('bank_name', e.target.value)} />
@@ -209,14 +209,14 @@ export function PaymentMethodForm({ value, onChange, onSave, showSaveButton = tr
             </div>
           )}
           <div className="space-y-2">
-            <Label htmlFor="bank-acct">Account Number *</Label>
+            <Label htmlFor="bank-acct" required>Account Number</Label>
             <Input id="bank-acct" placeholder={isGhana ? 'Bank account number' : 'Account number (letters and digits allowed)'}
               className={cn(errFor('account_number') && inputError)}
               value={details.account_number || ''} onChange={e => setField('account_number', e.target.value)} />
             {errFor('account_number') && <p className="text-xs text-destructive">{errors.account_number}</p>}
           </div>
           <div className="space-y-2">
-            <Label htmlFor="bank-acct-name">Account Holder Name *</Label>
+            <Label htmlFor="bank-acct-name" required>Account Holder Name</Label>
             <Input id="bank-acct-name" placeholder="As shown on the bank account"
               className={cn(errFor('account_name') && inputError)}
               value={details.account_name || ''} onChange={e => setField('account_name', e.target.value)} />
