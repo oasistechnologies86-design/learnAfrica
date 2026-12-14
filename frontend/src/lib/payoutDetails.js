@@ -50,12 +50,13 @@ export function normalizeGhPhone(raw) {
   if (!d) return ''
   if (d.startsWith('233')) d = '0' + d.slice(3)
   else if (d.length === 9 && !d.startsWith('0')) d = '0' + d
-  return d.slice(0, 10)
+  return d
 }
 
 export function isValidGhPhone(raw) {
+  const originalDigits = String(raw || '').replace(/\D/g, '')
   const d = normalizeGhPhone(raw)
-  return /^0\d{9}$/.test(d)
+  return originalDigits.length > 0 && /^0\d{9}$/.test(d)
 }
 
 export function isValidBankAccount(raw) {
@@ -107,8 +108,8 @@ export function countryByCode(code) {
 export function sanitizePhoneInput(raw) {
   let s = String(raw || '').trim()
   if (s.startsWith('00')) s = '+' + s.slice(2)   // 00-prefix is an intl prefix
-  if (s.startsWith('+')) return '+' + s.slice(1).replace(/\D/g, '').slice(0, 15)
-  return s.replace(/\D/g, '').slice(0, 15)
+  if (s.startsWith('+')) return '+' + s.slice(1).replace(/\D/g, '')
+  return s.replace(/\D/g, '')
 }
 
 // Pretty, grouped display: "+233244123456" → "+233 244 123 456".
@@ -152,7 +153,8 @@ export function parsePhone(raw, defaultCountry = DEFAULT_COUNTRY) {
   }
 
   const e164 = national ? dial + national : ''
-  const valid = national.length >= 6 && national.length <= 15
+  const expectedLength = countryByCode(countryCode).nsn
+  const valid = national.length === expectedLength && (dial.slice(1).length + national.length) <= 15
   return { country: countryCode, dial, national, e164, valid, empty: false }
 }
 
