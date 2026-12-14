@@ -136,11 +136,10 @@ export function parsePhone(raw, defaultCountry = DEFAULT_COUNTRY) {
   let dial = fallback.dial
   let countryCode = fallback.code
   let national = s
-  let knownCountry = !s.startsWith('+')
 
   if (s.startsWith('+')) {
     const d = s.slice(1)
-    // Match the longest dial code so "+1" doesn't win over "+233".
+    // Match the longest known dial code so "+1" does not win over "+233".
     const match = COUNTRIES
       .filter(c => d.startsWith(c.dial.slice(1)))
       .sort((a, b) => b.dial.length - a.dial.length)[0]
@@ -148,16 +147,12 @@ export function parsePhone(raw, defaultCountry = DEFAULT_COUNTRY) {
       dial = match.dial
       countryCode = match.code
       national = d.slice(dial.length - 1)
-      knownCountry = true
     } else {
-      // The selector includes every ISO country from the backend. For regions
-      // outside this compact client-side list, defer definitive validity to
-      // the backend's libphonenumber validator rather than applying Ghana's
-      // numbering length to an unrelated country.
+      // The backend validates numbers for every ISO region with libphonenumber.
+      // Do not apply a hard-coded Ghana length to countries outside this list.
       dial = ''
       countryCode = ''
       national = d
-      knownCountry = false
     }
   } else if (s.startsWith('0')) {
     national = s.replace(/^0+/, '')
@@ -167,10 +162,10 @@ export function parsePhone(raw, defaultCountry = DEFAULT_COUNTRY) {
   }
 
   const e164 = s.startsWith('+') ? s : (national ? dial + national : '')
-  const expectedLength = knownCountry ? countryByCode(countryCode).nsn : null
-  const valid = expectedLength
-    ? national.length === expectedLength && (dial.slice(1).length + national.length) <= 15
-    : national.length >= 6 && national.length <= 15 && (!e164 || e164.replace(/\\D/g, '').length <= 15)
+  // This is only a client-side sanity check. Country-specific validity and
+  // variable-length numbering plans are authoritatively checked by the API.
+  const valid = national.length >= 6 && national.length <= 15 &&
+    (!e164 || e164.replace(/\\D/g, '').length <= 15)
   return { country: countryCode, dial, national, e164, valid, empty: false }
 }
 
