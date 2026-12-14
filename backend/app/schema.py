@@ -43,15 +43,31 @@ def allowed_file(filename: str) -> bool:
 # ── Request validators ────────────────────────────────────────────────────────
 def validate_signup(data: dict) -> Optional[str]:
     """
-    Validate signup request data.
+    Validate signup request data using the same minimum password rules shown
+    in the client. Values are trimmed before validation so whitespace cannot
+    satisfy a required field.
     Returns an error string if invalid, or None if OK.
     """
-    if not data.get('name') or len(data['name'].strip()) < 2:
+    import re
+
+    name = str(data.get('name') or '').strip()
+    email = str(data.get('email') or '').strip()
+    password = str(data.get('password') or '')
+
+    if len(name) < 2:
         return 'Name must be at least 2 characters'
-    if not data.get('email') or '@' not in data['email']:
+    if not re.fullmatch(r'[^\\s@]+@[^\\s@]+\\.[^\\s@]{2,}', email):
         return 'Valid email is required'
-    if not data.get('password') or len(data['password']) < 6:
+    if len(password) < 8:
         return 'Password must be at least 8 characters'
+    if not re.search(r'[A-Z]', password):
+        return 'Password must include an uppercase letter'
+    if not re.search(r'[a-z]', password):
+        return 'Password must include a lowercase letter'
+    if not re.search(r'\\d', password):
+        return 'Password must include a number'
+    if not re.search(r'[^A-Za-z0-9]', password):
+        return 'Password must include a special character'
     return None
 
 
