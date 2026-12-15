@@ -46,10 +46,23 @@ export default function PaymentReturnPage() {
         }
         setResult(data);
         if (data.status === 'success') {
+          // Clear the matching checkout key only after the provider confirms success.
+          try {
+            const pendingCourse = sessionStorage.getItem('pending_payment_course');
+            if (pendingCourse) sessionStorage.removeItem(`learnafrica:checkout:${pendingCourse}`);
+            sessionStorage.removeItem('pending_payment_ref');
+            sessionStorage.removeItem('pending_payment_course');
+          } catch (_) {}
           // Refresh user info so the newly-enrolled course shows up
           await Promise.allSettled([refreshCourses?.(), refreshProfile?.()]);
           setState('success');
         } else if (data.status === 'failed') {
+          try {
+            const pendingCourse = sessionStorage.getItem('pending_payment_course');
+            if (pendingCourse) sessionStorage.removeItem(`learnafrica:checkout:${pendingCourse}`);
+            sessionStorage.removeItem('pending_payment_ref');
+            sessionStorage.removeItem('pending_payment_course');
+          } catch (_) {}
           setState('failed');
           setError('The payment was not completed.');
         } else {
