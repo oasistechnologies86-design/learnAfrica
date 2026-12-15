@@ -8,27 +8,43 @@ export { AuthContext };
 // In development: empty string (Vite proxy forwards /api → localhost:5000)
 const API_BASE = import.meta.env.VITE_API_URL || '';
 
-async function api(endpoint, options = {}, attempt = 0) {
+async function api(endpoint, options = {}) {
   const token = sessionStorage.getItem('auth_token');
   const headers = { 'Content-Type': 'application/json', ...options.headers };
   if (token) headers['Authorization'] = `Bearer ${token}`;
 
+  // Only replay requests that are safe by HTTP semantics. A network error
+  // after a POST/PUT/PATCH/DELETE may mean the server committed the action
+  // but the response was lost; replaying it can duplicate purchases, quiz
+  // attempts, account changes or other mutations.
+  const method = String(options.method || 'GET').toUpperCase();
+  const safeToRetry = ['GET', 'HEAD', 'OPTIONS'].includes(method)
+    || Boolean(headers['Idempotency-Key'] || headers['idempotency-key']);
+  const retryableStatuses = new Set([502, 503, 504]);
   let res;
+
   try {
     res = await fetch(`${API_BASE}${endpoint}`, { ...options, headers });
   } catch (networkErr) {
-    // Network failed entirely (likely Render cold start). Retry once after 2s.
-    if (attempt < 2) {
-      await new Promise(r => setTimeout(r, 2000));
-      return api(endpoint, options, attempt + 1);
+    if (safeToRetry && !options.signal?.aborted) {
+      await new Promise(r => setTimeout(r, 1200));
+      try {
+        res = await fetch(`${API_BASE}${endpoint}`, { ...options, headers });
+      } catch {
+        throw new Error('Network error. Please check your connection. The request may not have completed; check its status before trying again.');
+      }
+    } else {
+      throw new Error('Network error. The request may not have completed; check its status before trying again.');
     }
-    throw new Error('Network error. Please check your connection.');
   }
 
-  // Render returns 502/503 during cold start. Retry once.
-  if ((res.status === 502 || res.status === 503) && attempt < 2) {
-    await new Promise(r => setTimeout(r, 2000));
-    return api(endpoint, options, attempt + 1);
+  if (safeToRetry && retryableStatuses.has(res.status) && !options.signal?.aborted) {
+    await new Promise(r => setTimeout(r, 1200));
+    try {
+      res = await fetch(`${API_BASE}${endpoint}`, { ...options, headers });
+    } catch {
+      throw new Error('The server response was interrupted. Please check the request status before trying again.');
+    }
   }
 
   const text = await res.text();
