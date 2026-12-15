@@ -5,9 +5,9 @@ const CSS = `
 @import url("https://fonts.googleapis.com/css2?family=Unbounded:wght@600;800&family=Manrope:wght@500;700&display=swap");
 
 .la-root{
-  --bg:#03050c; --card:#0a0f20; --text:#f4f7ff; --muted:#a3aed6; --line:rgba(255,255,255,.14);
-  --a:#ffb627; --b:#2fe02f; --btntext:#04101c;
-  color-scheme:dark;
+  --bg:#f7faf8; --card:#ffffff; --text:#17251d; --muted:#52645a; --line:rgba(23,37,29,.16);
+  --a:#c98508; --b:#168b3a; --btntext:#07150c;
+  color-scheme:light;
   position:fixed; inset:0; z-index:11000; overflow-x:hidden; overflow-y:auto;
   background:transparent; color:var(--text);
   font-family:"Manrope",system-ui,-apple-system,"Segoe UI",sans-serif;
@@ -15,6 +15,13 @@ const CSS = `
   padding:20px;
   padding-top:calc(20px + env(safe-area-inset-top,0px));
   padding-bottom:calc(20px + env(safe-area-inset-bottom,0px));
+}
+/* Match the active LearnAfrica theme; ThemeProvider toggles .light/.dark
+   on the document root, so this also updates if the learner changes theme. */
+.dark .la-root{
+  --bg:#03050c; --card:#0a0f20; --text:#f4f7ff; --muted:#a3aed6; --line:rgba(255,255,255,.14);
+  --a:#ffb627; --b:#2fe02f; --btntext:#04101c;
+  color-scheme:dark;
 }
 /* Frosted-glass veil for the live update notice: keep the page visible
    underneath while softly diffusing it. The admin preview remains untouched. */
@@ -86,22 +93,19 @@ const CSS = `
 
 function LearnAfricaUpdate({ onUpdate, buttonRef, preview = false }) {
   const [updating, setUpdating] = useState(false);
-  const timer = useRef(null);
-
-  useEffect(() => () => clearTimeout(timer.current), []);
 
   const handleClick = () => {
     // The admin preview is a visual demonstration, never an update action.
     if (preview || updating) return;
     setUpdating(true);
-    timer.current = window.setTimeout(() => {
-      try {
-        if (onUpdate) onUpdate();
-        else window.location.reload();
-      } catch {
-        setUpdating(false);
-      }
-    }, 2100);
+    // Do not simulate an update with a timed animation: reload immediately so
+    // the browser fetches the current HTML and its matching hashed assets.
+    try {
+      if (onUpdate) onUpdate();
+      else window.location.reload();
+    } catch {
+      setUpdating(false);
+    }
   };
 
   return (
@@ -194,7 +198,9 @@ function hasUnsavedChanges() {
     }
   }
   return [...document.querySelectorAll('form [contenteditable="true"], [data-update-protected] [contenteditable="true"]')].some(node =>
-    node.dataset.initialHtml !== undefined && node.innerHTML !== node.dataset.initialHtml
+    node.dataset.initialHtml === undefined
+      ? !!node.innerHTML.trim()
+      : node.innerHTML !== node.dataset.initialHtml
   );
 }
 

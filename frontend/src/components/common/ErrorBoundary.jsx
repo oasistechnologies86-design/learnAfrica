@@ -10,6 +10,18 @@ export class ErrorBoundary extends React.Component {
     return { hasError: true, error };
   }
 
+  componentDidMount() {
+    // If a chunk failed while the learner was offline, retry the current
+    // document once connectivity returns instead of leaving the error screen
+    // stranded indefinitely.
+    this.handleOnline = () => window.location.reload();
+    window.addEventListener('online', this.handleOnline, { once: true });
+  }
+
+  componentWillUnmount() {
+    if (this.handleOnline) window.removeEventListener('online', this.handleOnline);
+  }
+
   componentDidCatch(error, errorInfo) {
     // Keep a structured diagnostic for support and identify stale deployment
     // chunks separately from application rendering errors.
@@ -17,7 +29,7 @@ export class ErrorBoundary extends React.Component {
     try {
       const message = String(error?.message || error || '');
       if (/dynamically imported module|failed to fetch dynamically|loading chunk|chunkloaderror/i.test(message)) {
-        window.dispatchEvent(new CustomEvent('learnafrica:chunk-render-error', {
+        window.dispatchEvent(new CustomEvent('learnafrica:chunk-load-failed', {
           detail: { message, path: window.location.pathname, at: Date.now() },
         }));
       }

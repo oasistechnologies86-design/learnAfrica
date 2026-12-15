@@ -281,8 +281,7 @@ export function QuizPage() {
         })
       });
       const result = await response.json().catch(() => ({}));
-      if (result.error === 'time_expired' || result.error === 'already_submitted'
-          || result.error === 'invalid_attempt') {
+      if (result.error === 'time_expired' || result.error === 'invalid_attempt') {
         sessionStorage.removeItem(attemptStorageKey);
         // The server clock is authoritative. Surface it plainly and let the
         // student restart rather than silently retrying.
@@ -291,7 +290,15 @@ export function QuizPage() {
         setIsSubmitting(false);
         return;
       }
-      if (response.status === 403 && result.error === 'time_gate') {
+if (result.error === 'result_recovery_unavailable' || result.error === 'already_submitted') {
+        // Keep the saved attempt: the server may have accepted the submission
+        // even though the browser did not receive its result. Never discard it.
+        setError(result.message || 'Your submission may already be recorded. Please retry result recovery or contact support.');
+        submittedRef.current = false;
+        setIsSubmitting(false);
+        return;
+      }
+            if (response.status === 403 && result.error === 'time_gate') {
         // Time gate failed - show modal, don't error out
         setTimeGate({
           required_seconds: result.required_seconds || 0,

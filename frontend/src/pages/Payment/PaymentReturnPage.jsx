@@ -46,10 +46,23 @@ export default function PaymentReturnPage() {
         }
         setResult(data);
         if (data.status === 'success') {
+          // Clear the matching checkout key only after the provider confirms success.
+          try {
+            const pendingCourse = sessionStorage.getItem('pending_payment_course');
+            if (pendingCourse) sessionStorage.removeItem(`learnafrica:checkout:${pendingCourse}`);
+            sessionStorage.removeItem('pending_payment_ref');
+            sessionStorage.removeItem('pending_payment_course');
+          } catch (_) {}
           // Refresh user info so the newly-enrolled course shows up
           await Promise.allSettled([refreshCourses?.(), refreshProfile?.()]);
           setState('success');
         } else if (data.status === 'failed') {
+          try {
+            const pendingCourse = sessionStorage.getItem('pending_payment_course');
+            if (pendingCourse) sessionStorage.removeItem(`learnafrica:checkout:${pendingCourse}`);
+            sessionStorage.removeItem('pending_payment_ref');
+            sessionStorage.removeItem('pending_payment_course');
+          } catch (_) {}
           setState('failed');
           setError('The payment was not completed.');
         } else {
@@ -119,10 +132,12 @@ export default function PaymentReturnPage() {
             </div>
             <h2 className="text-2xl font-bold">Payment Not Completed</h2>
             <p className="text-sm text-muted-foreground mt-2">
-              {error || 'Your payment could not be processed. You have not been charged.'}
+              {error || 'We could not confirm the payment. Check your receipts before trying to pay again.'}
             </p>
-            <div className="mt-6">
-              <Button onClick={() => navigate('/courses')} className="w-full">Back to courses</Button>
+            <div className="mt-6 flex flex-col sm:flex-row gap-2">
+              <Button onClick={() => window.location.reload()} className="flex-1">Verify again</Button>
+              <Button variant="outline" onClick={() => navigate('/receipts')} className="flex-1">Check receipts</Button>
+              <Button variant="outline" onClick={() => navigate('/courses')} className="flex-1">Back to courses</Button>
             </div>
           </>
         )}

@@ -119,7 +119,7 @@ export default function BlogRichTextEditor({ value = '', onChange }) {
   };
   const tabs = ['Home','Insert','Layout','Review'];
   return (
-    <div className="w-full min-w-0 max-w-full overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
+    <div data-update-protected className="w-full min-w-0 max-w-full overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
       <div className="border-b border-slate-200 bg-[#f4f7f5]">
         <div className="flex min-w-0 flex-wrap items-center gap-1 border-b border-slate-200 px-2 pt-2 sm:px-3">
           <div className="mr-1 flex w-full items-center gap-2 pb-1 text-sm font-bold text-emerald-800 sm:mr-3 sm:w-auto sm:pb-2"><FileText className="h-4 w-4" /> Article editor</div>
