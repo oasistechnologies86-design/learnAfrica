@@ -247,6 +247,10 @@ export default function PaymentPage() {
         throw new Error(data.detail || data.error || 'Payment failed');
       }
 
+      if (data.code === 'payment_initializing') {
+        throw new Error(data.error || 'Your checkout is still being initialized. Please wait briefly and retry this same checkout.');
+      }
+
       // Paystack path: MUST have a checkout URL to redirect to.
       // If the backend returned `pending` but no URL, something went wrong
       // upstream (Paystack API error, invalid key, etc.). Show a real error.
