@@ -198,7 +198,9 @@ function hasUnsavedChanges() {
     }
   }
   return [...document.querySelectorAll('form [contenteditable="true"], [data-update-protected] [contenteditable="true"]')].some(node =>
-    node.dataset.initialHtml !== undefined && node.innerHTML !== node.dataset.initialHtml
+    node.dataset.initialHtml === undefined
+      ? !!node.innerHTML.trim()
+      : node.innerHTML !== node.dataset.initialHtml
   );
 }
 
