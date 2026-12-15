@@ -21,8 +21,15 @@ export function RichTextEditor({ value = '', onChange, placeholder = 'Start writ
   // Only set innerHTML on mount or when the external value changes to one
   // that doesn't match (e.g. parent reset). Avoid clobbering during typing.
   useEffect(() => {
-    if (editorRef.current && (value || '') !== editorRef.current.innerHTML) {
+    if (!editorRef.current) return
+    if ((value || '') !== editorRef.current.innerHTML) {
+      // A true external reset/replacement becomes the new saved baseline.
       editorRef.current.innerHTML = value || ''
+      editorRef.current.dataset.initialHtml = value || ''
+    } else if (editorRef.current.dataset.initialHtml === undefined) {
+      // Capture the initially loaded content once. Parent state updates caused
+      // by typing must not move this baseline forward and hide unsaved edits.
+      editorRef.current.dataset.initialHtml = value || ''
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [value])
@@ -69,7 +76,7 @@ export function RichTextEditor({ value = '', onChange, placeholder = 'Start writ
   )
 
   return (
-    <div className={cn('rounded-xl border border-input bg-background overflow-hidden', hasFocus && 'ring-2 ring-primary/30', className)}>
+    <div data-update-protected className={cn('rounded-xl border border-input bg-background overflow-hidden', hasFocus && 'ring-2 ring-primary/30', className)}>
       {/* Toolbar */}
       <div className="flex flex-wrap items-center gap-0.5 p-1.5 border-b border-border bg-muted/30">
         <Btn onClick={() => exec('bold')} title="Bold (Ctrl+B)"><Bold className="h-4 w-4" /></Btn>
