@@ -126,9 +126,8 @@ export default function PaymentPage() {
       pendingCourse = sessionStorage.getItem('pending_payment_course');
     } catch (_) {}
     if (!pendingRef || pendingCourse !== courseId) return;
-    // Clear immediately — we're handling it now
-    try { sessionStorage.removeItem('pending_payment_ref'); } catch (_) {}
-    try { sessionStorage.removeItem('pending_payment_course'); } catch (_) {}
+    // Keep the reference until the server confirms a terminal state. A lost
+    // response or a still-pending Paystack transaction must remain recoverable.
     // Ask backend to verify
     (async () => {
       try {
@@ -138,12 +137,19 @@ export default function PaymentPage() {
         });
         const data = await res.json();
         if (res.ok && data.status === 'success') {
+          try { sessionStorage.removeItem('pending_payment_ref'); sessionStorage.removeItem('pending_payment_course'); } catch (_) {}
           setReceipt(data);
           setStep('success');
           await Promise.allSettled([refreshCourses?.(), refreshProfile?.()]);
+        } else if (res.ok && data.status === 'failed') {
+          try { sessionStorage.removeItem('pending_payment_ref'); sessionStorage.removeItem('pending_payment_course'); } catch (_) {}
+          setError('The previous payment was not completed. You can try again.');
+        } else {
+          setError('Your previous payment is still being verified. Please check your receipts before starting another payment.');
         }
-        // If failed or pending, just leave the form as-is
-      } catch (_) {}
+      } catch (_) {
+        setError('We could not confirm the previous payment because the connection was interrupted. Your payment reference has been kept; check your receipts before trying again.');
+      }
     })();
   }, [courseId, refreshCourses, refreshProfile]);
   // If the user leaves for Paystack and comes back (via close/back button),
@@ -161,19 +167,6 @@ export default function PaymentPage() {
     window.addEventListener('pageshow', handlePageShow);
     return () => window.removeEventListener('pageshow', handlePageShow);
   }, []);
-
-  // ── Watchdog: if 'processing' state lasts more than 90 seconds, reset it ──
-  // The redirect to Paystack normally fires within 2 seconds. If we're still
-  // "processing" 90 seconds later, something went wrong (Paystack modal blocked,
-  // popup blocker, network hiccup on redirect). Reset so the user can retry.
-  useEffect(() => {
-    if (step !== 'processing') return;
-    const t = setTimeout(() => {
-      setStep('form');
-      setError('The payment window did not open. Please check your browser popup settings and try again.');
-    }, 90000);
-    return () => clearTimeout(t);
-  }, [step]);
 
   const validate = () => {
     const e = {};
