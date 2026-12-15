@@ -18,8 +18,9 @@ async function api(endpoint, options = {}) {
   // but the response was lost; replaying it can duplicate purchases, quiz
   // attempts, account changes or other mutations.
   const method = String(options.method || 'GET').toUpperCase();
-  const safeToRetry = ['GET', 'HEAD', 'OPTIONS'].includes(method)
-    || Boolean(headers['Idempotency-Key'] || headers['idempotency-key']);
+  // Do not replay mutations automatically. An Idempotency-Key is useful only
+  // when the server endpoint explicitly implements and persists that contract.
+  const safeToRetry = ['GET', 'HEAD', 'OPTIONS'].includes(method);
   const retryableStatuses = new Set([502, 503, 504]);
   let res;
 
