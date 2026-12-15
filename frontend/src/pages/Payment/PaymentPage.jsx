@@ -194,20 +194,58 @@ export default function PaymentPage() {
 
     try {
       const token = sessionStorage.getItem('auth_token');
+      const checkoutPayload = {
+        payment_method: provider,
+        payment_details,
+        ...(appliedCoupon ? { coupon_code: appliedCoupon.code } : {}),
+      };
+      // Reuse the same idempotency key when a response is lost or the learner
+      // retries after a network error. A changed payment payload gets a new
+      // key, but the backend still blocks a second pending checkout for course.
+      const checkoutFingerprint = JSON.stringify({
+        courseId,
+        payment_method: checkoutPayload.payment_method,
+        payment_details: checkoutPayload.payment_details,
+        coupon_code: checkoutPayload.coupon_code || '',
+      });
+      const checkoutStorageKey = `learnafrica:checkout:${courseId}`;
+      let checkoutRequestKey = '';
+      try {
+        const saved = JSON.parse(sessionStorage.getItem(checkoutStorageKey) || 'null');
+        if (saved?.fingerprint === checkoutFingerprint && saved?.key) {
+          checkoutRequestKey = saved.key;
+        } else {
+          checkoutRequestKey = window.crypto?.randomUUID?.() ||
+            `checkout-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+          sessionStorage.setItem(checkoutStorageKey, JSON.stringify({
+            fingerprint: checkoutFingerprint,
+            key: checkoutRequestKey,
+          }));
+        }
+      } catch (_) {
+        checkoutRequestKey = window.crypto?.randomUUID?.() ||
+          `checkout-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+      }
+
       const res = await fetch(`${API_BASE}/api/courses/${courseId}/purchase`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
           Authorization: `Bearer ${token}`,
+          'Idempotency-Key': checkoutRequestKey,
         },
-        body: JSON.stringify({
-          payment_method: provider,
-          payment_details,
-          ...(appliedCoupon ? { coupon_code: appliedCoupon.code } : {}),
-        }),
+        body: JSON.stringify(checkoutPayload),
       });
       const data = await res.json();
-      if (!res.ok) throw new Error(data.detail || data.error || 'Payment failed');
+      if (!res.ok) {
+        // If another checkout is already pending, resume that exact provider
+        // session rather than creating a second transaction.
+        if (data.checkout_url && data.code === 'existing_payment_pending') {
+          window.location.href = data.checkout_url;
+          return;
+        }
+        throw new Error(data.detail || data.error || 'Payment failed');
+      }
 
       // Paystack path: MUST have a checkout URL to redirect to.
       // If the backend returned `pending` but no URL, something went wrong
@@ -231,6 +269,7 @@ export default function PaymentPage() {
       }
 
       // Mock path — instant success
+      try { sessionStorage.removeItem(`learnafrica:checkout:${courseId}`); } catch (_) {}
       await Promise.allSettled([refreshCourses?.(), refreshProfile?.()]);
       setReceipt(data);
       setStep('success');
