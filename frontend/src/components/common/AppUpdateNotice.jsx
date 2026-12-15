@@ -86,22 +86,19 @@ const CSS = `
 
 function LearnAfricaUpdate({ onUpdate, buttonRef, preview = false }) {
   const [updating, setUpdating] = useState(false);
-  const timer = useRef(null);
-
-  useEffect(() => () => clearTimeout(timer.current), []);
 
   const handleClick = () => {
     // The admin preview is a visual demonstration, never an update action.
     if (preview || updating) return;
     setUpdating(true);
-    timer.current = window.setTimeout(() => {
-      try {
-        if (onUpdate) onUpdate();
-        else window.location.reload();
-      } catch {
-        setUpdating(false);
-      }
-    }, 2100);
+    // Do not simulate an update with a timed animation: reload immediately so
+    // the browser fetches the current HTML and its matching hashed assets.
+    try {
+      if (onUpdate) onUpdate();
+      else window.location.reload();
+    } catch {
+      setUpdating(false);
+    }
   };
 
   return (
