@@ -20,7 +20,7 @@ const lazyWithRetry = importer => lazy(() => importer().catch(async firstError =
   try {
     return await importer();
   } catch (retryError) {
-    window.dispatchEvent(new CustomEvent('learnafrica:update-available', {
+    window.dispatchEvent(new CustomEvent('learnafrica:chunk-load-failed', {
       detail: { message: String(retryError?.message || firstError?.message || 'Page update required') },
     }));
     throw retryError;
@@ -90,9 +90,16 @@ function RouteLoadingScreen() {
 function ChunkLoadRecovery() {
   useEffect(() => {
     const handlePreloadError = event => {
+      // Suppress Vite's unconditional full-page reload. The lazy import wrapper
+      // performs one bounded retry; the update notice independently checks
+      // version.json before asking the learner to refresh.
       event.preventDefault();
       window.dispatchEvent(new CustomEvent('learnafrica:chunk-load-failed', {
-        detail: { path: window.location.pathname, at: Date.now() },
+        detail: {
+          path: window.location.pathname,
+          at: Date.now(),
+          message: String(event?.payload?.message || 'A page resource could not be loaded'),
+        },
       }));
     };
     window.addEventListener('vite:preloadError', handlePreloadError);
