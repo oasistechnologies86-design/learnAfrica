@@ -17,7 +17,7 @@ export class ErrorBoundary extends React.Component {
     try {
       const message = String(error?.message || error || '');
       if (/dynamically imported module|failed to fetch dynamically|loading chunk|chunkloaderror/i.test(message)) {
-        window.dispatchEvent(new CustomEvent('learnafrica:chunk-render-error', {
+        window.dispatchEvent(new CustomEvent('learnafrica:chunk-load-failed', {
           detail: { message, path: window.location.pathname, at: Date.now() },
         }));
       }
