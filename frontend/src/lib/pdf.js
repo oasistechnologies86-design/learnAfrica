@@ -345,9 +345,11 @@ export async function drawStatementPdf(tx) { // retained export name for existin
     doc.setFont(SANS, bold ? 'bold' : 'normal');
     doc.setFontSize(bold ? 11 : 9.5);
     doc.setTextColor(...color);
-    doc.text(label, PDF_RIGHT_EDGE - 75, y);
-    doc.text(value, PDF_RIGHT_EDGE, y, { align: 'right' });
-    y += bold ? 8 : 6;
+    const labelLines = doc.splitTextToSize(String(label), 58);
+    const valueLines = doc.splitTextToSize(String(value), 28);
+    doc.text(labelLines, PDF_RIGHT_EDGE - 90, y, { lineHeightFactor: 1.0 });
+    doc.text(valueLines, PDF_RIGHT_EDGE, y, { align: 'right', lineHeightFactor: 1.0 });
+    y += Math.max(labelLines.length, valueLines.length) * (bold ? 4.8 : 4.2) + (bold ? 3 : 2);
   };
 
   const original = Number(tx?.original_amount ?? tx?.amount ?? 0);
@@ -358,7 +360,7 @@ export async function drawStatementPdf(tx) { // retained export name for existin
     totalsRow(`Discount${suffix}`, `- ${money(discount)}`, { color: [16, 122, 87] });
   }
   doc.setDrawColor(...BRAND.line);
-  doc.line(PDF_RIGHT_EDGE - 75, y - 3, PDF_RIGHT_EDGE, y - 3);
+  doc.line(PDF_RIGHT_EDGE - 90, y - 3, PDF_RIGHT_EDGE, y - 3);
   const receiptStatus = String(tx?.status || '').toLowerCase();
   const totalLabel = receiptStatus === 'success' ? 'Total Paid' : receiptStatus === 'refunded' ? 'Refunded Amount' : 'Transaction Amount';
   totalsRow(totalLabel, money(tx?.amount), { bold: true, color: BRAND.deepGreen });
@@ -457,10 +459,10 @@ export async function drawOfficialStatementPdf(statement) {
     const tableY = periodY + periodLines.length * 3.5 + 5;
     const dateX = margin + 2;
     const descX = margin + 30;
-    const statusX = right - 47;
+    const statusX = right - 49;
     const amountX = right - 2;
     const descWidth = statusX - descX - 5;
-    const statusWidth = 40;
+    const statusWidth = 22;
     doc.setFillColor(240, 245, 242);
     doc.rect(margin, tableY - 5, contentWidth, 9, 'F');
     doc.setFont(SANS, 'bold');
