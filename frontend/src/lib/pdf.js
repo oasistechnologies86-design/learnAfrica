@@ -388,6 +388,67 @@ export async function drawStatementPdf(tx) { // retained export name for existin
   return doc;
 }
 
+
+/** Build a separate, official consolidated statement from the approved request payload. */
+export async function drawOfficialStatementPdf(statement) {
+  const { jsPDF } = await import('jspdf');
+  const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+  const margin = 15, right = P.w - margin;
+  const rows = Array.isArray(statement?.transactions) ? statement.transactions : [];
+  const student = statement?.student || {};
+  let page = 1, y = 0;
+  const header = () => {
+    doc.setFillColor(...BRAND.deepGreen); doc.rect(0,0,P.w,42,'F');
+    doc.setTextColor(...BRAND.white); doc.setFont(SANS,'bold'); doc.setFontSize(16);
+    doc.text('LearnAfrica',margin,15);
+    doc.setFont(SANS,'normal'); doc.setFontSize(8); doc.setTextColor(...BRAND.goldSoft);
+    doc.text('OFFICIAL PAYMENT STATEMENT',margin,22,{charSpace:1.2});
+    doc.setFont(SANS,'bold'); doc.setFontSize(9); doc.setTextColor(...BRAND.white);
+    doc.text(String(student.name||'Student'),margin,31);
+    doc.setFont(SANS,'normal'); doc.setFontSize(7); doc.text(String(student.email||''),margin,36);
+    doc.setTextColor(...BRAND.slate); doc.setFontSize(7);
+    doc.text(`Statement: ${statement.statement_no||'—'}`,margin,49);
+    doc.text(`Generated: ${statement.generated_at ? new Date(statement.generated_at).toLocaleDateString('en-GB') : '—'}`,right,49,{align:'right'});
+    doc.text(`Period: ${statement.start_date&&statement.end_date ? statement.start_date+' to '+statement.end_date : 'All time'}`,margin,55);
+    y=65;
+    doc.setFillColor(240,245,242); doc.rect(margin,y-5,P.w-2*margin,9,'F');
+    doc.setFont(SANS,'bold'); doc.setFontSize(7); doc.setTextColor(...BRAND.slate);
+    doc.text('DATE',margin+2,y); doc.text('DESCRIPTION',42,y); doc.text('STATUS',right-35,y); doc.text('AMOUNT',right-2,y,{align:'right'});
+    y+=8;
+  };
+  header();
+  const newPage=()=>{doc.addPage();page++;header();doc.setFont(SANS,'normal');doc.setFontSize(8);doc.setTextColor(...BRAND.ink);};
+  doc.setFont(SANS,'normal'); doc.setFontSize(8); doc.setTextColor(...BRAND.ink);
+  for(const tx of rows){
+    const desc=String(tx.course_title||tx.type||'Payment');
+    const lines=doc.splitTextToSize(desc,75);
+    const h=Math.max(9,lines.length*4.2+4);
+    if(y+h>P.h-25)newPage();
+    doc.setDrawColor(...BRAND.line); doc.line(margin,y+h-1,right,y+h-1);
+    doc.text(tx.created_at?new Date(tx.created_at).toLocaleDateString('en-GB'):'—',margin+2,y+3);
+    doc.text(lines,42,y+3,{lineHeightFactor:1.1});
+    doc.text(String(tx.status||'unknown').toUpperCase(),right-35,y+3);
+    doc.text(formatMoney(tx.amount,tx.currency||'GHS'),right-2,y+3,{align:'right'});
+    y+=h;
+  }
+  if(y> P.h-65)newPage();
+  y+=5; doc.setDrawColor(...BRAND.deepGreen); doc.line(margin,y,right,y); y+=8;
+  doc.setFont(SANS,'bold'); doc.setFontSize(10); doc.setTextColor(...BRAND.deepGreen);
+  doc.text('SUCCESSFUL PAYMENT TOTALS',margin,y); y+=7;
+  const totals=statement.totals_successful||{};
+  for(const [currency,amount] of Object.entries(totals)){
+    if(y>P.h-22)newPage();
+    doc.setFont(SANS,'bold');doc.setFontSize(9);doc.setTextColor(...BRAND.ink);
+    doc.text(currency+' successful payments',margin,y);
+    doc.text(formatMoney(amount,currency),right,y,{align:'right'});y+=6;
+  }
+  if(y>P.h-20)newPage();
+  doc.setFont(SANS,'normal');doc.setFontSize(7);doc.setTextColor(...BRAND.slate);
+  doc.text('Pending, failed and refunded transactions are itemised separately and are not included in successful-payment totals.',margin,P.h-14);
+  for(let i=1;i<=doc.internal.getNumberOfPages();i++){doc.setPage(i);doc.setFont(SANS,'normal');doc.setFontSize(7);doc.setTextColor(...BRAND.slateLite);doc.text(`LearnAfrica · Official statement · Page ${i} of ${doc.internal.getNumberOfPages()}`,right,P.h-7,{align:'right'});}
+  return doc;
+}
+
 // ── Output helpers (browser) ─────────────────────────────────────────────────
 export function downloadPdf(doc, filename) {
   doc.save(filename);
