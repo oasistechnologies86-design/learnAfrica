@@ -415,6 +415,7 @@ def ensure_transactions_table(db):
         ('statement_no',          'TEXT'),
     ]:
         ensure_column(db, 'transactions', col, sql_type)
+    ensure_column(db, 'statement_requests', 'statement_data', 'TEXT')
     # user_enrollments — used at checkout for auto-enroll
     for col, sql_type in [
         ('progress',    'INTEGER DEFAULT 0'),
