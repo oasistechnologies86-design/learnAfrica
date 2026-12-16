@@ -4,15 +4,17 @@ from reportlab.lib import colors
 from reportlab.lib.pagesizes import A4
 from reportlab.lib.styles import getSampleStyleSheet
 from reportlab.lib.units import mm
-from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, Table, TableStyle
+from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, LongTable, TableStyle
 from reportlab.lib.enums import TA_RIGHT
 from xml.sax.saxutils import escape
 
 
 def render_statement_pdf(statement):
     buffer = BytesIO()
-    doc = SimpleDocTemplate(buffer, pagesize=A4, rightMargin=15*mm, leftMargin=15*mm,
-                            topMargin=15*mm, bottomMargin=17*mm)
+    # Use a wider, symmetric safe area so generated statements cannot sit
+    # against the page edge or inherit an asymmetric horizontal offset.
+    doc = SimpleDocTemplate(buffer, pagesize=A4, rightMargin=18*mm, leftMargin=18*mm,
+                            topMargin=15*mm, bottomMargin=18*mm)
     styles = getSampleStyleSheet()
     story = [Paragraph("LearnAfrica", styles["Title"]),
              Paragraph("OFFICIAL PAYMENT STATEMENT", styles["Heading2"])]
@@ -31,9 +33,15 @@ def render_statement_pdf(statement):
         ref = tx.get("receipt_id") or tx.get("provider_ref")
         if ref: desc += " · " + str(ref)
         amount = f'{float(tx.get("amount") or 0):,.2f} {tx.get("currency") or "GHS"}'
-        rows.append([str(tx.get("created_at") or "—")[:10], Paragraph(escape(desc), styles["BodyText"]),
-                     str(tx.get("status") or "unknown").upper(), amount])
-    table = Table(rows, colWidths=[25*mm, 82*mm, 25*mm, 38*mm], repeatRows=1)
+        rows.append([
+            Paragraph(escape(str(tx.get("created_at") or "—")[:10]), styles["BodyText"]),
+            Paragraph(escape(desc), styles["BodyText"]),
+            Paragraph(escape(str(tx.get("status") or "unknown").upper()), styles["BodyText"]),
+            Paragraph(escape(amount), styles["BodyText"]),
+        ])
+    # Exact width matches the 174mm usable A4 frame (210mm - 2 x 18mm).
+    # LongTable repeats the header and splits long histories across pages.
+    table = LongTable(rows, colWidths=[27*mm, 83*mm, 25*mm, 39*mm], repeatRows=1)
     table.setStyle(TableStyle([
         ("BACKGROUND",(0,0),(-1,0),colors.HexColor("#123d2b")),
         ("TEXTCOLOR",(0,0),(-1,0),colors.white),("FONTNAME",(0,0),(-1,0),"Helvetica-Bold"),
