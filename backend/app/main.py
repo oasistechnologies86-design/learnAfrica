@@ -9900,6 +9900,77 @@ def create_app() -> Flask:
             app.logger.error(f'admin_statement_request_preview: {e}')
             return jsonify({'error': 'Could not load payment records for this request.'}), 500
 
+    def _deliver_approved_statement_email(db, rid, allow_resend=False):
+        """Email the immutable approved statement snapshot as a PDF attachment."""
+        row = db.execute(
+            'SELECT sr.*,u.name AS student_name,u.email AS student_email FROM statement_requests sr '
+            'LEFT JOIN users u ON u.id=sr.user_id WHERE sr.id=?', (rid,)
+        ).fetchone()
+        if not row or row['status'] != 'approved' or not row['statement_data']:
+            return False, 'Only an approved statement can be emailed.'
+        if not row['student_email']:
+            return False, 'The student account has no email address.'
+        current = str(row['email_status'] or 'not_sent')
+        if current == 'sending':
+            return False, 'Statement email is already being processed.'
+        if current == 'sent' and not allow_resend:
+            return True, None
+        claimed = db.execute(
+            "UPDATE statement_requests SET email_status='sending',email_error=NULL,email_attempts=COALESCE(email_attempts,0)+1 "
+            "WHERE id=? AND email_status<> 'sending'", (rid,)
+        )
+        if getattr(claimed, 'rowcount', 1) == 0:
+            db.rollback()
+            return False, 'Statement email is already being processed.'
+        db.commit()
+        try:
+            import json
+            from html import escape
+            from .statement_pdf import render_statement_pdf
+            statement = json.loads(row['statement_data']) if isinstance(row['statement_data'], str) else row['statement_data']
+            pdf_bytes = render_statement_pdf(statement)
+            if len(pdf_bytes) > 8 * 1024 * 1024:
+                raise ValueError('Generated statement PDF exceeds the email attachment limit.')
+            name = escape(str(row['student_name'] or 'Student'))
+            number = escape(str(statement.get('statement_no') or 'official statement'))
+            html_body = (
+                '<div style="font-family:Arial,sans-serif;max-width:560px;margin:auto;color:#26352c">'
+                '<h2 style="color:#168447">LearnAfrica</h2>'
+                f'<p>Hello {name},</p><p>Your official payment statement <strong>{number}</strong> '
+                'is attached as a PDF. You can also view and download it from the Receipts section '
+                'of your LearnAfrica account.</p><p>Regards,<br>LearnAfrica</p></div>'
+            )
+            text_body = (
+                f"Hello {row['student_name'] or 'Student'},\n\nYour official payment statement "
+                f"{statement.get('statement_no') or ''} is attached as a PDF. You can also view "
+                "and download it from the Receipts section of your LearnAfrica account."
+            )
+            ok, err = email_service.send_email(
+                db, row['student_email'], row['student_name'] or '',
+                'Your LearnAfrica official payment statement', html_body, text_body,
+                use_postgres=app.config.get('USE_POSTGRES'),
+                attachments=[{'filename': f"LearnAfrica-{statement.get('statement_no') or rid}.pdf",
+                              'content': pdf_bytes}]
+            )
+            if not ok:
+                raise RuntimeError(err or 'Email provider did not confirm delivery.')
+            db.execute(
+                "UPDATE statement_requests SET email_status='sent',email_sent_at=CURRENT_TIMESTAMP,email_error=NULL WHERE id=?",
+                (rid,)
+            )
+            db.commit()
+            return True, None
+        except Exception as send_error:
+            try:
+                db.execute("UPDATE statement_requests SET email_status='failed',email_error=? WHERE id=?",
+                           (str(send_error)[:500], rid))
+                db.commit()
+            except Exception:
+                try: db.rollback()
+                except Exception: pass
+            app.logger.error('statement email delivery failed for request %s: %s', rid, send_error)
+            return False, str(send_error)[:300]
+
     @app.route('/api/admin/statement-requests/<rid>/review', methods=['POST'])
     @token_required
     def review_statement_request(rid):
@@ -9965,6 +10036,8 @@ def create_app() -> Flask:
                 db.rollback()
                 return jsonify({'error': 'This request has already been reviewed.'}), 409
             db.commit()
+            if decision == 'approved':
+                _deliver_approved_statement_email(db, rid, allow_resend=False)
             try:
                 create_notification(
                     db, row['user_id'], 'payment',
@@ -10004,6 +10077,42 @@ def create_app() -> Flask:
         except Exception as e:
             app.logger.error(f'student_statement_document: {e}')
             return jsonify({'error': 'Could not generate the official statement.'}), 500
+
+    @app.route('/api/admin/statement-requests/<rid>/email', methods=['POST'])
+    @token_required
+    def admin_resend_statement_email(rid):
+        if g.current_user.get('role') not in ('admin', 'superadmin'):
+            return jsonify({'error': 'Admin access required'}), 403
+        try:
+            db = get_db()
+            ensure_transactions_table(db)
+            ok, err = _deliver_approved_statement_email(db, rid, allow_resend=True)
+            if not ok:
+                return jsonify({'error': err or 'Could not send statement email.'}), 400
+            return jsonify({'message': 'Official statement PDF emailed successfully.', 'email_status': 'sent'})
+        except Exception as e:
+            app.logger.error('admin_resend_statement_email: %s', e)
+            return jsonify({'error': 'Could not resend the statement email.'}), 500
+
+    @app.route('/api/admin/statement-requests/<rid>/document', methods=['GET'])
+    @token_required
+    def admin_statement_document(rid):
+        if g.current_user.get('role') not in ('admin', 'superadmin'):
+            return jsonify({'error': 'Admin access required'}), 403
+        try:
+            db = get_db()
+            ensure_transactions_table(db)
+            row = db.execute('SELECT status,statement_data FROM statement_requests WHERE id=?', (rid,)).fetchone()
+            if not row:
+                return jsonify({'error': 'Request not found.'}), 404
+            if row['status'] != 'approved' or not row['statement_data']:
+                return jsonify({'error': 'An approved statement is not available.'}), 409
+            import json
+            statement = json.loads(row['statement_data']) if isinstance(row['statement_data'], str) else row['statement_data']
+            return jsonify({'statement': statement})
+        except Exception as e:
+            app.logger.error('admin_statement_document: %s', e)
+            return jsonify({'error': 'Could not load the approved statement.'}), 500
 
     @app.route('/api/transactions/<tid>', methods=['DELETE'])
     @token_required
