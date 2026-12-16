@@ -11155,6 +11155,13 @@ def create_app() -> Flask:
                                 except Exception as e:
                                     app.logger.warning(f'webhook enroll failed: {e}')
                         db.commit()
+                    if tx and tx['type'] == 'statement_request_fee':
+                        db.execute(
+                            "UPDATE statement_requests SET status='pending',fee_paid_at=COALESCE(fee_paid_at,CURRENT_TIMESTAMP) "
+                            "WHERE payment_transaction_id=? AND status='awaiting_payment'",
+                            (tx['id'],)
+                        )
+                        db.commit()
                     # Credit is granted idempotently even if a previous webhook
                     # marked the transaction successful before the credit write.
                     if tx and tx['type'] == 'quiz_extra_attempt':
@@ -11565,8 +11572,14 @@ def create_app() -> Flask:
                 return payload
 
             if tx['status'] == 'success':
-                # Repair a missing credit safely if a previous request marked the
-                # transaction successful but failed before writing its credit.
+                # Repair any statement request left waiting after a previous successful charge.
+                if tx['type'] == 'statement_request_fee':
+                    db.execute(
+                        "UPDATE statement_requests SET status='pending',fee_paid_at=COALESCE(fee_paid_at,CURRENT_TIMESTAMP) "
+                        "WHERE payment_transaction_id=? AND status='awaiting_payment'",
+                        (tx['id'],)
+                    )
+                    db.commit()
                 if tx['type'] == 'quiz_extra_attempt':
                     settle_extra_attempt(db, tx['id'])
                 return jsonify(_verification_payload(tx, 'success'))
@@ -11606,6 +11619,12 @@ def create_app() -> Flask:
                             (fee_amount, tx['id'])
                         )
                 db.execute("UPDATE transactions SET status='success', updated_at=CURRENT_TIMESTAMP WHERE id=?", (tx['id'],))
+                if tx['type'] == 'statement_request_fee':
+                    db.execute(
+                        "UPDATE statement_requests SET status='pending',fee_paid_at=COALESCE(fee_paid_at,CURRENT_TIMESTAMP) "
+                        "WHERE payment_transaction_id=? AND status='awaiting_payment'",
+                        (tx['id'],)
+                    )
                 if tx['type'] == 'quiz_extra_attempt':
                     settle_extra_attempt(db, tx['id'])
                 # Extra-attempt payments never alter course enrolment.
@@ -11626,6 +11645,12 @@ def create_app() -> Flask:
                 return jsonify(_verification_payload(tx, 'success'))
             elif new_status == 'failed':
                 db.execute("UPDATE transactions SET status='failed', updated_at=CURRENT_TIMESTAMP WHERE id=?", (tx['id'],))
+                if tx['type'] == 'statement_request_fee':
+                    db.execute(
+                        "UPDATE statement_requests SET status='payment_failed' "
+                        "WHERE payment_transaction_id=? AND status='awaiting_payment'",
+                        (tx['id'],)
+                    )
                 db.commit()
             payload = _verification_payload(tx, new_status)
             payload['message'] = result.get('message', '')
