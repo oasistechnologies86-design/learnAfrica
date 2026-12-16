@@ -1,6 +1,6 @@
 /**
  * pdf.js — real, downloadable PDF documents for certificates, badges and
- * payment statements.
+ * payment receipts.
  *
  * Certificates and badges are captured from the SAME on-screen DOM the user
  * previews (via html2canvas-pro), so the downloaded file is pixel-identical to
@@ -218,8 +218,10 @@ function labelValue(doc, label, value, x, y, {
   // Split to the column's own width, not the page width, so a long value in one
   // column can never run into the other column (that was the overlap bug).
   const lines = doc.splitTextToSize(String(value ?? '—'), maxWidth);
-  doc.text(lines[0], x, y + 5.2, { align });
-  return y + 5.2;
+  // Render every wrapped line. Previously only lines[0] was drawn, silently
+  // dropping the rest of long emails, references and payment details.
+  doc.text(lines, x, y + 5.2, { align, lineHeightFactor: 1.15 });
+  return y + 5.2 + Math.max(0, lines.length - 1) * 4.2;
 }
 
 const STATUS_COLOR = {
@@ -232,7 +234,7 @@ const STATUS_COLOR = {
 /**
  * tx: the shaped transaction from GET /api/transactions/<id>
  */
-export async function drawStatementPdf(tx) {
+export async function drawStatementPdf(tx) { // retained export name for existing callers; renders an individual receipt.
   // Statements are also generated on demand; defer jsPDF until the user
   // requests a statement download or print.
   const { jsPDF } = await import('jspdf');
@@ -252,30 +254,29 @@ export async function drawStatementPdf(tx) {
   const RIGHT_X = P.w - 15;                 // 195mm — the right margin
   const COL_W = (P.w - 30 - 12) / 2;        // two columns with a 12mm gutter
 
-  labelValue(doc, 'Statement No', tx?.statement_no || tx?.receipt_id || '—', LEFT_X, y, { maxWidth: COL_W });
-  labelValue(doc, 'Receipt No', tx?.receipt_id || '—', LEFT_X, y + 14, { maxWidth: COL_W });
-  if (tx?.buyer?.email) labelValue(doc, 'Account', tx.buyer.email, LEFT_X, y + 28, { valueStyle: 'normal', valueSize: 9, maxWidth: COL_W });
+  labelValue(doc, 'Receipt Number', tx?.receipt_id || '—', LEFT_X, y, { maxWidth: COL_W });
+  if (tx?.buyer?.email) labelValue(doc, 'Student Account', tx.buyer.email, LEFT_X, y + 16, { valueStyle: 'normal', valueSize: 8.5, maxWidth: COL_W });
   const payerPhone = tx?.buyer?.phone || tx?.buyer?.contact?.phone || tx?.buyer?.contact?.phone_number || tx?.buyer?.contact?.mobile || '';
-  if (payerPhone) labelValue(doc, 'Contact Number', payerPhone, LEFT_X, y + 42, { valueStyle: 'normal', valueSize: 9, maxWidth: COL_W });
+  if (payerPhone) labelValue(doc, 'Contact Number', payerPhone, LEFT_X, y + 32, { valueStyle: 'normal', valueSize: 8.5, maxWidth: COL_W });
 
   const dateStr = tx?.created_at ? new Date(tx.created_at).toLocaleString('en-GB') : '—';
-  labelValue(doc, 'Payment Date & Time', dateStr, RIGHT_X, y, { valueStyle: 'normal', valueSize: 9, align: 'right', maxWidth: COL_W });
+  labelValue(doc, 'Payment Date & Time', dateStr, RIGHT_X, y, { valueStyle: 'normal', valueSize: 8.5, align: 'right', maxWidth: COL_W });
   doc.setFont(SANS, 'bold');
   doc.setFontSize(7.5);
   doc.setTextColor(...BRAND.slateLite);
-  doc.text('STATUS', RIGHT_X, y + 14, { charSpace: 1.1, align: 'right' });
+  doc.text('STATUS', RIGHT_X, y + 16, { charSpace: 1.1, align: 'right' });
   const sc = STATUS_COLOR[String(tx?.status || '').toLowerCase()] || BRAND.slate;
   doc.setFillColor(sc[0], sc[1], sc[2]);
   const statusTxt = String(tx?.status || 'unknown').toUpperCase();
   const sw = doc.getTextWidth(statusTxt) + 8;
-  doc.roundedRect(RIGHT_X - sw, y + 16, sw, 7, 1.5, 1.5, 'F');
+  doc.roundedRect(RIGHT_X - sw, y + 18, sw, 7, 1.5, 1.5, 'F');
   doc.setTextColor(...BRAND.white);
   doc.setFontSize(8);
-  doc.text(statusTxt, RIGHT_X - sw + 4, y + 20.8);
-  labelValue(doc, 'Reference', tx?.reference || '—', RIGHT_X, y + 28, { valueStyle: 'normal', valueSize: 8.5, align: 'right', maxWidth: COL_W });
-  labelValue(doc, 'Payment Method', formatPaymentMethod(tx?.payment_method), RIGHT_X, y + 42, { valueStyle: 'normal', valueSize: 9, align: 'right', maxWidth: COL_W });
+  doc.text(statusTxt, RIGHT_X - sw + 4, y + 22.8);
+  labelValue(doc, 'Reference', tx?.reference || tx?.provider_ref || '—', RIGHT_X, y + 32, { valueStyle: 'normal', valueSize: 8, align: 'right', maxWidth: COL_W });
+  labelValue(doc, 'Payment Method', formatPaymentMethod(tx?.payment_method), RIGHT_X, y + 48, { valueStyle: 'normal', valueSize: 8.5, align: 'right', maxWidth: COL_W });
 
-  y += 60;
+  y += 68;
   doc.setDrawColor(...BRAND.line);
   doc.setLineWidth(0.3);
   doc.line(15, y, P.w - 15, y);
@@ -312,6 +313,15 @@ export async function drawStatementPdf(tx) {
     doc.setFont(SANS, 'bold');
     doc.text(money(it.amount), P.w - 15, y, { align: 'right' });
     y += titleLines.length * 5.5 + 4;
+  }
+
+  // Keep totals and the confirmation block together rather than allowing
+  // them to collide with the footer on long multi-course purchases.
+  if (y > P.h - 62) {
+    doc.addPage();
+    pageNo += 1;
+    statementHeader(doc, tx, pageNo);
+    y = 50;
   }
 
   // Totals.
@@ -354,17 +364,25 @@ export async function drawStatementPdf(tx) {
           : 'This payment has an unrecognised status. Please contact support.';
   doc.setFillColor(...BRAND.paper);
   doc.setDrawColor(...BRAND.line);
-  doc.roundedRect(15, y, P.w - 30, 20, 2, 2, 'FD');
+  const msgLines = doc.splitTextToSize(msg, P.w - 40);
+  const msgBoxHeight = Math.max(20, 10 + msgLines.length * 4.2);
+  if (y + msgBoxHeight > P.h - 22) {
+    doc.addPage();
+    pageNo += 1;
+    statementHeader(doc, tx, pageNo);
+    y = 50;
+  }
+  doc.roundedRect(15, y, P.w - 30, msgBoxHeight, 2, 2, 'FD');
   doc.setFont(SANS, 'italic');
   doc.setFontSize(9);
   doc.setTextColor(...BRAND.slate);
-  doc.text(doc.splitTextToSize(msg, P.w - 40), 19, y + 7);
+  doc.text(msgLines, 19, y + 7, { lineHeightFactor: 1.15 });
 
   // Footer.
   doc.setFont(SANS, 'normal');
   doc.setFontSize(7);
   doc.setTextColor(...BRAND.slateLite);
-  doc.text('This is a computer-generated payment statement from LearnAfrica.', 15, P.h - 12);
+  doc.text('This is a computer-generated payment receipt from LearnAfrica.', 15, P.h - 12);
   doc.text(tx?.receipt_id ? `Receipt ${tx.receipt_id}` : '', P.w - 15, P.h - 12, { align: 'right' });
 
   return doc;
