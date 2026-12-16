@@ -18,6 +18,8 @@ const requestFetch = (path, options = {}) => {
 };
 const stateStyle = {
   pending: { label: 'Pending review', Icon: Clock3, cls: 'text-amber-600 bg-amber-500/10' },
+  awaiting_payment: { label: 'Payment required', Icon: Clock3, cls: 'text-amber-600 bg-amber-500/10' },
+  payment_failed: { label: 'Payment not completed', Icon: XCircle, cls: 'text-destructive bg-destructive/10' },
   approved: { label: 'Approved', Icon: CheckCircle2, cls: 'text-emerald-600 bg-emerald-500/10' },
   rejected: { label: 'Declined', Icon: XCircle, cls: 'text-destructive bg-destructive/10' },
 };
@@ -33,6 +35,8 @@ export default function StatementRequestsPanel() {
   const [exporting, setExporting] = useState('');
   const [documents, setDocuments] = useState({});
   const [error, setError] = useState('');
+  const [fee, setFee] = useState({ enabled: false, amount: 0, currency: 'GHS' });
+  const [feeLoading, setFeeLoading] = useState(true);
 
   const load = async () => {
     setLoading(true); setError('');
@@ -44,7 +48,17 @@ export default function StatementRequestsPanel() {
     } catch (e) { setError(e.message); }
     finally { setLoading(false); }
   };
-  useEffect(() => { load(); }, []);
+  const loadFee = async () => {
+    setFeeLoading(true);
+    try {
+      const r = await requestFetch('/api/student/statement-request-fee');
+      const d = await r.json();
+      if (!r.ok) throw new Error(d.error || 'Could not load statement fee.');
+      setFee(d);
+    } catch (e) { setError(e.message); }
+    finally { setFeeLoading(false); }
+  };
+  useEffect(() => { load(); loadFee(); }, []);
 
   const submit = async (e) => {
     e.preventDefault();
@@ -57,8 +71,33 @@ export default function StatementRequestsPanel() {
       });
       const d = await r.json();
       if (!r.ok) throw new Error(d.error || 'Could not submit request.');
-      showToast({ type: 'success', message: 'Official statement request submitted.' });
-      setFrom(''); setTo(''); await load();
+      setFrom(''); setTo('');
+      if (d.checkout_url) {
+        showToast({ type: 'success', message: 'Continue to the secure payment page to complete your statement request.' });
+        window.location.assign(d.checkout_url);
+        return;
+      }
+      showToast({ type: 'success', message: d.payment_required ? 'Payment verified. Your statement request is awaiting review.' : 'Official statement request submitted.' });
+      await load();
+    } catch (e) { showToast({ type: 'error', message: e.message }); }
+    finally { setSubmitting(false); }
+  };
+
+  const retryPayment = async (id) => {
+    setSubmitting(true);
+    try {
+      const r = await requestFetch('/api/student/statement-requests/' + encodeURIComponent(id) + '/pay', {
+        method: 'POST', body: JSON.stringify({ payment_method: 'any' }),
+      });
+      const d = await r.json();
+      if (!r.ok) throw new Error(d.error || 'Could not start payment.');
+      if (d.checkout_url) {
+        showToast({ type: 'success', message: 'Continue to the secure payment page.' });
+        window.location.assign(d.checkout_url);
+        return;
+      }
+      showToast({ type: 'success', message: 'Payment verified. Your request is awaiting review.' });
+      await load();
     } catch (e) { showToast({ type: 'error', message: e.message }); }
     finally { setSubmitting(false); }
   };
