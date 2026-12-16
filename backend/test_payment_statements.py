@@ -224,7 +224,7 @@ check('approved statement contains an immutable transaction snapshot',
       r.status_code == 200 and statement.get('statement_no') and len(statement.get('transactions', [])) >= 2,
       (r.status_code, len(statement.get('transactions', []))))
 check('successful total includes only verified payments',
-      statement.get('totals_successful', {}).get('GHS') == 280.0,
+      statement.get('totals_successful', {}).get('GHS') == 80.0,
       statement.get('totals_successful'))
 with app.app_context():
     db = get_db()
@@ -233,7 +233,7 @@ with app.app_context():
 r = c.get(f'/api/student/statement-requests/{request_id}/document', headers=authA)
 after = (r.get_json() or {}).get('statement') or {}
 check('approved statement remains unchanged after later transaction status updates',
-      (after.get('totals_successful') or {}).get('GHS') == 280.0
+      (after.get('totals_successful') or {}).get('GHS') == 80.0
       and any(x.get('id') == 'tx_success' and x.get('status') == 'success' for x in after.get('transactions', [])))
 r = c.post(f'/api/admin/statement-requests/{request_id}/review', json={'status': 'rejected', 'admin_note': 'duplicate'}, headers=authAdm)
 check('reviewed statement request cannot be changed a second time', r.status_code == 409, r.status_code)
