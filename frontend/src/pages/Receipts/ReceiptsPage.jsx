@@ -348,7 +348,7 @@ export default function ReceiptsPage() {
         </p>
       )}
 
-      {!isAdmin && <StatementRequestsPanel />}
+      {user?.role === 'student' && <StatementRequestsPanel />}
 
       {confirmDelete && createPortal(
         <div
