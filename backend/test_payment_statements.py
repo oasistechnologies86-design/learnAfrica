@@ -191,6 +191,53 @@ check('instructor list includes payer name but omits payer email',
 r = get_tx(tokA, 'LA-RCPT-AAAA-0001')
 check('owner can open a transaction by its receipt id', r.status_code == 200, r.status_code)
 
+
+# ── 8. Official statement request lifecycle and access controls ───────────────
+authA = {'Authorization': f'Bearer {tokA}'}
+authB = {'Authorization': f'Bearer {tokB}'}
+authAdm = {'Authorization': f'Bearer {tokAdm}'}
+r = c.post('/api/student/statement-requests', json={}, headers=authA)
+request_id = (r.get_json() or {}).get('request_id')
+check('student can submit an all-time official statement request', r.status_code == 201 and bool(request_id), r.status_code)
+r = c.post('/api/student/statement-requests', json={'start_date': '2026-10-02'}, headers=authA)
+check('partial date range is rejected', r.status_code == 400, r.status_code)
+r = c.post('/api/student/statement-requests', json={'start_date': '2026-10-10', 'end_date': '2026-10-01'}, headers=authA)
+check('reversed date range is rejected', r.status_code == 400, r.status_code)
+r = c.get('/api/student/statement-requests', headers=authA)
+check('student can track their own requests', any(x.get('id') == request_id for x in (r.get_json() or {}).get('requests', [])))
+r = c.get('/api/student/statement-requests', headers=authB)
+check('another student cannot see the first student request', all(x.get('id') != request_id for x in (r.get_json() or {}).get('requests', [])))
+r = c.get('/api/admin/statement-requests', headers=authA)
+check('student cannot access admin request queue', r.status_code == 403, r.status_code)
+r = c.get('/api/admin/statement-requests', headers=authAdm)
+admin_requests = (r.get_json() or {}).get('requests', [])
+check('admin can see the request with student identity', any(x.get('id') == request_id and x.get('student_email') == 'ama@example.com' for x in admin_requests))
+r = c.get(f'/api/student/statement-requests/{request_id}/document', headers=authA)
+check('unapproved statement document is unavailable', r.status_code == 409, r.status_code)
+r = c.get(f'/api/student/statement-requests/{request_id}/document', headers=authB)
+check('other student cannot open request document', r.status_code == 404, r.status_code)
+r = c.post(f'/api/admin/statement-requests/{request_id}/review', json={'status': 'approved'}, headers=authAdm)
+check('admin can approve a pending statement request', r.status_code == 200, r.status_code)
+r = c.get(f'/api/student/statement-requests/{request_id}/document', headers=authA)
+statement = (r.get_json() or {}).get('statement') or {}
+check('approved statement contains an immutable transaction snapshot',
+      r.status_code == 200 and statement.get('statement_no') and len(statement.get('transactions', [])) >= 2,
+      (r.status_code, len(statement.get('transactions', []))))
+check('successful total includes only verified payments',
+      statement.get('totals_successful', {}).get('GHS') == 280.0,
+      statement.get('totals_successful'))
+with app.app_context():
+    db = get_db()
+    db.execute("UPDATE transactions SET status='failed' WHERE id='tx_success'")
+    db.commit()
+r = c.get(f'/api/student/statement-requests/{request_id}/document', headers=authA)
+after = (r.get_json() or {}).get('statement') or {}
+check('approved statement remains unchanged after later transaction status updates',
+      (after.get('totals_successful') or {}).get('GHS') == 280.0
+      and any(x.get('id') == 'tx_success' and x.get('status') == 'success' for x in after.get('transactions', [])))
+r = c.post(f'/api/admin/statement-requests/{request_id}/review', json={'status': 'rejected', 'admin_note': 'duplicate'}, headers=authAdm)
+check('reviewed statement request cannot be changed a second time', r.status_code == 409, r.status_code)
+
 print()
 if failures:
     print(f'{len(failures)} CHECK(S) FAILED: {failures}')
