@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - feat/payment-recovery-verification
+      - feat/student-receipts-statement-requests
   pull_request:
     branches:
       - main
@@ -34,3 +35,19 @@ jobs:
           python-version: "3.12"
       - name: Compile backend Python modules
         run: python -m compileall -q backend/app
+
+  backend-regression:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: backend/requirements.txt
+      - name: Install backend dependencies
+        run: pip install -r backend/requirements.txt
+      - name: Test payment receipts, statement requests and fee payments
+        run: python backend/test_payment_statements.py
+      - name: Test receipt ownership and soft deletion
+        run: python backend/test_statements_delete.py
