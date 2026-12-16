@@ -9598,6 +9598,37 @@ def create_app() -> Flask:
             app.logger.error(f'admin_statement_requests: {e}')
             return jsonify({'error': 'Could not load statement requests.'}), 500
 
+    @app.route('/api/admin/statement-requests/<rid>/preview', methods=['GET'])
+    @token_required
+    def admin_statement_request_preview(rid):
+        if g.current_user.get('role') not in ('admin', 'superadmin'):
+            return jsonify({'error': 'Admin access required'}), 403
+        try:
+            db = get_db()
+            ensure_transactions_table(db)
+            row = db.execute(
+                'SELECT sr.id,sr.user_id,sr.start_date,sr.end_date,sr.status,sr.requested_at, '
+                'u.name AS student_name,u.email AS student_email '
+                'FROM statement_requests sr LEFT JOIN users u ON u.id=sr.user_id WHERE sr.id=?',
+                (rid,)
+            ).fetchone()
+            if not row:
+                return jsonify({'error': 'Request not found.'}), 404
+            clauses = ["user_id=?", "type IN ('purchase','quiz_extra_attempt')"]
+            params = [row['user_id']]
+            if row['start_date']:
+                clauses.extend(['DATE(created_at) >= ?', 'DATE(created_at) <= ?'])
+                params.extend([row['start_date'], row['end_date']])
+            tx_rows = db.execute(
+                'SELECT id,receipt_id,type,course_title,amount,currency,status,provider,provider_ref,payment_method,created_at '
+                'FROM transactions WHERE ' + ' AND '.join(clauses) + ' ORDER BY created_at ASC',
+                tuple(params)
+            ).fetchall()
+            return jsonify({'request': dict(row), 'transactions': [dict(x) for x in tx_rows]})
+        except Exception as e:
+            app.logger.error(f'admin_statement_request_preview: {e}')
+            return jsonify({'error': 'Could not load payment records for this request.'}), 500
+
     @app.route('/api/admin/statement-requests/<rid>/review', methods=['POST'])
     @token_required
     def review_statement_request(rid):
