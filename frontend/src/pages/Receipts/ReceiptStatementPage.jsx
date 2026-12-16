@@ -255,7 +255,7 @@ export default function ReceiptStatementPage() {
                 </div>
               )}
               <div className="flex justify-between border-t border-border pt-2 text-sm sm:text-base">
-                <span className="font-bold text-[#0B3D2E] dark:text-emerald-300">Total Paid</span>
+                <span className="font-bold text-[#0B3D2E] dark:text-emerald-300">{status === 'success' ? 'Total Paid' : status === 'refunded' ? 'Refunded Amount' : 'Transaction Amount'}</span>
                 <span className="font-bold tabular-nums text-[#0B3D2E] dark:text-emerald-300">{money(tx.amount)}</span>
               </div>
             </div>
