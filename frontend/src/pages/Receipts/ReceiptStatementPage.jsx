@@ -83,7 +83,7 @@ export default function ReceiptStatementPage() {
     try {
       const doc = await drawStatementPdf(tx);
       if (mode === 'download') {
-        downloadPdf(doc, `learnafrica-receipt-${tx.statement_no || tx.receipt_id || tid}.pdf`);
+        downloadPdf(doc, `learnafrica-receipt-${tx.receipt_id || tid}.pdf`);
         showToast({ type: 'success', message: 'Receipt downloaded as a PDF.' });
       } else {
         printPdf(doc);
@@ -95,7 +95,7 @@ export default function ReceiptStatementPage() {
     }
   };
 
-  // Soft-delete: hides the statement from this account while the underlying
+  // Soft-delete: hides the receipt from this account while the underlying
   // payment record, provider reference and audit history are preserved.
   const handleDelete = async () => {
     if (deleting) return;              // guard against rapid / repeated taps
