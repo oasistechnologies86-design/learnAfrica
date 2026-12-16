@@ -16,6 +16,7 @@ import { useToast } from '@/components/common/Toast';
 import { API_BASE } from '@/lib/api';
 import { formatMoney } from '@/lib/money';
 import { cn } from '@/lib/utils';
+import StatementRequestsPanel from './StatementRequestsPanel';
 
 // ── helpers ────────────────────────────────────────────────────────────────
 const authedFetch = (url, opts = {}) => {
@@ -346,6 +347,8 @@ export default function ReceiptsPage() {
           {filtered.length} of {rows.length} {rows.length === 1 ? 'receipt' : 'receipts'}
         </p>
       )}
+
+      {!isAdmin && <StatementRequestsPanel />}
 
       {confirmDelete && createPortal(
         <div
