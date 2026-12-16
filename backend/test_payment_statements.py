@@ -18,6 +18,7 @@ import os
 import sys
 import tempfile
 from datetime import date, timedelta
+import calendar
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 os.environ.setdefault('SECRET_KEY', 'test-secret-not-for-production')
@@ -121,6 +122,14 @@ statement_end = date.today()
 statement_start = statement_end - timedelta(days=60)
 statement_start_s = statement_start.isoformat()
 statement_end_s = statement_end.isoformat()
+_month_index = statement_start.month - 1 + 3
+_max_year = statement_start.year + _month_index // 12
+_max_month = _month_index % 12 + 1
+_max_day = min(statement_start.day, calendar.monthrange(_max_year, _max_month)[1])
+statement_too_long_end = date(_max_year, _max_month, _max_day) + timedelta(days=1)
+mock_start, mock_end = statement_end - timedelta(days=150), statement_end - timedelta(days=120)
+paystack_start, paystack_end = statement_end - timedelta(days=110), statement_end - timedelta(days=80)
+free_start, free_end = statement_end - timedelta(days=70), statement_end - timedelta(days=40)
 
 
 def login(email, pw='Pass12345!'):
@@ -212,7 +221,7 @@ check('missing statement end date is rejected', r.status_code == 400, r.status_c
 r = c.post('/api/student/statement-requests', json={'start_date': statement_start_s, 'end_date': statement_end_s}, headers=authA)
 request_id = (r.get_json() or {}).get('request_id')
 check('student can submit a statement covering exactly three calendar months', r.status_code == 201 and bool(request_id), r.status_code)
-r = c.post('/api/student/statement-requests', json={'start_date': statement_start_s, 'end_date': (statement_end + timedelta(days=1)).isoformat()}, headers=authA)
+r = c.post('/api/student/statement-requests', json={'start_date': statement_start_s, 'end_date': statement_too_long_end.isoformat()}, headers=authA)
 check('statement requests longer than three calendar months are rejected', r.status_code == 400, r.status_code)
 r = c.post('/api/student/statement-requests', json={'start_date': '2026-01-31', 'end_date': '2026-04-30'}, headers=authB)
 check('three-month boundary handles month-end dates', r.status_code == 201, r.status_code)
@@ -276,7 +285,7 @@ r = c.put('/api/admin/statement-request-fee', json={'enabled': True, 'amount': 5
 check('student cannot change statement fee settings', r.status_code == 403, r.status_code)
 r = c.put('/api/admin/statement-request-fee', json={'enabled': True, 'amount': 5.50}, headers=authAdm)
 check('admin can enable a fixed GHS statement fee', r.status_code == 200 and (r.get_json() or {}).get('amount') == 5.5, r.status_code)
-r = c.post('/api/student/statement-requests', json={}, headers=authA)
+r = c.post('/api/student/statement-requests', json={'start_date': mock_start.isoformat(), 'end_date': mock_end.isoformat()}, headers=authA)
 fee_request = r.get_json() or {}
 fee_request_id = fee_request.get('request_id')
 check('paid statement request is created after mock payment succeeds',
@@ -329,7 +338,7 @@ _payments.verify_payment = lambda ref, provider='mock': {
 }
 try:
     r = c.post('/api/student/statement-requests',
-               json={'start_date': statement_start_s, 'end_date': statement_end_s}, headers=authA)
+               json={'start_date': paystack_start.isoformat(), 'end_date': paystack_end.isoformat()}, headers=authA)
     live_request = r.get_json() or {}
     live_request_id = live_request.get('request_id')
     check('Paystack fee checkout creates an awaiting-payment request',
@@ -353,7 +362,7 @@ try:
     r = c.get('/api/admin/earnings', headers=authAdm)
     earnings = r.get_json() or {}
     check('verified statement service fees appear in LearnAfrica platform earnings',
-          r.status_code == 200 and earnings.get('statement_service_fees_total') == 11.0
+          r.status_code == 200 and earnings.get('statement_service_fees_total') == 16.5
           and earnings.get('platform_total', 0) >= 11.0,
           (r.status_code, earnings.get('statement_service_fees_total'), earnings.get('platform_total')))
 finally:
@@ -368,7 +377,7 @@ check('students immediately see the no-fee setting', r.status_code == 200
       and not (r.get_json() or {}).get('enabled')
       and (r.get_json() or {}).get('amount') == 0, r.get_json())
 r = c.post('/api/student/statement-requests',
-           json={'start_date': statement_start_s, 'end_date': statement_end_s}, headers=authA)
+           json={'start_date': free_start.isoformat(), 'end_date': free_end.isoformat()}, headers=authA)
 free_request = r.get_json() or {}
 check('new requests are free when the admin disables the fee',
       r.status_code == 201 and free_request.get('status') == 'pending'
