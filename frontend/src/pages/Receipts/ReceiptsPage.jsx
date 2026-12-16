@@ -154,7 +154,8 @@ export default function ReceiptsPage() {
     const s = filters.search.trim().toLowerCase();
     if (!s) return rows;
     return rows.filter(r =>
-      (r.receipt_id || '').toLowerCase().includes(s) ||
+      String(r.receipt_id || '').toLowerCase().includes(s) ||
+      String(r.provider_ref || '').toLowerCase().includes(s) ||
       (r.user_name  || '').toLowerCase().includes(s) ||
       (r.user_email || '').toLowerCase().includes(s) ||
       (r.course_title || '').toLowerCase().includes(s)
@@ -207,7 +208,7 @@ export default function ReceiptsPage() {
       <Card className="p-2.5 sm:p-3 mb-4 space-y-3">
         <div className="relative">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-          <Input placeholder="Search by receipt, course or name…"
+          <Input placeholder="Search by receipt, reference, course or name…"
             value={filters.search}
             onChange={e => setFilters(f => ({ ...f, search: e.target.value }))}
             className="pl-9 h-10 text-sm" />
