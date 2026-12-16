@@ -132,16 +132,16 @@ export default function ReceiptsPage() {
       const res = await authedFetch(`/api/transactions/${encodeURIComponent(id)}`, { method: 'DELETE' });
       if (!res.ok) {
         const d = await res.json().catch(() => ({}));
-        throw new Error(d.error || 'Could not delete this statement.');
+        throw new Error(d.error || 'Could not hide this receipt.');
       }
-      showToast({ type: 'success', message: 'Statement deleted.' });
+      showToast({ type: 'success', message: 'Receipt hidden.' });
       // Remove the deleted item immediately; a failed refresh must not leave
       // the stale row visible until the next full page reload.
       setRows(prev => prev.filter(row => String(row.id) !== String(id)));
       setConfirmDelete(null);
       loadRows();
     } catch (e) {
-      showToast({ type: 'error', message: e.message || 'Could not delete this statement.' });
+      showToast({ type: 'error', message: e.message || 'Could not hide this receipt.' });
       setConfirmDelete(null);
     } finally {
       setDeletingId(null);
@@ -178,12 +178,12 @@ export default function ReceiptsPage() {
       {/* Header */}
       <div className="mb-4 sm:mb-5">
         <h1 className="text-xl sm:text-2xl font-bold flex items-center gap-2">
-          <ReceiptIcon className="h-6 w-6 text-primary" /> {isAdmin ? 'Transactions' : 'My Statements'}
+          <ReceiptIcon className="h-6 w-6 text-primary" /> {isAdmin ? 'Transactions' : 'Receipts'}
         </h1>
         <p className="text-sm text-muted-foreground mt-0.5">
           {isAdmin
             ? 'Every payment and payout on the platform.'
-            : 'Tap any statement to view, download or print it.'}
+            : 'View an individual payment receipt, download or print it.'}
         </p>
       </div>
 
@@ -197,7 +197,7 @@ export default function ReceiptsPage() {
             {formatMoney(summary.paid, summary.currency)}
           </div>
           <div className="mt-0.5 text-2xs text-primary-foreground/80">
-            {summary.count} {summary.count === 1 ? 'statement' : 'statements'}
+            {summary.count} {summary.count === 1 ? 'transaction' : 'transactions'}
           </div>
         </div>
       </Card>
@@ -271,7 +271,7 @@ export default function ReceiptsPage() {
         ) : filtered.length === 0 ? (
           <Card className="py-12 text-center text-sm text-muted-foreground">
             <ReceiptIcon className="h-10 w-10 mx-auto mb-2 opacity-30" />
-            No statements yet.
+            No receipts yet.
           </Card>
         ) : filtered.map(t => {
           const isPayout = t.type === 'payout';
@@ -322,14 +322,14 @@ export default function ReceiptsPage() {
                   </div>
                 </div>
                 <div className="mt-3 flex items-center justify-end border-t border-border/70 pt-2 text-xs font-semibold text-primary">
-                  <span>View Statement</span>
+                  <span>View Receipt</span>
                   <ChevronRight className="ml-1 h-4 w-4" />
                 </div>
               </Link>
               <button
                 type="button"
-                aria-label="Delete statement"
-                title="Delete statement"
+                aria-label="Hide receipt"
+                title="Hide receipt"
                 disabled={deletingId === t.id}
                 onClick={() => setConfirmDelete({ id: t.id, label: t.course_title || t.receipt_id })}
                 className="absolute right-2 top-2 flex h-9 w-9 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive disabled:opacity-50 sm:right-3 sm:top-1/2 sm:-translate-y-1/2"
@@ -343,7 +343,7 @@ export default function ReceiptsPage() {
 
       {!loading && filtered.length > 0 && (
         <p className="text-xs text-muted-foreground mt-3 text-center">
-          {filtered.length} of {rows.length} {rows.length === 1 ? 'statement' : 'statements'}
+          {filtered.length} of {rows.length} {rows.length === 1 ? 'receipt' : 'receipts'}
         </p>
       )}
 
@@ -362,7 +362,7 @@ export default function ReceiptsPage() {
               </div>
               <h2 className="text-xl font-bold mb-2">Delete this statement?</h2>
               <p className="text-sm text-muted-foreground mb-6">
-                {confirmDelete.label ? <><span className="font-medium text-foreground">{confirmDelete.label}</span> will be removed from your statements. </> : null}
+                {confirmDelete.label ? <><span className="font-medium text-foreground">{confirmDelete.label}</span> will be removed from your receipts. </> : null}
                 The payment record is kept for the platform&apos;s financial history.
               </p>
               <div className="flex flex-col w-full gap-3">
