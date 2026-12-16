@@ -2627,7 +2627,7 @@ function AdminReceiptsTab() {
                   <tr><td colSpan={8} className="text-center py-6 text-muted-foreground">Loading…</td></tr>
                 ) : visibleReceiptRows.length === 0 ? (
                   <tr><td colSpan={8} className="text-center py-6 text-muted-foreground">No transactions yet.</td></tr>
-                ) : visibleReceiptRows.slice(0, 50).map(t => (
+                ) : visibleReceiptRows.map(t => (
                   <tr
                     key={t.id}
                     tabIndex={0}
@@ -2681,11 +2681,7 @@ function AdminReceiptsTab() {
               </tbody>
             </table>
           </div>
-          {rows.length > 50 && (
-            <p className="text-xs text-center text-muted-foreground mt-3">
-              Showing 50 of {visibleReceiptRows.length} matching receipts.
-            </p>
-          )}
+
         </CardContent>
       </Card>
     </div>
