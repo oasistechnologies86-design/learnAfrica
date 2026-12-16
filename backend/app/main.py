@@ -9682,7 +9682,7 @@ def create_app() -> Flask:
                     db, row['user_id'], 'payment',
                     'Statement request approved' if decision == 'approved' else 'Statement request declined',
                     ('Your official payment statement is ready to view and download.' if decision == 'approved'
-                     else 'Your statement request was declined. Admin note: ' + note),
+                     else ('Your statement request was declined.' + (' Admin note: ' + note if note else '')),
                     rid, app.config.get('USE_POSTGRES')
                 )
             except Exception as notify_error:
