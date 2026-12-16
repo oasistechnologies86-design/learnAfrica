@@ -9,12 +9,16 @@ from reportlab.lib.enums import TA_RIGHT
 from xml.sax.saxutils import escape
 
 
+PDF_SIDE_MARGIN_MM = 18
+PDF_TABLE_COLUMN_WIDTHS_MM = (27, 83, 25, 39)
+
+
 def render_statement_pdf(statement):
     buffer = BytesIO()
     # Use a wider, symmetric safe area so generated statements cannot sit
     # against the page edge or inherit an asymmetric horizontal offset.
-    doc = SimpleDocTemplate(buffer, pagesize=A4, rightMargin=18*mm, leftMargin=18*mm,
-                            topMargin=15*mm, bottomMargin=18*mm)
+    doc = SimpleDocTemplate(buffer, pagesize=A4, rightMargin=PDF_SIDE_MARGIN_MM*mm, leftMargin=PDF_SIDE_MARGIN_MM*mm,
+                            topMargin=15*mm, bottomMargin=PDF_SIDE_MARGIN_MM*mm)
     styles = getSampleStyleSheet()
     story = [Paragraph("LearnAfrica", styles["Title"]),
              Paragraph("OFFICIAL PAYMENT STATEMENT", styles["Heading2"])]
@@ -41,7 +45,7 @@ def render_statement_pdf(statement):
         ])
     # Exact width matches the 174mm usable A4 frame (210mm - 2 x 18mm).
     # LongTable repeats the header and splits long histories across pages.
-    table = LongTable(rows, colWidths=[27*mm, 83*mm, 25*mm, 39*mm], repeatRows=1)
+    table = LongTable(rows, colWidths=[width*mm for width in PDF_TABLE_COLUMN_WIDTHS_MM], repeatRows=1)
     table.setStyle(TableStyle([
         ("BACKGROUND",(0,0),(-1,0),colors.HexColor("#123d2b")),
         ("TEXTCOLOR",(0,0),(-1,0),colors.white),("FONTNAME",(0,0),(-1,0),"Helvetica-Bold"),
