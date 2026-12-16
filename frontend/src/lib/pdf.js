@@ -562,15 +562,46 @@ export function downloadPdf(doc, filename) {
 
 /** Print a jsPDF document via a hidden iframe, so the real PDF is what prints. */
 export function printPdf(doc) {
-  const url = doc.output('bloburl');
+  // Open the PDF in a real-sized browsing context. Printing from a zero-sized
+  // iframe can cause browser print engines to calculate the page viewport
+  // incorrectly and clip/shift otherwise correctly positioned A4 content.
+  const blob = doc.output('blob');
+  const url = URL.createObjectURL(blob);
+  const printWindow = window.open(url, '_blank', 'noopener,noreferrer');
+
+  if (printWindow) {
+    const revoke = () => {
+      try { URL.revokeObjectURL(url); } catch { /* ignore */ }
+    };
+    printWindow.addEventListener('load', () => {
+      try {
+        printWindow.focus();
+        // Give the built-in PDF viewer a frame to finish laying out A4 pages.
+        requestAnimationFrame(() => requestAnimationFrame(() => {
+          try { printWindow.print(); } catch { /* browser viewer may own printing */ }
+        }));
+      } catch {
+        revoke();
+      }
+    }, { once: true });
+    printWindow.addEventListener('afterprint', revoke, { once: true });
+    // Revoke even if the user closes the tab without printing.
+    printWindow.addEventListener('pagehide', revoke, { once: true });
+    return;
+  }
+
+  // Popup-blocked fallback: use a viewport-sized iframe rather than a
+  // zero-width/zero-height frame so the print engine has a valid layout box.
   const iframe = document.createElement('iframe');
+  iframe.title = 'LearnAfrica receipt PDF';
+  iframe.setAttribute('aria-hidden', 'true');
   iframe.style.position = 'fixed';
-  iframe.style.right = '0';
-  iframe.style.bottom = '0';
-  iframe.style.width = '0';
-  iframe.style.height = '0';
+  iframe.style.inset = '0';
+  iframe.style.width = '100vw';
+  iframe.style.height = '100vh';
+  iframe.style.opacity = '0';
+  iframe.style.pointerEvents = 'none';
   iframe.style.border = '0';
-  iframe.src = url;
   iframe.onload = () => {
     try {
       iframe.contentWindow.focus();
@@ -579,6 +610,12 @@ export function printPdf(doc) {
       window.open(url, '_blank');
     }
   };
+  iframe.src = url;
   document.body.appendChild(iframe);
-  setTimeout(() => { try { document.body.removeChild(iframe); } catch { /* ignore */ } }, 60000);
+  const cleanup = () => {
+    try { iframe.remove(); } catch { /* ignore */ }
+    try { URL.revokeObjectURL(url); } catch { /* ignore */ }
+  };
+  iframe.contentWindow?.addEventListener('afterprint', cleanup, { once: true });
+  window.setTimeout(cleanup, 120000);
 }
