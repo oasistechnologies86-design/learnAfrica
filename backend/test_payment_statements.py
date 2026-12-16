@@ -25,6 +25,7 @@ os.environ.setdefault('SECRET_KEY', 'test-secret-not-for-production')
 os.environ['FLASK_ENV'] = 'testing'
 
 from app import create_app  # noqa: E402
+from app import email_service  # noqa: E402
 from app.main import socketio  # noqa: E402,F401
 from app.database import init_db, get_db  # noqa: E402
 from werkzeug.security import generate_password_hash  # noqa: E402
@@ -253,8 +254,33 @@ check('admin can inspect payment records before approval',
 
 r = c.get(f'/api/student/statement-requests/{request_id}/document', headers=authB)
 check('other student cannot open request document', r.status_code == 404, r.status_code)
-r = c.post(f'/api/admin/statement-requests/{request_id}/review', json={'status': 'approved'}, headers=authAdm)
+captured_statement_email = {}
+_saved_statement_send = email_service.send_email
+def _capture_statement_email(db, to_email, to_name, subject, html_body, text_body,
+                             provider=None, use_postgres=False, attachments=None):
+    captured_statement_email.update({
+        'to': to_email, 'subject': subject, 'html': html_body, 'text': text_body,
+        'attachments': attachments or [],
+    })
+    return True, None
+email_service.send_email = _capture_statement_email
+try:
+    r = c.post(f'/api/admin/statement-requests/{request_id}/review',
+               json={'status': 'approved'}, headers=authAdm)
+finally:
+    email_service.send_email = _saved_statement_send
 check('admin can approve a pending statement request', r.status_code == 200, r.status_code)
+email_attachment = (captured_statement_email.get('attachments') or [{}])[0]
+check('approval automatically emails the student the official PDF',
+      captured_statement_email.get('to') == 'ama@example.com'
+      and email_attachment.get('filename', '').endswith('.pdf')
+      and (email_attachment.get('content') or b'').startswith(b'%PDF-'),
+      (captured_statement_email.get('to'), email_attachment.get('filename'), len(email_attachment.get('content') or b'')))
+check('statement email includes transaction details and totals in its body',
+      'Python for Data Science' in captured_statement_email.get('html', '')
+      and 'Successful payment totals' in captured_statement_email.get('html', '')
+      and 'Python for Data Science' in captured_statement_email.get('text', ''),
+      'HTML and plain-text body checked')
 r = c.get(f'/api/student/statement-requests/{request_id}/document', headers=authA)
 statement = (r.get_json() or {}).get('statement') or {}
 check('approved statement contains an immutable transaction snapshot',
