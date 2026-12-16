@@ -232,7 +232,7 @@ export default function ReceiptStatementPage() {
                 <tbody>
                   {items.map((it, i) => (
                     <tr key={i} className="border-t border-border">
-                      <td className="min-w-0 px-2 py-2.5 sm:px-4 [overflow-wrap:anywhere]">{it.title || 'Course'}</td>
+                      <td className="min-w-0 px-2 py-2.5 sm:px-4 [overflow-wrap:anywhere]"><span className="block">{it.title || 'Course'}</span>{it.instructor_name && <span className="mt-0.5 block text-[10px] text-muted-foreground">Instructor: {it.instructor_name}</span>}</td>
                       <td className="px-2 py-2.5 sm:px-4 text-right font-semibold tabular-nums text-xs sm:text-sm">{money(it.amount)}</td>
                     </tr>
                   ))}
