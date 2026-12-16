@@ -9859,7 +9859,7 @@ def create_app() -> Flask:
             db = get_db()
             ensure_transactions_table(db)
             rows = db.execute(
-                'SELECT sr.id,sr.user_id,sr.start_date,sr.end_date,sr.status,sr.admin_note,sr.requested_at,sr.reviewed_at,sr.reviewed_by,sr.statement_no,sr.fee_amount,sr.fee_currency,sr.payment_transaction_id,sr.fee_paid_at, '
+                'SELECT sr.id,sr.user_id,sr.start_date,sr.end_date,sr.status,sr.admin_note,sr.requested_at,sr.reviewed_at,sr.reviewed_by,sr.statement_no,sr.fee_amount,sr.fee_currency,sr.payment_transaction_id,sr.fee_paid_at,sr.email_status,sr.email_sent_at,sr.email_error,sr.email_attempts, '
                 'u.name AS student_name, u.email AS student_email '
                 'FROM statement_requests sr LEFT JOIN users u ON u.id=sr.user_id '
                 'ORDER BY CASE WHEN sr.status=\'pending\' THEN 0 ELSE 1 END, sr.requested_at DESC'
