@@ -9936,17 +9936,77 @@ def create_app() -> Flask:
                 raise ValueError('Generated statement PDF exceeds the email attachment limit.')
             name = escape(str(row['student_name'] or 'Student'))
             number = escape(str(statement.get('statement_no') or 'official statement'))
+            start_date = escape(str(statement.get('start_date') or '—'))
+            end_date = escape(str(statement.get('end_date') or '—'))
+            transactions = statement.get('transactions') or []
+            totals = statement.get('totals_successful') or {}
+            # Include transaction details in the email itself, while the attached
+            # PDF remains the complete, paginated official record.
+            email_rows = []
+            text_rows = []
+            for tx in transactions[:100]:
+                tx_date = str(tx.get('created_at') or '—')[:10]
+                description = str(tx.get('course_title') or tx.get('type') or 'Payment')
+                reference = str(tx.get('receipt_id') or tx.get('provider_ref') or '')
+                if reference:
+                    description += ' · ' + reference
+                status = str(tx.get('status') or 'unknown').upper()
+                currency = str(tx.get('currency') or 'GHS')
+                amount = float(tx.get('amount') or 0)
+                email_rows.append(
+                    '<tr><td style="padding:7px;border-bottom:1px solid #e5ece7">' + escape(tx_date) + '</td>'
+                    '<td style="padding:7px;border-bottom:1px solid #e5ece7">' + escape(description) + '</td>'
+                    '<td style="padding:7px;border-bottom:1px solid #e5ece7">' + escape(status) + '</td>'
+                    '<td style="padding:7px;border-bottom:1px solid #e5ece7;text-align:right;white-space:nowrap">'
+                    + escape(f'{amount:,.2f} {currency}') + '</td></tr>'
+                )
+                text_rows.append(f'{tx_date} | {description} | {status} | {amount:,.2f} {currency}')
+            total_html = ''.join(
+                '<p style="margin:4px 0"><strong>' + escape(str(currency)) + ' successful payments:</strong> '
+                + escape(f'{float(amount or 0):,.2f}') + '</p>'
+                for currency, amount in totals.items()
+            ) or '<p>No successful payments were recorded in this period.</p>'
+            total_text = '\\n'.join(
+                f'{currency} successful payments: {float(amount or 0):,.2f}'
+                for currency, amount in totals.items()
+            ) or 'No successful payments were recorded in this period.'
+            more_note_html = (
+                f'<p style="font-size:12px;color:#64746a">Showing the first 100 of {len(transactions)} transactions. '
+                'The attached PDF contains the complete statement.</p>'
+                if len(transactions) > 100 else ''
+            )
+            more_note_text = (
+                f'\\nShowing the first 100 of {len(transactions)} transactions. '
+                'See the attached PDF for the complete statement.'
+                if len(transactions) > 100 else ''
+            )
             html_body = (
-                '<div style="font-family:Arial,sans-serif;max-width:560px;margin:auto;color:#26352c">'
+                '<div style="font-family:Arial,sans-serif;max-width:720px;margin:auto;color:#26352c">'
                 '<h2 style="color:#168447">LearnAfrica</h2>'
                 f'<p>Hello {name},</p><p>Your official payment statement <strong>{number}</strong> '
-                'is attached as a PDF. You can also view and download it from the Receipts section '
-                'of your LearnAfrica account.</p><p>Regards,<br>LearnAfrica</p></div>'
+                f'covers <strong>{start_date} to {end_date}</strong>.</p>'
+                '<h3 style="margin-bottom:6px">Transaction details</h3>'
+                '<table role="presentation" style="width:100%;border-collapse:collapse;font-size:12px">'
+                '<thead><tr style="background:#edf4ef;text-align:left">'
+                '<th style="padding:7px">Date</th><th style="padding:7px">Description / reference</th>'
+                '<th style="padding:7px">Status</th><th style="padding:7px;text-align:right">Amount</th>'
+                '</tr></thead><tbody>' + ''.join(email_rows) + '</tbody></table>'
+                + more_note_html + '<h3 style="margin-bottom:6px">Successful payment totals</h3>'
+                + total_html
+                + '<p>Pending, failed and refunded transactions are listed separately and are not included '
+                'in successful-payment totals. The complete official statement is attached as a PDF and is '
+                'also available in the Receipts section of your LearnAfrica account.</p>'
+                '<p>Regards,<br>LearnAfrica</p></div>'
             )
             text_body = (
-                f"Hello {row['student_name'] or 'Student'},\n\nYour official payment statement "
-                f"{statement.get('statement_no') or ''} is attached as a PDF. You can also view "
-                "and download it from the Receipts section of your LearnAfrica account."
+                f"Hello {row['student_name'] or 'Student'},\\n\\n"
+                f"Your official payment statement {statement.get('statement_no') or ''} "
+                f"covers {statement.get('start_date') or '—'} to {statement.get('end_date') or '—'}.\\n\\n"
+                "Transaction details:\\n" + ('\\n'.join(text_rows) or 'No transactions were recorded.')
+                + more_note_text + '\\n\\nSuccessful payment totals:\\n' + total_text
+                + '\\n\\nPending, failed and refunded transactions are listed separately and are not '
+                'included in successful-payment totals. The complete official statement is attached as a PDF '
+                'and is also available in the Receipts section of your LearnAfrica account.'
             )
             ok, err = email_service.send_email(
                 db, row['student_email'], row['student_name'] or '',
