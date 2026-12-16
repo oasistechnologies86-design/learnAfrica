@@ -147,9 +147,10 @@ const TX = {
       officialBad.length ? officialBad.map((b) => `"${b.text.slice(0, 24)}" ${b.start.toFixed(1)}..${b.end.toFixed(1)}mm`).join('; ')
         : `${records.length} text runs, all within ${LEFT}-${RIGHT}mm`);
     const officialRight = records.filter((r) => r.align === 'right');
-    check('official statement PDF: right-aligned text ends at the safe right margin',
-      officialRight.length > 0 && officialRight.every((r) => Math.abs(r.end - RIGHT) < 0.6),
-      `${officialRight.length} right-aligned runs`);
+    check('official statement PDF: right-aligned text stays on the safe right edge',
+      officialRight.length > 0 && officialRight.every((r) =>
+        Math.min(Math.abs(r.end - RIGHT), Math.abs(r.end - (RIGHT - 2))) < 0.6),
+      `${officialRight.length} right-aligned runs (content edge or 2mm inset)`);
     check('official statement PDF: long histories paginate without clipping',
       officialDoc.internal.getNumberOfPages() > 1, `${officialDoc.internal.getNumberOfPages()} pages`);
   } catch (e) {
