@@ -109,7 +109,7 @@ const ROLE_BADGE = ({ role }) => (
   </span>
 );
 
-const TABS = ['Overview', 'Students', 'Leaderboard', 'Instructors', 'Courses', 'Course Transfers', 'Applications', 'Deleted Accounts', 'Broadcast', 'Blog', 'Earnings', 'Payouts', 'Receipts', 'Statement Requests', 'Coupons', 'Credentials', 'Certificate Signature', 'Settings', 'Forgot Password Requests', 'Footer', 'Guide', 'Audit Log'];
+const TABS = ['Overview', 'Students', 'Leaderboard', 'Instructors', 'Courses', 'Course Transfers', 'Applications', 'Deleted Accounts', 'Broadcast', 'Blog', 'Earnings', 'Payouts', 'All Receipts', 'Statement Requests', 'Coupons', 'Credentials', 'Certificate Signature', 'Settings', 'Forgot Password Requests', 'Footer', 'Guide', 'Audit Log'];
 
 export default function AdminPage() {
   const { user } = useAuth();
@@ -1571,7 +1571,7 @@ export default function AdminPage() {
           {tab === 'Blog' && <AdminBlogTab />}
 
           {tab === 'Payouts' && <AdminPayoutsTab />}
-          {tab === 'Receipts' && <AdminReceiptsTab />}
+          {tab === 'All Receipts' && <AdminReceiptsTab />}
           {tab === 'Statement Requests' && <AdminStatementRequestsTab />}
 
           {tab === 'Deleted Accounts' && (
