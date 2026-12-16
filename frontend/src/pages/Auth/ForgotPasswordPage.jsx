@@ -259,7 +259,7 @@ export function ForgotPasswordPage() {
               </Button>
               {cooldown > 0 && (
                 <p className="text-[11px] text-muted-foreground">
-                  A new link will replace the one just sent.
+                  You can submit another request after the wait.
                 </p>
               )}
             </div>
