@@ -9885,11 +9885,14 @@ def create_app() -> Flask:
             ).fetchone()
             if not row:
                 return jsonify({'error': 'Request not found.'}), 404
-            clauses = ["user_id=?", "type IN ('purchase','quiz_extra_attempt','statement_request_fee')"]
-            params = [row['user_id']]
+            # The request's own service-fee receipt is included even if paid outside
+            # the requested course-payment period; course payments stay date-bounded.
+            clauses = ["user_id=?", "((type='statement_request_fee' AND id=?) OR (type IN ('purchase','quiz_extra_attempt')"]
+            params = [row['user_id'], row['payment_transaction_id'] or '']
             if row['start_date']:
                 clauses.extend(['DATE(created_at) >= ?', 'DATE(created_at) <= ?'])
                 params.extend([row['start_date'], row['end_date']])
+            clauses[-1] += "))"
             tx_rows = db.execute(
                 'SELECT id,receipt_id,type,course_title,amount,currency,status,provider,provider_ref,payment_method,created_at '
                 'FROM transactions WHERE ' + ' AND '.join(clauses) + ' ORDER BY created_at ASC',
@@ -9995,11 +9998,14 @@ def create_app() -> Flask:
             statement_data = None
             if decision == 'approved':
                 statement_no = 'LA-STMT-' + datetime.utcnow().strftime('%Y%m%d') + '-' + uuid.uuid4().hex[:8].upper()
-                clauses = ["user_id=?", "type IN ('purchase','quiz_extra_attempt','statement_request_fee')"]
-                params = [row['user_id']]
+                # The request's own service-fee receipt is included even if paid outside
+                # the requested course-payment period; course payments stay date-bounded.
+                clauses = ["user_id=?", "((type='statement_request_fee' AND id=?) OR (type IN ('purchase','quiz_extra_attempt')"]
+                params = [row['user_id'], row['payment_transaction_id'] or '']
                 if row['start_date']:
                     clauses.extend(['DATE(created_at) >= ?', 'DATE(created_at) <= ?'])
                     params.extend([row['start_date'], row['end_date']])
+                clauses[-1] += "))"
                 tx_rows = db.execute(
                     'SELECT id,receipt_id,type,course_id,course_title,amount,currency,status,provider,provider_ref,payment_method,created_at '
                     'FROM transactions WHERE ' + ' AND '.join(clauses) + ' ORDER BY created_at ASC',
