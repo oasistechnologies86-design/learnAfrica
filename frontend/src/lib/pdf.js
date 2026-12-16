@@ -279,6 +279,12 @@ export async function drawStatementPdf(tx) { // retained export name for existin
   rightBottom = labelValue(doc, 'Payment Method', formatPaymentMethod(tx?.payment_method), RIGHT_X, rightBottom, { valueStyle: 'normal', valueSize: 8.5, align: 'right', maxWidth: COL_W }) + 7;
 
   y = Math.max(y + 68, leftBottom, rightBottom) + 5;
+  if (y > P.h - 80) {
+    doc.addPage();
+    pageNo += 1;
+    statementHeader(doc, tx, pageNo);
+    y = 50;
+  }
   doc.setDrawColor(...BRAND.line);
   doc.setLineWidth(0.3);
   doc.line(15, y, P.w - 15, y);
