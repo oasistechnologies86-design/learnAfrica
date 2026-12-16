@@ -9588,7 +9588,8 @@ def create_app() -> Flask:
             db = get_db()
             ensure_transactions_table(db)
             rows = db.execute(
-                'SELECT sr.*, u.name AS student_name, u.email AS student_email '
+                'SELECT sr.id,sr.user_id,sr.start_date,sr.end_date,sr.status,sr.admin_note,sr.requested_at,sr.reviewed_at,sr.reviewed_by,sr.statement_no, '
+                'u.name AS student_name, u.email AS student_email '
                 'FROM statement_requests sr LEFT JOIN users u ON u.id=sr.user_id '
                 'ORDER BY CASE WHEN sr.status=\'pending\' THEN 0 ELSE 1 END, sr.requested_at DESC'
             ).fetchall()
