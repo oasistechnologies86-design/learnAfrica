@@ -420,6 +420,10 @@ def ensure_transactions_table(db):
     ensure_column(db, 'statement_requests', 'fee_amount', 'REAL DEFAULT 0')
     ensure_column(db, 'statement_requests', 'fee_currency', "TEXT DEFAULT 'GHS'")
     ensure_column(db, 'statement_requests', 'fee_paid_at', 'TIMESTAMP')
+    ensure_column(db, 'statement_requests', 'email_status', "TEXT DEFAULT 'not_sent'")
+    ensure_column(db, 'statement_requests', 'email_sent_at', 'TIMESTAMP')
+    ensure_column(db, 'statement_requests', 'email_error', 'TEXT')
+    ensure_column(db, 'statement_requests', 'email_attempts', 'INTEGER DEFAULT 0')
     # user_enrollments — used at checkout for auto-enroll
     for col, sql_type in [
         ('progress',    'INTEGER DEFAULT 0'),
