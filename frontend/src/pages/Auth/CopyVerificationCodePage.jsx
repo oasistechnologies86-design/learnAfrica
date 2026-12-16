@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Button } from '@/components/common/Button';
 import { Copy, Check, ArrowLeft } from 'lucide-react';
@@ -11,12 +11,17 @@ import { Copy, Check, ArrowLeft } from 'lucide-react';
  */
 export default function CopyVerificationCodePage() {
   const navigate = useNavigate();
-  const code = useMemo(() => {
+  const [code, setCode] = useState('');
+  const [copied, setCopied] = useState(false);
+
+  useEffect(() => {
     const params = new URLSearchParams(String(window.location.hash || '').replace(/^#/, ''));
     const value = (params.get('code') || '').replace(/\D/g, '');
-    return value.length === 6 ? value : '';
+    setCode(value.length === 6 ? value : '');
+    // Remove the short-lived OTP from the visible address/history immediately
+    // after reading it. The fragment is never sent to the server.
+    window.history.replaceState(null, '', window.location.pathname + window.location.search);
   }, []);
-  const [copied, setCopied] = useState(false);
   const [error, setError] = useState('');
 
   const copyCode = async () => {
