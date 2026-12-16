@@ -5,6 +5,7 @@ on:
     branches:
       - feat/payment-recovery-verification
       - feat/student-receipts-statement-requests
+      - fix/receipt-pdf-margin-audit
   pull_request:
     branches:
       - main
@@ -59,6 +60,8 @@ jobs:
         run: pip install -r backend/requirements.txt
       - name: Test payment receipts, statement requests and fee payments
         run: python backend/test_payment_statements.py
+      - name: Test server-generated official statement PDF layout
+        run: python backend/test_statement_pdf_layout.py
       - name: Test receipt ownership and soft deletion
         run: python backend/test_statements_delete.py
       - name: Test password reset email compatibility
