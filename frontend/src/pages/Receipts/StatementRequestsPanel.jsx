@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { CalendarDays, FileText, Loader2, RefreshCw, Send, CheckCircle2, Clock3, XCircle, Download, Printer } from 'lucide-react';
+import { CalendarDays, FileText, Loader2, RefreshCw, Send, CheckCircle2, Clock3, XCircle, Download, Printer, Wallet } from 'lucide-react';
 import { Card } from '@/components/common/Card';
 import { Button } from '@/components/common/Button';
 import { Input } from '@/components/common/Input';
@@ -122,11 +122,16 @@ export default function StatementRequestsPanel() {
       <form onSubmit={submit} className="space-y-3">
         <div className="flex items-center gap-2 text-sm font-semibold"><CalendarDays className="h-4 w-4 text-primary"/> Reporting period</div>
         <p className="text-xs text-muted-foreground">Leave both dates empty to request an all-time statement.</p>
+        <div className="rounded-lg border border-border/70 bg-muted/30 px-3 py-2.5 flex flex-wrap items-center justify-between gap-2">
+          <span className="text-sm font-medium">Statement service fee</span>
+          <strong className="text-sm tabular-nums">{feeLoading ? 'Checking fee…' : fee.enabled ? formatMoney(fee.amount, fee.currency || 'GHS') : 'Free'}</strong>
+        </div>
+        <p className="text-xs text-muted-foreground">{feeLoading ? 'Loading current fee settings.' : fee.enabled ? 'This fee is paid securely to LearnAfrica. Your request enters the review queue after payment is verified.' : 'No service fee is currently required. Your request will be sent directly for review.'}</p>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <label className="space-y-1 text-xs text-muted-foreground">From date<Input type="date" value={from} onChange={e=>setFrom(e.target.value)} max={to || undefined}/></label>
           <label className="space-y-1 text-xs text-muted-foreground">To date<Input type="date" value={to} onChange={e=>setTo(e.target.value)} min={from || undefined}/></label>
         </div>
-        <Button type="submit" disabled={submitting} className="gap-2">{submitting ? <Loader2 className="h-4 w-4 animate-spin"/> : <Send className="h-4 w-4"/>} Request official statement</Button>
+        <Button type="submit" disabled={submitting || feeLoading} className="gap-2">{submitting ? <Loader2 className="h-4 w-4 animate-spin"/> : fee.enabled ? <FileText className="h-4 w-4"/> : <Send className="h-4 w-4"/>}{fee.enabled ? `Pay ${formatMoney(fee.amount, fee.currency || 'GHS')} and request statement` : 'Request official statement'}</Button>
       </form>
     </Card>
     <div className="flex items-center justify-between gap-2">
@@ -146,6 +151,7 @@ export default function StatementRequestsPanel() {
             <span className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-semibold ${meta.cls}`}><Icon className="h-3.5 w-3.5"/>{meta.label}</span>
           </div>
           {item.admin_note && <p className="text-sm text-muted-foreground border-l-2 border-border pl-3">{item.admin_note}</p>}
+          {(item.status === 'awaiting_payment' || item.status === 'payment_failed') && <div className="space-y-2"><p className="text-xs text-muted-foreground">Your statement request will be sent for review once the service fee is successfully paid.</p><Button size="sm" disabled={submitting} onClick={()=>retryPayment(item.id)}><Wallet className="h-4 w-4 mr-1"/>Complete payment · {formatMoney(item.fee_amount || 0,item.fee_currency || 'GHS')}</Button></div>}
           {item.status === 'approved' && <Button size="sm" variant="outline" disabled={opening===item.id} onClick={()=>openDocument(item.id)}>{opening===item.id?<Loader2 className="h-4 w-4 animate-spin mr-1"/>:<FileText className="h-4 w-4 mr-1"/>}{doc?'Refresh statement':'View official statement'}</Button>}
           {doc && <div className="rounded-lg bg-muted/40 p-3 space-y-2">
             <div className="flex flex-wrap justify-between gap-2"><strong className="text-sm">Official payment statement</strong><span className="font-mono text-xs">{doc.statement_no}</span></div>
