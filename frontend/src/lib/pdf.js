@@ -308,7 +308,8 @@ export async function drawStatementPdf(tx) { // retained export name for existin
     }
     doc.setFontSize(10);
     doc.setTextColor(...BRAND.ink);
-    const titleLines = doc.splitTextToSize(String(it.title || 'Course'), P.w - 70);
+    const itemTitle = String(it.title || 'Course') + (it.instructor_name ? ` · Instructor: ${it.instructor_name}` : '');
+    const titleLines = doc.splitTextToSize(itemTitle, P.w - 70);
     doc.text(titleLines, 15, y);
     doc.setFont(SANS, 'bold');
     doc.text(money(it.amount), P.w - 15, y, { align: 'right' });
