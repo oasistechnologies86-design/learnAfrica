@@ -9824,7 +9824,7 @@ def create_app() -> Flask:
             db = get_db()
             ensure_transactions_table(db)
             rows = db.execute(
-                'SELECT sr.id,sr.user_id,sr.start_date,sr.end_date,sr.status,sr.admin_note,sr.requested_at,sr.reviewed_at,sr.reviewed_by,sr.statement_no, '
+                'SELECT sr.id,sr.user_id,sr.start_date,sr.end_date,sr.status,sr.admin_note,sr.requested_at,sr.reviewed_at,sr.reviewed_by,sr.statement_no,sr.fee_amount,sr.fee_currency,sr.payment_transaction_id,sr.fee_paid_at, '
                 'u.name AS student_name, u.email AS student_email '
                 'FROM statement_requests sr LEFT JOIN users u ON u.id=sr.user_id '
                 'ORDER BY CASE WHEN sr.status=\'pending\' THEN 0 ELSE 1 END, sr.requested_at DESC'
@@ -9850,7 +9850,7 @@ def create_app() -> Flask:
             ).fetchone()
             if not row:
                 return jsonify({'error': 'Request not found.'}), 404
-            clauses = ["user_id=?", "type IN ('purchase','quiz_extra_attempt')"]
+            clauses = ["user_id=?", "type IN ('purchase','quiz_extra_attempt','statement_request_fee')"]
             params = [row['user_id']]
             if row['start_date']:
                 clauses.extend(['DATE(created_at) >= ?', 'DATE(created_at) <= ?'])
@@ -9882,12 +9882,14 @@ def create_app() -> Flask:
             if not row:
                 return jsonify({'error': 'Request not found.'}), 404
             if row['status'] != 'pending':
-                return jsonify({'error': 'This request has already been reviewed.'}), 409
+                return jsonify({'error': 'This request has already been reviewed or its payment is incomplete.'}), 409
+            if float(row['fee_amount'] or 0) > 0 and not row['fee_paid_at']:
+                return jsonify({'error': 'The statement service fee has not been verified as paid.'}), 409
             statement_no = None
             statement_data = None
             if decision == 'approved':
                 statement_no = 'LA-STMT-' + datetime.utcnow().strftime('%Y%m%d') + '-' + uuid.uuid4().hex[:8].upper()
-                clauses = ["user_id=?", "type IN ('purchase','quiz_extra_attempt')"]
+                clauses = ["user_id=?", "type IN ('purchase','quiz_extra_attempt','statement_request_fee')"]
                 params = [row['user_id']]
                 if row['start_date']:
                     clauses.extend(['DATE(created_at) >= ?', 'DATE(created_at) <= ?'])
