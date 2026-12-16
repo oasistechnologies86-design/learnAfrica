@@ -1,0 +1,52 @@
+"""Small server-side PDF renderer for approved payment statements."""
+from io import BytesIO
+from reportlab.lib import colors
+from reportlab.lib.pagesizes import A4
+from reportlab.lib.styles import getSampleStyleSheet
+from reportlab.lib.units import mm
+from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, Table, TableStyle
+from reportlab.lib.enums import TA_RIGHT
+from xml.sax.saxutils import escape
+
+
+def render_statement_pdf(statement):
+    buffer = BytesIO()
+    doc = SimpleDocTemplate(buffer, pagesize=A4, rightMargin=15*mm, leftMargin=15*mm,
+                            topMargin=15*mm, bottomMargin=17*mm)
+    styles = getSampleStyleSheet()
+    story = [Paragraph("LearnAfrica", styles["Title"]),
+             Paragraph("OFFICIAL PAYMENT STATEMENT", styles["Heading2"])]
+    student = statement.get("student") or {}
+    story += [Paragraph(escape(str(student.get("name") or "Student")), styles["Heading3"]),
+              Paragraph(escape(str(student.get("email") or "")), styles["Normal"]),
+              Spacer(1, 5*mm)]
+    period = f'{statement.get("start_date") or "—"} to {statement.get("end_date") or "—"}'
+    story += [Paragraph(f'Statement: {escape(str(statement.get("statement_no") or "—"))}', styles["Normal"]),
+              Paragraph(f'Period: {escape(period)}', styles["Normal"]),
+              Paragraph(f'Generated: {escape(str(statement.get("generated_at") or "—"))}', styles["Normal"]),
+              Spacer(1, 5*mm)]
+    rows = [["Date", "Description / reference", "Status", "Amount"]]
+    for tx in statement.get("transactions") or []:
+        desc = str(tx.get("course_title") or tx.get("type") or "Payment")
+        ref = tx.get("receipt_id") or tx.get("provider_ref")
+        if ref: desc += " · " + str(ref)
+        amount = f'{float(tx.get("amount") or 0):,.2f} {tx.get("currency") or "GHS"}'
+        rows.append([str(tx.get("created_at") or "—")[:10], Paragraph(escape(desc), styles["BodyText"]),
+                     str(tx.get("status") or "unknown").upper(), amount])
+    table = Table(rows, colWidths=[25*mm, 82*mm, 25*mm, 38*mm], repeatRows=1)
+    table.setStyle(TableStyle([
+        ("BACKGROUND",(0,0),(-1,0),colors.HexColor("#123d2b")),
+        ("TEXTCOLOR",(0,0),(-1,0),colors.white),("FONTNAME",(0,0),(-1,0),"Helvetica-Bold"),
+        ("FONTSIZE",(0,0),(-1,-1),7),("VALIGN",(0,0),(-1,-1),"TOP"),
+        ("GRID",(0,0),(-1,-1),0.25,colors.HexColor("#d9e2dc")),
+        ("ROWBACKGROUNDS",(0,1),(-1,-1),[colors.white,colors.HexColor("#f4f8f5")]),
+        ("LEFTPADDING",(0,0),(-1,-1),5),("RIGHTPADDING",(0,0),(-1,-1),5),
+        ("TOPPADDING",(0,0),(-1,-1),5),("BOTTOMPADDING",(0,0),(-1,-1),5),
+    ]))
+    story += [table, Spacer(1, 5*mm), Paragraph("Successful-payment totals", styles["Heading3"])]
+    for currency, amount in (statement.get("totals_successful") or {}).items():
+        story.append(Paragraph(f'{escape(str(currency))}: {float(amount or 0):,.2f}', styles["Normal"]))
+    story.append(Spacer(1, 3*mm))
+    story.append(Paragraph("Pending, failed and refunded transactions are itemised separately and are not included in successful-payment totals.", styles["Italic"]))
+    doc.build(story)
+    return buffer.getvalue()
