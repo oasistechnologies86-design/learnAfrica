@@ -2452,6 +2452,18 @@ function AdminReceiptsTab() {
   const [rows,    setRows]    = useState([]);
   const [loading, setLoading] = useState(true);
   const [deletingId, setDeletingId] = useState(null);
+  const [receiptSearch, setReceiptSearch] = useState('');
+  const [receiptStatus, setReceiptStatus] = useState('');
+  const [receiptFrom, setReceiptFrom] = useState('');
+  const [receiptTo, setReceiptTo] = useState('');
+  const visibleReceiptRows = rows.filter(row => {
+    const term = receiptSearch.trim().toLowerCase();
+    const matchesText = !term || [row.receipt_id, row.provider_ref, row.user_name, row.user_email, row.course_title]
+      .some(value => String(value || '').toLowerCase().includes(term));
+    const day = String(row.created_at || '').slice(0, 10);
+    return matchesText && (!receiptStatus || row.status === receiptStatus)
+      && (!receiptFrom || day >= receiptFrom) && (!receiptTo || day <= receiptTo);
+  });
 
   const deleteStatement = async (transaction) => {
     if (!transaction?.id || deletingId) return;
@@ -2587,9 +2599,15 @@ function AdminReceiptsTab() {
       {/* All transactions table */}
       <Card>
         <CardHeader>
-          <CardTitle className="text-sm">All Transactions ({rows.length})</CardTitle>
+          <CardTitle className="text-sm">All Receipts ({visibleReceiptRows.length})</CardTitle>
         </CardHeader>
         <CardContent>
+          <div className="mb-3 grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-2">
+            <Input aria-label="Search receipts" placeholder="Search receipt, reference, student or course" value={receiptSearch} onChange={e=>setReceiptSearch(e.target.value)} />
+            <select aria-label="Filter receipt status" className="h-10 rounded-md border border-border bg-background px-3 text-sm" value={receiptStatus} onChange={e=>setReceiptStatus(e.target.value)}><option value="">All statuses</option><option value="success">Successful</option><option value="pending">Pending</option><option value="failed">Failed</option><option value="refunded">Refunded</option></select>
+            <Input aria-label="Receipts from date" type="date" value={receiptFrom} onChange={e=>setReceiptFrom(e.target.value)} />
+            <Input aria-label="Receipts to date" type="date" value={receiptTo} onChange={e=>setReceiptTo(e.target.value)} min={receiptFrom || undefined} />
+          </div>
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead className="text-3xs uppercase font-bold text-muted-foreground border-b border-border">
@@ -2607,9 +2625,9 @@ function AdminReceiptsTab() {
               <tbody>
                 {loading ? (
                   <tr><td colSpan={8} className="text-center py-6 text-muted-foreground">Loading…</td></tr>
-                ) : rows.length === 0 ? (
+                ) : visibleReceiptRows.length === 0 ? (
                   <tr><td colSpan={8} className="text-center py-6 text-muted-foreground">No transactions yet.</td></tr>
-                ) : rows.slice(0, 50).map(t => (
+                ) : visibleReceiptRows.slice(0, 50).map(t => (
                   <tr
                     key={t.id}
                     tabIndex={0}
@@ -2665,7 +2683,7 @@ function AdminReceiptsTab() {
           </div>
           {rows.length > 50 && (
             <p className="text-xs text-center text-muted-foreground mt-3">
-              Showing 50 of {rows.length}. Use the filters on the Receipts page for more.
+              Showing 50 of {visibleReceiptRows.length} matching receipts.
             </p>
           )}
         </CardContent>
