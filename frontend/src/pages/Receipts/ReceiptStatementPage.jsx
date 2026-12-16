@@ -209,7 +209,6 @@ export default function ReceiptStatementPage() {
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-8 gap-y-3 sm:gap-y-4">
             <Meta label="Receipt Number" value={tx.receipt_id} mono />
             <Meta label="Payment Date & Time" value={fmtDate(tx.created_at)} />
-            <Meta label="Receipt Number" value={tx.receipt_id} mono />
             <Meta label="Reference" value={tx.reference} mono />
             <Meta label="Payment Method" value={formatPaymentMethod(tx.payment_method)} />
             {tx.buyer?.email && <Meta label="Account" value={tx.buyer.email} />}
