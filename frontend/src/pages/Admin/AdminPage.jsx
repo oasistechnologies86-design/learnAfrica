@@ -1409,6 +1409,10 @@ export default function AdminPage() {
                         <p className="text-lg font-bold text-warning">{formatPrice(earnings.registration_fees_total || 0)}</p>
                         <p className="text-xs text-muted-foreground mt-1">Instructor registration fees</p>
                       </div>
+                      <div className="text-left p-3 bg-primary/5 rounded-xl border border-primary/20">
+                        <p className="text-lg font-bold text-primary">{formatPrice(earnings.statement_service_fees_total || 0)}</p>
+                        <p className="text-xs text-muted-foreground mt-1">Official statement service fees</p>
+                      </div>
                       <div className="text-left p-3 bg-muted/30 rounded-xl border border-border">
                         <p className="text-lg font-bold">{formatPrice(earnings.paystack_fees_total || 0)}</p>
                         <p className="text-xs text-muted-foreground mt-1">Paystack fees</p>
