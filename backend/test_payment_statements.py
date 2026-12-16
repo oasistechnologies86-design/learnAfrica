@@ -291,6 +291,51 @@ check('official statement includes its LearnAfrica service-fee receipt',
       r.status_code == 200 and any(x.get('type') == 'statement_request_fee'
                                    for x in fee_statement.get('transactions', [])),
       [x.get('type') for x in fee_statement.get('transactions', [])])
+# Simulate the real Paystack redirect/verify path without contacting Paystack.
+from app import payments as _payments
+_real_initiate = _payments.initiate_payment
+_real_verify = _payments.verify_payment
+_payments.initiate_payment = lambda **kwargs: {
+    'id': 'paystack-statement-fee-tx',
+    'receipt_id': 'LA-RCPT-PSKFEE-01',
+    'provider': 'paystack',
+    'provider_ref': 'PSK-STATEMENT-FEE-TEST',
+    'checkout_url': 'https://checkout.example.test/statement-fee',
+    'status': 'pending',
+    'payment_method': 'any',
+    'payment_details': {},
+}
+_payments.verify_payment = lambda ref, provider='mock': {
+    'status': 'success', 'verified': True, 'amount': 5.5,
+    'currency': 'GHS', 'fees': 0, 'channel': 'card',
+}
+try:
+    r = c.post('/api/student/statement-requests',
+               json={'start_date': '2026-02-01', 'end_date': '2026-02-28'}, headers=authA)
+    live_request = r.get_json() or {}
+    live_request_id = live_request.get('request_id')
+    check('Paystack fee checkout creates an awaiting-payment request',
+          r.status_code == 201 and live_request.get('status') == 'awaiting_payment'
+          and bool(live_request.get('checkout_url')) and live_request.get('provider') == 'paystack',
+          (r.status_code, live_request))
+    r = c.get('/api/payments/verify/paystack-statement-fee-tx', headers=authA)
+    verified = r.get_json() or {}
+    check('verified Paystack statement fee does not claim course enrollment',
+          r.status_code == 200 and verified.get('status') == 'success'
+          and verified.get('transaction_type') == 'statement_request_fee'
+          and verified.get('enrolled') is False,
+          (r.status_code, verified))
+    with app.app_context():
+        db = get_db()
+        live_row = db.execute('SELECT status,fee_paid_at FROM statement_requests WHERE id=?',
+                              (live_request_id,)).fetchone()
+    check('Paystack verification moves request into the admin review queue',
+          bool(live_row) and live_row['status'] == 'pending' and bool(live_row['fee_paid_at']),
+          dict(live_row) if live_row else 'missing')
+finally:
+    _payments.initiate_payment = _real_initiate
+    _payments.verify_payment = _real_verify
+
 r = c.put('/api/admin/statement-request-fee', json={'enabled': False, 'amount': 5.50}, headers=authAdm)
 check('admin can switch statement requests back to free', r.status_code == 200
       and not (r.get_json() or {}).get('enabled'), r.status_code)
