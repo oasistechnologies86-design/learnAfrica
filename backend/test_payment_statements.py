@@ -214,6 +214,15 @@ admin_requests = (r.get_json() or {}).get('requests', [])
 check('admin can see the request with student identity', any(x.get('id') == request_id and x.get('student_email') == 'ama@example.com' for x in admin_requests))
 r = c.get(f'/api/student/statement-requests/{request_id}/document', headers=authA)
 check('unapproved statement document is unavailable', r.status_code == 409, r.status_code)
+r = c.get(f'/api/admin/statement-requests/{request_id}/preview', headers=authA)
+check('student cannot inspect admin statement previews', r.status_code == 403, r.status_code)
+r = c.get(f'/api/admin/statement-requests/{request_id}/preview', headers=authAdm)
+preview = r.get_json() or {}
+check('admin can inspect payment records before approval',
+      r.status_code == 200 and len(preview.get('transactions', [])) == 2
+      and preview.get('request', {}).get('student_email') == 'ama@example.com',
+      (r.status_code, len(preview.get('transactions', []))))
+
 r = c.get(f'/api/student/statement-requests/{request_id}/document', headers=authB)
 check('other student cannot open request document', r.status_code == 404, r.status_code)
 r = c.post(f'/api/admin/statement-requests/{request_id}/review', json={'status': 'approved'}, headers=authAdm)
