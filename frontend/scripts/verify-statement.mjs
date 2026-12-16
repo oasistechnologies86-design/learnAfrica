@@ -156,7 +156,7 @@ const TX = {
 
     const browser = await puppeteer.launch({ executablePath: CHROME, headless: 'new', args: ['--no-sandbox', '--disable-gpu'] });
     try {
-      for (const width of [320, 360]) {
+      for (const width of [320, 360, 390, 430]) {
         const page = await browser.newPage();
         await page.setViewport({ width, height: 800, deviceScaleFactor: 2 });
         page.on('pageerror', (e) => console.log('PAGEERROR:', e.message));
