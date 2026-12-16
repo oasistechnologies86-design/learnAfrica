@@ -9529,6 +9529,174 @@ def create_app() -> Flask:
             # Return empty rather than 500 so the UI doesn't break
             return jsonify({'transactions': [], 'count': 0})
 
+    # ── OFFICIAL STUDENT STATEMENT REQUESTS ─────────────────────────────────
+    @app.route('/api/student/statement-requests', methods=['GET', 'POST'])
+    @token_required
+    def student_statement_requests():
+        """Students request and track official statements; payment rows stay immutable."""
+        try:
+            role = g.current_user.get('role')
+            if role != 'student':
+                return jsonify({'error': 'Student access required'}), 403
+            db = get_db()
+            ensure_transactions_table(db)
+            uid = g.current_user['user_id']
+            if request.method == 'GET':
+                rows = db.execute(
+                    'SELECT id,start_date,end_date,status,admin_note,requested_at,reviewed_at,statement_no '
+                    'FROM statement_requests WHERE user_id=? ORDER BY requested_at DESC',
+                    (uid,)
+                ).fetchall()
+                return jsonify({'requests': [dict(x) for x in rows]})
+            data = request.get_json(silent=True) or {}
+            start = str(data.get('start_date') or '').strip() or None
+            end = str(data.get('end_date') or '').strip() or None
+            if bool(start) != bool(end):
+                return jsonify({'error': 'Choose both a start and end date, or leave both blank for all time.'}), 400
+            if start:
+                try:
+                    start_dt = datetime.strptime(start, '%Y-%m-%d').date()
+                    end_dt = datetime.strptime(end, '%Y-%m-%d').date()
+                except ValueError:
+                    return jsonify({'error': 'Dates must use YYYY-MM-DD format.'}), 400
+                if start_dt > end_dt:
+                    return jsonify({'error': 'The start date must be on or before the end date.'}), 400
+            duplicate = db.execute(
+                "SELECT id FROM statement_requests WHERE user_id=? AND COALESCE(start_date,'')=COALESCE(?,'') "
+                "AND COALESCE(end_date,'')=COALESCE(?,'') AND status='pending' LIMIT 1",
+                (uid, start, end)
+            ).fetchone()
+            if duplicate:
+                return jsonify({'error': 'A request for this period is already pending.', 'request_id': duplicate['id']}), 409
+            rid = str(uuid.uuid4())
+            db.execute(
+                'INSERT INTO statement_requests (id,user_id,start_date,end_date,status) VALUES (?,?,?,? ,?)',
+                (rid, uid, start, end, 'pending')
+            )
+            db.commit()
+            return jsonify({'message': 'Statement request submitted.', 'request_id': rid, 'status': 'pending'}), 201
+        except Exception as e:
+            app.logger.error(f'student_statement_requests: {e}')
+            return jsonify({'error': 'Could not process the statement request.'}), 500
+
+    @app.route('/api/admin/statement-requests', methods=['GET'])
+    @token_required
+    def admin_statement_requests():
+        if g.current_user.get('role') not in ('admin', 'superadmin'):
+            return jsonify({'error': 'Admin access required'}), 403
+        try:
+            db = get_db()
+            ensure_transactions_table(db)
+            rows = db.execute(
+                'SELECT sr.*, u.name AS student_name, u.email AS student_email '
+                'FROM statement_requests sr LEFT JOIN users u ON u.id=sr.user_id '
+                'ORDER BY CASE WHEN sr.status=\'pending\' THEN 0 ELSE 1 END, sr.requested_at DESC'
+            ).fetchall()
+            return jsonify({'requests': [dict(x) for x in rows]})
+        except Exception as e:
+            app.logger.error(f'admin_statement_requests: {e}')
+            return jsonify({'error': 'Could not load statement requests.'}), 500
+
+    @app.route('/api/admin/statement-requests/<rid>/review', methods=['POST'])
+    @token_required
+    def review_statement_request(rid):
+        if g.current_user.get('role') not in ('admin', 'superadmin'):
+            return jsonify({'error': 'Admin access required'}), 403
+        try:
+            db = get_db()
+            ensure_transactions_table(db)
+            data = request.get_json(silent=True) or {}
+            decision = str(data.get('status') or '').lower()
+            note = str(data.get('admin_note') or '').strip()[:2000]
+            if decision not in ('approved', 'rejected'):
+                return jsonify({'error': 'Choose approved or rejected.'}), 400
+            if decision == 'rejected' and not note:
+                return jsonify({'error': 'Add a reason before rejecting this request.'}), 400
+            row = db.execute('SELECT * FROM statement_requests WHERE id=?', (rid,)).fetchone()
+            if not row:
+                return jsonify({'error': 'Request not found.'}), 404
+            if row['status'] != 'pending':
+                return jsonify({'error': 'This request has already been reviewed.'}), 409
+            statement_no = None
+            if decision == 'approved':
+                statement_no = 'LA-STMT-' + datetime.utcnow().strftime('%Y%m%d') + '-' + uuid.uuid4().hex[:8].upper()
+            db.execute(
+                'UPDATE statement_requests SET status=?,admin_note=?,reviewed_at=CURRENT_TIMESTAMP,reviewed_by=?,statement_no=? '
+                'WHERE id=? AND status=\'pending\'',
+                (decision, note or None, g.current_user['user_id'], statement_no, rid)
+            )
+            db.commit()
+            try:
+                create_notification(
+                    db, row['user_id'], 'payment',
+                    'Statement request approved' if decision == 'approved' else 'Statement request declined',
+                    ('Your official payment statement is ready to view and download.' if decision == 'approved'
+                     else 'Your statement request was declined. Admin note: ' + note),
+                    rid, app.config.get('USE_POSTGRES')
+                )
+            except Exception as notify_error:
+                app.logger.warning(f'statement request notification failed: {notify_error}')
+            return jsonify({'message': 'Request ' + decision + '.', 'status': decision, 'statement_no': statement_no})
+        except Exception as e:
+            app.logger.error(f'review_statement_request: {e}')
+            return jsonify({'error': 'Could not review this request.'}), 500
+
+    @app.route('/api/student/statement-requests/<rid>/document', methods=['GET'])
+    @token_required
+    def student_statement_document(rid):
+        if g.current_user.get('role') != 'student':
+            return jsonify({'error': 'Student access required'}), 403
+        try:
+            db = get_db()
+            ensure_transactions_table(db)
+            uid = g.current_user['user_id']
+            reqrow = db.execute(
+                'SELECT * FROM statement_requests WHERE id=? AND user_id=?', (rid, uid)
+            ).fetchone()
+            if not reqrow:
+                return jsonify({'error': 'Statement request not found.'}), 404
+            if reqrow['status'] != 'approved':
+                return jsonify({'error': 'This statement has not been approved.'}), 409
+            clauses = ["user_id=?", "type IN ('purchase','quiz_extra_attempt')"]
+            params = [uid]
+            if reqrow['start_date']:
+                clauses.append('created_at >= ?')
+                params.append(reqrow['start_date'] + ' 00:00:00')
+                clauses.append('created_at <= ?')
+                params.append(reqrow['end_date'] + ' 23:59:59')
+            rows = db.execute(
+                'SELECT id,receipt_id,type,course_id,course_title,amount,currency,status,provider,provider_ref,payment_method,created_at '
+                'FROM transactions WHERE ' + ' AND '.join(clauses) + ' ORDER BY created_at ASC',
+                tuple(params)
+            ).fetchall()
+            items = [dict(x) for x in rows]
+            successful = [x for x in items if str(x.get('status') or '').lower() == 'success']
+            totals = {}
+            for item in successful:
+                currency = item.get('currency') or 'GHS'
+                totals[currency] = round(totals.get(currency, 0) + float(item.get('amount') or 0), 2)
+            user = db.execute('SELECT name,email FROM users WHERE id=?', (uid,)).fetchone()
+            return jsonify({
+                'statement': {
+                    'statement_no': reqrow['statement_no'],
+                    'generated_at': reqrow['reviewed_at'],
+                    'start_date': reqrow['start_date'],
+                    'end_date': reqrow['end_date'],
+                    'student': dict(user) if user else {},
+                    'transactions': items,
+                    'totals_successful': totals,
+                    'pending_total_by_currency': {
+                        currency: round(sum(float(x.get('amount') or 0) for x in items
+                                             if str(x.get('status') or '').lower() == 'pending'
+                                             and (x.get('currency') or 'GHS') == currency), 2)
+                        for currency in {x.get('currency') or 'GHS' for x in items}
+                    }
+                }
+            })
+        except Exception as e:
+            app.logger.error(f'student_statement_document: {e}')
+            return jsonify({'error': 'Could not generate the official statement.'}), 500
+
     @app.route('/api/transactions/<tid>', methods=['DELETE'])
     @token_required
     def delete_transaction(tid):
