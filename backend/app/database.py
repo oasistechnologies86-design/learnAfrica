@@ -344,6 +344,20 @@ def ensure_transactions_table(db):
             # Business (which cannot use Paystack Transfers): the instructor taps
             # "Request payment", an admin marks it sent after paying from their own
             # account, and the earnings are marked paid.
+            db.execute("""CREATE TABLE IF NOT EXISTS statement_requests (
+                id TEXT PRIMARY KEY,
+                user_id TEXT NOT NULL,
+                start_date TEXT,
+                end_date TEXT,
+                status TEXT NOT NULL DEFAULT 'pending',
+                admin_note TEXT,
+                requested_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                reviewed_at TIMESTAMP,
+                reviewed_by TEXT,
+                statement_no TEXT
+            )""")
+            db.execute("CREATE INDEX IF NOT EXISTS idx_statement_requests_user ON statement_requests(user_id, requested_at)")
+            db.execute("CREATE INDEX IF NOT EXISTS idx_statement_requests_status ON statement_requests(status, requested_at)")
             db.execute("""CREATE TABLE IF NOT EXISTS payout_requests (
                 id TEXT PRIMARY KEY,
                 instructor_id TEXT NOT NULL,
