@@ -9585,8 +9585,8 @@ def create_app() -> Flask:
                 amount = round(float(data.get('amount') or 0), 2)
             except (TypeError, ValueError):
                 return jsonify({'error': 'Enter a valid statement request fee.'}), 400
-            if amount < 0 or amount > 10000:
-                return jsonify({'error': 'The fee must be between GHS 0 and GHS 10,000.'}), 400
+            if not (0 <= amount <= 10000):
+                return jsonify({'error': 'The fee must be a valid amount between GHS 0 and GHS 10,000.'}), 400
             if enabled and amount <= 0:
                 return jsonify({'error': 'Enter a fee greater than zero, or switch the fee off.'}), 400
             previous = _statement_request_fee_read(db)
