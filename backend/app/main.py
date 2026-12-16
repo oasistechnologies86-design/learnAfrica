@@ -8388,6 +8388,12 @@ def create_app() -> Flask:
             "SELECT COALESCE(SUM(amount), 0) as t FROM transactions"
             " WHERE type='instructor_registration' AND status='success' AND DATE(created_at) >= ?", (reporting_from,)
         ).fetchone()
+        statement_fee_row = db.execute(
+            "SELECT COALESCE(SUM(amount),0) AS total FROM transactions "
+            "WHERE type='statement_request_fee' AND status='success' AND DATE(created_at) >= ?",
+            (reporting_from,)
+        ).fetchone()
+        statement_service_fees_total = round(float(statement_fee_row['total'] or 0), 2) if statement_fee_row else 0.0
         # Instructor registration fees are reported as platform income separately.
         # The configurable Paystack fee calculation applies to course and extra-attempt
         # transactions only; provider-reported registration charges are not substituted.
@@ -8414,7 +8420,8 @@ def create_app() -> Flask:
             'paystack_fee_unverified_count': sum(int(row.get('paystack_fee_unverified_count') or 0) for row in result) + registration_fee_unverified,
             'registration_fee_unverified_count': registration_fee_unverified,
             'net_after_paystack_total': round(max(0.0, total_gross - course_fees_total), 2),
-            'platform_total': round(sum(float(row.get('platform_earnings') or 0) for row in result) + float(reg_row['t'] or 0), 2),
+            'platform_total': round(sum(float(row.get('platform_earnings') or 0) for row in result) + float(reg_row['t'] or 0) + statement_service_fees_total, 2),
+            'statement_service_fees_total': statement_service_fees_total,
             'instructors_total': round(total_instr, 2),
             # Instructor registration fees are 100% platform income and belong
             # to no instructor, so they are reported as their own figure rather
