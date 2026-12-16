@@ -98,7 +98,9 @@ export default function PaymentReturnPage() {
             <p className="text-sm text-muted-foreground mt-2">
               {result?.transaction_type === 'quiz_extra_attempt'
                 ? 'Your additional quiz attempt has been unlocked. You can return to your quiz now.'
-                : 'You are now enrolled. Enjoy your course!'}
+                : result?.transaction_type === 'statement_request_fee'
+                  ? 'Your LearnAfrica statement service fee has been received. Your statement request is now awaiting admin review.'
+                  : 'Your payment is confirmed and your course enrollment is ready. Enjoy your course!'}
             </p>
             {result && (
               <div className="mt-6 p-4 rounded-lg bg-muted/40 text-left text-sm space-y-1.5">
@@ -117,6 +119,8 @@ export default function PaymentReturnPage() {
                 <Button onClick={() => navigate(`/learn/course/${result.course_id}/quiz/${result.lesson_id}`)} className="flex-1">
                   Return to quiz
                 </Button>
+              ) : result?.transaction_type === 'statement_request_fee' ? (
+                <Button onClick={() => navigate('/receipts')} className="flex-1">Track statement request</Button>
               ) : (
                 <Button onClick={() => navigate('/dashboard')} className="flex-1">Go to dashboard</Button>
               )}
@@ -137,7 +141,7 @@ export default function PaymentReturnPage() {
             <div className="mt-6 flex flex-col sm:flex-row gap-2">
               <Button onClick={() => window.location.reload()} className="flex-1">Verify again</Button>
               <Button variant="outline" onClick={() => navigate('/receipts')} className="flex-1">Check receipts</Button>
-              <Button variant="outline" onClick={() => navigate('/courses')} className="flex-1">Back to courses</Button>
+              <Button variant="outline" onClick={() => navigate(result?.transaction_type === 'statement_request_fee' ? '/receipts' : '/courses')} className="flex-1">{result?.transaction_type === 'statement_request_fee' ? 'Back to statements' : 'Back to courses'}</Button>
             </div>
           </>
         )}
