@@ -246,37 +246,39 @@ export async function drawStatementPdf(tx) { // retained export name for existin
   const cur = tx?.currency || 'GHS';
   const money = (n) => formatMoney(n, cur);
 
-  // Left column: issuer / statement meta. Right column: payment meta + status.
-  // Each column is bounded to its own half of the page; the right column is
-  // right-aligned so nothing crosses the right margin (the previous code drew
-  // the right column at x=195 left-aligned, pushing it to ~225mm on a 210mm page).
+  // Lay out each column using the actual wrapped height of its values.
   const LEFT_X = 15;
-  const RIGHT_X = P.w - 15;                 // 195mm — the right margin
-  const COL_W = (P.w - 30 - 12) / 2;        // two columns with a 12mm gutter
-
-  labelValue(doc, 'Receipt Number', tx?.receipt_id || '—', LEFT_X, y, { maxWidth: COL_W });
-  if (tx?.buyer?.email) labelValue(doc, 'Student Account', tx.buyer.email, LEFT_X, y + 16, { valueStyle: 'normal', valueSize: 8.5, maxWidth: COL_W });
+  const RIGHT_X = P.w - 15;
+  const COL_W = (P.w - 30 - 12) / 2;
+  let leftBottom = labelValue(doc, 'Receipt Number', tx?.receipt_id || '—', LEFT_X, y, { maxWidth: COL_W }) + 7;
+  if (tx?.buyer?.email) {
+    leftBottom = labelValue(doc, 'Student Account', tx.buyer.email, LEFT_X, leftBottom, { valueStyle: 'normal', valueSize: 8.5, maxWidth: COL_W }) + 7;
+  }
   const payerPhone = tx?.buyer?.phone || tx?.buyer?.contact?.phone || tx?.buyer?.contact?.phone_number || tx?.buyer?.contact?.mobile || '';
-  if (payerPhone) labelValue(doc, 'Contact Number', payerPhone, LEFT_X, y + 32, { valueStyle: 'normal', valueSize: 8.5, maxWidth: COL_W });
+  if (payerPhone) {
+    leftBottom = labelValue(doc, 'Contact Number', payerPhone, LEFT_X, leftBottom, { valueStyle: 'normal', valueSize: 8.5, maxWidth: COL_W }) + 7;
+  }
 
   const dateStr = tx?.created_at ? new Date(tx.created_at).toLocaleString('en-GB') : '—';
-  labelValue(doc, 'Payment Date & Time', dateStr, RIGHT_X, y, { valueStyle: 'normal', valueSize: 8.5, align: 'right', maxWidth: COL_W });
+  let rightBottom = labelValue(doc, 'Payment Date & Time', dateStr, RIGHT_X, y, { valueStyle: 'normal', valueSize: 8.5, align: 'right', maxWidth: COL_W }) + 5;
+  const statusY = Math.max(y + 16, rightBottom);
   doc.setFont(SANS, 'bold');
   doc.setFontSize(7.5);
   doc.setTextColor(...BRAND.slateLite);
-  doc.text('STATUS', RIGHT_X, y + 16, { charSpace: 1.1, align: 'right' });
+  doc.text('STATUS', RIGHT_X, statusY, { charSpace: 1.1, align: 'right' });
   const sc = STATUS_COLOR[String(tx?.status || '').toLowerCase()] || BRAND.slate;
   doc.setFillColor(sc[0], sc[1], sc[2]);
   const statusTxt = String(tx?.status || 'unknown').toUpperCase();
   const sw = doc.getTextWidth(statusTxt) + 8;
-  doc.roundedRect(RIGHT_X - sw, y + 18, sw, 7, 1.5, 1.5, 'F');
+  doc.roundedRect(RIGHT_X - sw, statusY + 2, sw, 7, 1.5, 1.5, 'F');
   doc.setTextColor(...BRAND.white);
   doc.setFontSize(8);
-  doc.text(statusTxt, RIGHT_X - sw + 4, y + 22.8);
-  labelValue(doc, 'Reference', tx?.reference || tx?.provider_ref || '—', RIGHT_X, y + 32, { valueStyle: 'normal', valueSize: 8, align: 'right', maxWidth: COL_W });
-  labelValue(doc, 'Payment Method', formatPaymentMethod(tx?.payment_method), RIGHT_X, y + 48, { valueStyle: 'normal', valueSize: 8.5, align: 'right', maxWidth: COL_W });
+  doc.text(statusTxt, RIGHT_X - sw + 4, statusY + 6.8);
+  rightBottom = statusY + 12;
+  rightBottom = labelValue(doc, 'Reference', tx?.reference || tx?.provider_ref || '—', RIGHT_X, rightBottom, { valueStyle: 'normal', valueSize: 8, align: 'right', maxWidth: COL_W }) + 7;
+  rightBottom = labelValue(doc, 'Payment Method', formatPaymentMethod(tx?.payment_method), RIGHT_X, rightBottom, { valueStyle: 'normal', valueSize: 8.5, align: 'right', maxWidth: COL_W }) + 7;
 
-  y += 68;
+  y = Math.max(y + 68, leftBottom, rightBottom) + 5;
   doc.setDrawColor(...BRAND.line);
   doc.setLineWidth(0.3);
   doc.line(15, y, P.w - 15, y);
@@ -397,7 +399,7 @@ export async function drawOfficialStatementPdf(statement) {
   const margin = 15, right = P.w - margin;
   const rows = Array.isArray(statement?.transactions) ? statement.transactions : [];
   const student = statement?.student || {};
-  let page = 1, y = 0;
+  let y = 0;
   const header = () => {
     doc.setFillColor(...BRAND.deepGreen); doc.rect(0,0,P.w,42,'F');
     doc.setTextColor(...BRAND.white); doc.setFont(SANS,'bold'); doc.setFontSize(16);
@@ -418,7 +420,7 @@ export async function drawOfficialStatementPdf(statement) {
     y+=8;
   };
   header();
-  const newPage=()=>{doc.addPage();page++;header();doc.setFont(SANS,'normal');doc.setFontSize(8);doc.setTextColor(...BRAND.ink);};
+  const newPage=()=>{doc.addPage();header();doc.setFont(SANS,'normal');doc.setFontSize(8);doc.setTextColor(...BRAND.ink);};
   doc.setFont(SANS,'normal'); doc.setFontSize(8); doc.setTextColor(...BRAND.ink);
   for(const tx of rows){
     const desc=String(tx.course_title||tx.type||'Payment') + (tx.receipt_id || tx.provider_ref ? ` · ${tx.receipt_id || tx.provider_ref}` : '');
