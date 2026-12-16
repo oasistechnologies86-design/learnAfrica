@@ -5,6 +5,7 @@ on:
     branches:
       - feat/payment-recovery-verification
       - feat/student-receipts-statement-requests
+      - fix/receipt-pdf-margin-audit
   pull_request:
     branches:
       - main

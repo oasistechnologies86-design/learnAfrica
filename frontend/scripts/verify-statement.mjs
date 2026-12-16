@@ -3,8 +3,8 @@
  *
  *  A. PDF geometry. Bundles the REAL src/lib/pdf.js, spies on jsPDF's text
  *     calls while drawStatementPdf() runs with a worst-case transaction, and
- *     asserts every piece of text stays inside the A4 portrait margins
- *     (15mm .. 195mm on a 210mm page). The bug this guards against: the right
+ *     asserts every piece of text in individual receipts and official statements
+ *     stays inside a symmetric 18mm safe margin (18mm .. 192mm on A4). The bug this guards against: the right
  *     column used to be drawn at x=195 LEFT-aligned, so Payment Date, the
  *     STATUS pill, Reference and Payment Method ran off the paper (~225mm) and
  *     overlapped/cut off in both preview and download.
@@ -86,7 +86,7 @@ const TX = {
   `);
   const spyPath = path.join(work, 'jspdf-spy.mjs');
   writeFileSync(path.join(work, 'pdf-entry.js'), `
-    export { drawStatementPdf, A4_PORTRAIT } from '@/lib/pdf';
+    export { drawStatementPdf, drawOfficialStatementPdf, A4_PORTRAIT } from '@/lib/pdf';
     export { records } from '${spyPath.replace(/\\/g, '/')}';
   `);
   const outFile = path.join(work, 'pdf-bundle.mjs');
@@ -102,19 +102,57 @@ const TX = {
     },
   });
 
-  const { drawStatementPdf, A4_PORTRAIT, records } = await import(pathToFileURL(outFile).href);
+  const { drawStatementPdf, drawOfficialStatementPdf, A4_PORTRAIT, records } = await import(pathToFileURL(outFile).href);
   try {
     const doc = await drawStatementPdf(TX);
     const pw = A4_PORTRAIT.w;                 // 210
-    const LEFT = 15, RIGHT = pw - 15;         // 15 .. 195
+    const LEFT = 18, RIGHT = pw - 18;         // 18 .. 192
     const bad = records.filter((r) => r.end > RIGHT + 0.6 || r.start < LEFT - 0.6);
     check('statement PDF: text stays inside the page margins', records.length > 0 && bad.length === 0,
       bad.length ? bad.map((b) => `"${b.text.slice(0, 22)}" ${b.start.toFixed(1)}..${b.end.toFixed(1)}mm`).join('; ')
                  : `${records.length} text runs, all within ${LEFT}-${RIGHT}mm`);
     check('statement PDF: page is one A4 portrait page', doc.internal.getNumberOfPages() === 1, `${doc.internal.getNumberOfPages()} page`);
     const rightCol = records.filter((r) => r.align === 'right');
-    check('statement PDF: right column is right-aligned at the margin',
+    check('receipt PDF: right column is right-aligned at the safe margin',
       rightCol.length > 0 && rightCol.every((r) => Math.abs(r.end - RIGHT) < 0.6), `${rightCol.length} right-aligned runs`);
+
+    // The separate official statement uses the same safe page geometry. Include
+    // deliberately long identity and reference values plus enough rows to paginate.
+    records.length = 0;
+    const official = {
+      statement_no: 'LA-STATEMENT-2026-VERY-LONG-REFERENCE-0123456789-ABCDEFGHIJKLMN',
+      generated_at: '2026-12-16T08:00:00Z',
+      start_date: '2026-01-01',
+      end_date: '2026-03-31',
+      student: {
+        name: 'Kwabena Nkrumah-Agyeman Mensah with an extended legal display name for wrapping',
+        email: 'kwabena.nkrumah.agyeman.mensah@example-verylongdomain.example',
+      },
+      transactions: Array.from({ length: 65 }, (_, i) => ({
+        id: `tx-${i}`,
+        course_title: `Course ${i + 1} with a deliberately long course title and payment reference PSK-REF-2026-0123456789-ABCDEFGHIJKLMN`,
+        receipt_id: `LA-RCPT-2026-VERY-LONG-REFERENCE-${String(i).padStart(3, '0')}`,
+        status: i % 7 === 0 ? 'pending' : i % 11 === 0 ? 'refunded' : 'success',
+        amount: 12345.67,
+        currency: 'GHS',
+        created_at: '2026-10-05T14:04:45.000Z',
+      })),
+      totals_successful: { GHS: 360000 },
+      totals_by_status: { pending: { GHS: 12345.67 }, refunded: { GHS: 2345.67 } },
+    };
+    const officialDoc = await drawOfficialStatementPdf(official);
+    const officialBad = records.filter((r) => r.end > RIGHT + 0.6 || r.start < LEFT - 0.6);
+    check('official statement PDF: every text run stays inside the safe margins',
+      records.length > 0 && officialBad.length === 0,
+      officialBad.length ? officialBad.map((b) => `"${b.text.slice(0, 24)}" ${b.start.toFixed(1)}..${b.end.toFixed(1)}mm`).join('; ')
+        : `${records.length} text runs, all within ${LEFT}-${RIGHT}mm`);
+    const officialRight = records.filter((r) => r.align === 'right');
+    check('official statement PDF: right-aligned text stays on the safe right edge',
+      officialRight.length > 0 && officialRight.every((r) =>
+        Math.min(Math.abs(r.end - RIGHT), Math.abs(r.end - (RIGHT - 2))) < 0.6),
+      `${officialRight.length} right-aligned runs (content edge or 2mm inset)`);
+    check('official statement PDF: long histories paginate without clipping',
+      officialDoc.internal.getNumberOfPages() > 1, `${officialDoc.internal.getNumberOfPages()} pages`);
   } catch (e) {
     check('statement PDF: drawStatementPdf runs', false, e.message);
   }

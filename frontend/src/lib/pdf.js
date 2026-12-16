@@ -177,31 +177,38 @@ export async function drawCapturedDocument({
 
 // ── Payment statement (portrait, paginates if needed) ────────────────────────
 const P = A4_PORTRAIT;
+const PDF_SAFE_MARGIN_MM = 18;
+const PDF_RIGHT_EDGE = P.w - PDF_SAFE_MARGIN_MM;
+const PDF_CONTENT_WIDTH = P.w - PDF_SAFE_MARGIN_MM * 2;
 
 function statementHeader(doc, tx, pageNo) {
+  const payerName = String(tx?.buyer?.name || 'Name not available');
+  const payerLines = doc.splitTextToSize(payerName, PDF_CONTENT_WIDTH);
+  const headerHeight = Math.max(43, 31 + payerLines.length * 4.2);
   doc.setFillColor(...BRAND.deepGreen);
-  doc.rect(0, 0, P.w, 43, 'F');
+  doc.rect(0, 0, P.w, headerHeight, 'F');
   doc.setTextColor(...BRAND.white);
   doc.setFont(SANS, 'bold');
   doc.setFontSize(15);
-  doc.text('LearnAfrica', 15, 15);
+  doc.text('LearnAfrica', PDF_SAFE_MARGIN_MM, 15);
   doc.setFont(SANS, 'normal');
   doc.setFontSize(8.5);
   doc.setTextColor(...BRAND.goldSoft);
-  doc.text('PAYMENT RECEIPT', 15, 21, { charSpace: 1.6 });
+  doc.text('PAYMENT RECEIPT', PDF_SAFE_MARGIN_MM, 21, { charSpace: 1.6 });
   doc.setFontSize(7);
   doc.setTextColor(...BRAND.goldSoft);
-  doc.text('PREPARED FOR', 15, 29);
+  doc.text('PREPARED FOR', PDF_SAFE_MARGIN_MM, 29);
   doc.setFont(SANS, 'bold');
   doc.setFontSize(10);
   doc.setTextColor(...BRAND.white);
-  const payerName = String(tx?.buyer?.name || 'Name not available');
-  doc.text(doc.splitTextToSize(payerName, P.w - 30).slice(0, 2), 15, 36);
+  doc.setFontSize(payerLines.length > 1 ? 8.5 : 10);
+  doc.text(payerLines, PDF_SAFE_MARGIN_MM, 36, { lineHeightFactor: 1.0 });
   if (pageNo > 1) {
     doc.setFontSize(8);
     doc.setTextColor(...BRAND.goldSoft);
-    doc.text(`Page ${pageNo}`, P.w - 15, 21, { align: 'right' });
+    doc.text(`Page ${pageNo}`, PDF_RIGHT_EDGE, 21, { align: 'right' });
   }
+  return headerHeight;
 }
 
 function labelValue(doc, label, value, x, y, {
@@ -240,16 +247,14 @@ export async function drawStatementPdf(tx) { // retained export name for existin
   const { jsPDF } = await import('jspdf');
   const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
   let pageNo = 1;
-  statementHeader(doc, tx, pageNo);
-
-  let y = 50;
+  let y = statementHeader(doc, tx, pageNo) + 7;
   const cur = tx?.currency || 'GHS';
   const money = (n) => formatMoney(n, cur);
 
   // Lay out each column using the actual wrapped height of its values.
-  const LEFT_X = 15;
-  const RIGHT_X = P.w - 15;
-  const COL_W = (P.w - 30 - 12) / 2;
+  const LEFT_X = PDF_SAFE_MARGIN_MM;
+  const RIGHT_X = PDF_RIGHT_EDGE;
+  const COL_W = (PDF_CONTENT_WIDTH - 12) / 2;
   let leftBottom = labelValue(doc, 'Receipt Number', tx?.receipt_id || '—', LEFT_X, y, { maxWidth: COL_W }) + 7;
   if (tx?.buyer?.email) {
     leftBottom = labelValue(doc, 'Student Account', tx.buyer.email, LEFT_X, leftBottom, { valueStyle: 'normal', valueSize: 8.5, maxWidth: COL_W }) + 7;
@@ -282,24 +287,23 @@ export async function drawStatementPdf(tx) { // retained export name for existin
   if (y > P.h - 80) {
     doc.addPage();
     pageNo += 1;
-    statementHeader(doc, tx, pageNo);
-    y = 50;
+    y = statementHeader(doc, tx, pageNo) + 7;
   }
   doc.setDrawColor(...BRAND.line);
   doc.setLineWidth(0.3);
-  doc.line(15, y, P.w - 15, y);
+  doc.line(PDF_SAFE_MARGIN_MM, y, PDF_RIGHT_EDGE, y);
   y += 8;
 
   // Itemised courses table.
   doc.setFont(SANS, 'bold');
   doc.setFontSize(8);
   doc.setTextColor(...BRAND.slate);
-  doc.text('COURSE', 15, y, { charSpace: 1 });
-  doc.text('AMOUNT', P.w - 15, y, { align: 'right', charSpace: 1 });
+  doc.text('COURSE', PDF_SAFE_MARGIN_MM, y, { charSpace: 1 });
+  doc.text('AMOUNT', PDF_RIGHT_EDGE, y, { align: 'right', charSpace: 1 });
   y += 3;
   doc.setDrawColor(...BRAND.deepGreen);
   doc.setLineWidth(0.5);
-  doc.line(15, y, P.w - 15, y);
+  doc.line(PDF_SAFE_MARGIN_MM, y, PDF_RIGHT_EDGE, y);
   y += 7;
 
   const items = Array.isArray(tx?.line_items) && tx.line_items.length
@@ -311,16 +315,15 @@ export async function drawStatementPdf(tx) { // retained export name for existin
     if (y > P.h - 70) {
       doc.addPage();
       pageNo += 1;
-      statementHeader(doc, tx, pageNo);
-      y = 50;
+      y = statementHeader(doc, tx, pageNo) + 7;
     }
     doc.setFontSize(10);
     doc.setTextColor(...BRAND.ink);
     const itemTitle = String(it.title || 'Course') + (it.instructor_name ? ` · Instructor: ${it.instructor_name}` : '');
-    const titleLines = doc.splitTextToSize(itemTitle, P.w - 70);
-    doc.text(titleLines, 15, y);
+    const titleLines = doc.splitTextToSize(itemTitle, PDF_CONTENT_WIDTH - 42);
+    doc.text(titleLines, PDF_SAFE_MARGIN_MM, y);
     doc.setFont(SANS, 'bold');
-    doc.text(money(it.amount), P.w - 15, y, { align: 'right' });
+    doc.text(money(it.amount), PDF_RIGHT_EDGE, y, { align: 'right' });
     y += titleLines.length * 5.5 + 4;
   }
 
@@ -329,23 +332,24 @@ export async function drawStatementPdf(tx) { // retained export name for existin
   if (y > P.h - 62) {
     doc.addPage();
     pageNo += 1;
-    statementHeader(doc, tx, pageNo);
-    y = 50;
+    y = statementHeader(doc, tx, pageNo) + 7;
   }
 
   // Totals.
   y += 2;
   doc.setDrawColor(...BRAND.line);
   doc.setLineWidth(0.3);
-  doc.line(15, y, P.w - 15, y);
+  doc.line(PDF_SAFE_MARGIN_MM, y, PDF_RIGHT_EDGE, y);
   y += 7;
   const totalsRow = (label, value, { bold = false, color = BRAND.ink } = {}) => {
     doc.setFont(SANS, bold ? 'bold' : 'normal');
     doc.setFontSize(bold ? 11 : 9.5);
     doc.setTextColor(...color);
-    doc.text(label, P.w - 90, y);
-    doc.text(value, P.w - 15, y, { align: 'right' });
-    y += bold ? 8 : 6;
+    const labelLines = doc.splitTextToSize(String(label), 58);
+    const valueLines = doc.splitTextToSize(String(value), 28);
+    doc.text(labelLines, PDF_RIGHT_EDGE - 90, y, { lineHeightFactor: 1.0 });
+    doc.text(valueLines, PDF_RIGHT_EDGE, y, { align: 'right', lineHeightFactor: 1.0 });
+    y += Math.max(labelLines.length, valueLines.length) * (bold ? 4.8 : 4.2) + (bold ? 3 : 2);
   };
 
   const original = Number(tx?.original_amount ?? tx?.amount ?? 0);
@@ -356,7 +360,7 @@ export async function drawStatementPdf(tx) { // retained export name for existin
     totalsRow(`Discount${suffix}`, `- ${money(discount)}`, { color: [16, 122, 87] });
   }
   doc.setDrawColor(...BRAND.line);
-  doc.line(P.w - 90, y - 3, P.w - 15, y - 3);
+  doc.line(PDF_RIGHT_EDGE - 90, y - 3, PDF_RIGHT_EDGE, y - 3);
   const receiptStatus = String(tx?.status || '').toLowerCase();
   const totalLabel = receiptStatus === 'success' ? 'Total Paid' : receiptStatus === 'refunded' ? 'Refunded Amount' : 'Transaction Amount';
   totalsRow(totalLabel, money(tx?.amount), { bold: true, color: BRAND.deepGreen });
@@ -380,21 +384,22 @@ export async function drawStatementPdf(tx) { // retained export name for existin
   if (y + msgBoxHeight > P.h - 22) {
     doc.addPage();
     pageNo += 1;
-    statementHeader(doc, tx, pageNo);
-    y = 50;
+    y = statementHeader(doc, tx, pageNo) + 7;
   }
-  doc.roundedRect(15, y, P.w - 30, msgBoxHeight, 2, 2, 'FD');
+  doc.roundedRect(PDF_SAFE_MARGIN_MM, y, PDF_CONTENT_WIDTH, msgBoxHeight, 2, 2, 'FD');
   doc.setFont(SANS, 'italic');
   doc.setFontSize(9);
   doc.setTextColor(...BRAND.slate);
-  doc.text(msgLines, 19, y + 7, { lineHeightFactor: 1.15 });
+  doc.text(msgLines, PDF_SAFE_MARGIN_MM + 4, y + 7, { lineHeightFactor: 1.15 });
 
   // Footer.
   doc.setFont(SANS, 'normal');
   doc.setFontSize(7);
   doc.setTextColor(...BRAND.slateLite);
-  doc.text('This is a computer-generated payment receipt from LearnAfrica.', 15, P.h - 12);
-  doc.text(tx?.receipt_id ? `Receipt ${tx.receipt_id}` : '', P.w - 15, P.h - 12, { align: 'right' });
+  doc.text('This is a computer-generated payment receipt from LearnAfrica.', PDF_SAFE_MARGIN_MM, P.h - 12);
+  const receiptFooter = tx?.receipt_id ? `Receipt ${tx.receipt_id}` : '';
+  const receiptFooterLines = doc.splitTextToSize(receiptFooter, 65);
+  doc.text(receiptFooterLines, PDF_RIGHT_EDGE, P.h - 12, { align: 'right', lineHeightFactor: 1.0 });
 
   return doc;
 }
@@ -404,70 +409,151 @@ export async function drawStatementPdf(tx) { // retained export name for existin
 export async function drawOfficialStatementPdf(statement) {
   const { jsPDF } = await import('jspdf');
   const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
-  const margin = 15, right = P.w - margin;
+  const margin = PDF_SAFE_MARGIN_MM;
+  const right = PDF_RIGHT_EDGE;
+  const contentWidth = PDF_CONTENT_WIDTH;
   const rows = Array.isArray(statement?.transactions) ? statement.transactions : [];
   const student = statement?.student || {};
   let y = 0;
-  const header = () => {
-    doc.setFillColor(...BRAND.deepGreen); doc.rect(0,0,P.w,42,'F');
-    doc.setTextColor(...BRAND.white); doc.setFont(SANS,'bold'); doc.setFontSize(16);
-    doc.text('LearnAfrica',margin,15);
-    doc.setFont(SANS,'normal'); doc.setFontSize(8); doc.setTextColor(...BRAND.goldSoft);
-    doc.text('OFFICIAL PAYMENT STATEMENT',margin,22,{charSpace:1.2});
-    doc.setFont(SANS,'bold'); doc.setFontSize(9); doc.setTextColor(...BRAND.white);
-    doc.text(String(student.name||'Student'),margin,31);
-    doc.setFont(SANS,'normal'); doc.setFontSize(7); doc.text(String(student.email||''),margin,36);
-    doc.setTextColor(...BRAND.slate); doc.setFontSize(7);
-    doc.text(`Statement: ${statement.statement_no||'—'}`,margin,49);
-    doc.text(`Generated: ${statement.generated_at ? new Date(statement.generated_at).toLocaleDateString('en-GB') : '—'}`,right,49,{align:'right'});
-    doc.text(`Period: ${statement.start_date&&statement.end_date ? statement.start_date+' to '+statement.end_date : 'All time'}`,margin,55);
-    y=65;
-    doc.setFillColor(240,245,242); doc.rect(margin,y-5,P.w-2*margin,9,'F');
-    doc.setFont(SANS,'bold'); doc.setFontSize(7); doc.setTextColor(...BRAND.slate);
-    doc.text('DATE',margin+2,y); doc.text('DESCRIPTION',42,y); doc.text('STATUS',right-35,y); doc.text('AMOUNT',right-2,y,{align:'right'});
-    y+=8;
+
+  const drawHeader = () => {
+    const nameLines = doc.splitTextToSize(String(student.name || 'Student'), contentWidth);
+    const emailLines = doc.splitTextToSize(String(student.email || ''), contentWidth);
+    const headerHeight = Math.max(54, 26 + nameLines.length * 4 + emailLines.length * 3.5 + 8);
+    doc.setFillColor(...BRAND.deepGreen);
+    doc.rect(0, 0, P.w, headerHeight, 'F');
+    doc.setTextColor(...BRAND.white);
+    doc.setFont(SANS, 'bold');
+    doc.setFontSize(16);
+    doc.text('LearnAfrica', margin, 15);
+    doc.setFont(SANS, 'normal');
+    doc.setFontSize(8);
+    doc.setTextColor(...BRAND.goldSoft);
+    doc.text('OFFICIAL PAYMENT STATEMENT', margin, 22, { charSpace: 1.2 });
+    doc.setFont(SANS, 'bold');
+    doc.setFontSize(8.5);
+    doc.setTextColor(...BRAND.white);
+    doc.text(nameLines, margin, 31, { lineHeightFactor: 1.0 });
+    doc.setFont(SANS, 'normal');
+    doc.setFontSize(7);
+    const emailY = 31 + nameLines.length * 4 + 1;
+    doc.text(emailLines, margin, emailY, { lineHeightFactor: 1.0 });
+
+    const metaY = headerHeight + 7;
+    doc.setTextColor(...BRAND.slate);
+    doc.setFontSize(7);
+    const statementLines = doc.splitTextToSize(`Statement: ${String(statement?.statement_no || '—')}`, contentWidth * 0.52);
+    const generatedLines = doc.splitTextToSize(
+      `Generated: ${statement?.generated_at ? new Date(statement.generated_at).toLocaleDateString('en-GB') : '—'}`,
+      contentWidth * 0.42
+    );
+    doc.text(statementLines, margin, metaY, { lineHeightFactor: 1.0 });
+    doc.text(generatedLines, right, metaY, { align: 'right', lineHeightFactor: 1.0 });
+    const periodLines = doc.splitTextToSize(
+      `Period: ${statement?.start_date && statement?.end_date ? statement.start_date + ' to ' + statement.end_date : 'All time'}`,
+      contentWidth
+    );
+    const periodY = metaY + Math.max(statementLines.length, generatedLines.length) * 3.5 + 3;
+    doc.text(periodLines, margin, periodY, { lineHeightFactor: 1.0 });
+
+    const tableY = periodY + periodLines.length * 3.5 + 5;
+    const dateX = margin + 2;
+    const descX = margin + 30;
+    const statusX = right - 49;
+    const amountX = right - 2;
+    const descWidth = statusX - descX - 5;
+    const statusWidth = 22;
+    doc.setFillColor(240, 245, 242);
+    doc.rect(margin, tableY - 5, contentWidth, 9, 'F');
+    doc.setFont(SANS, 'bold');
+    doc.setFontSize(7);
+    doc.setTextColor(...BRAND.slate);
+    doc.text('DATE', dateX, tableY);
+    doc.text('DESCRIPTION', descX, tableY);
+    doc.text('STATUS', statusX, tableY);
+    doc.text('AMOUNT', amountX, tableY, { align: 'right' });
+    y = tableY + 8;
+    return { dateX, descX, descWidth, statusX, statusWidth, amountX };
   };
-  header();
-  const newPage=()=>{doc.addPage();header();doc.setFont(SANS,'normal');doc.setFontSize(8);doc.setTextColor(...BRAND.ink);};
-  doc.setFont(SANS,'normal'); doc.setFontSize(8); doc.setTextColor(...BRAND.ink);
-  for(const tx of rows){
-    const desc=String(tx.course_title||tx.type||'Payment') + (tx.receipt_id || tx.provider_ref ? ` · ${tx.receipt_id || tx.provider_ref}` : '');
-    const lines=doc.splitTextToSize(desc,75);
-    const h=Math.max(9,lines.length*4.2+4);
-    if(y+h>P.h-25)newPage();
-    doc.setDrawColor(...BRAND.line); doc.line(margin,y+h-1,right,y+h-1);
-    doc.text(tx.created_at?new Date(tx.created_at).toLocaleDateString('en-GB'):'—',margin+2,y+3);
-    doc.text(lines,42,y+3,{lineHeightFactor:1.1});
-    doc.text(String(tx.status||'unknown').toUpperCase(),right-35,y+3);
-    doc.text(formatMoney(tx.amount,tx.currency||'GHS'),right-2,y+3,{align:'right'});
-    y+=h;
+
+  let columns = drawHeader();
+  const drawNewPage = () => {
+    doc.addPage();
+    columns = drawHeader();
+    doc.setFont(SANS, 'normal');
+    doc.setFontSize(8);
+    doc.setTextColor(...BRAND.ink);
+  };
+
+  doc.setFont(SANS, 'normal');
+  doc.setFontSize(8);
+  doc.setTextColor(...BRAND.ink);
+  for (const tx of rows) {
+    const desc = String(tx?.course_title || tx?.type || 'Payment')
+      + (tx?.receipt_id || tx?.provider_ref ? ` · ${tx.receipt_id || tx.provider_ref}` : '');
+    const lines = doc.splitTextToSize(desc, columns.descWidth);
+    const statusLines = doc.splitTextToSize(String(tx?.status || 'unknown').toUpperCase(), columns.statusWidth);
+    const lineCount = Math.max(lines.length, statusLines.length);
+    const rowHeight = Math.max(9, lineCount * 4.2 + 4);
+    if (y + rowHeight > P.h - 22) drawNewPage();
+    doc.setDrawColor(...BRAND.line);
+    doc.line(margin, y + rowHeight - 1, right, y + rowHeight - 1);
+    doc.text(tx?.created_at ? new Date(tx.created_at).toLocaleDateString('en-GB') : '—', columns.dateX, y + 3);
+    doc.text(lines, columns.descX, y + 3, { lineHeightFactor: 1.1 });
+    doc.text(statusLines, columns.statusX, y + 3, { lineHeightFactor: 1.1 });
+    doc.text(formatMoney(tx?.amount, tx?.currency || 'GHS'), columns.amountX, y + 3, { align: 'right' });
+    y += rowHeight;
   }
-  const totals=statement.totals_successful||{};
-  const otherStatuses=statement.totals_by_status||{};
-  const summaryRows = Object.keys(totals).length
-    + ['pending','failed','refunded'].reduce((count,status)=>count+Object.keys(otherStatuses[status]||{}).length,0);
-  const summaryHeight = 20 + summaryRows * 6 + 12;
-  if(y + summaryHeight > P.h - 14)newPage();
-  y+=5; doc.setDrawColor(...BRAND.deepGreen); doc.line(margin,y,right,y); y+=8;
-  doc.setFont(SANS,'bold'); doc.setFontSize(10); doc.setTextColor(...BRAND.deepGreen);
-  doc.text('PAYMENT TOTALS BY STATUS',margin,y); y+=7;
-  for(const [currency,amount] of Object.entries(totals)){
-    doc.setFont(SANS,'bold');doc.setFontSize(9);doc.setTextColor(...BRAND.ink);
-    doc.text(currency+' successful payments',margin,y);
-    doc.text(formatMoney(amount,currency),right,y,{align:'right'});y+=6;
+
+  const summaryRows = [];
+  for (const [currency, amount] of Object.entries(statement?.totals_successful || {})) {
+    summaryRows.push({ label: `${currency} successful payments`, value: formatMoney(amount, currency), bold: true });
   }
-  for(const status of ['pending','failed','refunded']){
-    for(const [currency,amount] of Object.entries(otherStatuses[status]||{})){
-      doc.setFont(SANS,'normal');doc.setFontSize(8);doc.setTextColor(...BRAND.slate);
-      doc.text(currency+' '+status+' total',margin,y);
-      doc.text(formatMoney(amount,currency),right,y,{align:'right'});y+=5.5;
+  for (const status of ['pending', 'failed', 'refunded']) {
+    for (const [currency, amount] of Object.entries(statement?.totals_by_status?.[status] || {})) {
+      summaryRows.push({ label: `${currency} ${status} total`, value: formatMoney(amount, currency), bold: false });
     }
   }
-  doc.setFont(SANS,'normal');doc.setFontSize(7);doc.setTextColor(...BRAND.slate);
-  doc.text('Pending, failed and refunded transactions are itemised separately and are not included in successful-payment totals.',margin,P.h-14);
-  for(let i=1;i<=doc.internal.getNumberOfPages();i++){doc.setPage(i);doc.setFont(SANS,'normal');doc.setFontSize(7);doc.setTextColor(...BRAND.slateLite);doc.text(`LearnAfrica · Official statement · Page ${i} of ${doc.internal.getNumberOfPages()}`,right,P.h-7,{align:'right'});}
+  if (y + 15 > P.h - 22) drawNewPage();
+  y += 5;
+  doc.setDrawColor(...BRAND.deepGreen);
+  doc.line(margin, y, right, y);
+  y += 8;
+  doc.setFont(SANS, 'bold');
+  doc.setFontSize(10);
+  doc.setTextColor(...BRAND.deepGreen);
+  doc.text('PAYMENT TOTALS BY STATUS', margin, y);
+  y += 7;
+  for (const item of summaryRows) {
+    const labelLines = doc.splitTextToSize(item.label, contentWidth * 0.62);
+    const valueLines = doc.splitTextToSize(item.value, contentWidth * 0.32);
+    const rowHeight = Math.max(labelLines.length, valueLines.length) * 3.8 + 2;
+    if (y + rowHeight > P.h - 22) drawNewPage();
+    doc.setFont(SANS, item.bold ? 'bold' : 'normal');
+    doc.setFontSize(item.bold ? 9 : 8);
+    doc.setTextColor(...BRAND.ink);
+    doc.text(labelLines, margin, y, { lineHeightFactor: 1.0 });
+    doc.text(valueLines, right, y, { align: 'right', lineHeightFactor: 1.0 });
+    y += rowHeight;
+  }
+
+  for (let i = 1; i <= doc.internal.getNumberOfPages(); i++) {
+    doc.setPage(i);
+    doc.setFont(SANS, 'normal');
+    doc.setFontSize(6.5);
+    doc.setTextColor(...BRAND.slateLite);
+    const noteLines = doc.splitTextToSize(
+      'Pending, failed and refunded transactions are itemised separately and are not included in successful-payment totals.',
+      contentWidth * 0.72
+    );
+    doc.text(noteLines, margin, P.h - 14 - (noteLines.length - 1) * 3, { lineHeightFactor: 1.0 });
+    doc.setFontSize(7);
+    doc.text(`LearnAfrica · Official statement · Page ${i} of ${doc.internal.getNumberOfPages()}`,
+      right, P.h - 7, { align: 'right' });
+  }
   return doc;
 }
+
 
 // ── Output helpers (browser) ─────────────────────────────────────────────────
 export function downloadPdf(doc, filename) {
