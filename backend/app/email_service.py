@@ -26,6 +26,7 @@ import logging
 from datetime import datetime, date
 from email.mime.text import MIMEText
 from email.mime.multipart import MIMEMultipart
+from email.mime.application import MIMEApplication
 
 import requests
 
@@ -414,7 +415,7 @@ def verify_gmail_account(account):
         return None, f'Gmail profile request failed: {ex}'
 
 
-def send_via_gmail(account, to_email, to_name, subject, html_body, text_body):
+def send_via_gmail(account, to_email, to_name, subject, html_body, text_body, attachments=None):
     """Send one email through the official Gmail API. Returns (ok, error)."""
     token, err = gmail_access_token(account)
     if err:
@@ -424,13 +425,23 @@ def send_via_gmail(account, to_email, to_name, subject, html_body, text_body):
     if not sender:
         return False, 'Gmail sender address not set'
 
-    msg = MIMEMultipart('alternative')
+    msg = MIMEMultipart('mixed')
     msg['To'] = f'{to_name} <{to_email}>' if to_name else to_email
     msg['From'] = f'{sender_name} <{sender}>'
     msg['Subject'] = subject
-    msg.attach(MIMEText(text_body or '', 'plain'))
+    alternative = MIMEMultipart('alternative')
+    alternative.attach(MIMEText(text_body or '', 'plain'))
     if html_body:
-        msg.attach(MIMEText(html_body, 'html'))
+        alternative.attach(MIMEText(html_body, 'html'))
+    msg.attach(alternative)
+    for item in (attachments or []):
+        filename = str(item.get('filename') or 'attachment.pdf')[:120]
+        payload = item.get('content') or b''
+        if isinstance(payload, str): payload = base64.b64decode(payload)
+        if len(payload) > 8 * 1024 * 1024: return False, 'Email attachment exceeds the 8 MB limit'
+        part = MIMEApplication(payload, _subtype='pdf')
+        part.add_header('Content-Disposition', 'attachment', filename=filename)
+        msg.attach(part)
     raw = base64.urlsafe_b64encode(msg.as_bytes()).decode('ascii')
 
     try:
@@ -447,7 +458,7 @@ def send_via_gmail(account, to_email, to_name, subject, html_body, text_body):
         return False, f'Gmail send exception: {ex}'
 
 
-def send_via_sendpulse(sp, to_email, to_name, subject, html_body, text_body):
+def send_via_sendpulse(sp, to_email, to_name, subject, html_body, text_body, attachments=None):
     """Send one email via SendPulse's REST API. Returns (ok, error)."""
     client_id = (sp.get('client_id') or '').strip()
     client_secret = (sp.get('client_secret') or '').strip()
@@ -467,12 +478,20 @@ def send_via_sendpulse(sp, to_email, to_name, subject, html_body, text_body):
         if not token:
             return False, 'SendPulse returned no access_token'
         html_b64 = base64.b64encode((html_body or '').encode('utf-8')).decode('ascii')
+        binary_attachments = {}
+        for item in (attachments or []):
+            filename = str(item.get('filename') or 'attachment.pdf')[:120]
+            content = item.get('content') or b''
+            if isinstance(content, str): content = base64.b64decode(content)
+            if len(content) > 8 * 1024 * 1024: return False, 'Email attachment exceeds the 8 MB limit'
+            binary_attachments[filename] = base64.b64encode(content).decode('ascii')
         payload = {'email': {
             'subject': subject,
             'html': html_b64,
             'text': text_body or '',
             'from': {'name': sender_name, 'email': sender_email},
             'to': [{'name': to_name or to_email, 'email': to_email}],
+            **({'attachments_binary': binary_attachments} if binary_attachments else {}),
         }}
         s = requests.post('https://api.sendpulse.com/smtp/emails', json=payload,
                           headers={'Authorization': f'Bearer {token}'}, timeout=20)
@@ -515,16 +534,16 @@ def _retryable(err):
     return any(m in low for m in _RETRYABLE_MARKERS)
 
 
-def _dispatch(cfg, provider, to_email, to_name, subject, html_body, text_body):
+def _dispatch(cfg, provider, to_email, to_name, subject, html_body, text_body, attachments=None):
     if provider == 'sendpulse':
         acct = cfg['sendpulse']
         if not acct.get('connected') and not (acct.get('client_id') and acct.get('client_secret') and acct.get('sender_email')):
             return False, 'SendPulse is not configured'
-        return send_via_sendpulse(acct, to_email, to_name, subject, html_body, text_body)
+        return send_via_sendpulse(acct, to_email, to_name, subject, html_body, text_body, attachments)
     acct = cfg.get(provider) or {}
     if not acct.get('connected'):
         return False, f'{provider} is not connected'
-    return send_via_gmail(acct, to_email, to_name, subject, html_body, text_body)
+    return send_via_gmail(acct, to_email, to_name, subject, html_body, text_body, attachments)
 
 
 def _failover_order(cfg, chosen):
@@ -844,7 +863,7 @@ def _configured_for_activation(cfg, slot):
 
 
 def send_email(db, to_email, to_name, subject, html_body, text_body,
-               provider=None, use_postgres=False):
+               provider=None, use_postgres=False, attachments=None):
     """Send a transactional email, with automatic failover.
 
     Order: primary Gmail -> secondary Gmail -> SendPulse. If the admin changed
@@ -870,7 +889,7 @@ def send_email(db, to_email, to_name, subject, html_body, text_body,
         if provider is None and not _configured(cfg, slot):
             skipped.append(slot)
             continue
-        ok, err = _dispatch(cfg, slot, to_email, to_name, subject, html_body, text_body)
+        ok, err = _dispatch(cfg, slot, to_email, to_name, subject, html_body, text_body, attachments)
         if ok:
             # Count only confirmed deliveries; a failed attempt never counts.
             record_success(db, slot, use_postgres)
