@@ -442,6 +442,15 @@ export async function drawOfficialStatementPdf(statement) {
     doc.text(currency+' successful payments',margin,y);
     doc.text(formatMoney(amount,currency),right,y,{align:'right'});y+=6;
   }
+  const otherStatuses=statement.totals_by_status||{};
+  for(const status of ['pending','failed','refunded']){
+    for(const [currency,amount] of Object.entries(otherStatuses[status]||{})){
+      if(y>P.h-22)newPage();
+      doc.setFont(SANS,'normal');doc.setFontSize(8);doc.setTextColor(...BRAND.slate);
+      doc.text(currency+' '+status+' total',margin,y);
+      doc.text(formatMoney(amount,currency),right,y,{align:'right'});y+=5.5;
+    }
+  }
   if(y>P.h-20)newPage();
   doc.setFont(SANS,'normal');doc.setFontSize(7);doc.setTextColor(...BRAND.slate);
   doc.text('Pending, failed and refunded transactions are itemised separately and are not included in successful-payment totals.',margin,P.h-14);
