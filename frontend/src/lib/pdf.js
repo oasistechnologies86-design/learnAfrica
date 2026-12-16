@@ -567,7 +567,7 @@ export function printPdf(doc) {
   // incorrectly and clip/shift otherwise correctly positioned A4 content.
   const blob = doc.output('blob');
   const url = URL.createObjectURL(blob);
-  const printWindow = window.open(url, '_blank', 'noopener,noreferrer');
+  const printWindow = window.open(url, '_blank');
 
   if (printWindow) {
     const revoke = () => {
