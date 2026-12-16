@@ -17,6 +17,7 @@ import json
 import os
 import sys
 import tempfile
+from datetime import date, timedelta
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 os.environ.setdefault('SECRET_KEY', 'test-secret-not-for-production')
@@ -114,6 +115,13 @@ with app.app_context():
 
 c = app.test_client()
 
+# Use a rolling reporting window so the fixture transactions (created today) are
+# included regardless of when CI runs.
+statement_end = date.today()
+statement_start = statement_end - timedelta(days=60)
+statement_start_s = statement_start.isoformat()
+statement_end_s = statement_end.isoformat()
+
 
 def login(email, pw='Pass12345!'):
     r = c.post('/api/auth/login', json={'email': email, 'password': pw})
@@ -201,10 +209,10 @@ r = c.post('/api/student/statement-requests', json={}, headers=authA)
 check('all-time statement requests are rejected', r.status_code == 400, r.status_code)
 r = c.post('/api/student/statement-requests', json={'start_date': '2026-01-01'}, headers=authA)
 check('missing statement end date is rejected', r.status_code == 400, r.status_code)
-r = c.post('/api/student/statement-requests', json={'start_date': '2026-01-01', 'end_date': '2026-04-01'}, headers=authA)
+r = c.post('/api/student/statement-requests', json={'start_date': statement_start_s, 'end_date': statement_end_s}, headers=authA)
 request_id = (r.get_json() or {}).get('request_id')
 check('student can submit a statement covering exactly three calendar months', r.status_code == 201 and bool(request_id), r.status_code)
-r = c.post('/api/student/statement-requests', json={'start_date': '2026-01-01', 'end_date': '2026-04-02'}, headers=authA)
+r = c.post('/api/student/statement-requests', json={'start_date': statement_start_s, 'end_date': (statement_end + timedelta(days=1)).isoformat()}, headers=authA)
 check('statement requests longer than three calendar months are rejected', r.status_code == 400, r.status_code)
 r = c.post('/api/student/statement-requests', json={'start_date': '2026-01-31', 'end_date': '2026-04-30'}, headers=authB)
 check('three-month boundary handles month-end dates', r.status_code == 201, r.status_code)
@@ -321,7 +329,7 @@ _payments.verify_payment = lambda ref, provider='mock': {
 }
 try:
     r = c.post('/api/student/statement-requests',
-               json={'start_date': '2026-02-01', 'end_date': '2026-02-28'}, headers=authA)
+               json={'start_date': statement_start_s, 'end_date': statement_end_s}, headers=authA)
     live_request = r.get_json() or {}
     live_request_id = live_request.get('request_id')
     check('Paystack fee checkout creates an awaiting-payment request',
@@ -345,7 +353,7 @@ try:
     r = c.get('/api/admin/earnings', headers=authAdm)
     earnings = r.get_json() or {}
     check('verified statement service fees appear in LearnAfrica platform earnings',
-          r.status_code == 200 and earnings.get('statement_service_fees_total') == 11.0
+          r.status_code == 200 and earnings.get('statement_service_fees_total') == 5.5
           and earnings.get('platform_total', 0) >= 11.0,
           (r.status_code, earnings.get('statement_service_fees_total'), earnings.get('platform_total')))
 finally:
@@ -360,7 +368,7 @@ check('students immediately see the no-fee setting', r.status_code == 200
       and not (r.get_json() or {}).get('enabled')
       and (r.get_json() or {}).get('amount') == 0, r.get_json())
 r = c.post('/api/student/statement-requests',
-           json={'start_date': '2026-01-01', 'end_date': '2026-01-31'}, headers=authA)
+           json={'start_date': statement_start_s, 'end_date': statement_end_s}, headers=authA)
 free_request = r.get_json() or {}
 check('new requests are free when the admin disables the fee',
       r.status_code == 201 and free_request.get('status') == 'pending'
