@@ -1,0 +1,45 @@
+import { useEffect, useMemo, useState } from 'react';
+import { CheckCircle2, Clock3, FileText, Loader2, RefreshCw, Search, XCircle } from 'lucide-react';
+import { Card } from '@/components/common/Card';
+import { Button } from '@/components/common/Button';
+import { Input } from '@/components/common/Input';
+import { API_BASE } from '@/lib/api';
+import { useToast } from '@/components/common/Toast';
+
+const api = async (path, options={}) => {
+  const token=sessionStorage.getItem('auth_token');
+  const r=await fetch(`${API_BASE}${path}`,{...options,headers:{'Content-Type':'application/json',...(token?{Authorization:`Bearer ${token}`}:{}),...(options.headers||{})}});
+  const d=await r.json().catch(()=>({}));
+  if(!r.ok) throw new Error(d.error||'Request failed.');
+  return d;
+};
+export default function AdminStatementRequestsTab(){
+  const {showToast}=useToast();
+  const [rows,setRows]=useState([]);
+  const [loading,setLoading]=useState(true);
+  const [search,setSearch]=useState('');
+  const [filter,setFilter]=useState('pending');
+  const [notes,setNotes]=useState({});
+  const [busy,setBusy]=useState('');
+  const [error,setError]=useState('');
+  const load=async()=>{setLoading(true);setError('');try{const d=await api('/api/admin/statement-requests');setRows(d.requests||[]);}catch(e){setError(e.message);}finally{setLoading(false);}};
+  useEffect(()=>{load();},[]);
+  const visible=useMemo(()=>rows.filter(r=>(filter==='all'||r.status===filter)&&[r.student_name,r.student_email,r.id,r.statement_no].some(v=>String(v||'').toLowerCase().includes(search.toLowerCase()))),[rows,filter,search]);
+  const review=async(row,status)=>{const note=(notes[row.id]||'').trim();if(status==='rejected'&&!note){showToast({type:'error',message:'Add a reason before rejecting this request.'});return;}setBusy(row.id);try{await api(`/api/admin/statement-requests/${encodeURIComponent(row.id)}/review`,{method:'POST',body:JSON.stringify({status,admin_note:note})});showToast({type:'success',message:`Statement request ${status}.`});await load();}catch(e){showToast({type:'error',message:e.message});}finally{setBusy('');}};
+  return <div className="space-y-4">
+    <div><h2 className="text-lg font-bold flex items-center gap-2"><FileText className="h-5 w-5 text-primary"/> Statement Requests</h2><p className="text-sm text-muted-foreground mt-1">Review requests for official student payment statements. Approval uses recorded transactions and does not change payment or enrollment records.</p></div>
+    <div className="flex flex-col sm:flex-row gap-2">
+      <div className="relative flex-1"><Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground"/><Input className="pl-9" placeholder="Search student, email or request ID" value={search} onChange={e=>setSearch(e.target.value)}/></div>
+      <select aria-label="Filter statement requests" className="h-10 rounded-md border border-border bg-background px-3 text-sm" value={filter} onChange={e=>setFilter(e.target.value)}><option value="pending">Pending</option><option value="approved">Approved</option><option value="rejected">Rejected</option><option value="all">All requests</option></select>
+      <Button variant="outline" onClick={load} disabled={loading}><RefreshCw className={`h-4 w-4 mr-1 ${loading?'animate-spin':''}`}/>Refresh</Button>
+    </div>
+    {error&&<p role="alert" className="text-sm text-destructive">{error}</p>}
+    {loading?<div className="py-10 text-center text-sm text-muted-foreground"><Loader2 className="inline h-4 w-4 animate-spin mr-2"/>Loading requests…</div>:visible.length===0?<Card className="p-8 text-center text-sm text-muted-foreground">No matching statement requests.</Card>:
+      <div className="space-y-3">{visible.map(row=><Card key={row.id} className="p-4 sm:p-5 space-y-3">
+        <div className="flex flex-wrap justify-between gap-2"><div className="min-w-0"><p className="font-semibold break-words">{row.student_name||'Student account'}</p><p className="text-xs text-muted-foreground break-all">{row.student_email||row.user_id}</p></div><span className="text-xs rounded-full px-2.5 py-1 bg-muted font-semibold">{row.status}</span></div>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs"><p><span className="text-muted-foreground">Period:</span> {row.start_date&&row.end_date?`${row.start_date} to ${row.end_date}`:'All-time'}</p><p><span className="text-muted-foreground">Requested:</span> {row.requested_at?new Date(row.requested_at).toLocaleString():'—'}</p><p className="sm:col-span-2 break-all"><span className="text-muted-foreground">Request ID:</span> <span className="font-mono">{row.id}</span></p>{row.statement_no&&<p className="sm:col-span-2"><span className="text-muted-foreground">Statement number:</span> {row.statement_no}</p>}</div>
+        {row.admin_note&&<p className="text-sm border-l-2 border-border pl-3 text-muted-foreground">{row.admin_note}</p>}
+        {row.status==='pending'&&<><label className="block text-xs text-muted-foreground">Admin note / rejection reason<textarea className="mt-1 w-full min-h-20 rounded-md border border-border bg-background p-3 text-sm" value={notes[row.id]||''} onChange={e=>setNotes(v=>({...v,[row.id]:e.target.value}))} placeholder="Optional note for approval; required for rejection."/></label><div className="flex flex-wrap gap-2"><Button size="sm" disabled={!!busy} onClick={()=>review(row,'approved')}>{busy===row.id?<Loader2 className="h-4 w-4 animate-spin mr-1"/>:<CheckCircle2 className="h-4 w-4 mr-1"/>}Approve</Button><Button size="sm" variant="outline" className="text-destructive" disabled={!!busy} onClick={()=>review(row,'rejected')}><XCircle className="h-4 w-4 mr-1"/>Reject</Button></div></>}
+      </Card>)}</div>}
+  </div>;
+}
