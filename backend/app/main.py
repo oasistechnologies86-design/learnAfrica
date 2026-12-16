@@ -9618,13 +9618,43 @@ def create_app() -> Flask:
             if row['status'] != 'pending':
                 return jsonify({'error': 'This request has already been reviewed.'}), 409
             statement_no = None
+            statement_data = None
             if decision == 'approved':
                 statement_no = 'LA-STMT-' + datetime.utcnow().strftime('%Y%m%d') + '-' + uuid.uuid4().hex[:8].upper()
-            db.execute(
-                'UPDATE statement_requests SET status=?,admin_note=?,reviewed_at=CURRENT_TIMESTAMP,reviewed_by=?,statement_no=? '
-                'WHERE id=? AND status=\'pending\'',
-                (decision, note or None, g.current_user['user_id'], statement_no, rid)
+                clauses = ["user_id=?", "type IN ('purchase','quiz_extra_attempt')"]
+                params = [row['user_id']]
+                if row['start_date']:
+                    clauses.extend(['created_at >= ?', 'created_at <= ?'])
+                    params.extend([row['start_date'] + ' 00:00:00', row['end_date'] + ' 23:59:59'])
+                tx_rows = db.execute(
+                    'SELECT id,receipt_id,type,course_id,course_title,amount,currency,status,provider,provider_ref,payment_method,created_at '
+                    'FROM transactions WHERE ' + ' AND '.join(clauses) + ' ORDER BY created_at ASC',
+                    tuple(params)
+                ).fetchall()
+                transactions = [dict(x) for x in tx_rows]
+                totals = {}
+                for tx in transactions:
+                    if str(tx.get('status') or '').lower() == 'success':
+                        currency = tx.get('currency') or 'GHS'
+                        totals[currency] = round(totals.get(currency, 0) + float(tx.get('amount') or 0), 2)
+                student = db.execute('SELECT name,email FROM users WHERE id=?', (row['user_id'],)).fetchone()
+                statement_data = json.dumps({
+                    'statement_no': statement_no,
+                    'generated_at': datetime.utcnow().isoformat() + 'Z',
+                    'start_date': row['start_date'],
+                    'end_date': row['end_date'],
+                    'student': dict(student) if student else {},
+                    'transactions': transactions,
+                    'totals_successful': totals,
+                })
+            updated = db.execute(
+                'UPDATE statement_requests SET status=?,admin_note=?,reviewed_at=CURRENT_TIMESTAMP,reviewed_by=?,statement_no=?,statement_data=? '
+                "WHERE id=? AND status='pending'",
+                (decision, note or None, g.current_user['user_id'], statement_no, statement_data, rid)
             )
+            if getattr(updated, 'rowcount', 1) == 0:
+                db.rollback()
+                return jsonify({'error': 'This request has already been reviewed.'}), 409
             db.commit()
             try:
                 create_notification(
@@ -9657,42 +9687,11 @@ def create_app() -> Flask:
                 return jsonify({'error': 'Statement request not found.'}), 404
             if reqrow['status'] != 'approved':
                 return jsonify({'error': 'This statement has not been approved.'}), 409
-            clauses = ["user_id=?", "type IN ('purchase','quiz_extra_attempt')"]
-            params = [uid]
-            if reqrow['start_date']:
-                clauses.append('created_at >= ?')
-                params.append(reqrow['start_date'] + ' 00:00:00')
-                clauses.append('created_at <= ?')
-                params.append(reqrow['end_date'] + ' 23:59:59')
-            rows = db.execute(
-                'SELECT id,receipt_id,type,course_id,course_title,amount,currency,status,provider,provider_ref,payment_method,created_at '
-                'FROM transactions WHERE ' + ' AND '.join(clauses) + ' ORDER BY created_at ASC',
-                tuple(params)
-            ).fetchall()
-            items = [dict(x) for x in rows]
-            successful = [x for x in items if str(x.get('status') or '').lower() == 'success']
-            totals = {}
-            for item in successful:
-                currency = item.get('currency') or 'GHS'
-                totals[currency] = round(totals.get(currency, 0) + float(item.get('amount') or 0), 2)
-            user = db.execute('SELECT name,email FROM users WHERE id=?', (uid,)).fetchone()
-            return jsonify({
-                'statement': {
-                    'statement_no': reqrow['statement_no'],
-                    'generated_at': reqrow['reviewed_at'],
-                    'start_date': reqrow['start_date'],
-                    'end_date': reqrow['end_date'],
-                    'student': dict(user) if user else {},
-                    'transactions': items,
-                    'totals_successful': totals,
-                    'pending_total_by_currency': {
-                        currency: round(sum(float(x.get('amount') or 0) for x in items
-                                             if str(x.get('status') or '').lower() == 'pending'
-                                             and (x.get('currency') or 'GHS') == currency), 2)
-                        for currency in {x.get('currency') or 'GHS' for x in items}
-                    }
-                }
-            })
+            snapshot = reqrow['statement_data']
+            if not snapshot:
+                return jsonify({'error': 'The approved statement snapshot is unavailable. Please contact support.'}), 500
+            statement = json.loads(snapshot) if isinstance(snapshot, str) else snapshot
+            return jsonify({'statement': statement})
         except Exception as e:
             app.logger.error(f'student_statement_document: {e}')
             return jsonify({'error': 'Could not generate the official statement.'}), 500
