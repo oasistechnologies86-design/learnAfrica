@@ -332,6 +332,12 @@ try:
     check('Paystack verification moves request into the admin review queue',
           bool(live_row) and live_row['status'] == 'pending' and bool(live_row['fee_paid_at']),
           dict(live_row) if live_row else 'missing')
+    r = c.get('/api/admin/earnings', headers=authAdm)
+    earnings = r.get_json() or {}
+    check('verified statement service fees appear in LearnAfrica platform earnings',
+          r.status_code == 200 and earnings.get('statement_service_fees_total') == 11.0
+          and earnings.get('platform_total', 0) >= 11.0,
+          (r.status_code, earnings.get('statement_service_fees_total'), earnings.get('platform_total')))
 finally:
     _payments.initiate_payment = _real_initiate
     _payments.verify_payment = _real_verify
