@@ -123,7 +123,7 @@ export default function StatementRequestsPanel() {
   return <section className="mt-7 space-y-4">
     <div>
       <h2 className="text-lg font-bold flex items-center gap-2"><FileText className="h-5 w-5 text-primary"/> Official statements</h2>
-      <p className="text-sm text-muted-foreground mt-1">Request a consolidated statement for a period of up to three calendar months. Individual payments remain available under Receipts. Individual payments remain available under Receipts.</p>
+      <p className="text-sm text-muted-foreground mt-1">Request a consolidated statement for a period of up to three calendar months. Individual payments remain available under Receipts.</p>
     </div>
     <Card className="p-4 sm:p-5">
       <form onSubmit={submit} className="space-y-3">
