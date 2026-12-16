@@ -61,3 +61,7 @@ jobs:
         run: python backend/test_payment_statements.py
       - name: Test receipt ownership and soft deletion
         run: python backend/test_statements_delete.py
+      - name: Test password reset email compatibility
+        run: python backend/test_password_reset_mode.py
+      - name: Test database schema cache with statement requests
+        run: python backend/test_database_schema_cache.py
