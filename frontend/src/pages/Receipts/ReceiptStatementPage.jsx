@@ -89,7 +89,7 @@ export default function ReceiptStatementPage() {
         printPdf(doc);
       }
     } catch (e) {
-      showToast({ type: 'error', message: 'Could not create the statement PDF.' });
+      showToast({ type: 'error', message: 'Could not create the receipt PDF.' });
     } finally {
       setBusy('');
     }
@@ -110,7 +110,7 @@ export default function ReceiptStatementPage() {
         const d = await res.json().catch(() => ({}));
         throw new Error(d.error || 'Could not delete this receipt.');
       }
-      showToast({ type: 'success', message: 'Statement deleted.' });
+      showToast({ type: 'success', message: 'Receipt hidden.' });
       setConfirmDelete(false);
       navigate('/receipts', { replace: true });
     } catch (e) {
@@ -207,7 +207,7 @@ export default function ReceiptStatementPage() {
           </div>
           {/* Meta grid */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-8 gap-y-3 sm:gap-y-4">
-            <Meta label="Receipt Number" value={tx.statement_no || tx.receipt_id} mono />
+            <Meta label="Receipt Number" value={tx.receipt_id} mono />
             <Meta label="Payment Date & Time" value={fmtDate(tx.created_at)} />
             <Meta label="Receipt Number" value={tx.receipt_id} mono />
             <Meta label="Reference" value={tx.reference} mono />
