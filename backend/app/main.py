@@ -9637,7 +9637,23 @@ def create_app() -> Flask:
                 status_totals = {}
                 for tx in transactions:
                     currency = tx.get('currency') or 'GHS'
-                    amount = float(tx.get('amount') or 0)
+                    # Resolve instructor names from the course records for a complete receipt.
+            for item in line_items:
+                cid = item.get('course_id')
+                if cid and not item.get('instructor_name'):
+                    course_row = db.execute(
+                        'SELECT instructor_id,instructor_name FROM courses WHERE id=?', (cid,)
+                    ).fetchone()
+                    if course_row:
+                        instructor_name = course_row['instructor_name'] or ''
+                        if not instructor_name and course_row['instructor_id']:
+                            instructor_row = db.execute(
+                                'SELECT name FROM users WHERE id=?', (course_row['instructor_id'],)
+                            ).fetchone()
+                            instructor_name = instructor_row['name'] if instructor_row else ''
+                        item['instructor_name'] = instructor_name
+
+            amount = float(tx.get('amount') or 0)
                     status = str(tx.get('status') or 'unknown').lower()
                     status_totals.setdefault(status, {})
                     status_totals[status][currency] = round(status_totals[status].get(currency, 0) + amount, 2)
