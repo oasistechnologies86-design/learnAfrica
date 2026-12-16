@@ -357,7 +357,9 @@ export async function drawStatementPdf(tx) { // retained export name for existin
   }
   doc.setDrawColor(...BRAND.line);
   doc.line(P.w - 90, y - 3, P.w - 15, y - 3);
-  totalsRow('Total Paid', money(tx?.amount), { bold: true, color: BRAND.deepGreen });
+  const receiptStatus = String(tx?.status || '').toLowerCase();
+  const totalLabel = receiptStatus === 'success' ? 'Total Paid' : receiptStatus === 'refunded' ? 'Refunded Amount' : 'Transaction Amount';
+  totalsRow(totalLabel, money(tx?.amount), { bold: true, color: BRAND.deepGreen });
 
   y += 6;
   // Confirmation message — reflects the true status only.
