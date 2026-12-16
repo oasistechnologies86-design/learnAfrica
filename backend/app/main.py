@@ -9611,8 +9611,6 @@ def create_app() -> Flask:
             note = str(data.get('admin_note') or '').strip()[:2000]
             if decision not in ('approved', 'rejected'):
                 return jsonify({'error': 'Choose approved or rejected.'}), 400
-            if decision == 'rejected' and not note:
-                return jsonify({'error': 'Add a reason before rejecting this request.'}), 400
             row = db.execute('SELECT * FROM statement_requests WHERE id=?', (rid,)).fetchone()
             if not row:
                 return jsonify({'error': 'Request not found.'}), 404
