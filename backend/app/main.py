@@ -9625,8 +9625,8 @@ def create_app() -> Flask:
                 clauses = ["user_id=?", "type IN ('purchase','quiz_extra_attempt')"]
                 params = [row['user_id']]
                 if row['start_date']:
-                    clauses.extend(['created_at >= ?', 'created_at <= ?'])
-                    params.extend([row['start_date'] + ' 00:00:00', row['end_date'] + ' 23:59:59'])
+                    clauses.extend(['DATE(created_at) >= ?', 'DATE(created_at) <= ?'])
+                    params.extend([row['start_date'], row['end_date']])
                 tx_rows = db.execute(
                     'SELECT id,receipt_id,type,course_id,course_title,amount,currency,status,provider,provider_ref,payment_method,created_at '
                     'FROM transactions WHERE ' + ' AND '.join(clauses) + ' ORDER BY created_at ASC',
