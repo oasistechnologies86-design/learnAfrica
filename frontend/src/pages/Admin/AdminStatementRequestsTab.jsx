@@ -24,13 +24,26 @@ export default function AdminStatementRequestsTab(){
   const [previewBusy,setPreviewBusy]=useState('');
   const [busy,setBusy]=useState('');
   const [error,setError]=useState('');
+  const [feeEnabled,setFeeEnabled]=useState(false);
+  const [feeAmount,setFeeAmount]=useState('0');
+  const [feeLoading,setFeeLoading]=useState(true);
+  const [feeSaving,setFeeSaving]=useState(false);
   const load=async()=>{setLoading(true);setError('');try{const d=await api('/api/admin/statement-requests');setRows(d.requests||[]);}catch(e){setError(e.message);}finally{setLoading(false);}};
-  useEffect(()=>{load();},[]);
+  useEffect(()=>{load();loadFee();},[]);
   const visible=useMemo(()=>rows.filter(r=>(filter==='all'||r.status===filter)&&[r.student_name,r.student_email,r.id,r.statement_no].some(v=>String(v||'').toLowerCase().includes(search.toLowerCase()))),[rows,filter,search]);
+  const loadFee=async()=>{setFeeLoading(true);try{const d=await api('/api/admin/statement-request-fee');setFeeEnabled(!!d.enabled);setFeeAmount(String(d.configured_amount ?? d.amount ?? 0));}catch(e){setError(e.message);}finally{setFeeLoading(false);}};
+  const saveFee=async()=>{const amount=Number(feeAmount);if(!Number.isFinite(amount)||amount<0){showToast({type:'error',message:'Enter a valid fee amount.'});return;}if(feeEnabled&&amount<=0){showToast({type:'error',message:'Enter an amount greater than zero or turn the fee off.'});return;}setFeeSaving(true);try{await api('/api/admin/statement-request-fee',{method:'PUT',body:JSON.stringify({enabled:feeEnabled,amount})});showToast({type:'success',message:feeEnabled?'Statement service fee saved.':'Statement requests are now free.'});await loadFee();}catch(e){showToast({type:'error',message:e.message});}finally{setFeeSaving(false);}};
   const inspect=async(row)=>{setPreviewBusy(row.id);try{const d=await api(`/api/admin/statement-requests/${encodeURIComponent(row.id)}/preview`);setPreviews(v=>({...v,[row.id]:d}));}catch(e){showToast({type:'error',message:e.message});}finally{setPreviewBusy('');}};
   const review=async(row,status)=>{const note=(notes[row.id]||'').trim();setBusy(row.id);try{await api(`/api/admin/statement-requests/${encodeURIComponent(row.id)}/review`,{method:'POST',body:JSON.stringify({status,admin_note:note})});showToast({type:'success',message:`Statement request ${status}.`});await load();}catch(e){showToast({type:'error',message:e.message});}finally{setBusy('');}};
   return <div className="space-y-4">
     <div><h2 className="text-lg font-bold flex items-center gap-2"><FileText className="h-5 w-5 text-primary"/> Statement Requests</h2><p className="text-sm text-muted-foreground mt-1">Review requests for official student payment statements. Approval uses recorded transactions and does not change payment or enrollment records.</p></div>
+    <Card className="p-4 sm:p-5 space-y-3">
+      <div className="flex flex-wrap items-center justify-between gap-2"><div><h3 className="font-semibold text-sm">Statement service fee</h3><p className="text-xs text-muted-foreground mt-1">Set a fixed GHS fee or make official statements free.</p></div><span className="text-xs font-semibold rounded-full px-2.5 py-1 bg-muted">{feeLoading?'Loading':feeEnabled?'Fee enabled':'No fee'}</span></div>
+      <label className="flex items-start gap-3 text-sm"><input type="checkbox" className="mt-0.5 h-4 w-4 accent-primary" checked={feeEnabled} onChange={e=>setFeeEnabled(e.target.checked)} disabled={feeLoading||feeSaving}/><span><strong>Charge students for official statements</strong><span className="block text-xs text-muted-foreground mt-0.5">When switched off, new requests go straight to the admin review queue without payment.</span></span></label>
+      <div className="max-w-xs space-y-1"><label className="text-xs font-medium text-muted-foreground" htmlFor="statement-fee-amount">Fee amount (GHS)</label><Input id="statement-fee-amount" type="number" min="0" max="10000" step="0.01" value={feeAmount} onChange={e=>setFeeAmount(e.target.value)} disabled={feeLoading||feeSaving||!feeEnabled} placeholder="0.00"/></div>
+      <p className="text-xs text-muted-foreground">Paid service fees are recorded as LearnAfrica platform revenue and collected through the connected Paystack merchant account. They are not assigned to instructors or included in course revenue splits. Paystack processing charges may apply.</p>
+      <div><Button size="sm" onClick={saveFee} disabled={feeLoading||feeSaving}>{feeSaving?<Loader2 className="h-4 w-4 animate-spin mr-1"/>:<CheckCircle2 className="h-4 w-4 mr-1"/>}Save fee settings</Button></div>
+    </Card>
     <div className="flex flex-col sm:flex-row gap-2">
       <div className="relative flex-1"><Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground"/><Input className="pl-9" placeholder="Search student, email or request ID" value={search} onChange={e=>setSearch(e.target.value)}/></div>
       <select aria-label="Filter statement requests" className="h-10 rounded-md border border-border bg-background px-3 text-sm" value={filter} onChange={e=>setFilter(e.target.value)}><option value="pending">Pending</option><option value="approved">Approved</option><option value="rejected">Rejected</option><option value="all">All requests</option></select>
