@@ -442,27 +442,27 @@ export async function drawOfficialStatementPdf(statement) {
     doc.text(formatMoney(tx.amount,tx.currency||'GHS'),right-2,y+3,{align:'right'});
     y+=h;
   }
-  if(y> P.h-65)newPage();
+  const totals=statement.totals_successful||{};
+  const otherStatuses=statement.totals_by_status||{};
+  const summaryRows = Object.keys(totals).length
+    + ['pending','failed','refunded'].reduce((count,status)=>count+Object.keys(otherStatuses[status]||{}).length,0);
+  const summaryHeight = 20 + summaryRows * 6 + 12;
+  if(y + summaryHeight > P.h - 14)newPage();
   y+=5; doc.setDrawColor(...BRAND.deepGreen); doc.line(margin,y,right,y); y+=8;
   doc.setFont(SANS,'bold'); doc.setFontSize(10); doc.setTextColor(...BRAND.deepGreen);
-  doc.text('SUCCESSFUL PAYMENT TOTALS',margin,y); y+=7;
-  const totals=statement.totals_successful||{};
+  doc.text('PAYMENT TOTALS BY STATUS',margin,y); y+=7;
   for(const [currency,amount] of Object.entries(totals)){
-    if(y>P.h-22)newPage();
     doc.setFont(SANS,'bold');doc.setFontSize(9);doc.setTextColor(...BRAND.ink);
     doc.text(currency+' successful payments',margin,y);
     doc.text(formatMoney(amount,currency),right,y,{align:'right'});y+=6;
   }
-  const otherStatuses=statement.totals_by_status||{};
   for(const status of ['pending','failed','refunded']){
     for(const [currency,amount] of Object.entries(otherStatuses[status]||{})){
-      if(y>P.h-22)newPage();
       doc.setFont(SANS,'normal');doc.setFontSize(8);doc.setTextColor(...BRAND.slate);
       doc.text(currency+' '+status+' total',margin,y);
       doc.text(formatMoney(amount,currency),right,y,{align:'right'});y+=5.5;
     }
   }
-  if(y>P.h-20)newPage();
   doc.setFont(SANS,'normal');doc.setFontSize(7);doc.setTextColor(...BRAND.slate);
   doc.text('Pending, failed and refunded transactions are itemised separately and are not included in successful-payment totals.',margin,P.h-14);
   for(let i=1;i<=doc.internal.getNumberOfPages();i++){doc.setPage(i);doc.setFont(SANS,'normal');doc.setFontSize(7);doc.setTextColor(...BRAND.slateLite);doc.text(`LearnAfrica · Official statement · Page ${i} of ${doc.internal.getNumberOfPages()}`,right,P.h-7,{align:'right'});}
