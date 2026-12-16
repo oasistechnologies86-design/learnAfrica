@@ -16,8 +16,10 @@ export default function CopyVerificationCodePage() {
 
   useEffect(() => {
     const params = new URLSearchParams(String(window.location.hash || '').replace(/^#/, ''));
-    const value = (params.get('code') || '').replace(/\D/g, '');
-    setCode(value.length === 6 ? value : '');
+    const value = (params.get('code') || '').trim();
+    // Accept only the exact six-digit OTP issued by the backend; do not
+    // silently strip arbitrary characters from malformed link contents.
+    setCode(/^\d{6}$/.test(value) ? value : '');
     // Remove the short-lived OTP from the visible address/history immediately
     // after reading it. The fragment is never sent to the server.
     window.history.replaceState(null, '', window.location.pathname + window.location.search);
