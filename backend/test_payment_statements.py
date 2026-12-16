@@ -20,6 +20,7 @@ import tempfile
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 os.environ.setdefault('SECRET_KEY', 'test-secret-not-for-production')
+os.environ['FLASK_ENV'] = 'testing'
 
 from app import create_app  # noqa: E402
 from app.main import socketio  # noqa: E402,F401
@@ -246,6 +247,68 @@ check('approved statement remains unchanged after later transaction status updat
       and any(x.get('id') == 'tx_success' and x.get('status') == 'success' for x in after.get('transactions', [])))
 r = c.post(f'/api/admin/statement-requests/{request_id}/review', json={'status': 'rejected', 'admin_note': 'duplicate'}, headers=authAdm)
 check('reviewed statement request cannot be changed a second time', r.status_code == 409, r.status_code)
+
+# ── 9. Configurable statement service fee belongs to LearnAfrica ─────────────
+r = c.get('/api/admin/statement-request-fee', headers=authAdm)
+config = r.get_json() or {}
+check('admin can read statement fee settings', r.status_code == 200, r.status_code)
+r = c.get('/api/student/statement-request-fee', headers=authA)
+check('student can read the current fee without admin access', r.status_code == 200 and not (r.get_json() or {}).get('enabled'))
+r = c.put('/api/admin/statement-request-fee', json={'enabled': True, 'amount': 5.50}, headers=authA)
+check('student cannot change statement fee settings', r.status_code == 403, r.status_code)
+r = c.put('/api/admin/statement-request-fee', json={'enabled': True, 'amount': 5.50}, headers=authAdm)
+check('admin can enable a fixed GHS statement fee', r.status_code == 200 and (r.get_json() or {}).get('amount') == 5.5, r.status_code)
+r = c.post('/api/student/statement-requests', json={}, headers=authA)
+fee_request = r.get_json() or {}
+fee_request_id = fee_request.get('request_id')
+check('paid statement request is created after mock payment succeeds',
+      r.status_code == 201 and fee_request.get('status') == 'pending'
+      and fee_request.get('payment_required') is True and fee_request.get('fee_amount') == 5.5,
+      (r.status_code, fee_request))
+with app.app_context():
+    db = get_db()
+    fee_tx = db.execute(
+        "SELECT * FROM transactions WHERE id=? AND type='statement_request_fee'",
+        (fee_request.get('transaction_id'),)
+    ).fetchone()
+    check('statement fee transaction is a platform-only LearnAfrica receipt',
+          bool(fee_tx) and fee_tx['status'] == 'success'
+          and float(fee_tx['instructor_share'] or 0) == 0
+          and float(fee_tx['platform_share'] or 0) == 5.5
+          and not fee_tx['course_id'],
+          dict(fee_tx) if fee_tx else 'missing')
+    req_fee = db.execute('SELECT fee_paid_at,fee_amount,status FROM statement_requests WHERE id=?',
+                         (fee_request_id,)).fetchone()
+    check('statement request stores the paid fee snapshot', bool(req_fee) and req_fee['fee_paid_at']
+          and req_fee['status'] == 'pending' and float(req_fee['fee_amount']) == 5.5,
+          dict(req_fee) if req_fee else 'missing')
+r = c.post(f'/api/admin/statement-requests/{fee_request_id}/review',
+           json={'status': 'approved'}, headers=authAdm)
+check('admin can approve after the statement service fee is verified', r.status_code == 200, r.status_code)
+r = c.get(f'/api/student/statement-requests/{fee_request_id}/document', headers=authA)
+fee_statement = (r.get_json() or {}).get('statement') or {}
+check('official statement includes its LearnAfrica service-fee receipt',
+      r.status_code == 200 and any(x.get('type') == 'statement_request_fee'
+                                   for x in fee_statement.get('transactions', [])),
+      [x.get('type') for x in fee_statement.get('transactions', [])])
+r = c.put('/api/admin/statement-request-fee', json={'enabled': False, 'amount': 5.50}, headers=authAdm)
+check('admin can switch statement requests back to free', r.status_code == 200
+      and not (r.get_json() or {}).get('enabled'), r.status_code)
+r = c.get('/api/student/statement-request-fee', headers=authA)
+check('students immediately see the no-fee setting', r.status_code == 200
+      and not (r.get_json() or {}).get('enabled')
+      and (r.get_json() or {}).get('amount') == 0, r.get_json())
+r = c.post('/api/student/statement-requests',
+           json={'start_date': '2026-01-01', 'end_date': '2026-01-31'}, headers=authA)
+free_request = r.get_json() or {}
+check('new requests are free when the admin disables the fee',
+      r.status_code == 201 and free_request.get('status') == 'pending'
+      and free_request.get('fee_amount') == 0 and not free_request.get('payment_required'),
+      (r.status_code, free_request))
+r = c.put('/api/admin/statement-request-fee', json={'enabled': True, 'amount': -1}, headers=authAdm)
+check('negative statement fees are rejected', r.status_code == 400, r.status_code)
+r = c.put('/api/admin/statement-request-fee', json={'enabled': True, 'amount': 0}, headers=authAdm)
+check('enabled fee cannot be zero', r.status_code == 400, r.status_code)
 
 print()
 if failures:
