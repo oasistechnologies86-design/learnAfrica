@@ -86,7 +86,7 @@ _calls = []
 email_service.send_via_gmail = lambda acct, to, name, subj, html, text, attachments=None: (
     _calls.append('gmail'),
     (False, 'Google token refresh failed: 400 {"error":"invalid_grant","error_description":"Token has been expired or revoked."}'))[1]
-email_service.send_via_sendpulse = lambda acct, to, name, subj, html, text: (
+email_service.send_via_sendpulse = lambda acct, to, name, subj, html, text, attachments=None: (
     _calls.append('sendpulse'), (True, None))[1]
 
 
