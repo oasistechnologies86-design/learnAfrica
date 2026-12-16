@@ -421,7 +421,7 @@ export async function drawOfficialStatementPdf(statement) {
   const newPage=()=>{doc.addPage();page++;header();doc.setFont(SANS,'normal');doc.setFontSize(8);doc.setTextColor(...BRAND.ink);};
   doc.setFont(SANS,'normal'); doc.setFontSize(8); doc.setTextColor(...BRAND.ink);
   for(const tx of rows){
-    const desc=String(tx.course_title||tx.type||'Payment');
+    const desc=String(tx.course_title||tx.type||'Payment') + (tx.receipt_id || tx.provider_ref ? ` · ${tx.receipt_id || tx.provider_ref}` : '');
     const lines=doc.splitTextToSize(desc,75);
     const h=Math.max(9,lines.length*4.2+4);
     if(y+h>P.h-25)newPage();
