@@ -9741,9 +9741,28 @@ def create_app() -> Flask:
             if row['payment_transaction_id']:
                 old_tx_row = db.execute('SELECT * FROM transactions WHERE id=?', (row['payment_transaction_id'],)).fetchone()
                 old_tx = dict(old_tx_row) if old_tx_row else None
+            if old_tx and old_tx.get('status') == 'success':
+                db.execute(
+                    "UPDATE statement_requests SET status='pending',fee_paid_at=COALESCE(fee_paid_at,CURRENT_TIMESTAMP) WHERE id=?",
+                    (rid,)
+                )
+                db.commit()
+                return jsonify({'message': 'Your statement fee is already paid. Your request is awaiting review.',
+                                'status': 'pending', 'payment_status': 'success'})
             if old_tx and old_tx.get('status') == 'pending':
                 check = verify_payment(old_tx.get('provider_ref') or old_tx['id'], old_tx.get('provider') or 'mock')
                 if check.get('status') == 'success':
+                    if str(old_tx.get('provider') or '').lower() == 'paystack':
+                        from decimal import Decimal, InvalidOperation
+                        try:
+                            verified_amount = Decimal(str(check.get('amount') or 0)).quantize(Decimal('0.01'))
+                            expected_amount = Decimal(str(old_tx.get('amount') or 0)).quantize(Decimal('0.01'))
+                        except (InvalidOperation, TypeError, ValueError):
+                            return jsonify({'error': 'Invalid verified payment amount.'}), 400
+                        if (not check.get('verified') or verified_amount != expected_amount
+                                or str(check.get('currency') or '').strip().upper()
+                                   != str(old_tx.get('currency') or 'GHS').strip().upper()):
+                            return jsonify({'error': 'Payment verification mismatch.'}), 400
                     db.execute("UPDATE transactions SET status='success',updated_at=CURRENT_TIMESTAMP WHERE id=?", (old_tx['id'],))
                     db.execute(
                         "UPDATE statement_requests SET status='pending',fee_paid_at=COALESCE(fee_paid_at,CURRENT_TIMESTAMP) WHERE id=?",
