@@ -2,7 +2,7 @@
 from io import BytesIO
 from reportlab.lib import colors
 from reportlab.lib.pagesizes import A4
-from reportlab.lib.styles import getSampleStyleSheet
+from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
 from reportlab.lib.units import mm
 from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, LongTable, TableStyle
 from reportlab.lib.enums import TA_RIGHT
@@ -20,6 +20,13 @@ def render_statement_pdf(statement):
     doc = SimpleDocTemplate(buffer, pagesize=A4, rightMargin=PDF_SIDE_MARGIN_MM*mm, leftMargin=PDF_SIDE_MARGIN_MM*mm,
                             topMargin=15*mm, bottomMargin=PDF_SIDE_MARGIN_MM*mm)
     styles = getSampleStyleSheet()
+    table_cell_style = ParagraphStyle(
+        'StatementCell', parent=styles['BodyText'], fontSize=7, leading=8.4,
+        spaceBefore=0, spaceAfter=0,
+    )
+    amount_cell_style = ParagraphStyle(
+        'StatementAmount', parent=table_cell_style, alignment=TA_RIGHT,
+    )
     story = [Paragraph("LearnAfrica", styles["Title"]),
              Paragraph("OFFICIAL PAYMENT STATEMENT", styles["Heading2"])]
     student = statement.get("student") or {}
@@ -38,10 +45,10 @@ def render_statement_pdf(statement):
         if ref: desc += " · " + str(ref)
         amount = f'{float(tx.get("amount") or 0):,.2f} {tx.get("currency") or "GHS"}'
         rows.append([
-            Paragraph(escape(str(tx.get("created_at") or "—")[:10]), styles["BodyText"]),
-            Paragraph(escape(desc), styles["BodyText"]),
-            Paragraph(escape(str(tx.get("status") or "unknown").upper()), styles["BodyText"]),
-            Paragraph(escape(amount), styles["BodyText"]),
+            Paragraph(escape(str(tx.get("created_at") or "—")[:10]), table_cell_style),
+            Paragraph(escape(desc), table_cell_style),
+            Paragraph(escape(str(tx.get("status") or "unknown").upper()), table_cell_style),
+            Paragraph(escape(amount), amount_cell_style),
         ])
     # Exact width matches the 174mm usable A4 frame (210mm - 2 x 18mm).
     # LongTable repeats the header and splits long histories across pages.
