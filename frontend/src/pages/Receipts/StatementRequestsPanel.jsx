@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react';
-import { CalendarDays, FileText, Loader2, RefreshCw, Send, CheckCircle2, Clock3, XCircle } from 'lucide-react';
+import { CalendarDays, FileText, Loader2, RefreshCw, Send, CheckCircle2, Clock3, XCircle, Download, Printer } from 'lucide-react';
 import { Card } from '@/components/common/Card';
 import { Button } from '@/components/common/Button';
 import { Input } from '@/components/common/Input';
 import { API_BASE } from '@/lib/api';
 import { formatMoney } from '@/lib/money';
 import { useToast } from '@/components/common/Toast';
+import { drawOfficialStatementPdf, downloadPdf, printPdf } from '@/lib/pdf';
 
 const requestFetch = (path, options = {}) => {
   const token = sessionStorage.getItem('auth_token');
@@ -29,6 +30,7 @@ export default function StatementRequestsPanel() {
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [opening, setOpening] = useState('');
+  const [exporting, setExporting] = useState('');
   const [documents, setDocuments] = useState({});
   const [error, setError] = useState('');
 
@@ -109,6 +111,7 @@ export default function StatementRequestsPanel() {
           {doc && <div className="rounded-lg bg-muted/40 p-3 space-y-2">
             <div className="flex flex-wrap justify-between gap-2"><strong className="text-sm">Official payment statement</strong><span className="font-mono text-xs">{doc.statement_no}</span></div>
             <p className="text-xs text-muted-foreground">{doc.student?.name} · {doc.student?.email}</p>
+            <div className="flex flex-wrap gap-2"><Button size="sm" variant="outline" disabled={!!exporting} onClick={async()=>{setExporting(item.id+'-download');try{const pdf=await drawOfficialStatementPdf(doc);downloadPdf(pdf,`learnafrica-official-statement-${doc.statement_no||item.id}.pdf`);}catch(e){showToast({type:'error',message:'Could not create the official statement PDF.'});}finally{setExporting('');}}}>{exporting===item.id+'-download'?<Loader2 className="h-4 w-4 animate-spin mr-1"/>:<Download className="h-4 w-4 mr-1"/>}Download PDF</Button><Button size="sm" variant="outline" disabled={!!exporting} onClick={async()=>{setExporting(item.id+'-print');try{const pdf=await drawOfficialStatementPdf(doc);printPdf(pdf);}catch(e){showToast({type:'error',message:'Could not prepare the statement for printing.'});}finally{setExporting('');}}}>{exporting===item.id+'-print'?<Loader2 className="h-4 w-4 animate-spin mr-1"/>:<Printer className="h-4 w-4 mr-1"/>}Print</Button></div>
             <div className="divide-y divide-border">{(doc.transactions||[]).map(tx=><div key={tx.id} className="py-2 flex justify-between gap-3 text-xs"><span className="min-w-0"><span className="block font-medium break-words">{tx.course_title || tx.type}</span><span className="text-muted-foreground">{tx.created_at ? new Date(tx.created_at).toLocaleDateString() : '—'} · {tx.status}</span></span><strong className="shrink-0 tabular-nums">{formatMoney(tx.amount,tx.currency)}</strong></div>)}</div>
             <div className="border-t border-border pt-2 text-sm font-bold">{Object.entries(doc.totals_successful||{}).map(([currency,amount])=><p key={currency}>Successful payments: {formatMoney(amount,currency)}</p>)}</div>
             <p className="text-[11px] text-muted-foreground">This view is generated from the recorded transactions. Pending, failed and refunded transactions are not included in successful-payment totals.</p>
