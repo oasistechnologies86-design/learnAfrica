@@ -118,7 +118,7 @@ export default function AdminPage() {
   // so an external link can land on the right tab instead of the Overview.
   const [tab, setTab] = useState(() => {
     const q = new URLSearchParams(window.location.search).get('tab');
-    return TABS.includes(q) ? q : 'Overview';
+    return q === 'Receipts' ? 'All Receipts' : TABS.includes(q) ? q : 'Overview';
   });
   const [tabCounts, setTabCounts] = useState({ password_reset_requests: 0, applications: 0 });
   const [stats, setStats] = useState(null);
