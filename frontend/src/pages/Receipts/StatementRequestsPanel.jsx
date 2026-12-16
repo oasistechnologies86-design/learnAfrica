@@ -1,0 +1,119 @@
+import { useEffect, useState } from 'react';
+import { CalendarDays, FileText, Loader2, RefreshCw, Send, CheckCircle2, Clock3, XCircle } from 'lucide-react';
+import { Card } from '@/components/common/Card';
+import { Button } from '@/components/common/Button';
+import { Input } from '@/components/common/Input';
+import { API_BASE } from '@/lib/api';
+import { formatMoney } from '@/lib/money';
+import { useToast } from '@/components/common/Toast';
+
+const requestFetch = (path, options = {}) => {
+  const token = sessionStorage.getItem('auth_token');
+  return fetch(`${API_BASE}${path}`, {
+    ...options,
+    headers: { ...(options.body ? { 'Content-Type': 'application/json' } : {}),
+      ...(token ? { Authorization: `Bearer ${token}` } : {}), ...(options.headers || {}) },
+  });
+};
+const stateStyle = {
+  pending: { label: 'Pending review', Icon: Clock3, cls: 'text-amber-600 bg-amber-500/10' },
+  approved: { label: 'Approved', Icon: CheckCircle2, cls: 'text-emerald-600 bg-emerald-500/10' },
+  rejected: { label: 'Declined', Icon: XCircle, cls: 'text-destructive bg-destructive/10' },
+};
+
+export default function StatementRequestsPanel() {
+  const { showToast } = useToast();
+  const [from, setFrom] = useState('');
+  const [to, setTo] = useState('');
+  const [requests, setRequests] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [submitting, setSubmitting] = useState(false);
+  const [opening, setOpening] = useState('');
+  const [documents, setDocuments] = useState({});
+  const [error, setError] = useState('');
+
+  const load = async () => {
+    setLoading(true); setError('');
+    try {
+      const r = await requestFetch('/api/student/statement-requests');
+      const d = await r.json();
+      if (!r.ok) throw new Error(d.error || 'Could not load requests.');
+      setRequests(d.requests || []);
+    } catch (e) { setError(e.message); }
+    finally { setLoading(false); }
+  };
+  useEffect(() => { load(); }, []);
+
+  const submit = async (e) => {
+    e.preventDefault();
+    if (!!from !== !!to) { showToast({ type: 'error', message: 'Choose both dates or leave both blank for an all-time statement.' }); return; }
+    if (from && from > to) { showToast({ type: 'error', message: 'The start date must be on or before the end date.' }); return; }
+    setSubmitting(true);
+    try {
+      const r = await requestFetch('/api/student/statement-requests', {
+        method: 'POST', body: JSON.stringify({ start_date: from || null, end_date: to || null }),
+      });
+      const d = await r.json();
+      if (!r.ok) throw new Error(d.error || 'Could not submit request.');
+      showToast({ type: 'success', message: 'Official statement request submitted.' });
+      setFrom(''); setTo(''); await load();
+    } catch (e) { showToast({ type: 'error', message: e.message }); }
+    finally { setSubmitting(false); }
+  };
+
+  const openDocument = async (id) => {
+    setOpening(id);
+    try {
+      const r = await requestFetch(`/api/student/statement-requests/${encodeURIComponent(id)}/document`);
+      const d = await r.json();
+      if (!r.ok) throw new Error(d.error || 'Statement is not available.');
+      setDocuments(prev => ({ ...prev, [id]: d.statement }));
+    } catch (e) { showToast({ type: 'error', message: e.message }); }
+    finally { setOpening(''); }
+  };
+
+  return <section className="mt-7 space-y-4">
+    <div>
+      <h2 className="text-lg font-bold flex items-center gap-2"><FileText className="h-5 w-5 text-primary"/> Official statements</h2>
+      <p className="text-sm text-muted-foreground mt-1">Request a consolidated statement for a selected period or your full payment history. Individual payments remain available under Receipts.</p>
+    </div>
+    <Card className="p-4 sm:p-5">
+      <form onSubmit={submit} className="space-y-3">
+        <div className="flex items-center gap-2 text-sm font-semibold"><CalendarDays className="h-4 w-4 text-primary"/> Reporting period</div>
+        <p className="text-xs text-muted-foreground">Leave both dates empty to request an all-time statement.</p>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <label className="space-y-1 text-xs text-muted-foreground">From date<Input type="date" value={from} onChange={e=>setFrom(e.target.value)} max={to || undefined}/></label>
+          <label className="space-y-1 text-xs text-muted-foreground">To date<Input type="date" value={to} onChange={e=>setTo(e.target.value)} min={from || undefined}/></label>
+        </div>
+        <Button type="submit" disabled={submitting} className="gap-2">{submitting ? <Loader2 className="h-4 w-4 animate-spin"/> : <Send className="h-4 w-4"/>} Request official statement</Button>
+      </form>
+    </Card>
+    <div className="flex items-center justify-between gap-2">
+      <h3 className="font-semibold text-sm">Your requests</h3>
+      <Button size="sm" variant="ghost" onClick={load} disabled={loading}><RefreshCw className={`h-4 w-4 mr-1 ${loading?'animate-spin':''}`}/>Refresh</Button>
+    </div>
+    {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+    {loading ? <div className="py-6 text-center text-sm text-muted-foreground"><Loader2 className="inline h-4 w-4 animate-spin mr-2"/>Loading requests…</div> :
+      requests.length === 0 ? <Card className="p-6 text-center text-sm text-muted-foreground">You have not requested an official statement yet.</Card> :
+      <div className="space-y-3">{requests.map(item => {
+        const meta = stateStyle[item.status] || stateStyle.pending; const Icon = meta.Icon; const doc = documents[item.id];
+        return <Card key={item.id} className="p-4 space-y-3">
+          <div className="flex flex-wrap items-start justify-between gap-2">
+            <div className="min-w-0"><p className="font-semibold text-sm">{item.statement_no || 'Statement request'}</p>
+              <p className="text-xs text-muted-foreground mt-1">{item.start_date && item.end_date ? `${item.start_date} to ${item.end_date}` : 'All-time payment history'} · Submitted {item.requested_at ? new Date(item.requested_at).toLocaleDateString() : '—'}</p>
+            </div>
+            <span className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-semibold ${meta.cls}`}><Icon className="h-3.5 w-3.5"/>{meta.label}</span>
+          </div>
+          {item.admin_note && <p className="text-sm text-muted-foreground border-l-2 border-border pl-3">{item.admin_note}</p>}
+          {item.status === 'approved' && <Button size="sm" variant="outline" disabled={opening===item.id} onClick={()=>openDocument(item.id)}>{opening===item.id?<Loader2 className="h-4 w-4 animate-spin mr-1"/>:<FileText className="h-4 w-4 mr-1"/>}{doc?'Refresh statement':'View official statement'}</Button>}
+          {doc && <div className="rounded-lg bg-muted/40 p-3 space-y-2">
+            <div className="flex flex-wrap justify-between gap-2"><strong className="text-sm">Official payment statement</strong><span className="font-mono text-xs">{doc.statement_no}</span></div>
+            <p className="text-xs text-muted-foreground">{doc.student?.name} · {doc.student?.email}</p>
+            <div className="divide-y divide-border">{(doc.transactions||[]).map(tx=><div key={tx.id} className="py-2 flex justify-between gap-3 text-xs"><span className="min-w-0"><span className="block font-medium break-words">{tx.course_title || tx.type}</span><span className="text-muted-foreground">{tx.created_at ? new Date(tx.created_at).toLocaleDateString() : '—'} · {tx.status}</span></span><strong className="shrink-0 tabular-nums">{formatMoney(tx.amount,tx.currency)}</strong></div>)}</div>
+            <div className="border-t border-border pt-2 text-sm font-bold">{Object.entries(doc.totals_successful||{}).map(([currency,amount])=><p key={currency}>Successful payments: {formatMoney(amount,currency)}</p>)}</div>
+            <p className="text-[11px] text-muted-foreground">This view is generated from the recorded transactions. Pending, failed and refunded transactions are not included in successful-payment totals.</p>
+          </div>}
+        </Card>;
+      })}</div>}
+  </section>;
+}
