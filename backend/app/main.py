@@ -9628,8 +9628,8 @@ def create_app() -> Flask:
             data = request.get_json(silent=True) or {}
             start = str(data.get('start_date') or '').strip() or None
             end = str(data.get('end_date') or '').strip() or None
-            if bool(start) != bool(end):
-                return jsonify({'error': 'Choose both a start and end date, or leave both blank for an all-time statement.'}), 400
+            if not start or not end:
+                return jsonify({'error': 'Choose both a start date and an end date. All-time statement requests are not available.'}), 400
             if start:
                 try:
                     start_dt = datetime.strptime(start, '%Y-%m-%d').date()
@@ -9638,6 +9638,15 @@ def create_app() -> Flask:
                     return jsonify({'error': 'Dates must use YYYY-MM-DD format.'}), 400
                 if start_dt > end_dt:
                     return jsonify({'error': 'The start date must be on or before the end date.'}), 400
+                # Maximum period is three calendar months, not a fixed 90 days.
+                month_index = start_dt.month - 1 + 3
+                max_year = start_dt.year + month_index // 12
+                max_month = month_index % 12 + 1
+                import calendar
+                max_day = min(start_dt.day, calendar.monthrange(max_year, max_month)[1])
+                max_end = start_dt.replace(year=max_year, month=max_month, day=max_day)
+                if end_dt > max_end:
+                    return jsonify({'error': 'A statement request can cover a maximum of three calendar months.'}), 400
             duplicate = db.execute(
                 "SELECT id FROM statement_requests WHERE user_id=? AND COALESCE(start_date,'')=COALESCE(?,'') "
                 "AND COALESCE(end_date,'')=COALESCE(?,'') AND status IN ('pending','awaiting_payment') LIMIT 1",
