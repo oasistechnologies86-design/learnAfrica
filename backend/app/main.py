@@ -9633,10 +9633,15 @@ def create_app() -> Flask:
                 ).fetchall()
                 transactions = [dict(x) for x in tx_rows]
                 totals = {}
+                status_totals = {}
                 for tx in transactions:
-                    if str(tx.get('status') or '').lower() == 'success':
-                        currency = tx.get('currency') or 'GHS'
-                        totals[currency] = round(totals.get(currency, 0) + float(tx.get('amount') or 0), 2)
+                    currency = tx.get('currency') or 'GHS'
+                    amount = float(tx.get('amount') or 0)
+                    status = str(tx.get('status') or 'unknown').lower()
+                    status_totals.setdefault(status, {})
+                    status_totals[status][currency] = round(status_totals[status].get(currency, 0) + amount, 2)
+                    if status == 'success':
+                        totals[currency] = round(totals.get(currency, 0) + amount, 2)
                 student = db.execute('SELECT name,email FROM users WHERE id=?', (row['user_id'],)).fetchone()
                 statement_data = json.dumps({
                     'statement_no': statement_no,
@@ -9646,6 +9651,7 @@ def create_app() -> Flask:
                     'student': dict(student) if student else {},
                     'transactions': transactions,
                     'totals_successful': totals,
+                    'totals_by_status': status_totals,
                 })
             updated = db.execute(
                 'UPDATE statement_requests SET status=?,admin_note=?,reviewed_at=CURRENT_TIMESTAMP,reviewed_by=?,statement_no=?,statement_data=? '
