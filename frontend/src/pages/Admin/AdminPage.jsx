@@ -23,6 +23,7 @@ import { CertificateDocument, CERT_DESIGN_WIDTH, CERT_DESIGN_HEIGHT } from '@/pa
 import { mergeFooterConfig, SOCIAL_NAMES, AUDIENCES } from '@/lib/footerConfig';
 import StudentsListModal from '@/components/admin/StudentsListModal';
 import CourseTransfersPage from '@/pages/Instructor/CourseTransfersPage';
+import AdminStatementRequestsTab from './AdminStatementRequestsTab';
 import {
   Users, BookOpen, TrendingUp, Shield, CheckCircle2, XCircle, Loader2, Bell,
   Clock, AlertTriangle, UserCheck, UserX, BarChart2, Send, Eye, Trash2,
@@ -108,7 +109,7 @@ const ROLE_BADGE = ({ role }) => (
   </span>
 );
 
-const TABS = ['Overview', 'Students', 'Leaderboard', 'Instructors', 'Courses', 'Course Transfers', 'Applications', 'Deleted Accounts', 'Broadcast', 'Blog', 'Earnings', 'Payouts', 'Receipts', 'Coupons', 'Credentials', 'Certificate Signature', 'Settings', 'Forgot Password Requests', 'Footer', 'Guide', 'Audit Log'];
+const TABS = ['Overview', 'Students', 'Leaderboard', 'Instructors', 'Courses', 'Course Transfers', 'Applications', 'Deleted Accounts', 'Broadcast', 'Blog', 'Earnings', 'Payouts', 'Receipts', 'Statement Requests', 'Coupons', 'Credentials', 'Certificate Signature', 'Settings', 'Forgot Password Requests', 'Footer', 'Guide', 'Audit Log'];
 
 export default function AdminPage() {
   const { user } = useAuth();
@@ -1571,6 +1572,7 @@ export default function AdminPage() {
 
           {tab === 'Payouts' && <AdminPayoutsTab />}
           {tab === 'Receipts' && <AdminReceiptsTab />}
+          {tab === 'Statement Requests' && <AdminStatementRequestsTab />}
 
           {tab === 'Deleted Accounts' && (
             <div className="space-y-4">
