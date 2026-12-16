@@ -104,7 +104,7 @@ export default function ReceiptsPage() {
   const loadRowsRef = useRef(loadRows);
   useEffect(() => { loadRowsRef.current = loadRows; }, [loadRows]);
 
-  // A statement can be hidden from another signed-in session. The server
+  // A receipt can be hidden from another signed-in session. The server
   // broadcasts a data-free event; every open receipt list reloads through its
   // normal authenticated endpoint, so each account still sees only its own
   // permitted records.
@@ -265,7 +265,7 @@ export default function ReceiptsPage() {
         </div>
       )}
 
-      {/* Statements list — a tappable ledger, not a dense table */}
+      {/* Receipts list — a tappable ledger, not a dense table */}
       <div className="space-y-2">
         {loading ? (
           <Card className="py-10 text-center text-sm text-muted-foreground">Loading…</Card>
@@ -363,7 +363,7 @@ export default function ReceiptsPage() {
               <div className="h-14 w-14 rounded-full bg-destructive/10 flex items-center justify-center mb-4">
                 <Trash2 className="h-7 w-7 text-destructive" />
               </div>
-              <h2 className="text-xl font-bold mb-2">Delete this statement?</h2>
+              <h2 className="text-xl font-bold mb-2">Hide this receipt?</h2>
               <p className="text-sm text-muted-foreground mb-6">
                 {confirmDelete.label ? <><span className="font-medium text-foreground">{confirmDelete.label}</span> will be removed from your receipts. </> : null}
                 The payment record is kept for the platform&apos;s financial history.
@@ -375,7 +375,7 @@ export default function ReceiptsPage() {
                   onClick={handleDelete}
                   className="w-full h-11 inline-flex items-center justify-center rounded-lg bg-destructive text-destructive-foreground font-semibold hover:bg-destructive/90 disabled:opacity-60 transition-colors"
                 >
-                  {deletingId ? 'Deleting…' : 'Yes, delete'}
+                  {deletingId ? 'Hiding…' : 'Yes, hide receipt'}
                 </button>
                 <button
                   type="button"
