@@ -2456,15 +2456,15 @@ function AdminReceiptsTab() {
   const deleteStatement = async (transaction) => {
     if (!transaction?.id || deletingId) return;
     const label = transaction.receipt_id || transaction.id;
-    if (!(await window.LearnAfricaDialog.confirm(`Delete statement ${label} from receipt views? The financial audit record will be retained.`))) return;
+    if (!(await window.LearnAfricaDialog.confirm(`Hide receipt ${label} from receipt views? The financial audit record will be retained.`))) return;
     setDeletingId(transaction.id);
     try {
       await API(`/api/transactions/${encodeURIComponent(transaction.id)}`, { method: 'DELETE' });
       setRows(current => current.filter(row => row.id !== transaction.id));
       if (found?.id === transaction.id) setFound(null);
-      setMsg({ type: 'success', text: 'Statement deleted from receipt views.' });
+      setMsg({ type: 'success', text: 'Receipt hidden from receipt views.' });
     } catch (e) {
-      setMsg({ type: 'error', text: e.message || 'Could not delete this statement.' });
+      setMsg({ type: 'error', text: e.message || 'Could not hide this receipt.' });
     } finally { setDeletingId(null); }
   };
 
@@ -2613,7 +2613,7 @@ function AdminReceiptsTab() {
                   <tr
                     key={t.id}
                     tabIndex={0}
-                    aria-label={`Open statement for ${t.receipt_id || t.id}`}
+                    aria-label={`Open receipt for ${t.receipt_id || t.id}`}
                     onClick={() => navigate(`/receipts/${encodeURIComponent(t.id)}`)}
                     onKeyDown={(event) => {
                       if (event.key === 'Enter' || event.key === ' ') {
@@ -2645,7 +2645,7 @@ function AdminReceiptsTab() {
                           event.stopPropagation();
                           navigate(`/receipts/${encodeURIComponent(t.id)}`);
                         }}
-                        aria-label={`View statement ${t.receipt_id || t.id}`}>
+                        aria-label={`View receipt ${t.receipt_id || t.id}`}>
                         <Eye className="h-4 w-4" />
                       </Button>
                       <Button type="button" size="sm" variant="ghost"
@@ -2654,7 +2654,7 @@ function AdminReceiptsTab() {
                           event.stopPropagation();
                           deleteStatement(t);
                         }}
-                        aria-label={`Delete statement ${t.receipt_id || t.id}`}>
+                        aria-label={`Hide receipt ${t.receipt_id || t.id}`}>
                         {deletingId === t.id ? <Loader2 className="h-4 w-4 animate-spin" /> : <Trash2 className="h-4 w-4" />}
                       </Button>
                     </td>
