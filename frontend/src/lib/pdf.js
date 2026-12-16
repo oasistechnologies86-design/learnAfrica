@@ -188,7 +188,7 @@ function statementHeader(doc, tx, pageNo) {
   doc.setFont(SANS, 'normal');
   doc.setFontSize(8.5);
   doc.setTextColor(...BRAND.goldSoft);
-  doc.text('PAYMENT STATEMENT', 15, 21, { charSpace: 1.6 });
+  doc.text('PAYMENT RECEIPT', 15, 21, { charSpace: 1.6 });
   doc.setFontSize(7);
   doc.setTextColor(...BRAND.goldSoft);
   doc.text('PREPARED FOR', 15, 29);
