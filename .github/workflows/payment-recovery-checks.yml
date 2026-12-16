@@ -25,6 +25,16 @@ jobs:
       - name: Build frontend
         run: npm run build
         working-directory: frontend
+      - name: Verify receipt and official statement PDFs
+        run: npm run verify:pdf
+        working-directory: frontend
+        env:
+          CHROME_PATH: /usr/bin/google-chrome
+      - name: Verify receipt layout and mobile overflow
+        run: npm run verify:statement
+        working-directory: frontend
+        env:
+          CHROME_PATH: /usr/bin/google-chrome
 
   backend-syntax:
     runs-on: ubuntu-latest
