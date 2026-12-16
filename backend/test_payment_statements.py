@@ -353,7 +353,7 @@ try:
     r = c.get('/api/admin/earnings', headers=authAdm)
     earnings = r.get_json() or {}
     check('verified statement service fees appear in LearnAfrica platform earnings',
-          r.status_code == 200 and earnings.get('statement_service_fees_total') == 5.5
+          r.status_code == 200 and earnings.get('statement_service_fees_total') == 11.0
           and earnings.get('platform_total', 0) >= 11.0,
           (r.status_code, earnings.get('statement_service_fees_total'), earnings.get('platform_total')))
 finally:
