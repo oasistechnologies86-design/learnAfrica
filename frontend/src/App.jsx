@@ -38,6 +38,7 @@ const SignupPage               = lazyWithRetry(() => import('./pages/Auth/Signup
 const ForgotPasswordPage       = lazyWithRetry(() => import('./pages/Auth/ForgotPasswordPage').then(m => ({ default: m.ForgotPasswordPage })));
 const ResetPasswordPage        = lazyWithRetry(() => import('./pages/Auth/ResetPasswordPage').then(m => ({ default: m.ResetPasswordPage })));
 const EmailVerificationPage    = lazyWithRetry(() => import('./pages/Auth/EmailVerificationPage'));
+const CopyVerificationCodePage = lazyWithRetry(() => import('./pages/Auth/CopyVerificationCodePage'));
 const InstructorOnboarding     = lazyWithRetry(() => import('./pages/Auth/InstructorOnboarding'));
 const InstructorInfoPage       = lazyWithRetry(() => import('./pages/Auth/InstructorInfoPage'));
 const InstructorProfileCompletion = lazyWithRetry(() => import('./pages/Auth/InstructorProfileCompletion'));
@@ -216,6 +217,7 @@ function AppRoutes() {
       <Route path="login"  element={<PublicOnlyRoute><LoginPage /></PublicOnlyRoute>} />
       <Route path="signup" element={<PublicOnlyRoute><SignupPage /></PublicOnlyRoute>} />
       <Route path="verify-email"    element={<PublicOnlyRoute><EmailVerificationPage /></PublicOnlyRoute>} />
+      <Route path="copy-code"       element={<CopyVerificationCodePage />} />
       <Route path="forgot-password" element={<PublicOnlyRoute><ForgotPasswordPage /></PublicOnlyRoute>} />
       <Route path="reset-password"  element={<ResetPasswordPage />} />
       <Route path="signup/instructor-onboarding"

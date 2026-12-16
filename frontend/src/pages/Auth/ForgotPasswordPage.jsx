@@ -8,8 +8,8 @@
  *                a Send button. The request is recorded for an administrator,
  *                who sends the link within the stated SLA (24 hours).
  *
- * Unknown email addresses receive an explicit account-not-found message and
- * cannot enter either the automatic or administrator-assisted reset flow.
+ * The public confirmation is intentionally account-agnostic. Unknown addresses
+ * are not queued or emailed, but the UI does not disclose account existence.
  */
 import { BrandedSelect } from '@/components/common/BrandedSelect';
 import { useEffect, useRef, useState } from 'react';
@@ -62,7 +62,7 @@ export function ForgotPasswordPage() {
   const [supportEmail, setSupportEmail] = useState('support@learnafrica.com');
   const [modalOpen, setModalOpen] = useState(false);
   const [cooldown, setCooldown] = useState(0);   // seconds left before resend
-  const [lastResult, setLastResult] = useState(null); // 'sent' | 'manual_review'
+  const [lastResult, setLastResult] = useState(null); // 'generic' after an accepted request
   const timerRef = useRef(null);
 
   useEffect(() => {
@@ -130,7 +130,7 @@ export function ForgotPasswordPage() {
         // responsible for deciding whether any recovery message can be sent.
         if (data.code === 'account_not_found') {
           setMessage('If an account exists for this email address, recovery instructions will be sent or made available according to the account recovery settings.');
-          setLastResult(mode === 'manual' ? 'manual_review' : 'sent');
+          setLastResult('generic');
           startCooldown(60);
           setSent(true);
           setModalOpen(false);
@@ -150,7 +150,9 @@ export function ForgotPasswordPage() {
       setMessage(data.message || '');
       if (data.expires_hours) setExpiresHours(data.expires_hours);
       if (data.sla_hours) setSlaHours(data.sla_hours);
-      setLastResult(data.email_sent === true ? 'sent' : 'manual_review');
+      // Do not expose whether an address exists, whether email was delivered,
+      // or whether the admin fallback was used.
+      setLastResult('generic');
       // Begin the resend timer (server tells us the cooldown length).
       startCooldown(data.resend_cooldown ?? 60);
       setSent(true);
@@ -187,6 +189,7 @@ export function ForgotPasswordPage() {
 
   if (sent) {
     const sentOk = lastResult === 'sent';
+    const genericResult = lastResult === 'generic';
     const maskedEmail = (() => {
       const [local = '', domain = ''] = email.trim().split('@');
       if (!local || !domain) return email;
@@ -201,21 +204,23 @@ export function ForgotPasswordPage() {
             <CheckCircle2 className="h-8 w-8 text-success" />
           </div>
           <h1 className="text-2xl font-bold">
-            {sentOk ? 'Check your inbox' : 'Request received'}
+            {genericResult ? 'Request received' : sentOk ? 'Check your inbox' : 'Request received'}
           </h1>
           <p className="text-muted-foreground text-sm">
-            {sentOk
-              ? <span>{message || 'If an account exists for this address, a password reset link has been accepted for sending. Check your inbox for the password reset link.'}</span>
-              : mode === 'manual'
-                ? <span>Your request has been submitted for administrator review. If an account matches this address, the team can assist. Requests are normally reviewed within <strong>{slaHours} hours</strong>.</span>
-                : <span>Automatic email delivery was not completed. If an account matches this address, administrator assistance may be needed. Please contact support if you need help. Manual requests are normally reviewed within <strong>{slaHours} hours</strong>.</span>}
+            {genericResult
+              ? <span>{message || 'If an account exists for this email address, LearnAfrica will send recovery instructions or make them available through its support process.'}</span>
+              : sentOk
+                ? <span>{message || 'If an account exists for this address, recovery instructions will be sent or made available through the support process.'}</span>
+                : mode === 'manual'
+                  ? <span>Your request has been submitted for administrator review. If an account matches this address, the team can assist. Requests are normally reviewed within <strong>{slaHours} hours</strong>.</span>
+                  : <span>Automatic email delivery was not completed. If an account matches this address, administrator assistance may be needed. Please contact support if you need help. Manual requests are normally reviewed within <strong>{slaHours} hours</strong>.</span>}
           </p>
 
-          {sentOk && (
+          {(sentOk || genericResult) && (
             <div role="note" className="rounded-lg border border-primary/20 bg-primary/5 px-4 py-3 text-left">
               <p className="text-sm font-semibold text-foreground">Can't find the email?</p>
               <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
-                Check your Spam or Junk folder. If you find it there, mark it as not spam so future LearnAfrica emails reach your inbox.
+                If an account exists and recovery instructions are sent by email, check your Spam or Junk folder too. If you find a LearnAfrica message there, mark it as not spam so future emails reach your inbox.
               </p>
             </div>
           )}
@@ -240,7 +245,7 @@ export function ForgotPasswordPage() {
             </p>
           )}
 
-          {mode === 'email' && sentOk && (
+          {mode === 'email' && genericResult && (
             <div className="space-y-3">
               <Button
                 variant="outline"
@@ -250,11 +255,11 @@ export function ForgotPasswordPage() {
               >
                 {cooldown > 0
                   ? `You can request another in ${formatWait(cooldown)}`
-                  : (isLoading ? 'Sending…' : 'Send another link')}
+                  : (isLoading ? 'Sending…' : 'Try again')}
               </Button>
               {cooldown > 0 && (
                 <p className="text-[11px] text-muted-foreground">
-                  A new link will replace the one just sent.
+                  You can submit another request after the wait.
                 </p>
               )}
             </div>
