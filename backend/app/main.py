@@ -11542,14 +11542,17 @@ def create_app() -> Flask:
 
             def _verification_payload(current_tx, status):
                 is_extra_attempt = current_tx['type'] == 'quiz_extra_attempt'
+                is_statement_fee = current_tx['type'] == 'statement_request_fee'
                 payload = {
                     'status': status,
                     'receipt_id': current_tx['receipt_id'],
                     'amount': float(current_tx['amount'] or 0),
                     'transaction_type': current_tx['type'],
                     'payment_method': current_tx.get('payment_method') or 'any',
-                    'enrolled': not is_extra_attempt,
+                    'enrolled': not (is_extra_attempt or is_statement_fee),
                 }
+                if is_statement_fee:
+                    payload.update({'purpose': 'official_statement_service_fee', 'message': 'Statement service fee payment verified.'})
                 if is_extra_attempt:
                     try:
                         payment_details = json.loads(current_tx['payment_details'] or '{}')
