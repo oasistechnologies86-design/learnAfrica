@@ -9843,7 +9843,7 @@ def create_app() -> Flask:
             db = get_db()
             ensure_transactions_table(db)
             row = db.execute(
-                'SELECT sr.id,sr.user_id,sr.start_date,sr.end_date,sr.status,sr.requested_at, '
+                'SELECT sr.id,sr.user_id,sr.start_date,sr.end_date,sr.status,sr.requested_at,sr.fee_amount,sr.fee_currency,sr.payment_transaction_id,sr.fee_paid_at, '
                 'u.name AS student_name,u.email AS student_email '
                 'FROM statement_requests sr LEFT JOIN users u ON u.id=sr.user_id WHERE sr.id=?',
                 (rid,)
