@@ -344,6 +344,20 @@ def ensure_transactions_table(db):
             # Business (which cannot use Paystack Transfers): the instructor taps
             # "Request payment", an admin marks it sent after paying from their own
             # account, and the earnings are marked paid.
+            db.execute("""CREATE TABLE IF NOT EXISTS statement_requests (
+                id TEXT PRIMARY KEY,
+                user_id TEXT NOT NULL,
+                start_date TEXT,
+                end_date TEXT,
+                status TEXT NOT NULL DEFAULT 'pending',
+                admin_note TEXT,
+                requested_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                reviewed_at TIMESTAMP,
+                reviewed_by TEXT,
+                statement_no TEXT
+            )""")
+            db.execute("CREATE INDEX IF NOT EXISTS idx_statement_requests_user ON statement_requests(user_id, requested_at)")
+            db.execute("CREATE INDEX IF NOT EXISTS idx_statement_requests_status ON statement_requests(status, requested_at)")
             db.execute("""CREATE TABLE IF NOT EXISTS payout_requests (
                 id TEXT PRIMARY KEY,
                 instructor_id TEXT NOT NULL,
@@ -401,6 +415,15 @@ def ensure_transactions_table(db):
         ('statement_no',          'TEXT'),
     ]:
         ensure_column(db, 'transactions', col, sql_type)
+    ensure_column(db, 'statement_requests', 'statement_data', 'TEXT')
+    ensure_column(db, 'statement_requests', 'payment_transaction_id', 'TEXT')
+    ensure_column(db, 'statement_requests', 'fee_amount', 'REAL DEFAULT 0')
+    ensure_column(db, 'statement_requests', 'fee_currency', "TEXT DEFAULT 'GHS'")
+    ensure_column(db, 'statement_requests', 'fee_paid_at', 'TIMESTAMP')
+    ensure_column(db, 'statement_requests', 'email_status', "TEXT DEFAULT 'not_sent'")
+    ensure_column(db, 'statement_requests', 'email_sent_at', 'TIMESTAMP')
+    ensure_column(db, 'statement_requests', 'email_error', 'TEXT')
+    ensure_column(db, 'statement_requests', 'email_attempts', 'INTEGER DEFAULT 0')
     # user_enrollments — used at checkout for auto-enroll
     for col, sql_type in [
         ('progress',    'INTEGER DEFAULT 0'),

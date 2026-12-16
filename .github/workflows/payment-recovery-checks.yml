@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - feat/payment-recovery-verification
+      - feat/student-receipts-statement-requests
   pull_request:
     branches:
       - main
@@ -24,6 +25,16 @@ jobs:
       - name: Build frontend
         run: npm run build
         working-directory: frontend
+      - name: Verify receipt and official statement PDFs
+        run: npm run verify:pdf
+        working-directory: frontend
+        env:
+          CHROME_PATH: /usr/bin/google-chrome
+      - name: Verify receipt layout and mobile overflow
+        run: npm run verify:statement
+        working-directory: frontend
+        env:
+          CHROME_PATH: /usr/bin/google-chrome
 
   backend-syntax:
     runs-on: ubuntu-latest
@@ -34,3 +45,23 @@ jobs:
           python-version: "3.12"
       - name: Compile backend Python modules
         run: python -m compileall -q backend/app
+
+  backend-regression:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: backend/requirements.txt
+      - name: Install backend dependencies
+        run: pip install -r backend/requirements.txt
+      - name: Test payment receipts, statement requests and fee payments
+        run: python backend/test_payment_statements.py
+      - name: Test receipt ownership and soft deletion
+        run: python backend/test_statements_delete.py
+      - name: Test password reset email compatibility
+        run: python backend/test_password_reset_mode.py
+      - name: Test database schema cache with statement requests
+        run: python backend/test_database_schema_cache.py

@@ -69,7 +69,7 @@ export default function ReceiptStatementPage() {
     })
       .then(async (r) => {
         const d = await r.json().catch(() => ({}));
-        if (!r.ok) throw new Error(d.error || 'Could not load this statement.');
+        if (!r.ok) throw new Error(d.error || 'Could not load this receipt.');
         return d.transaction;
       })
       .then((t) => { if (alive) setTx(t); })
@@ -83,19 +83,19 @@ export default function ReceiptStatementPage() {
     try {
       const doc = await drawStatementPdf(tx);
       if (mode === 'download') {
-        downloadPdf(doc, `learnafrica-statement-${tx.statement_no || tx.receipt_id || tid}.pdf`);
-        showToast({ type: 'success', message: 'Statement downloaded as a PDF.' });
+        downloadPdf(doc, `learnafrica-receipt-${tx.receipt_id || tid}.pdf`);
+        showToast({ type: 'success', message: 'Receipt downloaded as a PDF.' });
       } else {
         printPdf(doc);
       }
     } catch (e) {
-      showToast({ type: 'error', message: 'Could not create the statement PDF.' });
+      showToast({ type: 'error', message: 'Could not create the receipt PDF.' });
     } finally {
       setBusy('');
     }
   };
 
-  // Soft-delete: hides the statement from this account while the underlying
+  // Soft-delete: hides the receipt from this account while the underlying
   // payment record, provider reference and audit history are preserved.
   const handleDelete = async () => {
     if (deleting) return;              // guard against rapid / repeated taps
@@ -108,13 +108,13 @@ export default function ReceiptStatementPage() {
       });
       if (!res.ok) {
         const d = await res.json().catch(() => ({}));
-        throw new Error(d.error || 'Could not delete this statement.');
+        throw new Error(d.error || 'Could not delete this receipt.');
       }
-      showToast({ type: 'success', message: 'Statement deleted.' });
+      showToast({ type: 'success', message: 'Receipt hidden.' });
       setConfirmDelete(false);
       navigate('/receipts', { replace: true });
     } catch (e) {
-      showToast({ type: 'error', message: e.message || 'Could not delete this statement.' });
+      showToast({ type: 'error', message: e.message || 'Could not delete this receipt.' });
       setConfirmDelete(false);
     } finally {
       setDeleting(false);
@@ -124,7 +124,7 @@ export default function ReceiptStatementPage() {
   if (loading) {
     return (
       <div className="container mx-auto px-4 py-16 max-w-3xl text-center text-muted-foreground">
-        <Loader2 className="h-8 w-8 mx-auto animate-spin mb-3" /> Loading statement…
+        <Loader2 className="h-8 w-8 mx-auto animate-spin mb-3" /> Loading receipt…
       </div>
     );
   }
@@ -134,7 +134,7 @@ export default function ReceiptStatementPage() {
       <div className="container mx-auto px-4 py-16 max-w-3xl">
         <Card className="p-8 text-center">
           <AlertCircle className="h-10 w-10 mx-auto text-destructive mb-3" />
-          <h1 className="text-lg font-bold mb-1">Statement unavailable</h1>
+          <h1 className="text-lg font-bold mb-1">Receipt unavailable</h1>
           <p className="text-sm text-muted-foreground mb-6">{error || 'This transaction could not be found.'}</p>
           <Button variant="outline" onClick={() => navigate('/receipts')}>
             <ArrowLeft className="h-4 w-4 mr-2" /> Back to receipts
@@ -195,7 +195,7 @@ export default function ReceiptStatementPage() {
         <div className="bg-[#0B3D2E] px-4 py-4 sm:px-6 sm:py-5 text-white flex items-start justify-between gap-4">
           <div>
             <div className="text-lg font-bold leading-tight">LearnAfrica</div>
-            <div className="text-3xs font-bold uppercase tracking-[0.28em] text-amber-200 mt-1">Payment Statement</div>
+            <div className="text-3xs font-bold uppercase tracking-[0.28em] text-amber-200 mt-1">Payment Receipt</div>
           </div>
           <StatusPill status={tx.status} />
         </div>
@@ -207,9 +207,8 @@ export default function ReceiptStatementPage() {
           </div>
           {/* Meta grid */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-8 gap-y-3 sm:gap-y-4">
-            <Meta label="Statement No" value={tx.statement_no || tx.receipt_id} mono />
+            <Meta label="Receipt Number" value={tx.receipt_id} mono />
             <Meta label="Payment Date & Time" value={fmtDate(tx.created_at)} />
-            <Meta label="Receipt No" value={tx.receipt_id} mono />
             <Meta label="Reference" value={tx.reference} mono />
             <Meta label="Payment Method" value={formatPaymentMethod(tx.payment_method)} />
             {tx.buyer?.email && <Meta label="Account" value={tx.buyer.email} />}
@@ -233,7 +232,7 @@ export default function ReceiptStatementPage() {
                 <tbody>
                   {items.map((it, i) => (
                     <tr key={i} className="border-t border-border">
-                      <td className="min-w-0 px-2 py-2.5 sm:px-4 [overflow-wrap:anywhere]">{it.title || 'Course'}</td>
+                      <td className="min-w-0 px-2 py-2.5 sm:px-4 [overflow-wrap:anywhere]"><span className="block">{it.title || 'Course'}</span>{it.instructor_name && <span className="mt-0.5 block text-[10px] text-muted-foreground">Instructor: {it.instructor_name}</span>}</td>
                       <td className="px-2 py-2.5 sm:px-4 text-right font-semibold tabular-nums text-xs sm:text-sm">{money(it.amount)}</td>
                     </tr>
                   ))}
@@ -256,7 +255,7 @@ export default function ReceiptStatementPage() {
                 </div>
               )}
               <div className="flex justify-between border-t border-border pt-2 text-sm sm:text-base">
-                <span className="font-bold text-[#0B3D2E] dark:text-emerald-300">Total Paid</span>
+                <span className="font-bold text-[#0B3D2E] dark:text-emerald-300">{status === 'success' ? 'Total Paid' : status === 'refunded' ? 'Refunded Amount' : 'Transaction Amount'}</span>
                 <span className="font-bold tabular-nums text-[#0B3D2E] dark:text-emerald-300">{money(tx.amount)}</span>
               </div>
             </div>
@@ -268,7 +267,7 @@ export default function ReceiptStatementPage() {
           </div>
 
           <p className="text-2xs text-muted-foreground text-center">
-            This is a computer-generated payment statement from LearnAfrica.
+            This is a computer-generated payment receipt from LearnAfrica.
           </p>
         </div>
       </Card>
@@ -286,9 +285,9 @@ export default function ReceiptStatementPage() {
               <div className="h-14 w-14 rounded-full bg-destructive/10 flex items-center justify-center mb-4">
                 <Trash2 className="h-7 w-7 text-destructive" />
               </div>
-              <h2 className="text-xl font-bold mb-2">Delete this statement?</h2>
+              <h2 className="text-xl font-bold mb-2">Delete this receipt?</h2>
               <p className="text-sm text-muted-foreground mb-6">
-                It will be removed from your statements. The payment record is kept
+                It will be removed from your receipts. The payment record is kept
                 for the platform&apos;s financial history and cannot be recovered here.
               </p>
               <div className="flex flex-col w-full gap-3">

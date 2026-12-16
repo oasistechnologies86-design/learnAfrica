@@ -92,7 +92,7 @@ def test_transactions_tables_are_created_once_per_database_process():
         sql for sql, _ in db.statements
         if sql.lstrip().upper().startswith("CREATE TABLE IF NOT EXISTS")
     ]
-    assert len(create_statements) == 4
+    assert len(create_statements) == 5  # transactions, time_tracking, statement_requests, payout_requests, instructor_revenue_splits
     assert len(db.statements) == first_count
 
 def test_postgres_startup_skips_existing_columns_and_indexes():

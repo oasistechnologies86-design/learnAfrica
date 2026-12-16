@@ -19,7 +19,7 @@ import path from 'node:path';
 import { PDFDocument } from 'pdf-lib';
 import { build } from 'rolldown';
 import puppeteer from 'puppeteer-core';
-import { drawStatementPdf, A4_PORTRAIT } from '../src/lib/pdf.js';
+import { drawStatementPdf, drawOfficialStatementPdf, A4_PORTRAIT } from '../src/lib/pdf.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const frontendDir = path.resolve(here, '..');
@@ -72,6 +72,25 @@ check('every statement page is portrait', info.boxes.every((b) => b.height > b.w
 
 info = await loadPdf((await drawStatementPdf({ ...baseTx, status: 'pending' })).output('arraybuffer'));
 check('a pending statement renders as one portrait page', info.count === 1 && info.boxes[0].height > info.boxes[0].width);
+
+// ── 1b. Official consolidated statement: separate document and pagination ─
+const official = {
+  statement_no: 'LA-STMT-20261216-AB12CD34',
+  generated_at: '2026-12-16T08:00:00Z',
+  start_date: null, end_date: null,
+  student: { name: 'Ama Mensah', email: 'ama@example.com' },
+  transactions: Array.from({ length: 55 }, (_, i) => ({
+    id: `tx-${i}`, course_title: `Course ${i + 1} with a deliberately long course title for wrapping`,
+    status: i % 7 === 0 ? 'pending' : i % 11 === 0 ? 'refunded' : 'success',
+    amount: 80, currency: 'GHS', created_at: '2026-10-05T14:04:45Z',
+  })),
+  totals_successful: { GHS: 3600 },
+  totals_by_status: { pending: { GHS: 640 }, refunded: { GHS: 320 } },
+};
+info = await loadPdf((await drawOfficialStatementPdf(official)).output('arraybuffer'));
+check('official statement is A4 portrait', info.boxes.every(b => near(mm(b.width), 210) && near(mm(b.height), 297)));
+check('official statement paginates long transaction histories', info.count > 1, `${info.count} pages`);
+check('official statement has portrait pages throughout', info.boxes.every(b => b.height > b.width));
 
 // ── 2. Certificate / badge: captured from the real DOM in a browser ──────────
 const distCss = (() => {

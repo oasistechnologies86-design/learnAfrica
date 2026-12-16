@@ -8388,6 +8388,12 @@ def create_app() -> Flask:
             "SELECT COALESCE(SUM(amount), 0) as t FROM transactions"
             " WHERE type='instructor_registration' AND status='success' AND DATE(created_at) >= ?", (reporting_from,)
         ).fetchone()
+        statement_fee_row = db.execute(
+            "SELECT COALESCE(SUM(amount),0) AS total FROM transactions "
+            "WHERE type='statement_request_fee' AND status='success' AND DATE(created_at) >= ?",
+            (reporting_from,)
+        ).fetchone()
+        statement_service_fees_total = round(float(statement_fee_row['total'] or 0), 2) if statement_fee_row else 0.0
         # Instructor registration fees are reported as platform income separately.
         # The configurable Paystack fee calculation applies to course and extra-attempt
         # transactions only; provider-reported registration charges are not substituted.
@@ -8414,7 +8420,8 @@ def create_app() -> Flask:
             'paystack_fee_unverified_count': sum(int(row.get('paystack_fee_unverified_count') or 0) for row in result) + registration_fee_unverified,
             'registration_fee_unverified_count': registration_fee_unverified,
             'net_after_paystack_total': round(max(0.0, total_gross - course_fees_total), 2),
-            'platform_total': round(sum(float(row.get('platform_earnings') or 0) for row in result) + float(reg_row['t'] or 0), 2),
+            'platform_total': round(sum(float(row.get('platform_earnings') or 0) for row in result) + float(reg_row['t'] or 0) + statement_service_fees_total, 2),
+            'statement_service_fees_total': statement_service_fees_total,
             'instructors_total': round(total_instr, 2),
             # Instructor registration fees are 100% platform income and belong
             # to no instructor, so they are reported as their own figure rather
@@ -9529,6 +9536,650 @@ def create_app() -> Flask:
             # Return empty rather than 500 so the UI doesn't break
             return jsonify({'transactions': [], 'count': 0})
 
+    # ── OFFICIAL STUDENT STATEMENT REQUESTS & OPTIONAL SERVICE FEE ────────────
+    def _statement_request_fee_read(db):
+        row = db.execute("SELECT value FROM platform_config WHERE key='statement_request_fee'").fetchone()
+        try:
+            config = json.loads(row['value'] or '{}') if row else {}
+        except Exception:
+            config = {}
+        try:
+            amount = round(max(0.0, float(config.get('amount') or 0)), 2)
+        except (TypeError, ValueError):
+            amount = 0.0
+        enabled = bool(config.get('enabled')) and amount > 0
+        return {'enabled': enabled, 'amount': amount if enabled else 0.0,
+                'configured_amount': amount, 'currency': 'GHS'}
+
+    def _statement_request_fee_write(db, config):
+        payload = json.dumps(config)
+        exists = db.execute("SELECT key FROM platform_config WHERE key='statement_request_fee'").fetchone()
+        if exists:
+            db.execute("UPDATE platform_config SET value=? WHERE key='statement_request_fee'", (payload,))
+        else:
+            db.execute("INSERT INTO platform_config (key,value) VALUES ('statement_request_fee',?)", (payload,))
+        db.commit()
+
+    @app.route('/api/student/statement-request-fee', methods=['GET'])
+    @token_required
+    def student_statement_request_fee():
+        if g.current_user.get('role') != 'student':
+            return jsonify({'error': 'Student access required'}), 403
+        try:
+            db = get_db()
+            return jsonify(_statement_request_fee_read(db))
+        except Exception as e:
+            app.logger.error(f'student_statement_request_fee: {e}')
+            return jsonify({'error': 'Could not load the statement service fee.'}), 500
+
+    @app.route('/api/admin/statement-request-fee', methods=['GET', 'PUT'])
+    @admin_required
+    def admin_statement_request_fee():
+        try:
+            db = get_db()
+            if request.method == 'GET':
+                return jsonify(_statement_request_fee_read(db))
+            data = request.get_json(silent=True) or {}
+            enabled = data.get('enabled') is True
+            try:
+                amount = round(float(data.get('amount') or 0), 2)
+            except (TypeError, ValueError):
+                return jsonify({'error': 'Enter a valid statement request fee.'}), 400
+            if not (0 <= amount <= 10000):
+                return jsonify({'error': 'The fee must be a valid amount between GHS 0 and GHS 10,000.'}), 400
+            if enabled and amount <= 0:
+                return jsonify({'error': 'Enter a fee greater than zero, or switch the fee off.'}), 400
+            previous = _statement_request_fee_read(db)
+            actor = g.current_user.get('user_id') if isinstance(g.current_user, dict) else None
+            config = {
+                'enabled': enabled,
+                'amount': amount,
+                'currency': 'GHS',
+                'changed_by': actor,
+                'changed_at': datetime.utcnow().isoformat() + 'Z',
+                'previous_enabled': bool(previous.get('enabled')),
+                'previous_amount': float(previous.get('configured_amount') or 0),
+            }
+            _statement_request_fee_write(db, config)
+            return jsonify({'message': 'Statement request fee settings saved.',
+                            **_statement_request_fee_read(db)})
+        except Exception as e:
+            app.logger.error(f'admin_statement_request_fee: {e}')
+            return jsonify({'error': 'Could not save statement request fee settings.'}), 500
+
+    @app.route('/api/student/statement-requests', methods=['GET', 'POST'])
+    @token_required
+    def student_statement_requests():
+        """Students request and track official statements; service fees are platform revenue."""
+        try:
+            if g.current_user.get('role') != 'student':
+                return jsonify({'error': 'Student access required'}), 403
+            db = get_db()
+            ensure_transactions_table(db)
+            uid = g.current_user['user_id']
+            if request.method == 'GET':
+                rows = db.execute(
+                    'SELECT id,start_date,end_date,status,admin_note,requested_at,reviewed_at,statement_no,'
+                    'fee_amount,fee_currency,fee_paid_at,payment_transaction_id '
+                    'FROM statement_requests WHERE user_id=? ORDER BY requested_at DESC',
+                    (uid,)
+                ).fetchall()
+                return jsonify({'requests': [dict(x) for x in rows]})
+            data = request.get_json(silent=True) or {}
+            start = str(data.get('start_date') or '').strip() or None
+            end = str(data.get('end_date') or '').strip() or None
+            if not start or not end:
+                return jsonify({'error': 'Choose both a start date and an end date. All-time statement requests are not available.'}), 400
+            if start:
+                try:
+                    start_dt = datetime.strptime(start, '%Y-%m-%d').date()
+                    end_dt = datetime.strptime(end, '%Y-%m-%d').date()
+                except ValueError:
+                    return jsonify({'error': 'Dates must use YYYY-MM-DD format.'}), 400
+                if start_dt > end_dt:
+                    return jsonify({'error': 'The start date must be on or before the end date.'}), 400
+                # Maximum period is three calendar months, not a fixed 90 days.
+                month_index = start_dt.month - 1 + 3
+                max_year = start_dt.year + month_index // 12
+                max_month = month_index % 12 + 1
+                import calendar
+                max_day = min(start_dt.day, calendar.monthrange(max_year, max_month)[1])
+                max_end = start_dt.replace(year=max_year, month=max_month, day=max_day)
+                if end_dt > max_end:
+                    return jsonify({'error': 'A statement request can cover a maximum of three calendar months.'}), 400
+            duplicate = db.execute(
+                "SELECT id FROM statement_requests WHERE user_id=? AND COALESCE(start_date,'')=COALESCE(?,'') "
+                "AND COALESCE(end_date,'')=COALESCE(?,'') AND status IN ('pending','awaiting_payment') LIMIT 1",
+                (uid, start, end)
+            ).fetchone()
+            if duplicate:
+                return jsonify({'error': 'A request for this period is already active.', 'request_id': duplicate['id']}), 409
+
+            fee = _statement_request_fee_read(db)
+            fee_amount = float(fee['amount'] or 0)
+            rid = str(uuid.uuid4())
+            payment = None
+            user_row = db.execute('SELECT name,email FROM users WHERE id=?', (uid,)).fetchone()
+            if fee_amount > 0:
+                from .payments import initiate_payment
+                body_method = str(data.get('payment_method') or 'any')
+                valid_methods = ('any', 'card', 'mobile_money', 'bank_transfer',
+                                 'mtn_momo', 'vodafone_cash', 'airteltigo_money')
+                if body_method not in valid_methods:
+                    return jsonify({'error': 'Choose a valid payment method.'}), 400
+                details = data.get('payment_details') or {}
+                payment_details = {
+                    'name': str(details.get('name') or (user_row['name'] if user_row else '')).strip(),
+                    'phone': _normalize_gh_phone(str(details.get('phone') or '').strip()),
+                    'city': str(details.get('city') or '').strip(),
+                }
+                payment = initiate_payment(
+                    user={'id': uid, 'name': user_row['name'] if user_row else '',
+                          'email': user_row['email'] if user_row else ''},
+                    course={'id': None, 'title': 'Official payment statement service fee'},
+                    amount=fee_amount, currency='GHS',
+                    payment_method=body_method, payment_details=payment_details,
+                )
+                if payment.get('error') or (payment.get('provider') == 'paystack' and not payment.get('checkout_url')):
+                    app.logger.error('Statement fee payment initialization failed for user=%s', uid)
+                    return jsonify({'error': 'Could not start the statement fee payment. Please try again.'}), 502
+
+            request_status = 'pending' if not payment or payment.get('status') == 'success' else 'awaiting_payment'
+            payment_tx_id = payment.get('id') if payment else None
+            db.execute(
+                'INSERT INTO statement_requests '
+                '(id,user_id,start_date,end_date,status,fee_amount,fee_currency,payment_transaction_id,fee_paid_at) '
+                'VALUES (?,?,?,?,?,?,?,?,?)',
+                (rid, uid, start, end, request_status, fee_amount, 'GHS', payment_tx_id,
+                 datetime.utcnow().isoformat() + 'Z' if payment and payment.get('status') == 'success' else None)
+            )
+            if payment:
+                db.execute(
+                    '''INSERT INTO transactions
+                       (id,receipt_id,type,user_id,user_name,user_email,course_id,course_title,instructor_id,
+                        amount,currency,instructor_share,platform_share,status,provider,provider_ref,
+                        payment_method,payment_details,payout_status,notes)
+                       VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)''',
+                    (payment['id'], payment['receipt_id'], 'statement_request_fee', uid,
+                     user_row['name'] if user_row else '', user_row['email'] if user_row else '',
+                     None, 'Official statement service fee', None, fee_amount, 'GHS',
+                     0.0, fee_amount, payment['status'], payment['provider'],
+                     payment.get('provider_ref'), payment.get('payment_method') or 'any',
+                     json.dumps(payment.get('payment_details') or {}), 'n/a',
+                     'statement_request_id=' + rid)
+                )
+            db.commit()
+            response = {
+                'message': 'Statement request submitted.' if request_status == 'pending'
+                           else 'Complete the service fee payment to submit your statement request.',
+                'request_id': rid, 'status': request_status,
+                'payment_required': fee_amount > 0, 'fee_amount': fee_amount,
+                'currency': 'GHS',
+            }
+            if payment:
+                response.update({
+                    'transaction_id': payment['id'], 'receipt_id': payment['receipt_id'],
+                    'checkout_url': payment.get('checkout_url') or '',
+                    'payment_status': payment.get('status'),
+                    'provider': payment.get('provider'),
+                })
+            return jsonify(response), 201
+        except Exception as e:
+            app.logger.error(f'student_statement_requests: {e}')
+            try:
+                db = getattr(g, '_db', None)
+                if db and hasattr(db, '_conn'): db._conn.rollback()
+            except Exception:
+                pass
+            return jsonify({'error': 'Could not process the statement request.'}), 500
+
+    @app.route('/api/student/statement-requests/<rid>/pay', methods=['POST'])
+    @token_required
+    def retry_statement_request_payment(rid):
+        if g.current_user.get('role') != 'student':
+            return jsonify({'error': 'Student access required'}), 403
+        try:
+            from .payments import initiate_payment, verify_payment
+            db = get_db()
+            ensure_transactions_table(db)
+            uid = g.current_user['user_id']
+            row = db.execute(
+                'SELECT * FROM statement_requests WHERE id=? AND user_id=?', (rid, uid)
+            ).fetchone()
+            if not row:
+                return jsonify({'error': 'Statement request not found.'}), 404
+            if row['status'] not in ('awaiting_payment', 'payment_failed'):
+                return jsonify({'error': 'This statement request does not need payment.'}), 409
+            amount = round(float(row['fee_amount'] or 0), 2)
+            if amount <= 0:
+                return jsonify({'error': 'No service fee is due for this request.'}), 400
+            old_tx = None
+            if row['payment_transaction_id']:
+                old_tx_row = db.execute('SELECT * FROM transactions WHERE id=?', (row['payment_transaction_id'],)).fetchone()
+                old_tx = dict(old_tx_row) if old_tx_row else None
+            if old_tx and old_tx.get('status') == 'success':
+                db.execute(
+                    "UPDATE statement_requests SET status='pending',fee_paid_at=COALESCE(fee_paid_at,CURRENT_TIMESTAMP) WHERE id=?",
+                    (rid,)
+                )
+                db.commit()
+                return jsonify({'message': 'Your statement fee is already paid. Your request is awaiting review.',
+                                'status': 'pending', 'payment_status': 'success'})
+            if old_tx and old_tx.get('status') == 'pending':
+                check = verify_payment(old_tx.get('provider_ref') or old_tx['id'], old_tx.get('provider') or 'mock')
+                if check.get('status') == 'success':
+                    if str(old_tx.get('provider') or '').lower() == 'paystack':
+                        from decimal import Decimal, InvalidOperation
+                        try:
+                            verified_amount = Decimal(str(check.get('amount') or 0)).quantize(Decimal('0.01'))
+                            expected_amount = Decimal(str(old_tx.get('amount') or 0)).quantize(Decimal('0.01'))
+                        except (InvalidOperation, TypeError, ValueError):
+                            return jsonify({'error': 'Invalid verified payment amount.'}), 400
+                        if (not check.get('verified') or verified_amount != expected_amount
+                                or str(check.get('currency') or '').strip().upper()
+                                   != str(old_tx.get('currency') or 'GHS').strip().upper()):
+                            return jsonify({'error': 'Payment verification mismatch.'}), 400
+                    db.execute("UPDATE transactions SET status='success',updated_at=CURRENT_TIMESTAMP WHERE id=?", (old_tx['id'],))
+                    db.execute(
+                        "UPDATE statement_requests SET status='pending',fee_paid_at=COALESCE(fee_paid_at,CURRENT_TIMESTAMP) WHERE id=?",
+                        (rid,)
+                    )
+                    db.commit()
+                    return jsonify({'message': 'Your statement fee is already paid. Your request is awaiting review.',
+                                    'status': 'pending', 'payment_status': 'success'})
+                if check.get('status') != 'failed':
+                    return jsonify({'error': 'Your previous payment is still processing. Refresh in a moment before trying again.'}), 409
+                db.execute("UPDATE transactions SET status='failed',updated_at=CURRENT_TIMESTAMP WHERE id=?", (old_tx['id'],))
+                db.commit()
+            user_row = db.execute('SELECT name,email FROM users WHERE id=?', (uid,)).fetchone()
+            data = request.get_json(silent=True) or {}
+            details = data.get('payment_details') or {}
+            payment_method = str(data.get('payment_method') or 'any')
+            valid_methods = ('any', 'card', 'mobile_money', 'bank_transfer',
+                             'mtn_momo', 'vodafone_cash', 'airteltigo_money')
+            if payment_method not in valid_methods:
+                return jsonify({'error': 'Choose a valid payment method.'}), 400
+            payment_details = {
+                'name': str(details.get('name') or (user_row['name'] if user_row else '')).strip(),
+                'phone': _normalize_gh_phone(str(details.get('phone') or '').strip()),
+                'city': str(details.get('city') or '').strip(),
+            }
+            pay = initiate_payment(
+                user={'id': uid, 'name': user_row['name'] if user_row else '',
+                      'email': user_row['email'] if user_row else ''},
+                course={'id': None, 'title': 'Official payment statement service fee'},
+                amount=amount, currency='GHS', payment_method=payment_method,
+                payment_details=payment_details,
+            )
+            if pay.get('error') or (pay.get('provider') == 'paystack' and not pay.get('checkout_url')):
+                return jsonify({'error': 'Could not start the statement fee payment. Please try again.'}), 502
+            db.execute(
+                '''INSERT INTO transactions
+                   (id,receipt_id,type,user_id,user_name,user_email,course_id,course_title,instructor_id,
+                    amount,currency,instructor_share,platform_share,status,provider,provider_ref,
+                    payment_method,payment_details,payout_status,notes)
+                   VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)''',
+                (pay['id'], pay['receipt_id'], 'statement_request_fee', uid,
+                 user_row['name'] if user_row else '', user_row['email'] if user_row else '',
+                 None, 'Official statement service fee', None, amount, 'GHS', 0.0, amount,
+                 pay['status'], pay['provider'], pay.get('provider_ref'),
+                 pay.get('payment_method') or payment_method,
+                 json.dumps(pay.get('payment_details') or payment_details), 'n/a',
+                 'statement_request_id=' + rid)
+            )
+            new_status = 'pending' if pay.get('status') == 'success' else 'awaiting_payment'
+            db.execute(
+                'UPDATE statement_requests SET payment_transaction_id=?,status=?,fee_paid_at=? WHERE id=?',
+                (pay['id'], new_status,
+                 datetime.utcnow().isoformat() + 'Z' if new_status == 'pending' else None, rid)
+            )
+            db.commit()
+            return jsonify({
+                'message': 'Statement request payment started.',
+                'request_id': rid, 'transaction_id': pay['id'],
+                'receipt_id': pay['receipt_id'], 'checkout_url': pay.get('checkout_url') or '',
+                'status': new_status, 'payment_status': pay.get('status'),
+                'fee_amount': amount, 'currency': 'GHS',
+            })
+        except Exception as e:
+            app.logger.error(f'retry_statement_request_payment: {e}')
+            try:
+                db = getattr(g, '_db', None)
+                if db and hasattr(db, '_conn'): db._conn.rollback()
+            except Exception:
+                pass
+            return jsonify({'error': 'Could not restart the statement fee payment.'}), 500
+
+    @app.route('/api/admin/statement-requests', methods=['GET'])
+    @token_required
+    def admin_statement_requests():
+        if g.current_user.get('role') not in ('admin', 'superadmin'):
+            return jsonify({'error': 'Admin access required'}), 403
+        try:
+            db = get_db()
+            ensure_transactions_table(db)
+            rows = db.execute(
+                'SELECT sr.id,sr.user_id,sr.start_date,sr.end_date,sr.status,sr.admin_note,sr.requested_at,sr.reviewed_at,sr.reviewed_by,sr.statement_no,sr.fee_amount,sr.fee_currency,sr.payment_transaction_id,sr.fee_paid_at,sr.email_status,sr.email_sent_at,sr.email_error,sr.email_attempts, '
+                'u.name AS student_name, u.email AS student_email '
+                'FROM statement_requests sr LEFT JOIN users u ON u.id=sr.user_id '
+                'ORDER BY CASE WHEN sr.status=\'pending\' THEN 0 ELSE 1 END, sr.requested_at DESC'
+            ).fetchall()
+            return jsonify({'requests': [dict(x) for x in rows]})
+        except Exception as e:
+            app.logger.error(f'admin_statement_requests: {e}')
+            return jsonify({'error': 'Could not load statement requests.'}), 500
+
+    @app.route('/api/admin/statement-requests/<rid>/preview', methods=['GET'])
+    @token_required
+    def admin_statement_request_preview(rid):
+        if g.current_user.get('role') not in ('admin', 'superadmin'):
+            return jsonify({'error': 'Admin access required'}), 403
+        try:
+            db = get_db()
+            ensure_transactions_table(db)
+            row = db.execute(
+                'SELECT sr.id,sr.user_id,sr.start_date,sr.end_date,sr.status,sr.requested_at,sr.fee_amount,sr.fee_currency,sr.payment_transaction_id,sr.fee_paid_at, '
+                'u.name AS student_name,u.email AS student_email '
+                'FROM statement_requests sr LEFT JOIN users u ON u.id=sr.user_id WHERE sr.id=?',
+                (rid,)
+            ).fetchone()
+            if not row:
+                return jsonify({'error': 'Request not found.'}), 404
+            # The request's own service-fee receipt is included even if paid outside
+            # the requested course-payment period; course payments stay date-bounded.
+            clauses = ["user_id=?", "((type='statement_request_fee' AND id=?) OR (type IN ('purchase','quiz_extra_attempt')"]
+            params = [row['user_id'], row['payment_transaction_id'] or '']
+            if row['start_date']:
+                clauses.extend(['DATE(created_at) >= ?', 'DATE(created_at) <= ?'])
+                params.extend([row['start_date'], row['end_date']])
+            clauses[-1] += "))"
+            tx_rows = db.execute(
+                'SELECT id,receipt_id,type,course_title,amount,currency,status,provider,provider_ref,payment_method,created_at '
+                'FROM transactions WHERE ' + ' AND '.join(clauses) + ' ORDER BY created_at ASC',
+                tuple(params)
+            ).fetchall()
+            return jsonify({'request': dict(row), 'transactions': [dict(x) for x in tx_rows]})
+        except Exception as e:
+            app.logger.error(f'admin_statement_request_preview: {e}')
+            return jsonify({'error': 'Could not load payment records for this request.'}), 500
+
+    def _deliver_approved_statement_email(db, rid, allow_resend=False):
+        """Email the immutable approved statement snapshot as a PDF attachment."""
+        row = db.execute(
+            'SELECT sr.*,u.name AS student_name,u.email AS student_email FROM statement_requests sr '
+            'LEFT JOIN users u ON u.id=sr.user_id WHERE sr.id=?', (rid,)
+        ).fetchone()
+        if not row or row['status'] != 'approved' or not row['statement_data']:
+            return False, 'Only an approved statement can be emailed.'
+        if not row['student_email']:
+            return False, 'The student account has no email address.'
+        current = str(row['email_status'] or 'not_sent')
+        if current == 'sending':
+            return False, 'Statement email is already being processed.'
+        if current == 'sent' and not allow_resend:
+            return True, None
+        claimed = db.execute(
+            "UPDATE statement_requests SET email_status='sending',email_error=NULL,email_attempts=COALESCE(email_attempts,0)+1 "
+            "WHERE id=? AND email_status<> 'sending'", (rid,)
+        )
+        if getattr(claimed, 'rowcount', 1) == 0:
+            db.rollback()
+            return False, 'Statement email is already being processed.'
+        db.commit()
+        try:
+            import json
+            from html import escape
+            from .statement_pdf import render_statement_pdf
+            statement = json.loads(row['statement_data']) if isinstance(row['statement_data'], str) else row['statement_data']
+            pdf_bytes = render_statement_pdf(statement)
+            if len(pdf_bytes) > 8 * 1024 * 1024:
+                raise ValueError('Generated statement PDF exceeds the email attachment limit.')
+            name = escape(str(row['student_name'] or 'Student'))
+            number = escape(str(statement.get('statement_no') or 'official statement'))
+            start_date = escape(str(statement.get('start_date') or '—'))
+            end_date = escape(str(statement.get('end_date') or '—'))
+            transactions = statement.get('transactions') or []
+            totals = statement.get('totals_successful') or {}
+            # Include transaction details in the email itself, while the attached
+            # PDF remains the complete, paginated official record.
+            email_rows = []
+            text_rows = []
+            for tx in transactions[:100]:
+                tx_date = str(tx.get('created_at') or '—')[:10]
+                description = str(tx.get('course_title') or tx.get('type') or 'Payment')
+                reference = str(tx.get('receipt_id') or tx.get('provider_ref') or '')
+                if reference:
+                    description += ' · ' + reference
+                status = str(tx.get('status') or 'unknown').upper()
+                currency = str(tx.get('currency') or 'GHS')
+                amount = float(tx.get('amount') or 0)
+                email_rows.append(
+                    '<tr><td style="padding:7px;border-bottom:1px solid #e5ece7">' + escape(tx_date) + '</td>'
+                    '<td style="padding:7px;border-bottom:1px solid #e5ece7">' + escape(description) + '</td>'
+                    '<td style="padding:7px;border-bottom:1px solid #e5ece7">' + escape(status) + '</td>'
+                    '<td style="padding:7px;border-bottom:1px solid #e5ece7;text-align:right;white-space:nowrap">'
+                    + escape(f'{amount:,.2f} {currency}') + '</td></tr>'
+                )
+                text_rows.append(f'{tx_date} | {description} | {status} | {amount:,.2f} {currency}')
+            total_html = ''.join(
+                '<p style="margin:4px 0"><strong>' + escape(str(currency)) + ' successful payments:</strong> '
+                + escape(f'{float(amount or 0):,.2f}') + '</p>'
+                for currency, amount in totals.items()
+            ) or '<p>No successful payments were recorded in this period.</p>'
+            total_text = '\\n'.join(
+                f'{currency} successful payments: {float(amount or 0):,.2f}'
+                for currency, amount in totals.items()
+            ) or 'No successful payments were recorded in this period.'
+            more_note_html = (
+                f'<p style="font-size:12px;color:#64746a">Showing the first 100 of {len(transactions)} transactions. '
+                'The attached PDF contains the complete statement.</p>'
+                if len(transactions) > 100 else ''
+            )
+            more_note_text = (
+                f'\\nShowing the first 100 of {len(transactions)} transactions. '
+                'See the attached PDF for the complete statement.'
+                if len(transactions) > 100 else ''
+            )
+            html_body = (
+                '<div style="font-family:Arial,sans-serif;max-width:720px;margin:auto;color:#26352c">'
+                '<h2 style="color:#168447">LearnAfrica</h2>'
+                f'<p>Hello {name},</p><p>Your official payment statement <strong>{number}</strong> '
+                f'covers <strong>{start_date} to {end_date}</strong>.</p>'
+                '<h3 style="margin-bottom:6px">Transaction details</h3>'
+                '<table role="presentation" style="width:100%;border-collapse:collapse;font-size:12px">'
+                '<thead><tr style="background:#edf4ef;text-align:left">'
+                '<th style="padding:7px">Date</th><th style="padding:7px">Description / reference</th>'
+                '<th style="padding:7px">Status</th><th style="padding:7px;text-align:right">Amount</th>'
+                '</tr></thead><tbody>' + ''.join(email_rows) + '</tbody></table>'
+                + more_note_html + '<h3 style="margin-bottom:6px">Successful payment totals</h3>'
+                + total_html
+                + '<p>Pending, failed and refunded transactions are listed separately and are not included '
+                'in successful-payment totals. The complete official statement is attached as a PDF and is '
+                'also available in the Receipts section of your LearnAfrica account.</p>'
+                '<p>Regards,<br>LearnAfrica</p></div>'
+            )
+            text_body = (
+                f"Hello {row['student_name'] or 'Student'},\\n\\n"
+                f"Your official payment statement {statement.get('statement_no') or ''} "
+                f"covers {statement.get('start_date') or '—'} to {statement.get('end_date') or '—'}.\\n\\n"
+                "Transaction details:\\n" + ('\\n'.join(text_rows) or 'No transactions were recorded.')
+                + more_note_text + '\\n\\nSuccessful payment totals:\\n' + total_text
+                + '\\n\\nPending, failed and refunded transactions are listed separately and are not '
+                'included in successful-payment totals. The complete official statement is attached as a PDF '
+                'and is also available in the Receipts section of your LearnAfrica account.'
+            )
+            ok, err = email_service.send_email(
+                db, row['student_email'], row['student_name'] or '',
+                'Your LearnAfrica official payment statement', html_body, text_body,
+                use_postgres=app.config.get('USE_POSTGRES'),
+                attachments=[{'filename': f"LearnAfrica-{statement.get('statement_no') or rid}.pdf",
+                              'content': pdf_bytes}]
+            )
+            if not ok:
+                raise RuntimeError(err or 'Email provider did not confirm delivery.')
+            db.execute(
+                "UPDATE statement_requests SET email_status='sent',email_sent_at=CURRENT_TIMESTAMP,email_error=NULL WHERE id=?",
+                (rid,)
+            )
+            db.commit()
+            return True, None
+        except Exception as send_error:
+            try:
+                db.execute("UPDATE statement_requests SET email_status='failed',email_error=? WHERE id=?",
+                           (str(send_error)[:500], rid))
+                db.commit()
+            except Exception:
+                try: db.rollback()
+                except Exception: pass
+            app.logger.error('statement email delivery failed for request %s: %s', rid, send_error)
+            return False, str(send_error)[:300]
+
+    @app.route('/api/admin/statement-requests/<rid>/review', methods=['POST'])
+    @token_required
+    def review_statement_request(rid):
+        if g.current_user.get('role') not in ('admin', 'superadmin'):
+            return jsonify({'error': 'Admin access required'}), 403
+        try:
+            db = get_db()
+            ensure_transactions_table(db)
+            data = request.get_json(silent=True) or {}
+            decision = str(data.get('status') or '').lower()
+            note = str(data.get('admin_note') or '').strip()[:2000]
+            if decision not in ('approved', 'rejected'):
+                return jsonify({'error': 'Choose approved or rejected.'}), 400
+            row = db.execute('SELECT * FROM statement_requests WHERE id=?', (rid,)).fetchone()
+            if not row:
+                return jsonify({'error': 'Request not found.'}), 404
+            if row['status'] != 'pending':
+                return jsonify({'error': 'This request has already been reviewed or its payment is incomplete.'}), 409
+            if float(row['fee_amount'] or 0) > 0 and not row['fee_paid_at']:
+                return jsonify({'error': 'The statement service fee has not been verified as paid.'}), 409
+            statement_no = None
+            statement_data = None
+            if decision == 'approved':
+                statement_no = 'LA-STMT-' + datetime.utcnow().strftime('%Y%m%d') + '-' + uuid.uuid4().hex[:8].upper()
+                # The request's own service-fee receipt is included even if paid outside
+                # the requested course-payment period; course payments stay date-bounded.
+                clauses = ["user_id=?", "((type='statement_request_fee' AND id=?) OR (type IN ('purchase','quiz_extra_attempt')"]
+                params = [row['user_id'], row['payment_transaction_id'] or '']
+                if row['start_date']:
+                    clauses.extend(['DATE(created_at) >= ?', 'DATE(created_at) <= ?'])
+                    params.extend([row['start_date'], row['end_date']])
+                clauses[-1] += "))"
+                tx_rows = db.execute(
+                    'SELECT id,receipt_id,type,course_id,course_title,amount,currency,status,provider,provider_ref,payment_method,created_at '
+                    'FROM transactions WHERE ' + ' AND '.join(clauses) + ' ORDER BY created_at ASC',
+                    tuple(params)
+                ).fetchall()
+                transactions = [dict(x) for x in tx_rows]
+                totals = {}
+                status_totals = {}
+                for tx in transactions:
+                    currency = tx.get('currency') or 'GHS'
+                    amount = float(tx.get('amount') or 0)
+                    status = str(tx.get('status') or 'unknown').lower()
+                    status_totals.setdefault(status, {})
+                    status_totals[status][currency] = round(status_totals[status].get(currency, 0) + amount, 2)
+                    if status == 'success':
+                        totals[currency] = round(totals.get(currency, 0) + amount, 2)
+                student = db.execute('SELECT name,email FROM users WHERE id=?', (row['user_id'],)).fetchone()
+                statement_data = json.dumps({
+                    'statement_no': statement_no,
+                    'generated_at': datetime.utcnow().isoformat() + 'Z',
+                    'start_date': row['start_date'],
+                    'end_date': row['end_date'],
+                    'student': dict(student) if student else {},
+                    'transactions': transactions,
+                    'totals_successful': totals,
+                    'totals_by_status': status_totals,
+                })
+            updated = db.execute(
+                'UPDATE statement_requests SET status=?,admin_note=?,reviewed_at=CURRENT_TIMESTAMP,reviewed_by=?,statement_no=?,statement_data=? '
+                "WHERE id=? AND status='pending'",
+                (decision, note or None, g.current_user['user_id'], statement_no, statement_data, rid)
+            )
+            if getattr(updated, 'rowcount', 1) == 0:
+                db.rollback()
+                return jsonify({'error': 'This request has already been reviewed.'}), 409
+            db.commit()
+            if decision == 'approved':
+                _deliver_approved_statement_email(db, rid, allow_resend=False)
+            try:
+                create_notification(
+                    db, row['user_id'], 'payment',
+                    'Statement request approved' if decision == 'approved' else 'Statement request declined',
+                    ('Your official payment statement is ready to view and download.' if decision == 'approved'
+                     else ('Your statement request was declined.' + (' Admin note: ' + note if note else ''))),
+                    rid, app.config.get('USE_POSTGRES')
+                )
+            except Exception as notify_error:
+                app.logger.warning(f'statement request notification failed: {notify_error}')
+            return jsonify({'message': 'Request ' + decision + '.', 'status': decision, 'statement_no': statement_no})
+        except Exception as e:
+            app.logger.error(f'review_statement_request: {e}')
+            return jsonify({'error': 'Could not review this request.'}), 500
+
+    @app.route('/api/student/statement-requests/<rid>/document', methods=['GET'])
+    @token_required
+    def student_statement_document(rid):
+        if g.current_user.get('role') != 'student':
+            return jsonify({'error': 'Student access required'}), 403
+        try:
+            db = get_db()
+            ensure_transactions_table(db)
+            uid = g.current_user['user_id']
+            reqrow = db.execute(
+                'SELECT * FROM statement_requests WHERE id=? AND user_id=?', (rid, uid)
+            ).fetchone()
+            if not reqrow:
+                return jsonify({'error': 'Statement request not found.'}), 404
+            if reqrow['status'] != 'approved':
+                return jsonify({'error': 'This statement has not been approved.'}), 409
+            snapshot = reqrow['statement_data']
+            if not snapshot:
+                return jsonify({'error': 'The approved statement snapshot is unavailable. Please contact support.'}), 500
+            statement = json.loads(snapshot) if isinstance(snapshot, str) else snapshot
+            return jsonify({'statement': statement})
+        except Exception as e:
+            app.logger.error(f'student_statement_document: {e}')
+            return jsonify({'error': 'Could not generate the official statement.'}), 500
+
+    @app.route('/api/admin/statement-requests/<rid>/email', methods=['POST'])
+    @token_required
+    def admin_resend_statement_email(rid):
+        if g.current_user.get('role') not in ('admin', 'superadmin'):
+            return jsonify({'error': 'Admin access required'}), 403
+        try:
+            db = get_db()
+            ensure_transactions_table(db)
+            ok, err = _deliver_approved_statement_email(db, rid, allow_resend=True)
+            if not ok:
+                return jsonify({'error': err or 'Could not send statement email.'}), 400
+            return jsonify({'message': 'Official statement PDF emailed successfully.', 'email_status': 'sent'})
+        except Exception as e:
+            app.logger.error('admin_resend_statement_email: %s', e)
+            return jsonify({'error': 'Could not resend the statement email.'}), 500
+
+    @app.route('/api/admin/statement-requests/<rid>/document', methods=['GET'])
+    @token_required
+    def admin_statement_document(rid):
+        if g.current_user.get('role') not in ('admin', 'superadmin'):
+            return jsonify({'error': 'Admin access required'}), 403
+        try:
+            db = get_db()
+            ensure_transactions_table(db)
+            row = db.execute('SELECT status,statement_data FROM statement_requests WHERE id=?', (rid,)).fetchone()
+            if not row:
+                return jsonify({'error': 'Request not found.'}), 404
+            if row['status'] != 'approved' or not row['statement_data']:
+                return jsonify({'error': 'An approved statement is not available.'}), 409
+            import json
+            statement = json.loads(row['statement_data']) if isinstance(row['statement_data'], str) else row['statement_data']
+            return jsonify({'statement': statement})
+        except Exception as e:
+            app.logger.error('admin_statement_document: %s', e)
+            return jsonify({'error': 'Could not load the approved statement.'}), 500
+
     @app.route('/api/transactions/<tid>', methods=['DELETE'])
     @token_required
     def delete_transaction(tid):
@@ -9668,6 +10319,22 @@ def create_app() -> Flask:
                                     if tx.get('original_amount') is not None
                                     else (tx.get('amount') or 0)),
                 }]
+
+            # Resolve instructor names from the course records for a complete receipt.
+            for item in line_items:
+                cid = item.get('course_id')
+                if cid and not item.get('instructor_name'):
+                    course_row = db.execute(
+                        'SELECT instructor_id,instructor_name FROM courses WHERE id=?', (cid,)
+                    ).fetchone()
+                    if course_row:
+                        instructor_name = course_row['instructor_name'] or ''
+                        if not instructor_name and course_row['instructor_id']:
+                            instructor_row = db.execute(
+                                'SELECT name FROM users WHERE id=?', (course_row['instructor_id'],)
+                            ).fetchone()
+                            instructor_name = instructor_row['name'] if instructor_row else ''
+                        item['instructor_name'] = instructor_name
 
             amount = float(tx.get('amount') or 0)
             discount = float(tx.get('discount_applied') or 0)
@@ -10798,6 +11465,13 @@ def create_app() -> Flask:
                                 except Exception as e:
                                     app.logger.warning(f'webhook enroll failed: {e}')
                         db.commit()
+                    if tx and tx['type'] == 'statement_request_fee':
+                        db.execute(
+                            "UPDATE statement_requests SET status='pending',fee_paid_at=COALESCE(fee_paid_at,CURRENT_TIMESTAMP) "
+                            "WHERE payment_transaction_id=? AND status='awaiting_payment'",
+                            (tx['id'],)
+                        )
+                        db.commit()
                     # Credit is granted idempotently even if a previous webhook
                     # marked the transaction successful before the credit write.
                     if tx and tx['type'] == 'quiz_extra_attempt':
@@ -11178,14 +11852,17 @@ def create_app() -> Flask:
 
             def _verification_payload(current_tx, status):
                 is_extra_attempt = current_tx['type'] == 'quiz_extra_attempt'
+                is_statement_fee = current_tx['type'] == 'statement_request_fee'
                 payload = {
                     'status': status,
                     'receipt_id': current_tx['receipt_id'],
                     'amount': float(current_tx['amount'] or 0),
                     'transaction_type': current_tx['type'],
                     'payment_method': current_tx.get('payment_method') or 'any',
-                    'enrolled': not is_extra_attempt,
+                    'enrolled': not (is_extra_attempt or is_statement_fee),
                 }
+                if is_statement_fee:
+                    payload.update({'purpose': 'official_statement_service_fee', 'message': 'Statement service fee payment verified.'})
                 if is_extra_attempt:
                     try:
                         payment_details = json.loads(current_tx['payment_details'] or '{}')
@@ -11208,8 +11885,14 @@ def create_app() -> Flask:
                 return payload
 
             if tx['status'] == 'success':
-                # Repair a missing credit safely if a previous request marked the
-                # transaction successful but failed before writing its credit.
+                # Repair any statement request left waiting after a previous successful charge.
+                if tx['type'] == 'statement_request_fee':
+                    db.execute(
+                        "UPDATE statement_requests SET status='pending',fee_paid_at=COALESCE(fee_paid_at,CURRENT_TIMESTAMP) "
+                        "WHERE payment_transaction_id=? AND status='awaiting_payment'",
+                        (tx['id'],)
+                    )
+                    db.commit()
                 if tx['type'] == 'quiz_extra_attempt':
                     settle_extra_attempt(db, tx['id'])
                 return jsonify(_verification_payload(tx, 'success'))
@@ -11249,6 +11932,12 @@ def create_app() -> Flask:
                             (fee_amount, tx['id'])
                         )
                 db.execute("UPDATE transactions SET status='success', updated_at=CURRENT_TIMESTAMP WHERE id=?", (tx['id'],))
+                if tx['type'] == 'statement_request_fee':
+                    db.execute(
+                        "UPDATE statement_requests SET status='pending',fee_paid_at=COALESCE(fee_paid_at,CURRENT_TIMESTAMP) "
+                        "WHERE payment_transaction_id=? AND status='awaiting_payment'",
+                        (tx['id'],)
+                    )
                 if tx['type'] == 'quiz_extra_attempt':
                     settle_extra_attempt(db, tx['id'])
                 # Extra-attempt payments never alter course enrolment.
@@ -11269,6 +11958,12 @@ def create_app() -> Flask:
                 return jsonify(_verification_payload(tx, 'success'))
             elif new_status == 'failed':
                 db.execute("UPDATE transactions SET status='failed', updated_at=CURRENT_TIMESTAMP WHERE id=?", (tx['id'],))
+                if tx['type'] == 'statement_request_fee':
+                    db.execute(
+                        "UPDATE statement_requests SET status='payment_failed' "
+                        "WHERE payment_transaction_id=? AND status='awaiting_payment'",
+                        (tx['id'],)
+                    )
                 db.commit()
             payload = _verification_payload(tx, new_status)
             payload['message'] = result.get('message', '')

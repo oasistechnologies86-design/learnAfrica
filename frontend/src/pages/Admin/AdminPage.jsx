@@ -23,6 +23,7 @@ import { CertificateDocument, CERT_DESIGN_WIDTH, CERT_DESIGN_HEIGHT } from '@/pa
 import { mergeFooterConfig, SOCIAL_NAMES, AUDIENCES } from '@/lib/footerConfig';
 import StudentsListModal from '@/components/admin/StudentsListModal';
 import CourseTransfersPage from '@/pages/Instructor/CourseTransfersPage';
+import AdminStatementRequestsTab from './AdminStatementRequestsTab';
 import {
   Users, BookOpen, TrendingUp, Shield, CheckCircle2, XCircle, Loader2, Bell,
   Clock, AlertTriangle, UserCheck, UserX, BarChart2, Send, Eye, Trash2,
@@ -108,7 +109,7 @@ const ROLE_BADGE = ({ role }) => (
   </span>
 );
 
-const TABS = ['Overview', 'Students', 'Leaderboard', 'Instructors', 'Courses', 'Course Transfers', 'Applications', 'Deleted Accounts', 'Broadcast', 'Blog', 'Earnings', 'Payouts', 'Receipts', 'Coupons', 'Credentials', 'Certificate Signature', 'Settings', 'Forgot Password Requests', 'Footer', 'Guide', 'Audit Log'];
+const TABS = ['Overview', 'Students', 'Leaderboard', 'Instructors', 'Courses', 'Course Transfers', 'Applications', 'Deleted Accounts', 'Broadcast', 'Blog', 'Earnings', 'Payouts', 'All Receipts', 'Statement Requests', 'Coupons', 'Credentials', 'Certificate Signature', 'Settings', 'Forgot Password Requests', 'Footer', 'Guide', 'Audit Log'];
 
 export default function AdminPage() {
   const { user } = useAuth();
@@ -117,7 +118,7 @@ export default function AdminPage() {
   // so an external link can land on the right tab instead of the Overview.
   const [tab, setTab] = useState(() => {
     const q = new URLSearchParams(window.location.search).get('tab');
-    return TABS.includes(q) ? q : 'Overview';
+    return q === 'Receipts' ? 'All Receipts' : TABS.includes(q) ? q : 'Overview';
   });
   const [tabCounts, setTabCounts] = useState({ password_reset_requests: 0, applications: 0 });
   const [stats, setStats] = useState(null);
@@ -1408,6 +1409,10 @@ export default function AdminPage() {
                         <p className="text-lg font-bold text-warning">{formatPrice(earnings.registration_fees_total || 0)}</p>
                         <p className="text-xs text-muted-foreground mt-1">Instructor registration fees</p>
                       </div>
+                      <div className="text-left p-3 bg-primary/5 rounded-xl border border-primary/20">
+                        <p className="text-lg font-bold text-primary">{formatPrice(earnings.statement_service_fees_total || 0)}</p>
+                        <p className="text-xs text-muted-foreground mt-1">Official statement service fees</p>
+                      </div>
                       <div className="text-left p-3 bg-muted/30 rounded-xl border border-border">
                         <p className="text-lg font-bold">{formatPrice(earnings.paystack_fees_total || 0)}</p>
                         <p className="text-xs text-muted-foreground mt-1">Paystack fees</p>
@@ -1570,7 +1575,8 @@ export default function AdminPage() {
           {tab === 'Blog' && <AdminBlogTab />}
 
           {tab === 'Payouts' && <AdminPayoutsTab />}
-          {tab === 'Receipts' && <AdminReceiptsTab />}
+          {tab === 'All Receipts' && <AdminReceiptsTab />}
+          {tab === 'Statement Requests' && <AdminStatementRequestsTab />}
 
           {tab === 'Deleted Accounts' && (
             <div className="space-y-4">
@@ -2450,19 +2456,31 @@ function AdminReceiptsTab() {
   const [rows,    setRows]    = useState([]);
   const [loading, setLoading] = useState(true);
   const [deletingId, setDeletingId] = useState(null);
+  const [receiptSearch, setReceiptSearch] = useState('');
+  const [receiptStatus, setReceiptStatus] = useState('');
+  const [receiptFrom, setReceiptFrom] = useState('');
+  const [receiptTo, setReceiptTo] = useState('');
+  const visibleReceiptRows = rows.filter(row => {
+    const term = receiptSearch.trim().toLowerCase();
+    const matchesText = !term || [row.receipt_id, row.provider_ref, row.user_name, row.user_email, row.course_title]
+      .some(value => String(value || '').toLowerCase().includes(term));
+    const day = String(row.created_at || '').slice(0, 10);
+    return matchesText && (!receiptStatus || row.status === receiptStatus)
+      && (!receiptFrom || day >= receiptFrom) && (!receiptTo || day <= receiptTo);
+  });
 
   const deleteStatement = async (transaction) => {
     if (!transaction?.id || deletingId) return;
     const label = transaction.receipt_id || transaction.id;
-    if (!(await window.LearnAfricaDialog.confirm(`Delete statement ${label} from receipt views? The financial audit record will be retained.`))) return;
+    if (!(await window.LearnAfricaDialog.confirm(`Hide receipt ${label} from receipt views? The financial audit record will be retained.`))) return;
     setDeletingId(transaction.id);
     try {
       await API(`/api/transactions/${encodeURIComponent(transaction.id)}`, { method: 'DELETE' });
       setRows(current => current.filter(row => row.id !== transaction.id));
       if (found?.id === transaction.id) setFound(null);
-      setMsg({ type: 'success', text: 'Statement deleted from receipt views.' });
+      setMsg({ type: 'success', text: 'Receipt hidden from receipt views.' });
     } catch (e) {
-      setMsg({ type: 'error', text: e.message || 'Could not delete this statement.' });
+      setMsg({ type: 'error', text: e.message || 'Could not hide this receipt.' });
     } finally { setDeletingId(null); }
   };
 
@@ -2585,9 +2603,15 @@ function AdminReceiptsTab() {
       {/* All transactions table */}
       <Card>
         <CardHeader>
-          <CardTitle className="text-sm">All Transactions ({rows.length})</CardTitle>
+          <CardTitle className="text-sm">All Receipts ({visibleReceiptRows.length})</CardTitle>
         </CardHeader>
         <CardContent>
+          <div className="mb-3 grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-2">
+            <Input aria-label="Search receipts" placeholder="Search receipt, reference, student or course" value={receiptSearch} onChange={e=>setReceiptSearch(e.target.value)} />
+            <select aria-label="Filter receipt status" className="h-10 rounded-md border border-border bg-background px-3 text-sm" value={receiptStatus} onChange={e=>setReceiptStatus(e.target.value)}><option value="">All statuses</option><option value="success">Successful</option><option value="pending">Pending</option><option value="failed">Failed</option><option value="refunded">Refunded</option></select>
+            <Input aria-label="Receipts from date" type="date" value={receiptFrom} onChange={e=>setReceiptFrom(e.target.value)} />
+            <Input aria-label="Receipts to date" type="date" value={receiptTo} onChange={e=>setReceiptTo(e.target.value)} min={receiptFrom || undefined} />
+          </div>
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead className="text-3xs uppercase font-bold text-muted-foreground border-b border-border">
@@ -2605,13 +2629,13 @@ function AdminReceiptsTab() {
               <tbody>
                 {loading ? (
                   <tr><td colSpan={8} className="text-center py-6 text-muted-foreground">Loading…</td></tr>
-                ) : rows.length === 0 ? (
+                ) : visibleReceiptRows.length === 0 ? (
                   <tr><td colSpan={8} className="text-center py-6 text-muted-foreground">No transactions yet.</td></tr>
-                ) : rows.slice(0, 50).map(t => (
+                ) : visibleReceiptRows.map(t => (
                   <tr
                     key={t.id}
                     tabIndex={0}
-                    aria-label={`Open statement for ${t.receipt_id || t.id}`}
+                    aria-label={`Open receipt for ${t.receipt_id || t.id}`}
                     onClick={() => navigate(`/receipts/${encodeURIComponent(t.id)}`)}
                     onKeyDown={(event) => {
                       if (event.key === 'Enter' || event.key === ' ') {
@@ -2643,7 +2667,7 @@ function AdminReceiptsTab() {
                           event.stopPropagation();
                           navigate(`/receipts/${encodeURIComponent(t.id)}`);
                         }}
-                        aria-label={`View statement ${t.receipt_id || t.id}`}>
+                        aria-label={`View receipt ${t.receipt_id || t.id}`}>
                         <Eye className="h-4 w-4" />
                       </Button>
                       <Button type="button" size="sm" variant="ghost"
@@ -2652,7 +2676,7 @@ function AdminReceiptsTab() {
                           event.stopPropagation();
                           deleteStatement(t);
                         }}
-                        aria-label={`Delete statement ${t.receipt_id || t.id}`}>
+                        aria-label={`Hide receipt ${t.receipt_id || t.id}`}>
                         {deletingId === t.id ? <Loader2 className="h-4 w-4 animate-spin" /> : <Trash2 className="h-4 w-4" />}
                       </Button>
                     </td>
@@ -2661,11 +2685,7 @@ function AdminReceiptsTab() {
               </tbody>
             </table>
           </div>
-          {rows.length > 50 && (
-            <p className="text-xs text-center text-muted-foreground mt-3">
-              Showing 50 of {rows.length}. Use the filters on the Receipts page for more.
-            </p>
-          )}
+
         </CardContent>
       </Card>
     </div>
