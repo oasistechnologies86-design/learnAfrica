@@ -11,7 +11,7 @@ import Logo from '@/components/common/Logo';
 import { useToast } from '@/components/common/Toast';
 import { API_BASE } from '@/lib/api';
 import { formatMoney } from '@/lib/money';
-import { drawReceiptElementPdf, downloadPdf } from '@/lib/pdf';
+import { drawReceiptElementPdf, downloadPdf, printPdf } from '@/lib/pdf';
 import { cn } from '@/lib/utils';
 import { formatPaymentMethod } from '@/lib/paymentMethod';
 
@@ -105,22 +105,21 @@ export default function ReceiptStatementPage() {
     }
   };
 
-  // The visible receipt is the single source for both output actions.
-  // Printing uses the browser's native print interface; downloading captures
-  // this same receipt DOM at A4 width and paginates it without shrinking it.
+  // Both actions use the exact same generated one-page PDF. Print opens
+  // that PDF in the device's print interface; Download saves those same bytes.
   const withPdf = async (mode) => {
     if (!tx || busy) return;
-    if (mode === 'print') {
-      window.print();
-      return;
-    }
     setBusy(mode);
     try {
       const doc = await drawReceiptElementPdf(receiptRef.current);
-      downloadPdf(doc, 'learnafrica-receipt-' + (tx.receipt_id || tid) + '.pdf');
-      showToast({ type: 'success', message: 'Receipt downloaded as a PDF.' });
+      if (mode === 'print') {
+        printPdf(doc);
+      } else {
+        downloadPdf(doc, 'learnafrica-receipt-' + (tx.receipt_id || tid) + '.pdf');
+        showToast({ type: 'success', message: 'Receipt downloaded as a PDF.' });
+      }
     } catch (e) {
-      showToast({ type: 'error', message: e?.message || 'Could not create the receipt PDF.' });
+      showToast({ type: 'error', message: e?.message || (mode === 'print' ? 'Could not open the receipt print preview.' : 'Could not create the receipt PDF.') });
     } finally {
       setBusy('');
     }
