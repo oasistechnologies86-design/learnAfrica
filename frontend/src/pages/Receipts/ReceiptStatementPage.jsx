@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import {
   ArrowLeft, Download, Printer, Loader2, CheckCircle2, XCircle,
-  Clock, AlertCircle, RotateCcw, Trash2,
+  Clock, AlertCircle, RotateCcw, Trash2, Copy, Check,
 } from 'lucide-react';
 import { Card } from '@/components/common/Card';
 import { Button } from '@/components/common/Button';
@@ -11,7 +11,7 @@ import Logo from '@/components/common/Logo';
 import { useToast } from '@/components/common/Toast';
 import { API_BASE } from '@/lib/api';
 import { formatMoney } from '@/lib/money';
-import { drawCapturedDocument, downloadPdf, printPdf } from '@/lib/pdf';
+import { drawStatementPdf, downloadPdf, printPdf } from '@/lib/pdf';
 import { cn } from '@/lib/utils';
 import { formatPaymentMethod } from '@/lib/paymentMethod';
 
@@ -28,12 +28,21 @@ const fmtDate = (s) => {
 };
 const valueOrDash = (v) => v === null || v === undefined || v === '' ? '—' : String(v);
 
-function Detail({ label, value, mono = false }) {
+function Detail({ label, value, mono = false, copyValue, copied, onCopy }) {
   return (
     <div className="min-w-0 border-b border-slate-200 pb-3">
       <div className="mb-1 text-[9px] font-bold uppercase tracking-[0.13em] text-slate-500">{label}</div>
-      <div className={cn('block box-border w-full min-w-0 max-w-full break-all text-[12px] font-semibold leading-relaxed text-slate-900', mono && 'font-mono text-[10px]')}>
-        {valueOrDash(value)}
+      <div className="flex min-w-0 items-start gap-2">
+        <div className={cn('min-w-0 flex-1 break-all text-[12px] font-semibold leading-relaxed text-slate-900', mono && 'font-mono text-[10px]')}>
+          {valueOrDash(value)}
+        </div>
+        {copyValue ? (
+          <button type="button" onClick={() => onCopy(copyValue, label)} aria-label={`Copy ${label}`}
+            className="print:hidden inline-flex h-7 shrink-0 items-center gap-1 rounded-md border border-slate-300 bg-white px-2 text-[10px] font-semibold text-slate-600 hover:bg-slate-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700">
+            {copied ? <Check className="h-3 w-3 text-emerald-700" /> : <Copy className="h-3 w-3" />}
+            {copied ? 'Copied' : 'Copy'}
+          </button>
+        ) : null}
       </div>
     </div>
   );
@@ -50,6 +59,7 @@ export default function ReceiptStatementPage() {
   const [busy, setBusy] = useState('');
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [deleting, setDeleting] = useState(false);
+  const [copiedField, setCopiedField] = useState('');
 
   useEffect(() => {
     let alive = true;
@@ -69,22 +79,41 @@ export default function ReceiptStatementPage() {
     return () => { alive = false; };
   }, [tid]);
 
-  // Both actions export the exact same visible receipt DOM. There is no second
-  // independently drawn PDF layout to drift in margins, typography or spacing.
+  const copyValue = async (value, label) => {
+    const textValue = String(value ?? '').trim();
+    if (!textValue || textValue === '—') return;
+    try {
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(textValue);
+      } else {
+        const field = document.createElement('textarea');
+        field.value = textValue;
+        field.setAttribute('readonly', '');
+        field.style.position = 'fixed';
+        field.style.opacity = '0';
+        document.body.appendChild(field);
+        field.select();
+        const copied = document.execCommand('copy');
+        field.remove();
+        if (!copied) throw new Error('Copy is not available in this browser.');
+      }
+      setCopiedField(label);
+      showToast({ type: 'success', message: label + ' copied.' });
+      window.setTimeout(() => setCopiedField((current) => current === label ? '' : current), 1800);
+    } catch {
+      showToast({ type: 'error', message: 'Could not copy this value. Please select and copy it manually.' });
+    }
+  };
+
+  // Both actions use the same paginated vector PDF layout: text stays crisp
+  // and selectable, and long receipts flow onto additional A4 pages.
   const withPdf = async (mode) => {
-    if (!receiptRef.current || !tx || busy) return;
+    if (!tx || busy) return;
     setBusy(mode);
     try {
-      const doc = await drawCapturedDocument({
-        element: receiptRef.current,
-        format: 'a4',
-        orientation: 'portrait',
-        marginMm: 8,
-        background: '#ffffff',
-        scale: 3,
-      });
+      const doc = await drawStatementPdf(tx);
       if (mode === 'download') {
-        downloadPdf(doc, `learnafrica-receipt-${tx.receipt_id || tid}.pdf`);
+        downloadPdf(doc, 'learnafrica-receipt-' + (tx.receipt_id || tid) + '.pdf');
         showToast({ type: 'success', message: 'Receipt downloaded as a PDF.' });
       } else {
         printPdf(doc);
@@ -198,7 +227,14 @@ export default function ReceiptStatementPage() {
           <div className="relative mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-white/20 pt-4">
             <div className="min-w-0">
               <div className="text-[9px] font-bold uppercase tracking-[0.16em] text-emerald-100">Receipt number</div>
-              <div className="mt-1 break-all font-mono text-xs font-bold sm:text-sm">{valueOrDash(tx.receipt_id)}</div>
+              <div className="mt-1 flex min-w-0 flex-wrap items-center gap-2">
+                <span className="break-all font-mono text-xs font-bold sm:text-sm">{valueOrDash(tx.receipt_id)}</span>
+                {tx.receipt_id && <button type="button" onClick={() => copyValue(tx.receipt_id, 'Receipt number')} aria-label="Copy receipt number"
+                  className="print:hidden inline-flex h-7 shrink-0 items-center gap-1 rounded-md border border-white/30 bg-white/10 px-2 text-[10px] font-semibold text-white hover:bg-white/20">
+                  {copiedField === 'Receipt number' ? <Check className="h-3 w-3" /> : <Copy className="h-3 w-3" />}
+                  {copiedField === 'Receipt number' ? 'Copied' : 'Copy'}
+                </button>}
+              </div>
             </div>
             <div className={cn('inline-flex max-w-full items-center gap-2 rounded-md border px-3 py-2 text-[9px] font-extrabold tracking-wide', statusMeta.tone)}>
               <StatusIcon className="h-4 w-4 shrink-0" /> {statusMeta.label}
@@ -239,7 +275,8 @@ export default function ReceiptStatementPage() {
             </div>
             <div className="grid grid-cols-1 gap-x-8 gap-y-4 sm:grid-cols-2">
               <Detail label="Payment method" value={formatPaymentMethod(tx.payment_method)} />
-              <Detail label="Transaction reference" value={tx.reference || tx.provider_ref} mono />
+              <Detail label="Transaction reference" value={tx.reference || tx.provider_ref} mono
+                copyValue={tx.reference || tx.provider_ref} copied={copiedField === 'Transaction reference'} onCopy={copyValue} />
             </div>
           </section>
 

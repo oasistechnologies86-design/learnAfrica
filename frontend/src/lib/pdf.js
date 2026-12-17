@@ -310,26 +310,54 @@ export async function drawStatementPdf(tx) { // retained export name for existin
     ? tx.line_items
     : [{ title: tx?.course_title || 'Course purchase', amount: tx?.original_amount ?? tx?.amount ?? 0 }];
 
+  const drawCourseHeading = () => {
+    doc.setFont(SANS, 'bold');
+    doc.setFontSize(8);
+    doc.setTextColor(...BRAND.slate);
+    doc.text('COURSE', PDF_SAFE_MARGIN_MM, y, { charSpace: 1 });
+    doc.text('AMOUNT', PDF_RIGHT_EDGE, y, { align: 'right', charSpace: 1 });
+    y += 3;
+    doc.setDrawColor(...BRAND.deepGreen);
+    doc.setLineWidth(0.5);
+    doc.line(PDF_SAFE_MARGIN_MM, y, PDF_RIGHT_EDGE, y);
+    y += 7;
+  };
+
   doc.setFont(SANS, 'normal');
   for (const it of items) {
-    if (y > P.h - 70) {
-      doc.addPage();
-      pageNo += 1;
-      y = statementHeader(doc, tx, pageNo) + 7;
-    }
     doc.setFontSize(10);
     doc.setTextColor(...BRAND.ink);
     const itemTitle = String(it.title || 'Course') + (it.instructor_name ? ` · Instructor: ${it.instructor_name}` : '');
     const titleLines = doc.splitTextToSize(itemTitle, PDF_CONTENT_WIDTH - 42);
-    doc.text(titleLines, PDF_SAFE_MARGIN_MM, y);
-    doc.setFont(SANS, 'bold');
-    doc.text(money(it.amount), PDF_RIGHT_EDGE, y, { align: 'right' });
-    y += titleLines.length * 5.5 + 4;
+    // A single exceptionally long title must paginate too; never let one row
+    // run through the footer or off the bottom of an A4 page.
+    const chunks = [];
+    for (let i = 0; i < titleLines.length; i += 32) chunks.push(titleLines.slice(i, i + 32));
+    for (let chunkIndex = 0; chunkIndex < chunks.length; chunkIndex += 1) {
+      const chunk = chunks[chunkIndex];
+      const rowHeight = chunk.length * 5.5 + 4;
+      if (y + rowHeight > P.h - 24) {
+        doc.addPage();
+        pageNo += 1;
+        y = statementHeader(doc, tx, pageNo) + 7;
+        drawCourseHeading();
+      }
+      doc.setFont(SANS, 'normal');
+      doc.setFontSize(10);
+      doc.setTextColor(...BRAND.ink);
+      doc.text(chunk, PDF_SAFE_MARGIN_MM, y, { lineHeightFactor: 1.15 });
+      if (chunkIndex === 0) {
+        doc.setFont(SANS, 'bold');
+        doc.setFontSize(9);
+        doc.text(money(it.amount), PDF_RIGHT_EDGE, y, { align: 'right' });
+      }
+      y += rowHeight;
+    }
   }
 
-  // Keep totals and the confirmation block together rather than allowing
-  // them to collide with the footer on long multi-course purchases.
-  if (y > P.h - 62) {
+  // Keep the totals and confirmation area together on a fresh page when the
+  // item list leaves insufficient room.
+  if (y > P.h - 92) {
     doc.addPage();
     pageNo += 1;
     y = statementHeader(doc, tx, pageNo) + 7;
@@ -392,14 +420,21 @@ export async function drawStatementPdf(tx) { // retained export name for existin
   doc.setTextColor(...BRAND.slate);
   doc.text(msgLines, PDF_SAFE_MARGIN_MM + 4, y + 7, { lineHeightFactor: 1.15 });
 
-  // Footer.
-  doc.setFont(SANS, 'normal');
-  doc.setFontSize(7);
-  doc.setTextColor(...BRAND.slateLite);
-  doc.text('This is a computer-generated payment receipt from LearnAfrica.', PDF_SAFE_MARGIN_MM, P.h - 12);
-  const receiptFooter = tx?.receipt_id ? `Receipt ${tx.receipt_id}` : '';
-  const receiptFooterLines = doc.splitTextToSize(receiptFooter, 65);
-  doc.text(receiptFooterLines, PDF_RIGHT_EDGE, P.h - 12, { align: 'right', lineHeightFactor: 1.0 });
+  // Repeat the footer on every page, including pages created by a very long
+  // course title or multi-course purchase.
+  const totalPages = doc.internal.getNumberOfPages();
+  for (let page = 1; page <= totalPages; page += 1) {
+    doc.setPage(page);
+    doc.setFont(SANS, 'normal');
+    doc.setFontSize(7);
+    doc.setTextColor(...BRAND.slateLite);
+    doc.text('Computer-generated payment receipt · LearnAfrica', PDF_SAFE_MARGIN_MM, P.h - 12);
+    if (tx?.receipt_id) {
+      doc.text('Receipt ' + String(tx.receipt_id), PDF_RIGHT_EDGE, P.h - 12, {
+        align: 'right', maxWidth: 65,
+      });
+    }
+  }
 
   return doc;
 }
