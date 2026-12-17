@@ -6,7 +6,7 @@ import { createPortal } from 'react-dom';
 import { Link } from 'react-router-dom';
 import {
   Receipt as ReceiptIcon, Filter, Search, CheckCircle2, XCircle, Clock,
-  AlertCircle, RotateCcw, ChevronRight, Wallet, Trash2, Loader2,
+  AlertCircle, RotateCcw, ChevronRight, Wallet, Trash2, Loader2, FileText,
 } from 'lucide-react';
 import { Card } from '@/components/common/Card';
 import { Button } from '@/components/common/Button';
@@ -72,6 +72,8 @@ export default function ReceiptsPage() {
   const { user } = useAuth();
   const { showToast } = useToast();
   const isAdmin = user?.role === 'admin' || user?.role === 'superadmin';
+  const isStudent = user?.role === 'student';
+  const [activeTab, setActiveTab] = useState('receipts');
 
   const [rows, setRows] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -189,6 +191,23 @@ export default function ReceiptsPage() {
         </p>
       </div>
 
+      {isStudent && (
+        <div className="mb-4 grid grid-cols-2 gap-2 rounded-xl border border-border bg-muted/40 p-1.5" role="tablist" aria-label="Payment documents">
+          <button type="button" role="tab" aria-selected={activeTab === 'receipts'}
+            onClick={() => setActiveTab('receipts')}
+            className={cn('flex min-h-11 items-center justify-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold transition-colors', activeTab === 'receipts' ? 'bg-background text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground')}>
+            <ReceiptIcon className="h-4 w-4" /> Receipts
+          </button>
+          <button type="button" role="tab" aria-selected={activeTab === 'statement'}
+            onClick={() => setActiveTab('statement')}
+            className={cn('flex min-h-11 items-center justify-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold transition-colors', activeTab === 'statement' ? 'bg-background text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground')}>
+            <FileText className="h-4 w-4" /> Request Statement
+          </button>
+        </div>
+      )}
+
+      {(!isStudent || activeTab === 'receipts') && (
+        <>
       {/* Summary strip — mirrors the balance/usage header of a mobile-money app */}
       <Card className="mb-4 overflow-hidden">
         <div className="bg-gradient-to-br from-primary to-primary/80 px-4 py-3 sm:px-5 sm:py-4 text-primary-foreground">
@@ -349,7 +368,10 @@ export default function ReceiptsPage() {
         </p>
       )}
 
-      {user?.role === 'student' && <StatementRequestsPanel />}
+      </>
+      )}
+
+      {isStudent && activeTab === 'statement' && <StatementRequestsPanel />}
 
       {confirmDelete && createPortal(
         <div

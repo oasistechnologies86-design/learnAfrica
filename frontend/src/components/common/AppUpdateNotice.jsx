@@ -5,9 +5,10 @@ const CSS = `
 @import url("https://fonts.googleapis.com/css2?family=Unbounded:wght@600;800&family=Manrope:wght@500;700&display=swap");
 
 .la-root{
-  --bg:#f7faf8; --card:#ffffff; --text:#17251d; --muted:#52645a; --line:rgba(23,37,29,.16);
-  --a:#c98508; --b:#168b3a; --btntext:#07150c;
-  color-scheme:light;
+  /* The update notice keeps its branded dark appearance in both app themes. */
+  --bg:#03050c; --card:#0a0f20; --text:#f4f7ff; --muted:#a3aed6; --line:rgba(255,255,255,.14);
+  --a:#ffb627; --b:#2fe02f; --btntext:#04101c;
+  color-scheme:dark;
   position:fixed; inset:0; z-index:11000; overflow-x:hidden; overflow-y:auto;
   background:transparent; color:var(--text);
   font-family:"Manrope",system-ui,-apple-system,"Segoe UI",sans-serif;
@@ -16,13 +17,7 @@ const CSS = `
   padding-top:calc(20px + env(safe-area-inset-top,0px));
   padding-bottom:calc(20px + env(safe-area-inset-bottom,0px));
 }
-/* Match the active LearnAfrica theme; ThemeProvider toggles .light/.dark
-   on the document root, so this also updates if the learner changes theme. */
-.dark .la-root{
-  --bg:#03050c; --card:#0a0f20; --text:#f4f7ff; --muted:#a3aed6; --line:rgba(255,255,255,.14);
-  --a:#ffb627; --b:#2fe02f; --btntext:#04101c;
-  color-scheme:dark;
-}
+/* Popup colours are intentionally independent of the app's light/dark theme. */
 /* Frosted-glass veil for the live update notice: keep the page visible
    underneath while softly diffusing it. The admin preview remains untouched. */
 .la-root:not(.la-preview){
