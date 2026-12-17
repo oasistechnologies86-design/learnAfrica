@@ -9,7 +9,8 @@ const standalone = readFileSync(path.join(root, 'public/update-notice.html'), 'u
 const logo = readFileSync(path.join(root, 'public/logo-light.png'));
 
 assert.match(source, /background:var\(--bg\)/, 'update screen must use its own dark background');
-assert.match(source, /background:var\(--bg\)!important/, 'live update background must remain opaque');
+assert.match(source, /background:rgba\(3,5,12,\.72\)!important/, 'live update backdrop must be translucent dark');
+assert.match(source, /backdrop-filter:blur\(9px\)/, 'live update backdrop must blur the page behind the popup');
 assert.match(source, /color-scheme:dark/, 'update screen must opt into dark native controls');
 assert.match(source, /pendingUpdateRef/, 'a confirmed update must remain pending while the user has unsaved work');
 assert.match(source, /hasUnsavedChanges\(\)/, 'update screen must check for unsaved form/editor state');
