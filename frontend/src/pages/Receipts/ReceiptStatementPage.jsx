@@ -32,7 +32,7 @@ function Detail({ label, value, mono = false }) {
   return (
     <div className="min-w-0 border-b border-slate-200 pb-3">
       <div className="mb-1 text-[9px] font-bold uppercase tracking-[0.13em] text-slate-500">{label}</div>
-      <div className={cn('min-w-0 break-words [overflow-wrap:anywhere] text-[12px] font-semibold leading-relaxed text-slate-900', mono && 'font-mono text-[10px]')}>
+      <div className={cn('block box-border w-full min-w-0 max-w-full break-all text-[12px] font-semibold leading-relaxed text-slate-900', mono && 'font-mono text-[10px]')}>
         {valueOrDash(value)}
       </div>
     </div>
@@ -157,7 +157,7 @@ export default function ReceiptStatementPage() {
         : status === 'refunded' ? 'This payment was refunded.' : 'This payment has an unrecognised status. Please contact support.';
 
   return (
-    <div className="mx-auto box-border min-w-0 w-full max-w-[100vw] overflow-x-hidden px-3 py-4 sm:max-w-5xl sm:px-5 sm:py-7">
+    <div className="mx-auto box-border min-w-0 w-full max-w-[100vw] overflow-x-clip px-3 py-4 sm:max-w-5xl sm:px-5 sm:py-7" style={{ width: "100%", maxWidth: "100vw", overflowX: "clip" }}>
       <div className="mb-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <Link to="/receipts" className="inline-flex min-h-10 items-center gap-2 text-sm font-medium text-muted-foreground hover:text-foreground">
           <ArrowLeft className="h-4 w-4" /> Back to receipts
@@ -178,13 +178,13 @@ export default function ReceiptStatementPage() {
 
       {/* Responsive on screen; the same DOM node is captured for both print and PDF. */}
       <article ref={receiptRef} className="mx-auto box-border min-w-0 w-full max-w-full overflow-hidden bg-white sm:max-w-[780px] text-slate-900 shadow-xl ring-1 ring-slate-200"
-        style={{ fontFamily: 'Arial, Helvetica, sans-serif' }}>
+        style={{ fontFamily: "Arial, Helvetica, sans-serif", width: "100%", maxWidth: "100%", overflowX: "clip" }}>
         <header className="relative overflow-hidden bg-[#073F32] px-4 py-5 text-white sm:px-8 sm:py-7">
           <div className="absolute -right-12 -top-16 h-52 w-52 rounded-full border-[22px] border-white/5" />
           <div className="absolute -right-2 -bottom-24 h-48 w-48 rounded-full border-[18px] border-amber-300/10" />
           <div className="relative flex flex-wrap items-center justify-between gap-4">
             <div className="flex min-w-0 items-center gap-3">
-              <Logo size={48} className="bg-white ring-2 ring-white/30" />
+              <Logo size={48} className="overflow-hidden bg-white ring-2 ring-white/30" />
               <div className="min-w-0">
                 <div className="text-xl font-extrabold tracking-tight sm:text-2xl">LearnAfrica</div>
                 <div className="mt-1 text-[9px] font-bold uppercase tracking-[0.22em] text-emerald-100">Learning • Progress • Opportunity</div>
@@ -206,7 +206,7 @@ export default function ReceiptStatementPage() {
           </div>
         </header>
 
-        <div className="space-y-5 px-4 py-5 sm:space-y-6 sm:px-8 sm:py-7">
+        <div className="box-border w-full min-w-0 max-w-full space-y-5 overflow-x-clip px-4 py-5 sm:space-y-6 sm:px-8 sm:py-7">
           <section className="grid grid-cols-1 gap-4 rounded-lg border border-slate-200 bg-slate-50 p-4 sm:grid-cols-[1fr_auto] sm:items-center sm:p-5">
             <div className="min-w-0">
               <div className="text-[9px] font-bold uppercase tracking-[0.16em] text-slate-500">Amount {status === 'success' ? 'received' : 'on transaction'}</div>
