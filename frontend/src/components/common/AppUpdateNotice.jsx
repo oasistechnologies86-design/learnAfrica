@@ -2,8 +2,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 const CSS = `
-@import url("https://fonts.googleapis.com/css2?family=Unbounded:wght@600;800&family=Manrope:wght@500;700&display=swap");
-
 .la-root{
   /* The update notice keeps its branded dark appearance in both app themes. */
   --bg:#03050c; --card:#0a0f20; --text:#f4f7ff; --muted:#a3aed6; --line:rgba(255,255,255,.14);
@@ -11,7 +9,7 @@ const CSS = `
   color-scheme:dark;
   position:fixed; inset:0; z-index:11000; overflow-x:hidden; overflow-y:auto;
   background:var(--bg); color:var(--text);
-  font-family:"Manrope",system-ui,-apple-system,"Segoe UI",sans-serif;
+  font-family:system-ui,-apple-system,"Segoe UI",sans-serif;
   display:grid; place-items:center;
   padding:20px;
   padding-top:calc(20px + env(safe-area-inset-top,0px));
@@ -48,18 +46,17 @@ const CSS = `
 .la-logo{position:relative;width:clamp(96px,22vw,120px);aspect-ratio:1;margin:0 auto clamp(16px,4vw,22px)}
 .la-ring{position:absolute;inset:0;border-radius:50%;border:3px solid transparent;border-top-color:var(--b);border-right-color:var(--b);animation:la-spin 2.6s linear infinite}
 .la-ring.la-r2{inset:12px;border-top-color:var(--a);border-right-color:var(--a);animation-duration:4s;animation-direction:reverse}
-.la-logo svg{position:absolute;inset:20px;width:calc(100% - 40px);height:calc(100% - 40px);animation:la-pulse 2.4s ease-in-out infinite}
-.la-arrow{animation:la-rise 1.6s ease-in-out infinite}
+ .la-logo img{position:absolute;inset:20px;width:calc(100% - 40px);height:calc(100% - 40px);object-fit:contain;animation:la-pulse 2.4s ease-in-out infinite}
 @keyframes la-spin{to{transform:rotate(360deg)}}
 @keyframes la-pulse{50%{transform:scale(1.08)}}
 @keyframes la-rise{0%{transform:translateY(8px);opacity:.2}50%{opacity:1}100%{transform:translateY(-8px);opacity:.2}}
 
-.la-h1{font-family:"Unbounded",system-ui,sans-serif;font-weight:800;font-size:clamp(23px,6vw,32px);line-height:1.08;letter-spacing:-.02em;margin:0 0 clamp(14px,3vw,22px);
+.la-h1{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;font-weight:800;font-size:clamp(23px,6vw,32px);line-height:1.08;letter-spacing:-.02em;margin:0 0 clamp(14px,3vw,22px);
   background:linear-gradient(100deg,#ffb627,#2fe02f);-webkit-background-clip:text;background-clip:text;color:transparent}
 .la-lead{font-size:clamp(15px,3.4vw,16px);font-weight:700;line-height:1.5;margin:0 auto 12px;max-width:30ch}
 .la-safe{font-size:clamp(13px,3vw,14px);color:var(--muted);line-height:1.5;margin:0 auto clamp(20px,4vw,24px);max-width:34ch}
 
-.la-btn{position:relative;width:100%;border:0;border-radius:20px;padding:clamp(14px,3.5vw,16px);font:800 clamp(15px,3.6vw,16px) "Manrope",system-ui,sans-serif;color:var(--btntext);cursor:pointer;overflow:hidden;
+.la-btn{position:relative;width:100%;border:0;border-radius:20px;padding:clamp(14px,3.5vw,16px);font:800 clamp(15px,3.6vw,16px) system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--btntext);cursor:pointer;overflow:hidden;
   background:linear-gradient(100deg,#ffb627,#2fe02f);transition:transform .2s,box-shadow .2s;box-shadow:0 14px 40px -12px #2fe02f}
 .la-btn:hover{transform:translateY(-3px);box-shadow:0 20px 48px -12px var(--b)}
 .la-btn:active{transform:scale(.98)}
@@ -113,24 +110,7 @@ function LearnAfricaUpdate({ onUpdate, buttonRef, preview = false }) {
         <div className="la-logo" aria-hidden="true">
           <div className="la-ring" />
           <div className="la-ring la-r2" />
-          <svg viewBox="0 0 100 100" fill="none">
-            <defs>
-              <linearGradient id="la-g" x1="0" y1="0" x2="1" y2="1">
-                <stop offset="0" stopColor="#ffb627" />
-                <stop offset="1" stopColor="#2fe02f" />
-              </linearGradient>
-            </defs>
-            <g
-              className="la-arrow"
-              stroke="url(#la-g)"
-              strokeWidth="10"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            >
-              <path d="M50 78V26" />
-              <path d="M28 48l22-22 22 22" />
-            </g>
-          </svg>
+          <img src="/logo-light.png" alt="" width="80" height="80" />
         </div>
 
         <div className="la-chip">
@@ -199,32 +179,40 @@ function hasUnsavedChanges() {
 export default function AppUpdateNotice() {
   const [available, setAvailable] = useState(false);
   const buttonRef = useRef(null);
+  const pendingUpdateRef = useRef(false);
+  const checkingRef = useRef(false);
 
   const revealWhenSafe = useCallback(() => {
-    // Keep the existing protection: never cover an unsaved form/editor.
-    if (!hasUnsavedChanges()) setAvailable(true);
+    // Keep a confirmed update pending while a learner is editing. Re-check
+    // after edits so the notice can appear as soon as the draft is clean.
+    if (pendingUpdateRef.current && !hasUnsavedChanges()) setAvailable(true);
   }, []);
 
   const checkVersion = useCallback(async () => {
-    if (import.meta.env.DEV || document.visibilityState === 'hidden' || !navigator.onLine) return;
+    if (import.meta.env.DEV || document.visibilityState === 'hidden' || !navigator.onLine || checkingRef.current) return;
+    checkingRef.current = true;
     try {
-      const response = await fetch('/version.json?check=' + Date.now(), { cache: 'no-store', headers: { Accept: 'application/json' } });
+      const response = await fetch('/version.json', { cache: 'no-store', headers: { Accept: 'application/json' } });
       if (!response.ok) return;
       const latest = await response.json();
       if (latest?.version && latest.version !== BUILD_ID) {
-        // Render the notice in this document, not inside an iframe. This lets
-        // backdrop-filter see the real LearnAfrica page behind the transparent veil.
+        pendingUpdateRef.current = true;
         revealWhenSafe();
       }
     } catch {
       // Version checks are optional and must never interrupt the app.
+    } finally {
+      checkingRef.current = false;
     }
   }, [revealWhenSafe]);
 
   useEffect(() => {
     checkVersion();
-    const interval = window.setInterval(checkVersion, 60000);
-    const onVisible = () => { if (document.visibilityState === 'visible') checkVersion(); };
+    // version.json is a tiny static asset. Five-minute polling limits repeat
+    // requests; visibility and online events still trigger an immediate check.
+    const interval = window.setInterval(checkVersion, 300000);
+    const onVisible = () => { if (document.visibilityState === 'visible') { checkVersion(); revealWhenSafe(); } };
+    const onDraftChange = () => revealWhenSafe();
     // A failed lazy-chunk request is not proof that a new build exists.
     // It can also happen when the learner is offline or has a transient
     // connection issue. Only show the update notice after version.json
@@ -235,11 +223,15 @@ export default function AppUpdateNotice() {
     window.addEventListener('online', checkVersion);
     window.addEventListener('learnafrica:chunk-load-failed', onChunkLoadFailure);
     document.addEventListener('visibilitychange', onVisible);
+    document.addEventListener('input', onDraftChange, true);
+    document.addEventListener('change', onDraftChange, true);
     return () => {
       window.clearInterval(interval);
       window.removeEventListener('online', checkVersion);
       window.removeEventListener('learnafrica:chunk-load-failed', onChunkLoadFailure);
       document.removeEventListener('visibilitychange', onVisible);
+      document.removeEventListener('input', onDraftChange, true);
+      document.removeEventListener('change', onDraftChange, true);
     };
   }, [checkVersion, revealWhenSafe]);
 

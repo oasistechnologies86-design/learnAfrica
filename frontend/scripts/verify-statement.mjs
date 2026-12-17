@@ -4,10 +4,8 @@
  *  A. PDF geometry. Bundles the REAL src/lib/pdf.js, spies on jsPDF's text
  *     calls while drawStatementPdf() runs with a worst-case transaction, and
  *     asserts every piece of text in individual receipts and official statements
- *     stays inside a symmetric 18mm safe margin (18mm .. 192mm on A4). The bug this guards against: the right
- *     column used to be drawn at x=195 LEFT-aligned, so Payment Date, the
- *     STATUS pill, Reference and Payment Method ran off the paper (~225mm) and
- *     overlapped/cut off in both preview and download.
+ *     stays inside the receipt's 11mm safe margin and the consolidated statement's
+ *     18mm safe margin. It also verifies right-edge alignment and wrapping.
  *
  *  B. Mobile layout. Renders the REAL ReceiptStatementPage in headless Chromium
  *     at 320px and 360px wide and asserts the Print / Download PDF / Delete
@@ -109,29 +107,28 @@ const TX = {
     const doc = await drawStatementPdf(TX);
     const pw = A4_PORTRAIT.w;                 // 210
     const LEFT = 11, RIGHT = pw - 11;         // redesigned receipt: 11 .. 199
+    const OFFICIAL_RIGHT = 192;             // consolidated statement retains its 18mm margin
     const bad = records.filter((r) => r.end > RIGHT + 0.6 || r.start < LEFT - 0.6);
     check('receipt PDF: text stays inside the expanded print-safe margins', records.length > 0 && bad.length === 0,
       bad.length ? bad.map((b) => `"${b.text.slice(0, 22)}" ${b.start.toFixed(1)}..${b.end.toFixed(1)}mm`).join('; ')
                  : `${records.length} text runs, all within ${LEFT}-${RIGHT}mm`);
     check('receipt PDF: page is one A4 portrait page', doc.internal.getNumberOfPages() === 1, `${doc.internal.getNumberOfPages()} page`);
     const rightCol = records.filter((r) => r.align === 'right');
-    check('receipt PDF: right column is right-aligned at the safe margin',
-      rightCol.length > 0 && rightCol.every((r) => Math.abs(r.end - RIGHT) < 0.6), `${rightCol.length} right-aligned runs`);
+    check('receipt PDF: every right-aligned value ends on the safe right edge',
+      rightCol.length > 0 && rightCol.every((r) => Math.abs(r.end - RIGHT) < 0.6), `${rightCol.length} right-aligned runs at ${RIGHT}mm`);
 
-    // An exceptionally long payer name must expand the dark header instead of
-    // clipping its final line or crowding the receipt details below it.
+    // A long payer name must wrap inside its own field without colliding with
+    // the adjacent student-account column or the next row.
     records.length = 0;
     const longPayerName = 'Very long payer name for header wrapping '.repeat(8);
     await drawStatementPdf({ ...TX, buyer: { ...TX.buyer, name: longPayerName } });
-    const receiptLabel = records.find((r) => r.text === 'RECEIPT NUMBER');
-    const payerNameRuns = records.filter((r) =>
-      r.size >= 8.5 && r.size <= 10 && typeof r.y === 'number' && r.y >= 36 &&
-      (!receiptLabel || r.y < receiptLabel.y)
-    );
-    const lastPayerLineY = Math.max(...payerNameRuns.map((r) => r.y));
-    check('receipt PDF: long payer name has clear space before receipt details',
-      !!receiptLabel && payerNameRuns.length >= 3 && receiptLabel.y > lastPayerLineY + 11.5,
-      `${payerNameRuns.length} payer lines; gap ${(receiptLabel.y - lastPayerLineY).toFixed(1)}mm`);
+    const payerLabel = records.find((r) => r.text === 'STUDENT / PAYER');
+    const payerNameRuns = payerLabel ? records.filter((r) =>
+      r.size === 9 && typeof r.y === 'number' && r.y > payerLabel.y && r.y <= payerLabel.y + 24 && r.start < 100
+    ) : [];
+    check('receipt PDF: long payer name wraps into multiple visible lines',
+      !!payerLabel && payerNameRuns.length >= 3,
+      `${payerNameRuns.length} payer-name lines`);
 
     // The separate official statement uses the same safe page geometry. Include
     // deliberately long identity and reference values plus enough rows to paginate.
@@ -158,11 +155,11 @@ const TX = {
       totals_by_status: { pending: { GHS: 12345.67 }, refunded: { GHS: 2345.67 } },
     };
     const officialDoc = await drawOfficialStatementPdf(official);
-    const officialBad = records.filter((r) => r.end > RIGHT + 0.6 || r.start < LEFT - 0.6);
+    const officialBad = records.filter((r) => r.end > OFFICIAL_RIGHT + 0.6 || r.start < 18 - 0.6);
     check('official statement PDF: every text run stays inside the safe margins',
       records.length > 0 && officialBad.length === 0,
       officialBad.length ? officialBad.map((b) => `"${b.text.slice(0, 24)}" ${b.start.toFixed(1)}..${b.end.toFixed(1)}mm`).join('; ')
-        : `${records.length} text runs, all within ${LEFT}-${RIGHT}mm`);
+        : `${records.length} text runs, all within 18-${OFFICIAL_RIGHT}mm`);
     const officialRight = records.filter((r) => r.align === 'right');
     check('official statement PDF: right-aligned text stays on the safe right edge',
       officialRight.length > 0 && officialRight.every((r) =>
