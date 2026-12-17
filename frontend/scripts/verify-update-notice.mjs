@@ -20,8 +20,10 @@ assert.match(source, /visibilitychange/, 'returning to the app must trigger a ve
 assert.match(source, /cache: 'no-store'/, 'version checks must not reuse a stale cached response');
 assert.doesNotMatch(source, /fonts\.googleapis\.com/, 'update screen must not request third-party web fonts');
 assert.match(source, /window\.location\.reload\(\)/, 'the update action must refresh the current app');
+assert.match(source, /src="\/logo-light\.png"/, 'live update notice must display the LearnAfrica brand logo');
 assert.match(standalone, /background:#03050c!important/, 'standalone update page must also use an opaque dark canvas');
 assert.match(standalone, /background:#03050c;color:var\(--text\)/, 'standalone update card overlay must not be transparent');
 assert.doesNotMatch(standalone, /fonts\.googleapis\.com/, 'standalone update page must not request third-party web fonts');
 assert.match(standalone, /location\.reload\(\)/, 'standalone update action must reload the current app');
+assert.match(standalone, /src="\/logo-light\.png"/, 'standalone update notice must display the LearnAfrica brand logo');
 console.log('ALL UPDATE NOTICE SOURCE CHECKS PASSED');
