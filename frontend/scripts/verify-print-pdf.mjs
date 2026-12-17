@@ -36,7 +36,7 @@ try {
       createObjectURL: () => 'blob:receipt-desktop',
       revokeObjectURL: (url) => revoked.push(url),
     });
-    setGlobal('navigator', { userAgent: 'Desktop Chrome' };
+    setGlobal('navigator', { userAgent: 'Desktop Chrome' });
     setGlobal('window', {
       open: () => popup,
       setTimeout: (fn, ms) => { timers.push({ fn, ms }); return timers.length; },
@@ -63,7 +63,7 @@ try {
       createObjectURL: () => 'blob:receipt-android',
       revokeObjectURL: (url) => revoked.push(url),
     });
-    setGlobal('navigator', { userAgent: 'Mozilla/5.0 Android' };
+    setGlobal('navigator', { userAgent: 'Mozilla/5.0 Android' });
     setGlobal('window', {
       open: () => popup,
       setTimeout: (fn, ms) => { timers.push({ fn, ms }); return timers.length; },
@@ -83,7 +83,7 @@ try {
       createObjectURL: () => 'blob:receipt-blocked',
       revokeObjectURL: () => {},
     });
-    setGlobal('navigator', { userAgent: 'Android' };
+    setGlobal('navigator', { userAgent: 'Android' });
     setGlobal('window', {
       open: () => null,
       location: { assign(value) { assigned = value; } },
