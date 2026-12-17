@@ -187,14 +187,17 @@ const TX = {
       import { createRoot } from 'react-dom/client';
       import { MemoryRouter, Routes, Route } from 'react-router-dom';
       import { ToastProvider } from '@/components/common/Toast';
+      import { ThemeProvider } from '@/context/ThemeContext';
       import ReceiptStatementPage from '@/pages/Receipts/ReceiptStatementPage';
       const tx = ${JSON.stringify(TX)};
       window.fetch = async () => ({ ok: true, json: async () => ({ transaction: tx }) });
       createRoot(document.getElementById('root')).render(
         <MemoryRouter initialEntries={['/receipts/${TX.receipt_id}']}>
-          <ToastProvider>
-            <Routes><Route path="/receipts/:tid" element={<ReceiptStatementPage />} /></Routes>
-          </ToastProvider>
+          <ThemeProvider>
+            <ToastProvider>
+              <Routes><Route path="/receipts/:tid" element={<ReceiptStatementPage />} /></Routes>
+            </ToastProvider>
+          </ThemeProvider>
         </MemoryRouter>
       );
     `);
