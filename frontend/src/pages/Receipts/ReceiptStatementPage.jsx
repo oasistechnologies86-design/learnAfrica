@@ -157,7 +157,7 @@ export default function ReceiptStatementPage() {
         : status === 'refunded' ? 'This payment was refunded.' : 'This payment has an unrecognised status. Please contact support.';
 
   return (
-    <div className="mx-auto w-full max-w-5xl px-3 py-4 sm:px-5 sm:py-7">
+    <div className="mx-auto w-full max-w-5xl overflow-x-clip px-3 py-4 sm:px-5 sm:py-7">
       <div className="mb-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <Link to="/receipts" className="inline-flex min-h-10 items-center gap-2 text-sm font-medium text-muted-foreground hover:text-foreground">
           <ArrowLeft className="h-4 w-4" /> Back to receipts
