@@ -260,17 +260,26 @@ export async function drawStatementPdf(tx) {
   const footer=()=>{rule(H-17);txt('LEARN AFRICA  ·  OFFICIAL PAYMENT RECEIPT',M,H-10,6.7,'bold',BRAND.slateLite,{charSpace:.6});txt('RECEIPT '+receiptId,R,H-10,6.7,'normal',BRAND.slateLite,{align:'right',maxWidth:85});txt('PAGE '+page,R,H-5,6,'normal',BRAND.slateLite,{align:'right'});};
   const header=(continued=false)=>{
     doc.setFillColor(...BRAND.deepGreen);doc.rect(0,0,W,continued?34:58,'F');if(!continued){doc.setFillColor(...BRAND.gold);doc.rect(0,58,W,1.3,'F');}
-    doc.setFillColor(255,255,255);doc.circle(M+7,continued?16:20,7,'F');doc.setFillColor(...BRAND.deepGreen);doc.circle(M+7,continued?16:20,5.5,'F');
-    txt('LA',M+7,continued?17.5:21.5,10,'bold',BRAND.white,{align:'center'});
-    txt('LearnAfrica',M+19,continued?14:18,continued?15:18,'bold',BRAND.white);
-    txt('LEARNING  ·  PROGRESS  ·  OPPORTUNITY',M+19,continued?21:26,6.2,'bold',BRAND.goldSoft,{charSpace:.8});
+    // Use the real LearnAfrica brand asset in the exported document. The
+    // fallback remains text-only if the asset is unavailable or unsupported.
+    if (logoData) {
+      try {
+        const imageFormat = logoData.startsWith('data:image/jpeg') ? 'JPEG' : 'PNG';
+        doc.addImage(logoData, imageFormat, M + 2, continued ? 7 : 10, 22, 12, 'learnafrica-logo', 'FAST');
+      } catch {
+        txt('LearnAfrica',M+3,continued?17:21,continued?15:18,'bold',BRAND.white);
+      }
+    } else {
+      txt('LearnAfrica',M+3,continued?17:21,continued?15:18,'bold',BRAND.white);
+    }
+    txt('LEARNING  ·  PROGRESS  ·  OPPORTUNITY',M+28,continued?21:26,6.2,'bold',BRAND.goldSoft,{charSpace:.8});
     txt(continued?'RECEIPT CONTINUED':'OFFICIAL TRANSACTION DOCUMENT',R,continued?14:18,6.2,'bold',BRAND.goldSoft,{align:'right',charSpace:.5});
     txt(continued?'PAGE '+page:'PAYMENT RECEIPT',R,continued?22:30,continued?10:16,'bold',BRAND.white,{align:'right'});
     if(!continued){
-      doc.setFillColor(255,255,255);doc.roundedRect(M,65,CW,30,2,2,'F');
-      txt('TOTAL AMOUNT',M+7,74,7,'bold',BRAND.slate,{charSpace:1});txt(money(tx?.amount),M+7,87,23,'bold',BRAND.deepGreen);txt('Currency: '+cur,M+7,91,6.5,'normal',BRAND.slate);
-      doc.setFillColor(...sc);doc.roundedRect(R-54,72,47,9,2,2,'F');txt(statusLabel,R-30.5,78,6.2,'bold',BRAND.white,{align:'center'});
-      txt('PAYMENT DATE',R-7,87,6.2,'bold',BRAND.slate,{align:'right',charSpace:.4});txt(date,R-7,92,7.2,'bold',BRAND.ink,{align:'right'});y=108;
+      doc.setFillColor(255,255,255);doc.roundedRect(M,63,CW,27,2,2,'F');
+      txt('TOTAL AMOUNT',M+7,71,7,'bold',BRAND.slate,{charSpace:1});txt(money(tx?.amount),M+7,83,21,'bold',BRAND.deepGreen);txt('Currency: '+cur,M+7,87,6.5,'normal',BRAND.slate);
+      doc.setFillColor(...sc);doc.roundedRect(R-54,69,47,9,2,2,'F');txt(statusLabel,R-30.5,75,6.2,'bold',BRAND.white,{align:'center'});
+      txt('PAYMENT DATE',R-7,82,6.2,'bold',BRAND.slate,{align:'right',charSpace:.4});txt(date,R-7,87,7.2,'bold',BRAND.ink,{align:'right'});y=99;
     }else y=44;
   };
   const nextPage=()=>{footer();doc.addPage();page++;header(true);};
