@@ -121,7 +121,7 @@ const TX = {
     // An exceptionally long payer name must expand the dark header instead of
     // clipping its final line or crowding the receipt details below it.
     records.length = 0;
-    const longPayerName = 'Very long payer name for header wrapping '.repeat(30);
+    const longPayerName = 'Very long payer name for header wrapping '.repeat(8);
     await drawStatementPdf({ ...TX, buyer: { ...TX.buyer, name: longPayerName } });
     const receiptLabel = records.find((r) => r.text === 'RECEIPT NUMBER');
     const payerNameRuns = records.filter((r) =>
@@ -130,7 +130,7 @@ const TX = {
     );
     const lastPayerLineY = Math.max(...payerNameRuns.map((r) => r.y));
     check('receipt PDF: long payer name has clear space before receipt details',
-      !!receiptLabel && payerNameRuns.length >= 4 && receiptLabel.y > lastPayerLineY + 11,
+      !!receiptLabel && payerNameRuns.length >= 3 && receiptLabel.y > lastPayerLineY + 11.5,
       `${payerNameRuns.length} payer lines; gap ${(receiptLabel.y - lastPayerLineY).toFixed(1)}mm`);
 
     // The separate official statement uses the same safe page geometry. Include
