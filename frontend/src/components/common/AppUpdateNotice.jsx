@@ -10,7 +10,7 @@ const CSS = `
   --a:#ffb627; --b:#2fe02f; --btntext:#04101c;
   color-scheme:dark;
   position:fixed; inset:0; z-index:11000; overflow-x:hidden; overflow-y:auto;
-  background:transparent; color:var(--text);
+  background:var(--bg); color:var(--text);
   font-family:"Manrope",system-ui,-apple-system,"Segoe UI",sans-serif;
   display:grid; place-items:center;
   padding:20px;
@@ -18,15 +18,12 @@ const CSS = `
   padding-bottom:calc(20px + env(safe-area-inset-bottom,0px));
 }
 /* Popup colours are intentionally independent of the app's light/dark theme. */
-/* Frosted-glass veil for the live update notice: keep the page visible
-   underneath while softly diffusing it. The admin preview remains untouched. */
+/* The live notice is a full-screen update screen. Keep its canvas opaque
+   and branded dark so light-themed pages never show through it. */
 .la-root:not(.la-preview){
-  /* A nearly-clear paint layer gives Chromium a stable backdrop to composite.
-     Fully transparent backgrounds can produce a black backdrop in some
-     compositing paths; this 1.5% neutral veil stays visually transparent. */
-  background:rgba(255,255,255,.015)!important;
-  -webkit-backdrop-filter:blur(8px) saturate(115%);
-  backdrop-filter:blur(8px) saturate(115%);
+  background:var(--bg)!important;
+  -webkit-backdrop-filter:none;
+  backdrop-filter:none;
 }
 
 .la-root, .la-root *{box-sizing:border-box}
