@@ -166,7 +166,7 @@ export default function ReceiptStatementPage() {
           <Button variant="outline" onClick={() => withPdf('print')} disabled={!!busy} className="min-w-0 w-full whitespace-normal sm:w-auto">
             {busy === 'print' ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Printer className="mr-2 h-4 w-4" />} Print
           </Button>
-          <Button onClick={() => withPdf('download')} disabled={!!busy} className="w-full sm:w-auto">
+          <Button onClick={() => withPdf('download')} disabled={!!busy} className="min-w-0 w-full whitespace-normal sm:w-auto">
             {busy === 'download' ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Download className="mr-2 h-4 w-4" />} Download PDF
           </Button>
           <Button variant="outline" onClick={() => setConfirmDelete(true)} disabled={deleting}
