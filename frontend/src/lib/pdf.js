@@ -585,68 +585,76 @@ export function downloadPdf(doc, filename) {
   doc.save(filename);
 }
 
-/** Print a jsPDF document via a hidden iframe, so the real PDF is what prints. */
-export function printPdf(doc) {
-  // Open the PDF in a real-sized browsing context. Printing from a zero-sized
-  // iframe can cause browser print engines to calculate the page viewport
-  // incorrectly and clip/shift otherwise correctly positioned A4 content.
+/** Open the generated PDF itself for printing.
+ * Mobile browsers need the PDF viewer to finish rendering before the system
+ * print sheet is opened. Auto-calling print() on the viewer's early load event
+ * can hand Android's print service a blank surface, so mobile keeps the real
+ * PDF visible and lets the user choose Print / Save as PDF from its viewer.
+ */
+export function printPdf(doc, reservedWindow = null) {
   const blob = doc.output('blob');
   const url = URL.createObjectURL(blob);
-  const printWindow = window.open(url, '_blank');
+  const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent || '');
+  const printWindow = reservedWindow || window.open('about:blank', '_blank');
 
   if (printWindow) {
+    let cleaned = false;
     const revoke = () => {
+      if (cleaned) return;
+      cleaned = true;
       try { URL.revokeObjectURL(url); } catch { /* ignore */ }
     };
-    let printRequested = false;
-    const requestPrint = () => {
-      if (printRequested) return;
-      printRequested = true;
-      try {
-        printWindow.focus();
-        printWindow.print();
-      } catch {
-        // Some mobile PDF viewers own their print UI; leave the PDF tab open.
-      }
-    };
-    printWindow.addEventListener('load', () => {
-      try {
-        // Let the built-in PDF viewer finish laying out its A4 pages.
-        requestAnimationFrame(() => requestAnimationFrame(requestPrint));
-      } catch {
-        requestPrint();
-      }
-    }, { once: true });
-    printWindow.addEventListener('afterprint', revoke, { once: true });
-    // Revoke even if the user closes the tab without printing.
     printWindow.addEventListener('pagehide', revoke, { once: true });
-    // A few built-in PDF viewers do not bubble a normal load event to the
-    // opener. This bounded fallback prevents the print action from stalling.
-    window.setTimeout(requestPrint, 1200);
+    printWindow.addEventListener('beforeunload', revoke, { once: true });
+    // Navigate the already-opened tab to the exact same PDF bytes Download saves.
+    printWindow.location.replace(url);
+
+    // Desktop browsers can open their print dialog once the PDF document loads.
+    // On mobile, leave the native PDF viewer visible; its Print action opens the
+    // system print preview only after the PDF pages have actually rendered.
+    if (!isMobile) {
+      let requested = false;
+      const requestPrint = () => {
+        if (requested) return;
+        requested = true;
+        try {
+          printWindow.focus();
+          printWindow.print();
+        } catch {
+          // Keep the PDF open if this browser owns its own print interface.
+        }
+      };
+      printWindow.addEventListener('load', () => {
+        window.setTimeout(requestPrint, 900);
+      }, { once: true });
+      window.setTimeout(requestPrint, 2200);
+    }
     return;
   }
 
-  // Popup-blocked fallback: use a viewport-sized iframe rather than a
-  // zero-width/zero-height frame so the print engine has a valid layout box.
+  // If the browser blocks a new tab, open the PDF in the current tab rather
+  // than sending an empty/hidden iframe to the mobile print service.
+  if (isMobile) {
+    window.location.assign(url);
+    return;
+  }
+
   const iframe = document.createElement('iframe');
   iframe.title = 'LearnAfrica receipt PDF';
-  iframe.setAttribute('aria-hidden', 'true');
   iframe.style.position = 'fixed';
   iframe.style.inset = '0';
   iframe.style.width = '100vw';
   iframe.style.height = '100vh';
-  iframe.style.opacity = '0';
-  iframe.style.pointerEvents = 'none';
   iframe.style.border = '0';
+  iframe.src = url;
   iframe.onload = () => {
     try {
       iframe.contentWindow.focus();
-      iframe.contentWindow.print();
+      window.setTimeout(() => iframe.contentWindow.print(), 900);
     } catch {
-      window.open(url, '_blank');
+      window.location.assign(url);
     }
   };
-  iframe.src = url;
   document.body.appendChild(iframe);
   const cleanup = () => {
     try { iframe.remove(); } catch { /* ignore */ }
