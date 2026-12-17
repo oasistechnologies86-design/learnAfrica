@@ -3,6 +3,7 @@ on:
   push:
     branches: [fix/email-animation-typography-receipt-pdf]
     paths:
+      - "frontend/public/email/**"
       - "frontend/src/lib/pdf.js"
       - "frontend/src/pages/Receipts/**"
       - "frontend/scripts/verify-*.mjs"
@@ -36,6 +37,10 @@ jobs:
       - name: Build production frontend
         working-directory: frontend
         run: npm run build
+      - name: Verify Email Studio GIF is included in Vercel output
+        working-directory: frontend
+        run: |
+          node --input-type=module -e "import fs from 'node:fs'; const p='dist/email/learnafrica-footer.gif'; const b=fs.readFileSync(p); if (b.subarray(0,6).toString() !== 'GIF89a' || b.readUInt16LE(6) !== 1200 || b.readUInt16LE(8) !== 260 || b.length < 500000) throw new Error('Original animated footer GIF missing or invalid in dist'); console.log('PASS original 1200x260 Email Studio GIF copied to dist (' + b.length + ' bytes)');"
       - name: Verify receipt and statement PDF geometry
         working-directory: frontend
         run: npm run verify:statement
