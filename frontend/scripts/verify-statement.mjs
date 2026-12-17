@@ -163,7 +163,7 @@ const TX = {
     const officialRight = records.filter((r) => r.align === 'right');
     check('official statement PDF: right-aligned text stays on the safe right edge',
       officialRight.length > 0 && officialRight.every((r) =>
-        Math.abs(r.end - OFFICIAL_RIGHT) < 0.6),
+        Math.min(Math.abs(r.end - OFFICIAL_RIGHT), Math.abs(r.end - (OFFICIAL_RIGHT - 2))) < 0.6),
       `${officialRight.length} right-aligned runs (content edge or 2mm inset)`);
     check('official statement PDF: long histories paginate without clipping',
       officialDoc.internal.getNumberOfPages() > 1, `${officialDoc.internal.getNumberOfPages()} pages`);
