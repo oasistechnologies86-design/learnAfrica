@@ -109,16 +109,21 @@ export default function ReceiptStatementPage() {
   // that PDF in the device's print interface; Download saves those same bytes.
   const withPdf = async (mode) => {
     if (!tx || busy) return;
+    // Reserve the tab during the real tap. Opening it after PDF rendering
+    // finishes loses the browser's user-activation and often falls back to
+    // a hidden iframe, which Android's print service can show as a blank page.
+    const printWindow = mode === 'print' ? window.open('about:blank', '_blank') : null;
     setBusy(mode);
     try {
       const doc = await drawReceiptElementPdf(receiptRef.current);
       if (mode === 'print') {
-        printPdf(doc);
+        printPdf(doc, printWindow);
       } else {
         downloadPdf(doc, 'learnafrica-receipt-' + (tx.receipt_id || tid) + '.pdf');
         showToast({ type: 'success', message: 'Receipt downloaded as a PDF.' });
       }
     } catch (e) {
+      try { printWindow?.close(); } catch { /* ignore */ }
       showToast({ type: 'error', message: e?.message || (mode === 'print' ? 'Could not open the receipt print preview.' : 'Could not create the receipt PDF.') });
     } finally {
       setBusy('');
