@@ -279,7 +279,7 @@ export async function drawStatementPdf(tx) {
       doc.setFillColor(255,255,255);doc.roundedRect(M,63,CW,27,2,2,'F');
       txt('TOTAL AMOUNT',M+7,71,7,'bold',BRAND.slate,{charSpace:1});txt(money(tx?.amount),M+7,83,21,'bold',BRAND.deepGreen);txt('Currency: '+cur,M+7,87,6.5,'normal',BRAND.slate);
       doc.setFillColor(...sc);doc.roundedRect(R-54,69,47,9,2,2,'F');txt(statusLabel,R-30.5,75,6.2,'bold',BRAND.white,{align:'center'});
-      txt('PAYMENT DATE',R-7,82,6.2,'bold',BRAND.slate,{align:'right',charSpace:.4});txt(date,R-7,87,7.2,'bold',BRAND.ink,{align:'right'});y=99;
+      txt('PAYMENT DATE',R-7,82,6.2,'bold',BRAND.slate,{align:'right',charSpace:.4});txt(date,R-7,87,7.2,'bold',BRAND.ink,{align:'right'});y=91;
     }else y=44;
   };
   const nextPage=()=>{footer();doc.addPage();page++;header(true);};
