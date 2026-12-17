@@ -16,12 +16,13 @@ const CSS = `
   padding-bottom:calc(20px + env(safe-area-inset-bottom,0px));
 }
 /* Popup colours are intentionally independent of the app's light/dark theme. */
-/* The live notice is a full-screen update screen. Keep its canvas opaque
-   and branded dark so light-themed pages never show through it. */
+/* The live notice sits above every route with a translucent, softly
+   blurred dark veil. The update card itself remains fully opaque and branded,
+   so the underlying page is visible only as a subdued backdrop. */
 .la-root:not(.la-preview){
-  background:var(--bg)!important;
-  -webkit-backdrop-filter:none;
-  backdrop-filter:none;
+  background:rgba(3,5,12,.72)!important;
+  -webkit-backdrop-filter:blur(9px);
+  backdrop-filter:blur(9px);
 }
 
 .la-root, .la-root *{box-sizing:border-box}
