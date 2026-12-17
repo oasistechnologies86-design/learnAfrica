@@ -46,8 +46,7 @@ const CSS = `
 .la-logo{position:relative;width:clamp(96px,22vw,120px);aspect-ratio:1;margin:0 auto clamp(16px,4vw,22px)}
 .la-ring{position:absolute;inset:0;border-radius:50%;border:3px solid transparent;border-top-color:var(--b);border-right-color:var(--b);animation:la-spin 2.6s linear infinite}
 .la-ring.la-r2{inset:12px;border-top-color:var(--a);border-right-color:var(--a);animation-duration:4s;animation-direction:reverse}
-.la-logo svg{position:absolute;inset:20px;width:calc(100% - 40px);height:calc(100% - 40px);animation:la-pulse 2.4s ease-in-out infinite}
-.la-arrow{animation:la-rise 1.6s ease-in-out infinite}
+ .la-logo img{position:absolute;inset:20px;width:calc(100% - 40px);height:calc(100% - 40px);object-fit:contain;animation:la-pulse 2.4s ease-in-out infinite}
 @keyframes la-spin{to{transform:rotate(360deg)}}
 @keyframes la-pulse{50%{transform:scale(1.08)}}
 @keyframes la-rise{0%{transform:translateY(8px);opacity:.2}50%{opacity:1}100%{transform:translateY(-8px);opacity:.2}}
@@ -111,24 +110,7 @@ function LearnAfricaUpdate({ onUpdate, buttonRef, preview = false }) {
         <div className="la-logo" aria-hidden="true">
           <div className="la-ring" />
           <div className="la-ring la-r2" />
-          <svg viewBox="0 0 100 100" fill="none">
-            <defs>
-              <linearGradient id="la-g" x1="0" y1="0" x2="1" y2="1">
-                <stop offset="0" stopColor="#ffb627" />
-                <stop offset="1" stopColor="#2fe02f" />
-              </linearGradient>
-            </defs>
-            <g
-              className="la-arrow"
-              stroke="url(#la-g)"
-              strokeWidth="10"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            >
-              <path d="M50 78V26" />
-              <path d="M28 48l22-22 22 22" />
-            </g>
-          </svg>
+          <img src="/logo-light.png" alt="" width="80" height="80" />
         </div>
 
         <div className="la-chip">
