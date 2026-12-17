@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const source = readFileSync(path.join(root, 'src/components/common/AppUpdateNotice.jsx'), 'utf8');
 const standalone = readFileSync(path.join(root, 'public/update-notice.html'), 'utf8');
+const logo = readFileSync(path.join(root, 'public/logo-light.png'));
 
 assert.match(source, /background:var\(--bg\)/, 'update screen must use its own dark background');
 assert.match(source, /background:var\(--bg\)!important/, 'live update background must remain opaque');
@@ -21,6 +22,7 @@ assert.match(source, /cache: 'no-store'/, 'version checks must not reuse a stale
 assert.doesNotMatch(source, /fonts\.googleapis\.com/, 'update screen must not request third-party web fonts');
 assert.match(source, /window\.location\.reload\(\)/, 'the update action must refresh the current app');
 assert.match(source, /src="\/logo-light\.png"/, 'live update notice must display the LearnAfrica brand logo');
+assert.ok(logo.length > 1000, 'the local LearnAfrica logo asset must exist and be non-empty');
 assert.match(standalone, /background:#03050c!important/, 'standalone update page must also use an opaque dark canvas');
 assert.match(standalone, /background:#03050c;color:var\(--text\)/, 'standalone update card overlay must not be transparent');
 assert.doesNotMatch(standalone, /fonts\.googleapis\.com/, 'standalone update page must not request third-party web fonts');
