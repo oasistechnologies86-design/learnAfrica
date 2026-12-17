@@ -46,10 +46,11 @@ try {
     assert.equal(popup.listeners.pagehide, undefined);
     assert.equal(revoked.length, 0, 'URL must survive tab navigation');
     popup.listeners.load();
-    assert.equal(timers[0].ms, 1800000, 'safety cleanup must not run before the viewer is closed');
-    assert.equal(timers[1].ms, 900, 'print shortly after the PDF viewer loads');
-    assert.equal(timers[2].ms, 2200, 'keep a fallback for browsers that do not emit load');
-    timers[1].fn();
+    assert.equal(timers[0].ms, 2200, 'keep a fallback for browsers that do not emit load');
+    assert.equal(timers[1].ms, 1800000, 'safety cleanup must not run before the viewer is closed');
+    popup.listeners.load();
+    assert.equal(timers[2].ms, 900, 'print shortly after the PDF viewer loads');
+    timers[2].fn();
     assert.equal(popup.printCount, 1);
     popup.listeners.afterprint();
     assert.deepEqual(revoked, ['blob:receipt-desktop']);
