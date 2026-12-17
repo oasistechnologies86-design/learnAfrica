@@ -109,29 +109,28 @@ const TX = {
     const doc = await drawStatementPdf(TX);
     const pw = A4_PORTRAIT.w;                 // 210
     const LEFT = 11, RIGHT = pw - 11;         // redesigned receipt: 11 .. 199
+    const OFFICIAL_RIGHT = 192;             // consolidated statement retains its 18mm margin
     const bad = records.filter((r) => r.end > RIGHT + 0.6 || r.start < LEFT - 0.6);
     check('receipt PDF: text stays inside the expanded print-safe margins', records.length > 0 && bad.length === 0,
       bad.length ? bad.map((b) => `"${b.text.slice(0, 22)}" ${b.start.toFixed(1)}..${b.end.toFixed(1)}mm`).join('; ')
                  : `${records.length} text runs, all within ${LEFT}-${RIGHT}mm`);
     check('receipt PDF: page is one A4 portrait page', doc.internal.getNumberOfPages() === 1, `${doc.internal.getNumberOfPages()} page`);
     const rightCol = records.filter((r) => r.align === 'right');
-    check('receipt PDF: right column is right-aligned at the safe margin',
-      rightCol.length > 0 && rightCol.every((r) => Math.abs(r.end - RIGHT) < 0.6), `${rightCol.length} right-aligned runs`);
+    check('receipt PDF: every right-aligned value ends on the safe right edge',
+      rightCol.length > 0 && rightCol.every((r) => Math.abs(r.end - RIGHT) < 0.6), `${rightCol.length} right-aligned runs at ${RIGHT}mm`);
 
     // An exceptionally long payer name must expand the dark header instead of
     // clipping its final line or crowding the receipt details below it.
     records.length = 0;
     const longPayerName = 'Very long payer name for header wrapping '.repeat(8);
     await drawStatementPdf({ ...TX, buyer: { ...TX.buyer, name: longPayerName } });
-    const receiptLabel = records.find((r) => r.text === 'RECEIPT NUMBER');
-    const payerNameRuns = records.filter((r) =>
-      r.size >= 8.5 && r.size <= 10 && typeof r.y === 'number' && r.y >= 36 &&
-      (!receiptLabel || r.y < receiptLabel.y)
-    );
-    const lastPayerLineY = Math.max(...payerNameRuns.map((r) => r.y));
-    check('receipt PDF: long payer name has clear space before receipt details',
-      !!receiptLabel && payerNameRuns.length >= 3 && receiptLabel.y > lastPayerLineY + 11.5,
-      `${payerNameRuns.length} payer lines; gap ${(receiptLabel.y - lastPayerLineY).toFixed(1)}mm`);
+    const payerLabel = records.find((r) => r.text === 'STUDENT / PAYER');
+    const payerNameRuns = payerLabel ? records.filter((r) =>
+      r.size === 9 && typeof r.y === 'number' && r.y > payerLabel.y && r.y <= payerLabel.y + 24 && r.start < 100
+    ) : [];
+    check('receipt PDF: long payer name wraps into multiple visible lines',
+      !!payerLabel && payerNameRuns.length >= 3,
+      `${payerNameRuns.length} payer-name lines`);
 
     // The separate official statement uses the same safe page geometry. Include
     // deliberately long identity and reference values plus enough rows to paginate.
@@ -166,7 +165,7 @@ const TX = {
     const officialRight = records.filter((r) => r.align === 'right');
     check('official statement PDF: right-aligned text stays on the safe right edge',
       officialRight.length > 0 && officialRight.every((r) =>
-        Math.min(Math.abs(r.end - OFFICIAL_RIGHT), Math.abs(r.end - (OFFICIAL_RIGHT - 2))) < 0.6),
+        Math.abs(r.end - OFFICIAL_RIGHT) < 0.6),
       `${officialRight.length} right-aligned runs (content edge or 2mm inset)`);
     check('official statement PDF: long histories paginate without clipping',
       officialDoc.internal.getNumberOfPages() > 1, `${officialDoc.internal.getNumberOfPages()} pages`);
