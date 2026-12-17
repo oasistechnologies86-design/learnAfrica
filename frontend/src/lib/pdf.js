@@ -197,9 +197,28 @@ export async function drawReceiptElementPdf(element) {
     overflowX: element.style.overflowX,
   };
   let savedTransforms = [];
+  const ancestorStyles = [];
   try {
     await inlineImages(element);
+    // A mobile viewport can leave an ancestor with overflow clipping. Expand
+    // the capture chain as well as the receipt itself so the right edge,
+    // amount column, borders and shadows are never cut off in the PDF.
+    let ancestor = element.parentElement;
+    while (ancestor && ancestor !== document.body) {
+      ancestorStyles.push({
+        node: ancestor,
+        width: ancestor.style.width,
+        maxWidth: ancestor.style.maxWidth,
+        overflow: ancestor.style.overflow,
+        overflowX: ancestor.style.overflowX,
+      });
+      ancestor.style.overflow = 'visible';
+      ancestor.style.overflowX = 'visible';
+      ancestor = ancestor.parentElement;
+    }
+    element.style.boxSizing = 'border-box';
     element.style.width = '780px';
+    element.style.minWidth = '780px';
     element.style.maxWidth = '780px';
     element.style.overflow = 'visible';
     element.style.overflowX = 'visible';
@@ -250,9 +269,17 @@ export async function drawReceiptElementPdf(element) {
     restoreTransforms(savedTransforms);
     restoreImages(element);
     element.style.width = original.width;
+    element.style.minWidth = '';
+    element.style.boxSizing = '';
     element.style.maxWidth = original.maxWidth;
     element.style.overflow = original.overflow;
     element.style.overflowX = original.overflowX;
+    for (const saved of ancestorStyles.reverse()) {
+      saved.node.style.width = saved.width;
+      saved.node.style.maxWidth = saved.maxWidth;
+      saved.node.style.overflow = saved.overflow;
+      saved.node.style.overflowX = saved.overflowX;
+    }
   }
 }
 
