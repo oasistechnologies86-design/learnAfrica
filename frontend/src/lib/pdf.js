@@ -594,22 +594,24 @@ export function downloadPdf(doc, filename) {
 export function printPdf(doc, reservedWindow = null) {
   const blob = doc.output('blob');
   const url = URL.createObjectURL(blob);
-  const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent || '');
+  const userAgent = navigator.userAgent || '';
+  const isMobile = /Android|iPhone|iPad|iPod/i.test(userAgent);
   const printWindow = reservedWindow || window.open('about:blank', '_blank');
 
-  if (printWindow) {
-    let cleaned = false;
-    const revoke = () => {
-      if (cleaned) return;
-      cleaned = true;
-      try { URL.revokeObjectURL(url); } catch { /* ignore */ }
-    };
-    printWindow.addEventListener('pagehide', revoke, { once: true });
-    printWindow.addEventListener('beforeunload', revoke, { once: true });
+  // Never revoke on pagehide/beforeunload: those events also fire when the
+  // reserved blank tab navigates TO the PDF. Revoking there creates a blank
+  // PDF viewer on mobile. Keep the blob alive until printing finishes, or
+  // use a long safety timeout if the browser does not expose afterprint.
+  let cleaned = false;
+  const revoke = () => {
+    if (cleaned) return;
+    cleaned = true;
+    try { URL.revokeObjectURL(url); } catch { /* ignore */ }
+  };
 
-    // Desktop browsers can open their print dialog once the PDF document loads.
-    // On mobile, leave the native PDF viewer visible; its Print action opens the
-    // system print preview only after the PDF pages have actually rendered.
+  if (printWindow) {
+    printWindow.addEventListener('afterprint', revoke, { once: true });
+
     if (!isMobile) {
       let requested = false;
       const requestPrint = () => {
@@ -619,23 +621,28 @@ export function printPdf(doc, reservedWindow = null) {
           printWindow.focus();
           printWindow.print();
         } catch {
-          // Keep the PDF open if this browser owns its own print interface.
+          // Leave the PDF open if this browser owns its own print interface.
         }
       };
+      // Register before navigating so a fast PDF load cannot beat the handler.
       printWindow.addEventListener('load', () => {
         window.setTimeout(requestPrint, 900);
       }, { once: true });
       window.setTimeout(requestPrint, 2200);
     }
 
-    // Navigate the already-opened tab to the exact same PDF bytes Download saves.
+    // Keep the PDF URL alive while the native mobile PDF viewer is open.
+    // The fallback prevents leaking object URLs indefinitely if afterprint
+    // is never emitted (for example, when the user simply closes the tab).
+    window.setTimeout(revoke, 30 * 60 * 1000);
     printWindow.location.replace(url);
     return;
   }
 
-  // If the browser blocks a new tab, open the PDF in the current tab rather
-  // than sending an empty/hidden iframe to the mobile print service.
+  // Popup blocked: mobile must show the PDF in the current tab. Do not use a
+  // hidden iframe because Android's print service can capture it as a blank page.
   if (isMobile) {
+    window.setTimeout(revoke, 30 * 60 * 1000);
     window.location.assign(url);
     return;
   }
@@ -659,7 +666,7 @@ export function printPdf(doc, reservedWindow = null) {
   document.body.appendChild(iframe);
   const cleanup = () => {
     try { iframe.remove(); } catch { /* ignore */ }
-    try { URL.revokeObjectURL(url); } catch { /* ignore */ }
+    revoke();
   };
   iframe.contentWindow?.addEventListener('afterprint', cleanup, { once: true });
   window.setTimeout(cleanup, 120000);
