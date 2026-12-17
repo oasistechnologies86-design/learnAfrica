@@ -2,8 +2,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 const CSS = `
-@import url("https://fonts.googleapis.com/css2?family=Unbounded:wght@600;800&family=Manrope:wght@500;700&display=swap");
-
 .la-root{
   /* The update notice keeps its branded dark appearance in both app themes. */
   --bg:#03050c; --card:#0a0f20; --text:#f4f7ff; --muted:#a3aed6; --line:rgba(255,255,255,.14);
@@ -11,7 +9,7 @@ const CSS = `
   color-scheme:dark;
   position:fixed; inset:0; z-index:11000; overflow-x:hidden; overflow-y:auto;
   background:var(--bg); color:var(--text);
-  font-family:"Manrope",system-ui,-apple-system,"Segoe UI",sans-serif;
+  font-family:system-ui,-apple-system,"Segoe UI",sans-serif;
   display:grid; place-items:center;
   padding:20px;
   padding-top:calc(20px + env(safe-area-inset-top,0px));
@@ -54,12 +52,12 @@ const CSS = `
 @keyframes la-pulse{50%{transform:scale(1.08)}}
 @keyframes la-rise{0%{transform:translateY(8px);opacity:.2}50%{opacity:1}100%{transform:translateY(-8px);opacity:.2}}
 
-.la-h1{font-family:"Unbounded",system-ui,sans-serif;font-weight:800;font-size:clamp(23px,6vw,32px);line-height:1.08;letter-spacing:-.02em;margin:0 0 clamp(14px,3vw,22px);
+.la-h1{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;font-weight:800;font-size:clamp(23px,6vw,32px);line-height:1.08;letter-spacing:-.02em;margin:0 0 clamp(14px,3vw,22px);
   background:linear-gradient(100deg,#ffb627,#2fe02f);-webkit-background-clip:text;background-clip:text;color:transparent}
 .la-lead{font-size:clamp(15px,3.4vw,16px);font-weight:700;line-height:1.5;margin:0 auto 12px;max-width:30ch}
 .la-safe{font-size:clamp(13px,3vw,14px);color:var(--muted);line-height:1.5;margin:0 auto clamp(20px,4vw,24px);max-width:34ch}
 
-.la-btn{position:relative;width:100%;border:0;border-radius:20px;padding:clamp(14px,3.5vw,16px);font:800 clamp(15px,3.6vw,16px) "Manrope",system-ui,sans-serif;color:var(--btntext);cursor:pointer;overflow:hidden;
+.la-btn{position:relative;width:100%;border:0;border-radius:20px;padding:clamp(14px,3.5vw,16px);font:800 clamp(15px,3.6vw,16px) system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--btntext);cursor:pointer;overflow:hidden;
   background:linear-gradient(100deg,#ffb627,#2fe02f);transition:transform .2s,box-shadow .2s;box-shadow:0 14px 40px -12px #2fe02f}
 .la-btn:hover{transform:translateY(-3px);box-shadow:0 20px 48px -12px var(--b)}
 .la-btn:active{transform:scale(.98)}
