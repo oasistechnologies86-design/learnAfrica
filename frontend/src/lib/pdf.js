@@ -175,6 +175,87 @@ export async function drawCapturedDocument({
   }
 }
 
+// ── Receipt export from the exact on-screen receipt ──────────────────────────
+/**
+ * Capture the receipt DOM that the user sees, at a stable desktop/A4 layout
+ * width, then split the rendered page into A4 sheets. This prevents the
+ * preview and downloaded PDF from drifting into two separately maintained
+ * designs, and avoids shrinking a long receipt to fit one page.
+ */
+export async function drawReceiptElementPdf(element) {
+  if (!element) throw new Error('Receipt preview is not available.');
+  const [{ jsPDF }, { default: html2canvas }] = await Promise.all([
+    import('jspdf'),
+    import('html2canvas-pro'),
+  ]);
+  if (document.fonts?.ready) { try { await document.fonts.ready; } catch { /* non-fatal */ } }
+
+  const original = {
+    width: element.style.width,
+    maxWidth: element.style.maxWidth,
+    overflow: element.style.overflow,
+    overflowX: element.style.overflowX,
+  };
+  let savedTransforms = [];
+  try {
+    await inlineImages(element);
+    element.style.width = '780px';
+    element.style.maxWidth = '780px';
+    element.style.overflow = 'visible';
+    element.style.overflowX = 'visible';
+    await nextFrame();
+    savedTransforms = neutraliseAncestorTransforms(element);
+    await nextFrame();
+    const canvas = await html2canvas(element, {
+      backgroundColor: '#ffffff',
+      scale: 2,
+      useCORS: true,
+      allowTaint: false,
+      logging: false,
+      windowWidth: 900,
+      windowHeight: Math.max(element.scrollHeight, 1100),
+      scrollX: 0,
+      scrollY: 0,
+    });
+
+    const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4', compress: true });
+    const pageW = doc.internal.pageSize.getWidth();
+    const pageH = doc.internal.pageSize.getHeight();
+    const margin = 8;
+    const contentW = pageW - margin * 2;
+    const contentH = pageH - margin * 2;
+    const sourcePageHeight = Math.floor(canvas.width * contentH / contentW);
+    let offset = 0;
+    let page = 0;
+
+    while (offset < canvas.height) {
+      const sliceHeight = Math.min(sourcePageHeight, canvas.height - offset);
+      const slice = document.createElement('canvas');
+      slice.width = canvas.width;
+      slice.height = sliceHeight;
+      const context = slice.getContext('2d');
+      if (!context) throw new Error('Could not prepare the receipt pages.');
+      context.fillStyle = '#ffffff';
+      context.fillRect(0, 0, slice.width, slice.height);
+      context.drawImage(canvas, 0, offset, canvas.width, sliceHeight, 0, 0, canvas.width, sliceHeight);
+      const image = slice.toDataURL('image/jpeg', 0.96);
+      const renderedH = sliceHeight * contentW / canvas.width;
+      if (page > 0) doc.addPage('a4', 'portrait');
+      doc.addImage(image, 'JPEG', margin, margin, contentW, renderedH, undefined, 'FAST');
+      offset += sliceHeight;
+      page += 1;
+    }
+    return doc;
+  } finally {
+    restoreTransforms(savedTransforms);
+    restoreImages(element);
+    element.style.width = original.width;
+    element.style.maxWidth = original.maxWidth;
+    element.style.overflow = original.overflow;
+    element.style.overflowX = original.overflowX;
+  }
+}
+
 // ── Payment statement (portrait, paginates if needed) ────────────────────────
 const P = A4_PORTRAIT;
 const PDF_SAFE_MARGIN_MM = 18;
