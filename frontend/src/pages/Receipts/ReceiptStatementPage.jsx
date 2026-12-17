@@ -32,7 +32,7 @@ function Detail({ label, value, mono = false }) {
   return (
     <div className="min-w-0 border-b border-slate-200 pb-3">
       <div className="mb-1 text-[9px] font-bold uppercase tracking-[0.13em] text-slate-500">{label}</div>
-      <div className={cn('break-words text-[12px] font-semibold leading-relaxed text-slate-900', mono && 'font-mono text-[10px]')}>
+      <div className={cn('min-w-0 break-words [overflow-wrap:anywhere] text-[12px] font-semibold leading-relaxed text-slate-900', mono && 'font-mono text-[10px]')}>
         {valueOrDash(value)}
       </div>
     </div>
