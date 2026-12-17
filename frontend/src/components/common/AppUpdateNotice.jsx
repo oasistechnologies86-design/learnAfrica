@@ -199,32 +199,40 @@ function hasUnsavedChanges() {
 export default function AppUpdateNotice() {
   const [available, setAvailable] = useState(false);
   const buttonRef = useRef(null);
+  const pendingUpdateRef = useRef(false);
+  const checkingRef = useRef(false);
 
   const revealWhenSafe = useCallback(() => {
-    // Keep the existing protection: never cover an unsaved form/editor.
-    if (!hasUnsavedChanges()) setAvailable(true);
+    // Keep a confirmed update pending while a learner is editing. Re-check
+    // after edits so the notice can appear as soon as the draft is clean.
+    if (pendingUpdateRef.current && !hasUnsavedChanges()) setAvailable(true);
   }, []);
 
   const checkVersion = useCallback(async () => {
-    if (import.meta.env.DEV || document.visibilityState === 'hidden' || !navigator.onLine) return;
+    if (import.meta.env.DEV || document.visibilityState === 'hidden' || !navigator.onLine || checkingRef.current) return;
+    checkingRef.current = true;
     try {
-      const response = await fetch('/version.json?check=' + Date.now(), { cache: 'no-store', headers: { Accept: 'application/json' } });
+      const response = await fetch('/version.json', { cache: 'no-store', headers: { Accept: 'application/json' } });
       if (!response.ok) return;
       const latest = await response.json();
       if (latest?.version && latest.version !== BUILD_ID) {
-        // Render the notice in this document, not inside an iframe. This lets
-        // backdrop-filter see the real LearnAfrica page behind the transparent veil.
+        pendingUpdateRef.current = true;
         revealWhenSafe();
       }
     } catch {
       // Version checks are optional and must never interrupt the app.
+    } finally {
+      checkingRef.current = false;
     }
   }, [revealWhenSafe]);
 
   useEffect(() => {
     checkVersion();
-    const interval = window.setInterval(checkVersion, 60000);
-    const onVisible = () => { if (document.visibilityState === 'visible') checkVersion(); };
+    // version.json is a tiny static asset. Five-minute polling limits repeat
+    // requests; visibility and online events still trigger an immediate check.
+    const interval = window.setInterval(checkVersion, 300000);
+    const onVisible = () => { if (document.visibilityState === 'visible') { checkVersion(); revealWhenSafe(); } };
+    const onDraftChange = () => revealWhenSafe();
     // A failed lazy-chunk request is not proof that a new build exists.
     // It can also happen when the learner is offline or has a transient
     // connection issue. Only show the update notice after version.json
@@ -235,11 +243,15 @@ export default function AppUpdateNotice() {
     window.addEventListener('online', checkVersion);
     window.addEventListener('learnafrica:chunk-load-failed', onChunkLoadFailure);
     document.addEventListener('visibilitychange', onVisible);
+    document.addEventListener('input', onDraftChange, true);
+    document.addEventListener('change', onDraftChange, true);
     return () => {
       window.clearInterval(interval);
       window.removeEventListener('online', checkVersion);
       window.removeEventListener('learnafrica:chunk-load-failed', onChunkLoadFailure);
       document.removeEventListener('visibilitychange', onVisible);
+      document.removeEventListener('input', onDraftChange, true);
+      document.removeEventListener('change', onDraftChange, true);
     };
   }, [checkVersion, revealWhenSafe]);
 
