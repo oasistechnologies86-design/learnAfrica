@@ -294,7 +294,8 @@ export async function drawStatementPdf(tx) {
   section('Receipt overview',y);y+=7;const gap=10,col=(CW-gap)/2;
   let a=field('Receipt number',receiptId,M,y,col),b=field('Payment reference',tx?.reference||tx?.provider_ref||'—',M+col+gap,y,col,true);y=Math.max(a,b)+4;
   a=field('Student / payer',tx?.buyer?.name||'Name not available',M,y,col);b=field('Student account',tx?.buyer?.email||'—',M+col+gap,y,col);y=Math.max(a,b)+4;
-  a=field('Contact number',phone,M,y,col);b=field('Payment provider',tx?.provider||'—',M+col+gap,y,col);y=Math.max(a,b)+6;rule(y);y+=6;
+  a=field('Contact number',phone,M,y,col);b=field('Payment provider',tx?.provider||'—',M+col+gap,y,col);y=Math.max(a,b)+5;
+  field('Payment method',formatPaymentMethod(tx?.payment_method)||'—',M,y,CW);y+=6;rule(y);y+=6;
   section(tx?.type==='quiz_extra_attempt'?'Service details':'Purchased courses',y);y+=7;
   doc.setFillColor(239,245,241);doc.roundedRect(M,y-4,CW,10,1.2,1.2,'F');
   txt('DESCRIPTION',M+4,y+2,6.5,'bold',BRAND.slate,{charSpace:.7});txt('AMOUNT ('+cur+')',R,y+2,6.5,'bold',BRAND.slate,{align:'right',charSpace:.5});y+=10;
