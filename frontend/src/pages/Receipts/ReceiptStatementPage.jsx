@@ -157,7 +157,7 @@ export default function ReceiptStatementPage() {
         : status === 'refunded' ? 'This payment was refunded.' : 'This payment has an unrecognised status. Please contact support.';
 
   return (
-    <div className="mx-auto min-w-0 w-full max-w-5xl overflow-x-hidden px-3 py-4 sm:px-5 sm:py-7">
+    <div className="mx-auto box-border min-w-0 w-full max-w-[100vw] overflow-x-hidden px-3 py-4 sm:max-w-5xl sm:px-5 sm:py-7">
       <div className="mb-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <Link to="/receipts" className="inline-flex min-h-10 items-center gap-2 text-sm font-medium text-muted-foreground hover:text-foreground">
           <ArrowLeft className="h-4 w-4" /> Back to receipts
@@ -177,7 +177,7 @@ export default function ReceiptStatementPage() {
       </div>
 
       {/* Responsive on screen; the same DOM node is captured for both print and PDF. */}
-      <article ref={receiptRef} className="mx-auto w-full max-w-[780px] overflow-hidden bg-white text-slate-900 shadow-xl ring-1 ring-slate-200"
+      <article ref={receiptRef} className="mx-auto box-border min-w-0 w-full max-w-full overflow-hidden bg-white sm:max-w-[780px] text-slate-900 shadow-xl ring-1 ring-slate-200"
         style={{ fontFamily: 'Arial, Helvetica, sans-serif' }}>
         <header className="relative overflow-hidden bg-[#073F32] px-4 py-5 text-white sm:px-8 sm:py-7">
           <div className="absolute -right-12 -top-16 h-52 w-52 rounded-full border-[22px] border-white/5" />
