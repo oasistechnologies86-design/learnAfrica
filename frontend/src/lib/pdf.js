@@ -606,8 +606,6 @@ export function printPdf(doc, reservedWindow = null) {
     };
     printWindow.addEventListener('pagehide', revoke, { once: true });
     printWindow.addEventListener('beforeunload', revoke, { once: true });
-    // Navigate the already-opened tab to the exact same PDF bytes Download saves.
-    printWindow.location.replace(url);
 
     // Desktop browsers can open their print dialog once the PDF document loads.
     // On mobile, leave the native PDF viewer visible; its Print action opens the
@@ -629,6 +627,9 @@ export function printPdf(doc, reservedWindow = null) {
       }, { once: true });
       window.setTimeout(requestPrint, 2200);
     }
+
+    // Navigate the already-opened tab to the exact same PDF bytes Download saves.
+    printWindow.location.replace(url);
     return;
   }
 
