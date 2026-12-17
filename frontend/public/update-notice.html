@@ -42,5 +42,5 @@ html,body{margin:0;min-height:100%;background:#03050c!important;font-family:syst
 <button type="button" class="la-btn" id="update"><div class="la-bar"></div><span><svg class="la-tap" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M5 3l14 7.5-6 1.8-2.2 6.2z"/></svg><i class="la-dot"></i><b>Click here to Refresh &amp; Update</b></span></button>
 <p class="la-req">This update is required to continue learning.</p></main></div>
 <script>
-(()=>{const button=document.getElementById('update');let busy=false;button.focus();button.addEventListener('click',()=>{if(busy)return;busy=true;button.classList.add('go');button.disabled=true;button.querySelector('b').textContent='Updating…';setTimeout(()=>{window.parent.postMessage({type:'LEARNAFRICA_UPDATE_REFRESH'},'*')},2100)})})();
+(()=>{const button=document.getElementById('update');let busy=false;button.focus();button.addEventListener('click',()=>{if(busy)return;busy=true;button.classList.add('go');button.disabled=true;button.querySelector('b').textContent='Updating…';window.location.reload()})})();
 </script></body></html>
