@@ -108,12 +108,12 @@ const TX = {
   try {
     const doc = await drawStatementPdf(TX);
     const pw = A4_PORTRAIT.w;                 // 210
-    const LEFT = 18, RIGHT = pw - 18;         // 18 .. 192
+    const LEFT = 11, RIGHT = pw - 11;         // redesigned receipt: 11 .. 199
     const bad = records.filter((r) => r.end > RIGHT + 0.6 || r.start < LEFT - 0.6);
-    check('statement PDF: text stays inside the page margins', records.length > 0 && bad.length === 0,
+    check('receipt PDF: text stays inside the expanded print-safe margins', records.length > 0 && bad.length === 0,
       bad.length ? bad.map((b) => `"${b.text.slice(0, 22)}" ${b.start.toFixed(1)}..${b.end.toFixed(1)}mm`).join('; ')
                  : `${records.length} text runs, all within ${LEFT}-${RIGHT}mm`);
-    check('statement PDF: page is one A4 portrait page', doc.internal.getNumberOfPages() === 1, `${doc.internal.getNumberOfPages()} page`);
+    check('receipt PDF: page is one A4 portrait page', doc.internal.getNumberOfPages() === 1, `${doc.internal.getNumberOfPages()} page`);
     const rightCol = records.filter((r) => r.align === 'right');
     check('receipt PDF: right column is right-aligned at the safe margin',
       rightCol.length > 0 && rightCol.every((r) => Math.abs(r.end - RIGHT) < 0.6), `${rightCol.length} right-aligned runs`);
