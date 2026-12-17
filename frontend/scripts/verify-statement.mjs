@@ -187,14 +187,17 @@ const TX = {
       import { createRoot } from 'react-dom/client';
       import { MemoryRouter, Routes, Route } from 'react-router-dom';
       import { ToastProvider } from '@/components/common/Toast';
+      import { ThemeProvider } from '@/context/ThemeContext';
       import ReceiptStatementPage from '@/pages/Receipts/ReceiptStatementPage';
       const tx = ${JSON.stringify(TX)};
       window.fetch = async () => ({ ok: true, json: async () => ({ transaction: tx }) });
       createRoot(document.getElementById('root')).render(
         <MemoryRouter initialEntries={['/receipts/${TX.receipt_id}']}>
-          <ToastProvider>
-            <Routes><Route path="/receipts/:tid" element={<ReceiptStatementPage />} /></Routes>
-          </ToastProvider>
+          <ThemeProvider>
+            <ToastProvider>
+              <Routes><Route path="/receipts/:tid" element={<ReceiptStatementPage />} /></Routes>
+            </ToastProvider>
+          </ThemeProvider>
         </MemoryRouter>
       );
     `);
@@ -226,12 +229,17 @@ const TX = {
           const overflowRight = btns.filter((b) => b.getBoundingClientRect().right > gr.right + 0.5).length;
           const overflowLeft = btns.filter((b) => b.getBoundingClientRect().left < gr.left - 0.5).length;
           const docOverflow = document.documentElement.scrollWidth > window.innerWidth + 1;
-          return { ok: true, groupWidth: gr.width, overflowRight, overflowLeft, docOverflow, vw: window.innerWidth };
+          const offenders = [...document.querySelectorAll('body *')].map((el) => {
+            const r = el.getBoundingClientRect();
+            return { tag: el.tagName.toLowerCase(), cls: String(el.className?.baseVal || el.className || '').slice(0, 100), left: Math.round(r.left), right: Math.round(r.right), width: Math.round(r.width), scrollWidth: el.scrollWidth, clientWidth: el.clientWidth, overflowX: getComputedStyle(el).overflowX };
+          }).filter((x) => x.right > window.innerWidth + 1 || x.left < -1 || x.scrollWidth > x.clientWidth + 1)
+            .sort((a, b) => b.right - a.right).slice(0, 12);
+          return { ok: true, groupWidth: gr.width, overflowRight, overflowLeft, docOverflow, vw: window.innerWidth, offenders };
         });
         if (!res.ok) { check(`statement page @${width}px: buttons render`, false, res.reason); continue; }
         check(`statement page @${width}px: buttons do not overflow their row`,
           res.overflowRight === 0 && res.overflowLeft === 0 && !res.docOverflow,
-          `row ${res.groupWidth.toFixed(0)}px, right+${res.overflowRight} left+${res.overflowLeft}, docOverflow=${res.docOverflow}`);
+          `row ${res.groupWidth.toFixed(0)}px, right+${res.overflowRight} left+${res.overflowLeft}, docOverflow=${res.docOverflow}, offenders=${JSON.stringify(res.offenders)}`);
         await page.close();
       }
     } finally {
