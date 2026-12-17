@@ -194,8 +194,9 @@ export default function ReceiptStatementPage() {
           html, body { background: #fff !important; margin: 0 !important; padding: 0 !important; }
           body * { visibility: hidden !important; }
           .receipt-print-root, .receipt-print-root * { visibility: visible !important; }
-          .receipt-print-root { position: absolute !important; inset: 0 auto auto 0 !important; width: 100% !important; max-width: none !important; margin: 0 !important; padding: 0 !important; overflow: visible !important; }
-          .receipt-print-root article { width: 100% !important; max-width: none !important; overflow: visible !important; box-shadow: none !important; ring: 0 !important; }
+          .receipt-print-root { position: static !important; display: block !important; inset: auto !important; box-sizing: border-box !important; width: 100% !important; max-width: none !important; margin: 0 !important; padding: 0 !important; overflow: visible !important; }
+          .receipt-print-root article { display: block !important; box-sizing: border-box !important; width: 100% !important; min-width: 0 !important; max-width: none !important; margin: 0 !important; padding: 0 !important; overflow: visible !important; box-shadow: none !important; ring: 0 !important; }
+          .receipt-print-root article > div { box-sizing: border-box !important; width: 100% !important; max-width: 100% !important; overflow: visible !important; }
           .receipt-print-root article header { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
           .receipt-print-root article section { break-inside: avoid; page-break-inside: avoid; }
           .receipt-print-root article footer { break-inside: avoid; page-break-inside: avoid; }
