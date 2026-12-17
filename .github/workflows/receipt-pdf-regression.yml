@@ -5,6 +5,7 @@ on:
     paths:
       - "frontend/public/email/**"
       - "frontend/src/lib/pdf.js"
+      - "frontend/src/components/common/AppUpdateNotice.jsx"
       - "frontend/src/pages/Receipts/**"
       - "frontend/scripts/verify-*.mjs"
       - "frontend/package.json"
@@ -46,6 +47,9 @@ jobs:
         run: npm run verify:statement
         env:
           CHROME_PATH: ${{ steps.chrome.outputs.chrome-path }}
+      - name: Verify update notice safety and resource usage
+        working-directory: frontend
+        run: npm run verify:update-notice
       - name: Verify PDF print behavior
         working-directory: frontend
         run: npm run verify:print
