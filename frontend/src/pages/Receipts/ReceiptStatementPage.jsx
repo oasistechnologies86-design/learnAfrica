@@ -162,15 +162,15 @@ export default function ReceiptStatementPage() {
         <Link to="/receipts" className="inline-flex min-h-10 items-center gap-2 text-sm font-medium text-muted-foreground hover:text-foreground">
           <ArrowLeft className="h-4 w-4" /> Back to receipts
         </Link>
-        <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto">
-          <Button variant="outline" onClick={() => withPdf('print')} disabled={!!busy} className="w-full sm:w-auto">
+        <div className="grid min-w-0 w-full grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-2 sm:flex sm:w-auto">
+          <Button variant="outline" onClick={() => withPdf('print')} disabled={!!busy} className="min-w-0 w-full whitespace-normal sm:w-auto">
             {busy === 'print' ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Printer className="mr-2 h-4 w-4" />} Print
           </Button>
           <Button onClick={() => withPdf('download')} disabled={!!busy} className="w-full sm:w-auto">
             {busy === 'download' ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Download className="mr-2 h-4 w-4" />} Download PDF
           </Button>
           <Button variant="outline" onClick={() => setConfirmDelete(true)} disabled={deleting}
-            className="col-span-2 w-full border-destructive/30 text-destructive hover:bg-destructive/10 sm:col-span-1 sm:w-auto">
+            className="col-span-2 min-w-0 w-full whitespace-normal border-destructive/30 text-destructive hover:bg-destructive/10 sm:col-span-1 sm:w-auto">
             <Trash2 className="mr-2 h-4 w-4" /> Delete
           </Button>
         </div>
