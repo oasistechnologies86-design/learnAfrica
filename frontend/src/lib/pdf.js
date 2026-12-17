@@ -259,7 +259,7 @@ export async function drawStatementPdf(tx) {
   const section=(label,yy)=>{doc.setFillColor(...BRAND.gold);doc.roundedRect(M,yy-3,1.7,5.8,.7,.7,'F');txt(label.toUpperCase(),M+5,yy+.5,8,'bold',BRAND.deepGreen,{charSpace:1});};
   const footer=()=>{rule(H-17);txt('LEARN AFRICA  ·  OFFICIAL PAYMENT RECEIPT',M,H-10,6.7,'bold',BRAND.slateLite,{charSpace:.6});txt('RECEIPT '+receiptId,R,H-10,6.7,'normal',BRAND.slateLite,{align:'right',maxWidth:85});txt('PAGE '+page,R,H-5,6,'normal',BRAND.slateLite,{align:'right'});};
   const header=(continued=false)=>{
-    doc.setFillColor(...BRAND.deepGreen);doc.rect(0,0,W,continued?34:58,'F');if(!continued){doc.setFillColor(...BRAND.gold);doc.rect(0,58,W,1.3,'F');}
+    doc.setFillColor(...BRAND.deepGreen);doc.rect(0,0,W,continued?34:54,'F');if(!continued){doc.setFillColor(...BRAND.gold);doc.rect(0,54,W,1.3,'F');}
     // Use the real LearnAfrica brand asset in the exported document. The
     // fallback remains text-only if the asset is unavailable or unsupported.
     if (logoData) {
@@ -276,10 +276,10 @@ export async function drawStatementPdf(tx) {
     txt(continued?'RECEIPT CONTINUED':'OFFICIAL TRANSACTION DOCUMENT',R,continued?14:18,6.2,'bold',BRAND.goldSoft,{align:'right',charSpace:.5});
     txt(continued?'PAGE '+page:'PAYMENT RECEIPT',R,continued?22:30,continued?10:16,'bold',BRAND.white,{align:'right'});
     if(!continued){
-      doc.setFillColor(255,255,255);doc.roundedRect(M,63,CW,27,2,2,'F');
-      txt('TOTAL AMOUNT',M+7,71,7,'bold',BRAND.slate,{charSpace:1});txt(money(tx?.amount),M+7,83,21,'bold',BRAND.deepGreen);txt('Currency: '+cur,M+7,87,6.5,'normal',BRAND.slate);
-      doc.setFillColor(...sc);doc.roundedRect(R-54,69,47,9,2,2,'F');txt(statusLabel,R-30.5,75,6.2,'bold',BRAND.white,{align:'center'});
-      txt('PAYMENT DATE',R-7,82,6.2,'bold',BRAND.slate,{align:'right',charSpace:.4});txt(date,R-7,87,7.2,'bold',BRAND.ink,{align:'right'});y=91;
+      doc.setFillColor(255,255,255);doc.roundedRect(M,59,CW,24,2,2,'F');
+      txt('TOTAL AMOUNT',M+7,66,7,'bold',BRAND.slate,{charSpace:1});txt(money(tx?.amount),M+7,77,19,'bold',BRAND.deepGreen);txt('Currency: '+cur,M+7,81,6.2,'normal',BRAND.slate);
+      doc.setFillColor(...sc);doc.roundedRect(R-54,64,47,9,2,2,'F');txt(statusLabel,R-30.5,70,6.2,'bold',BRAND.white,{align:'center'});
+      txt('PAYMENT DATE',R,76,6.2,'bold',BRAND.slate,{align:'right',charSpace:.4});txt(date,R,81,7.2,'bold',BRAND.ink,{align:'right'});y=85;
     }else y=44;
   };
   const nextPage=()=>{footer();doc.addPage();page++;header(true);};
@@ -291,29 +291,29 @@ export async function drawStatementPdf(tx) {
     return yy+6+Math.max(0,lines.length-1)*4;
   };
   header(false);
-  section('Receipt overview',y);y+=9;const gap=10,col=(CW-gap)/2;
-  let a=field('Receipt number',receiptId,M,y,col),b=field('Payment reference',tx?.reference||tx?.provider_ref||'—',M+col+gap,y,col,true);y=Math.max(a,b)+7;
-  a=field('Student / payer',tx?.buyer?.name||'Name not available',M,y,col);b=field('Student account',tx?.buyer?.email||'—',M+col+gap,y,col);y=Math.max(a,b)+7;
-  a=field('Contact number',phone,M,y,col);b=field('Payment provider',tx?.provider||'—',M+col+gap,y,col);y=Math.max(a,b)+10;rule(y);y+=10;
-  section(tx?.type==='quiz_extra_attempt'?'Service details':'Purchased courses',y);y+=9;
+  section('Receipt overview',y);y+=7;const gap=10,col=(CW-gap)/2;
+  let a=field('Receipt number',receiptId,M,y,col),b=field('Payment reference',tx?.reference||tx?.provider_ref||'—',M+col+gap,y,col,true);y=Math.max(a,b)+4;
+  a=field('Student / payer',tx?.buyer?.name||'Name not available',M,y,col);b=field('Student account',tx?.buyer?.email||'—',M+col+gap,y,col);y=Math.max(a,b)+4;
+  a=field('Contact number',phone,M,y,col);b=field('Payment provider',tx?.provider||'—',M+col+gap,y,col);y=Math.max(a,b)+6;rule(y);y+=6;
+  section(tx?.type==='quiz_extra_attempt'?'Service details':'Purchased courses',y);y+=7;
   doc.setFillColor(239,245,241);doc.roundedRect(M,y-4,CW,10,1.2,1.2,'F');
-  txt('DESCRIPTION',M+4,y+2,6.5,'bold',BRAND.slate,{charSpace:.7});txt('AMOUNT ('+cur+')',R-4,y+2,6.5,'bold',BRAND.slate,{align:'right',charSpace:.5});y+=12;
+  txt('DESCRIPTION',M+4,y+2,6.5,'bold',BRAND.slate,{charSpace:.7});txt('AMOUNT ('+cur+')',R,y+2,6.5,'bold',BRAND.slate,{align:'right',charSpace:.5});y+=10;
   for(const item of items){
     const title=String(item?.title||'Course purchase'),instructor=item?.instructor_name?'Instructor: '+item.instructor_name:'';
     const lines=doc.splitTextToSize(title,CW-55),subs=instructor?doc.splitTextToSize(instructor,CW-55):[];
     const rowH=Math.max(15,lines.length*5+subs.length*3.5+8);ensure(rowH+3);
     txt(lines,M+4,y+2,9.2,'bold',BRAND.ink,{lineHeightFactor:1.12});if(subs.length)txt(subs,M+4,y+2+lines.length*5,7.2,'normal',BRAND.slate,{lineHeightFactor:1.1});
-    txt(money(item?.amount),R-4,y+2,9,'bold',BRAND.ink,{align:'right'});rule(y+rowH-2);y+=rowH;
+    txt(money(item?.amount),R,y+2,9,'bold',BRAND.ink,{align:'right'});rule(y+rowH-2);y+=rowH;
   }
-  y+=8;ensure(50);const totalsX=R-83;
-  const totalRow=(label,value,bold=false,color=BRAND.ink)=>{txt(label,totalsX,y,bold?9:8,'normal',color);txt(value,R-3,y,bold?12:8.5,'bold',color,{align:'right'});y+=bold?10:7;};
+  y+=5;ensure(42);const totalsX=R-83;
+  const totalRow=(label,value,bold=false,color=BRAND.ink)=>{txt(label,totalsX,y,bold?9:8,'normal',color);txt(value,R,y,bold?12:8.5,'bold',color,{align:'right'});y+=bold?10:7;};
   totalRow('Subtotal',money(tx?.original_amount??tx?.amount??0));
   const discount=Number(tx?.discount_applied||0);if(discount>0)totalRow('Discount'+(tx?.coupon_code?' ('+tx.coupon_code+')':''),'− '+money(discount),false,[16,122,87]);
-  rule(y-3,BRAND.deepGreen,.7);totalRow(status==='success'?'TOTAL PAID':status==='refunded'?'REFUNDED AMOUNT':'TRANSACTION AMOUNT',money(tx?.amount),true,BRAND.deepGreen);y+=8;
+  rule(y-3,BRAND.deepGreen,.7);totalRow(status==='success'?'TOTAL PAID':status==='refunded'?'REFUNDED AMOUNT':'TRANSACTION AMOUNT',money(tx?.amount),true,BRAND.deepGreen);y+=5;
   const note=status==='success'?(tx?.type==='quiz_extra_attempt'?'Payment confirmed. The additional quiz attempt has been credited to your account.':'Payment confirmed. This transaction is complete. The course(s) listed on this receipt are associated with your account.'):status==='pending'?'Payment is pending and has not yet been confirmed. Access is granted only after successful payment.':status==='failed'?'This payment did not complete. No successful purchase was recorded.':status==='refunded'?'This payment was refunded.':'Please contact LearnAfrica support to confirm this transaction status.';
-  const noteLines=doc.splitTextToSize(note,CW-18),noteH=Math.max(25,14+noteLines.length*4.3);ensure(noteH+8);
+  const noteLines=doc.splitTextToSize(note,CW-18),noteH=Math.max(23,12+noteLines.length*4.1);ensure(noteH+8);
   doc.setFillColor(246,248,247);doc.roundedRect(M,y,CW,noteH,2,2,'F');doc.setFillColor(...sc);doc.roundedRect(M,y,2,noteH,1,1,'F');
-  txt('TRANSACTION NOTE',M+8,y+8,6.5,'bold',BRAND.slate,{charSpace:.7});txt(noteLines,M+8,y+15,8,'normal',BRAND.ink,{lineHeightFactor:1.15});y+=noteH+9;
+  txt('TRANSACTION NOTE',M+8,y+8,6.5,'bold',BRAND.slate,{charSpace:.7});txt(noteLines,M+8,y+15,8,'normal',BRAND.ink,{lineHeightFactor:1.15});y+=noteH+7;
   ensure(18);txt('Thank you for choosing LearnAfrica.',M,y,9,'bold',BRAND.deepGreen);txt('This is a computer-generated receipt. Please retain it for your records.',M,y+6,7,'normal',BRAND.slate);
   footer();return doc;
 }
