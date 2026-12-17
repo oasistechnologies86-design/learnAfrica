@@ -11,7 +11,7 @@ import Logo from '@/components/common/Logo';
 import { useToast } from '@/components/common/Toast';
 import { API_BASE } from '@/lib/api';
 import { formatMoney } from '@/lib/money';
-import { drawStatementPdf, downloadPdf, printPdf } from '@/lib/pdf';
+import { drawReceiptElementPdf, downloadPdf } from '@/lib/pdf';
 import { cn } from '@/lib/utils';
 import { formatPaymentMethod } from '@/lib/paymentMethod';
 
@@ -105,19 +105,20 @@ export default function ReceiptStatementPage() {
     }
   };
 
-  // Both actions use the same paginated vector PDF layout: text stays crisp
-  // and selectable, and long receipts flow onto additional A4 pages.
+  // The visible receipt is the single source for both output actions.
+  // Printing uses the browser's native print interface; downloading captures
+  // this same receipt DOM at A4 width and paginates it without shrinking it.
   const withPdf = async (mode) => {
     if (!tx || busy) return;
+    if (mode === 'print') {
+      window.print();
+      return;
+    }
     setBusy(mode);
     try {
-      const doc = await drawStatementPdf(tx);
-      if (mode === 'download') {
-        downloadPdf(doc, 'learnafrica-receipt-' + (tx.receipt_id || tid) + '.pdf');
-        showToast({ type: 'success', message: 'Receipt downloaded as a PDF.' });
-      } else {
-        printPdf(doc);
-      }
+      const doc = await drawReceiptElementPdf(receiptRef.current);
+      downloadPdf(doc, 'learnafrica-receipt-' + (tx.receipt_id || tid) + '.pdf');
+      showToast({ type: 'success', message: 'Receipt downloaded as a PDF.' });
     } catch (e) {
       showToast({ type: 'error', message: e?.message || 'Could not create the receipt PDF.' });
     } finally {
@@ -186,7 +187,22 @@ export default function ReceiptStatementPage() {
         : status === 'refunded' ? 'This payment was refunded.' : 'This payment has an unrecognised status. Please contact support.';
 
   return (
-    <div className="mx-auto box-border min-w-0 w-full max-w-[100vw] overflow-x-clip px-3 py-4 sm:max-w-5xl sm:px-5 sm:py-7" style={{ width: "100%", maxWidth: "100vw", overflowX: "clip" }}>
+    <>
+      <style>{`
+        @page { size: A4 portrait; margin: 10mm; }
+        @media print {
+          html, body { background: #fff !important; margin: 0 !important; padding: 0 !important; }
+          body * { visibility: hidden !important; }
+          .receipt-print-root, .receipt-print-root * { visibility: visible !important; }
+          .receipt-print-root { position: absolute !important; inset: 0 auto auto 0 !important; width: 100% !important; max-width: none !important; margin: 0 !important; padding: 0 !important; overflow: visible !important; }
+          .receipt-print-root article { width: 100% !important; max-width: none !important; overflow: visible !important; box-shadow: none !important; ring: 0 !important; }
+          .receipt-print-root article header { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+          .receipt-print-root article section { break-inside: avoid; page-break-inside: avoid; }
+          .receipt-print-root article footer { break-inside: avoid; page-break-inside: avoid; }
+          .receipt-print-root button { display: none !important; }
+        }
+      `}</style>
+      <div className="receipt-print-root mx-auto box-border min-w-0 w-full max-w-[100vw] overflow-x-clip px-3 py-4 sm:max-w-5xl sm:px-5 sm:py-7" style={{ width: "100%", maxWidth: "100vw", overflowX: "clip" }}>
       <div className="mb-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <Link to="/receipts" className="inline-flex min-h-10 items-center gap-2 text-sm font-medium text-muted-foreground hover:text-foreground">
           <ArrowLeft className="h-4 w-4" /> Back to receipts
@@ -339,6 +355,7 @@ export default function ReceiptStatementPage() {
         </div>,
         document.body
       )}
-    </div>
+      </div>
+    </>
   );
 }
