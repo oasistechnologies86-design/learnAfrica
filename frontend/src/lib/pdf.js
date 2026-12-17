@@ -192,6 +192,8 @@ export async function drawReceiptElementPdf(element) {
 
   const original = {
     width: element.style.width,
+    minWidth: element.style.minWidth,
+    boxSizing: element.style.boxSizing,
     maxWidth: element.style.maxWidth,
     overflow: element.style.overflow,
     overflowX: element.style.overflowX,
@@ -269,8 +271,8 @@ export async function drawReceiptElementPdf(element) {
     restoreTransforms(savedTransforms);
     restoreImages(element);
     element.style.width = original.width;
-    element.style.minWidth = '';
-    element.style.boxSizing = '';
+    element.style.minWidth = original.minWidth;
+    element.style.boxSizing = original.boxSizing;
     element.style.maxWidth = original.maxWidth;
     element.style.overflow = original.overflow;
     element.style.overflowX = original.overflowX;
