@@ -125,7 +125,7 @@ const TX = {
     await drawStatementPdf({ ...TX, buyer: { ...TX.buyer, name: longPayerName } });
     const receiptLabel = records.find((r) => r.text === 'RECEIPT NUMBER');
     const payerNameRuns = records.filter((r) =>
-      r.size === 10 && typeof r.y === 'number' && r.y >= 36 &&
+      r.size >= 8.5 && r.size <= 10 && typeof r.y === 'number' && r.y >= 36 &&
       (!receiptLabel || r.y < receiptLabel.y)
     );
     const lastPayerLineY = Math.max(...payerNameRuns.map((r) => r.y));
