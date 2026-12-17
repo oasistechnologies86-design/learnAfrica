@@ -73,12 +73,14 @@ const TX = {
         this.setFontSize = (s) => { size = s; return ss(s); };
         this.setFont = (f, st) => { if (st) style = st; return sf(f, st); };
         this.text = (txt, x, y, opts) => {
-          for (const line of (Array.isArray(txt) ? txt : [txt])) {
+          const lines = Array.isArray(txt) ? txt : [txt];
+          lines.forEach((line, index) => {
             const w = this.getTextWidth(String(line)) + (opts?.charSpace ? opts.charSpace * String(line).length : 0);
             const align = opts?.align || 'left';
             const start = align === 'right' ? x - w : align === 'center' ? x - w / 2 : x;
-            records.push({ text: String(line), start, end: start + w, align, size });
-          }
+            const lineStep = size * 0.3528 * (opts?.lineHeightFactor ?? 1.15);
+            records.push({ text: String(line), start, end: start + w, align, size, y: typeof y === 'number' ? y + index * lineStep : y });
+          });
           return t(txt, x, y, opts);
         };
       }
@@ -115,6 +117,21 @@ const TX = {
     const rightCol = records.filter((r) => r.align === 'right');
     check('receipt PDF: right column is right-aligned at the safe margin',
       rightCol.length > 0 && rightCol.every((r) => Math.abs(r.end - RIGHT) < 0.6), `${rightCol.length} right-aligned runs`);
+
+    // An exceptionally long payer name must expand the dark header instead of
+    // clipping its final line or crowding the receipt details below it.
+    records.length = 0;
+    const longPayerName = 'Very long payer name for header wrapping '.repeat(8);
+    await drawStatementPdf({ ...TX, buyer: { ...TX.buyer, name: longPayerName } });
+    const receiptLabel = records.find((r) => r.text === 'RECEIPT NUMBER');
+    const payerNameRuns = records.filter((r) =>
+      r.size >= 8.5 && r.size <= 10 && typeof r.y === 'number' && r.y >= 36 &&
+      (!receiptLabel || r.y < receiptLabel.y)
+    );
+    const lastPayerLineY = Math.max(...payerNameRuns.map((r) => r.y));
+    check('receipt PDF: long payer name has clear space before receipt details',
+      !!receiptLabel && payerNameRuns.length >= 3 && receiptLabel.y > lastPayerLineY + 11.5,
+      `${payerNameRuns.length} payer lines; gap ${(receiptLabel.y - lastPayerLineY).toFixed(1)}mm`);
 
     // The separate official statement uses the same safe page geometry. Include
     // deliberately long identity and reference values plus enough rows to paginate.

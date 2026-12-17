@@ -14,7 +14,8 @@
     "verify:mobile": "node scripts/verify-mobile-nav.mjs",
     "verify:statement": "node scripts/verify-statement.mjs",
     "verify:navigation": "node scripts/verify-navigation.mjs",
-    "verify:branding": "node scripts/verify-branding.mjs"
+    "verify:branding": "node scripts/verify-branding.mjs",
+    "verify:print": "node scripts/verify-print-pdf.mjs"
   },
   "dependencies": {
     "@radix-ui/react-accordion": "1.2.12",

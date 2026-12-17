@@ -184,7 +184,7 @@ const PDF_CONTENT_WIDTH = P.w - PDF_SAFE_MARGIN_MM * 2;
 function statementHeader(doc, tx, pageNo) {
   const payerName = String(tx?.buyer?.name || 'Name not available');
   const payerLines = doc.splitTextToSize(payerName, PDF_CONTENT_WIDTH);
-  const headerHeight = Math.max(43, 31 + payerLines.length * 4.2);
+  const headerHeight = Math.max(43, 43 + (payerLines.length - 1) * 4.2);
   doc.setFillColor(...BRAND.deepGreen);
   doc.rect(0, 0, P.w, headerHeight, 'F');
   doc.setTextColor(...BRAND.white);
@@ -562,15 +562,57 @@ export function downloadPdf(doc, filename) {
 
 /** Print a jsPDF document via a hidden iframe, so the real PDF is what prints. */
 export function printPdf(doc) {
-  const url = doc.output('bloburl');
+  // Open the PDF in a real-sized browsing context. Printing from a zero-sized
+  // iframe can cause browser print engines to calculate the page viewport
+  // incorrectly and clip/shift otherwise correctly positioned A4 content.
+  const blob = doc.output('blob');
+  const url = URL.createObjectURL(blob);
+  const printWindow = window.open(url, '_blank');
+
+  if (printWindow) {
+    const revoke = () => {
+      try { URL.revokeObjectURL(url); } catch { /* ignore */ }
+    };
+    let printRequested = false;
+    const requestPrint = () => {
+      if (printRequested) return;
+      printRequested = true;
+      try {
+        printWindow.focus();
+        printWindow.print();
+      } catch {
+        // Some mobile PDF viewers own their print UI; leave the PDF tab open.
+      }
+    };
+    printWindow.addEventListener('load', () => {
+      try {
+        // Let the built-in PDF viewer finish laying out its A4 pages.
+        requestAnimationFrame(() => requestAnimationFrame(requestPrint));
+      } catch {
+        requestPrint();
+      }
+    }, { once: true });
+    printWindow.addEventListener('afterprint', revoke, { once: true });
+    // Revoke even if the user closes the tab without printing.
+    printWindow.addEventListener('pagehide', revoke, { once: true });
+    // A few built-in PDF viewers do not bubble a normal load event to the
+    // opener. This bounded fallback prevents the print action from stalling.
+    window.setTimeout(requestPrint, 1200);
+    return;
+  }
+
+  // Popup-blocked fallback: use a viewport-sized iframe rather than a
+  // zero-width/zero-height frame so the print engine has a valid layout box.
   const iframe = document.createElement('iframe');
+  iframe.title = 'LearnAfrica receipt PDF';
+  iframe.setAttribute('aria-hidden', 'true');
   iframe.style.position = 'fixed';
-  iframe.style.right = '0';
-  iframe.style.bottom = '0';
-  iframe.style.width = '0';
-  iframe.style.height = '0';
+  iframe.style.inset = '0';
+  iframe.style.width = '100vw';
+  iframe.style.height = '100vh';
+  iframe.style.opacity = '0';
+  iframe.style.pointerEvents = 'none';
   iframe.style.border = '0';
-  iframe.src = url;
   iframe.onload = () => {
     try {
       iframe.contentWindow.focus();
@@ -579,6 +621,12 @@ export function printPdf(doc) {
       window.open(url, '_blank');
     }
   };
+  iframe.src = url;
   document.body.appendChild(iframe);
-  setTimeout(() => { try { document.body.removeChild(iframe); } catch { /* ignore */ } }, 60000);
+  const cleanup = () => {
+    try { iframe.remove(); } catch { /* ignore */ }
+    try { URL.revokeObjectURL(url); } catch { /* ignore */ }
+  };
+  iframe.contentWindow?.addEventListener('afterprint', cleanup, { once: true });
+  window.setTimeout(cleanup, 120000);
 }
