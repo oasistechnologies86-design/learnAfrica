@@ -184,7 +184,7 @@ const PDF_CONTENT_WIDTH = P.w - PDF_SAFE_MARGIN_MM * 2;
 function statementHeader(doc, tx, pageNo) {
   const payerName = String(tx?.buyer?.name || 'Name not available');
   const payerLines = doc.splitTextToSize(payerName, PDF_CONTENT_WIDTH);
-  const headerHeight = Math.max(43, 31 + payerLines.length * 4.2);
+  const headerHeight = Math.max(43, 43 + (payerLines.length - 1) * 4.2);
   doc.setFillColor(...BRAND.deepGreen);
   doc.rect(0, 0, P.w, headerHeight, 'F');
   doc.setTextColor(...BRAND.white);
@@ -573,20 +573,31 @@ export function printPdf(doc) {
     const revoke = () => {
       try { URL.revokeObjectURL(url); } catch { /* ignore */ }
     };
-    printWindow.addEventListener('load', () => {
+    let printRequested = false;
+    const requestPrint = () => {
+      if (printRequested) return;
+      printRequested = true;
       try {
         printWindow.focus();
-        // Give the built-in PDF viewer a frame to finish laying out A4 pages.
-        requestAnimationFrame(() => requestAnimationFrame(() => {
-          try { printWindow.print(); } catch { /* browser viewer may own printing */ }
-        }));
+        printWindow.print();
       } catch {
-        revoke();
+        // Some mobile PDF viewers own their print UI; leave the PDF tab open.
+      }
+    };
+    printWindow.addEventListener('load', () => {
+      try {
+        // Let the built-in PDF viewer finish laying out its A4 pages.
+        requestAnimationFrame(() => requestAnimationFrame(requestPrint));
+      } catch {
+        requestPrint();
       }
     }, { once: true });
     printWindow.addEventListener('afterprint', revoke, { once: true });
     // Revoke even if the user closes the tab without printing.
     printWindow.addEventListener('pagehide', revoke, { once: true });
+    // A few built-in PDF viewers do not bubble a normal load event to the
+    // opener. This bounded fallback prevents the print action from stalling.
+    window.setTimeout(requestPrint, 1200);
     return;
   }
 
