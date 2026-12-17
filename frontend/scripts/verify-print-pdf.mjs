@@ -5,12 +5,12 @@
 import assert from 'node:assert/strict';
 import { printPdf } from '../src/lib/pdf.js';
 
-const original = {
-  window: globalThis.window,
-  document: globalThis.document,
-  URL: globalThis.URL,
-  navigator: globalThis.navigator,
-};
+const originalDescriptors = Object.fromEntries(
+  ['window', 'document', 'URL', 'navigator'].map((key) => [key, Object.getOwnPropertyDescriptor(globalThis, key)])
+);
+const setGlobal = (key, value) => Object.defineProperty(globalThis, key, {
+  configurable: true, enumerable: true, writable: true, value,
+});
 const blob = new Blob(['%PDF-test'], { type: 'application/pdf' });
 const makeWindow = () => {
   const listeners = {};
@@ -32,15 +32,15 @@ try {
     const popup = makeWindow();
     const timers = [];
     const revoked = [];
-    globalThis.URL = {
+    setGlobal('URL', {
       createObjectURL: () => 'blob:receipt-desktop',
       revokeObjectURL: (url) => revoked.push(url),
-    };
-    globalThis.navigator = { userAgent: 'Desktop Chrome' };
-    globalThis.window = {
+    });
+    setGlobal('navigator', { userAgent: 'Desktop Chrome' };
+    setGlobal('window', {
       open: () => popup,
       setTimeout: (fn, ms) => { timers.push({ fn, ms }); return timers.length; },
-    };
+    });
     printPdf({ output: (kind) => { assert.equal(kind, 'blob'); return blob; } });
     assert.equal(popup.location.replaced, 'blob:receipt-desktop');
     assert.equal(popup.listeners.pagehide, undefined);
@@ -59,15 +59,15 @@ try {
     const popup = makeWindow();
     const timers = [];
     const revoked = [];
-    globalThis.URL = {
+    setGlobal('URL', {
       createObjectURL: () => 'blob:receipt-android',
       revokeObjectURL: (url) => revoked.push(url),
-    };
-    globalThis.navigator = { userAgent: 'Mozilla/5.0 Android' };
-    globalThis.window = {
+    });
+    setGlobal('navigator', { userAgent: 'Mozilla/5.0 Android' };
+    setGlobal('window', {
       open: () => popup,
       setTimeout: (fn, ms) => { timers.push({ fn, ms }); return timers.length; },
-    };
+    });
     printPdf({ output: () => blob });
     assert.equal(popup.location.replaced, 'blob:receipt-android');
     assert.equal(popup.printCount, 0, 'mobile viewer must not auto-print');
@@ -79,16 +79,16 @@ try {
   {
     let assigned;
     const timers = [];
-    globalThis.URL = {
+    setGlobal('URL', {
       createObjectURL: () => 'blob:receipt-blocked',
       revokeObjectURL: () => {},
-    };
-    globalThis.navigator = { userAgent: 'Android' };
-    globalThis.window = {
+    });
+    setGlobal('navigator', { userAgent: 'Android' };
+    setGlobal('window', {
       open: () => null,
       location: { assign(value) { assigned = value; } },
       setTimeout: (fn, ms) => { timers.push({ fn, ms }); return timers.length; },
-    };
+    });
     printPdf({ output: () => blob });
     assert.equal(assigned, 'blob:receipt-blocked');
     assert.equal(timers[0].ms, 1800000);
@@ -96,8 +96,8 @@ try {
 
   console.log('PASS receipt print: desktop load/afterprint, Android PDF viewer, blocked-popup fallback and safe URL lifecycle');
 } finally {
-  for (const [key, value] of Object.entries(original)) {
-    if (value === undefined) delete globalThis[key];
-    else globalThis[key] = value;
+  for (const [key, descriptor] of Object.entries(originalDescriptors)) {
+    if (descriptor) Object.defineProperty(globalThis, key, descriptor);
+    else delete globalThis[key];
   }
 }
