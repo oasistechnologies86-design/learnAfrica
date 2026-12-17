@@ -177,7 +177,7 @@ export async function drawCapturedDocument({
 
 // ── Payment statement (portrait, paginates if needed) ────────────────────────
 const P = A4_PORTRAIT;
-const PDF_SAFE_MARGIN_MM = 11;
+const PDF_SAFE_MARGIN_MM = 18;
 const PDF_RIGHT_EDGE = P.w - PDF_SAFE_MARGIN_MM;
 const PDF_CONTENT_WIDTH = P.w - PDF_SAFE_MARGIN_MM * 2;
 
@@ -252,12 +252,14 @@ export async function drawStatementPdf(tx) {
   const phone=tx?.buyer?.phone||tx?.buyer?.contact?.phone||tx?.buyer?.contact?.phone_number||tx?.buyer?.contact?.mobile||'—';
   const date=tx?.created_at?new Date(tx.created_at).toLocaleString('en-GB',{dateStyle:'medium',timeStyle:'short'}):'—';
   const receiptId=String(tx?.receipt_id||'—'); let page=1,y=0;
-  const txt=(v,x,yy,size=9,font='normal',color=BRAND.ink,opts={})=>{doc.setFont(SANS,font);doc.setFontSize(size);doc.setTextColor(...color);doc.text(String(v??'—'),x,yy,opts);};
+  const txt=(v,x,yy,size=9,font='normal',color=BRAND.ink,opts={})=>{doc.setFont(SANS,font);doc.setFontSize(size);doc.setTextColor(...color);doc.text(Array.isArray(v)?v:String(v??'—'),x,yy,opts);};
+  let logoData=null;
+  try { const response=await fetch('/logo-light.png',{credentials:'same-origin'}); if(response.ok) logoData=await blobToDataURL(await response.blob()); } catch { /* use text mark if logo asset is unavailable */ }
   const rule=(yy,color=BRAND.line,width=.35)=>{doc.setDrawColor(...color);doc.setLineWidth(width);doc.line(M,yy,R,yy);};
   const section=(label,yy)=>{doc.setFillColor(...BRAND.gold);doc.roundedRect(M,yy-3,1.7,5.8,.7,.7,'F');txt(label.toUpperCase(),M+5,yy+.5,8,'bold',BRAND.deepGreen,{charSpace:1});};
   const footer=()=>{rule(H-17);txt('LEARN AFRICA  ·  OFFICIAL PAYMENT RECEIPT',M,H-10,6.7,'bold',BRAND.slateLite,{charSpace:.6});txt('RECEIPT '+receiptId,R,H-10,6.7,'normal',BRAND.slateLite,{align:'right',maxWidth:85});txt('PAGE '+page,R,H-5,6,'normal',BRAND.slateLite,{align:'right'});};
   const header=(continued=false)=>{
-    doc.setFillColor(...BRAND.deepGreen);doc.rect(0,0,W,continued?34:58,'F');doc.setFillColor(...BRAND.gold);doc.rect(0,58,W,1.3,'F');
+    doc.setFillColor(...BRAND.deepGreen);doc.rect(0,0,W,continued?34:58,'F');if(!continued){doc.setFillColor(...BRAND.gold);doc.rect(0,58,W,1.3,'F');}
     doc.setFillColor(255,255,255);doc.circle(M+7,continued?16:20,7,'F');doc.setFillColor(...BRAND.deepGreen);doc.circle(M+7,continued?16:20,5.5,'F');
     txt('LA',M+7,continued?17.5:21.5,10,'bold',BRAND.white,{align:'center'});
     txt('LearnAfrica',M+19,continued?14:18,continued?15:18,'bold',BRAND.white);
