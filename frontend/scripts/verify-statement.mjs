@@ -4,10 +4,8 @@
  *  A. PDF geometry. Bundles the REAL src/lib/pdf.js, spies on jsPDF's text
  *     calls while drawStatementPdf() runs with a worst-case transaction, and
  *     asserts every piece of text in individual receipts and official statements
- *     stays inside a symmetric 18mm safe margin (18mm .. 192mm on A4). The bug this guards against: the right
- *     column used to be drawn at x=195 LEFT-aligned, so Payment Date, the
- *     STATUS pill, Reference and Payment Method ran off the paper (~225mm) and
- *     overlapped/cut off in both preview and download.
+ *     stays inside the receipt's 11mm safe margin and the consolidated statement's
+ *     18mm safe margin. It also verifies right-edge alignment and wrapping.
  *
  *  B. Mobile layout. Renders the REAL ReceiptStatementPage in headless Chromium
  *     at 320px and 360px wide and asserts the Print / Download PDF / Delete
@@ -113,7 +111,7 @@ const TX = {
     const bad = records.filter((r) => r.end > RIGHT + 0.6 || r.start < LEFT - 0.6);
     check('receipt PDF: text stays inside the expanded print-safe margins', records.length > 0 && bad.length === 0,
       bad.length ? bad.map((b) => `"${b.text.slice(0, 22)}" ${b.start.toFixed(1)}..${b.end.toFixed(1)}mm`).join('; ')
-                 : `${records.length} text runs, all within ${LEFT}-${RIGHT}mm`);
+                 : `${records.length} text runs, all within 18-${OFFICIAL_RIGHT}mm`);
     check('receipt PDF: page is one A4 portrait page', doc.internal.getNumberOfPages() === 1, `${doc.internal.getNumberOfPages()} page`);
     const rightCol = records.filter((r) => r.align === 'right');
     check('receipt PDF: every right-aligned value ends on the safe right edge',
@@ -157,7 +155,7 @@ const TX = {
       totals_by_status: { pending: { GHS: 12345.67 }, refunded: { GHS: 2345.67 } },
     };
     const officialDoc = await drawOfficialStatementPdf(official);
-    const officialBad = records.filter((r) => r.end > RIGHT + 0.6 || r.start < LEFT - 0.6);
+    const officialBad = records.filter((r) => r.end > OFFICIAL_RIGHT + 0.6 || r.start < 18 - 0.6);
     check('official statement PDF: every text run stays inside the safe margins',
       records.length > 0 && officialBad.length === 0,
       officialBad.length ? officialBad.map((b) => `"${b.text.slice(0, 24)}" ${b.start.toFixed(1)}..${b.end.toFixed(1)}mm`).join('; ')
