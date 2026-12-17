@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import {
   ArrowLeft, Download, Printer, Loader2, CheckCircle2, XCircle,
-  Clock, AlertCircle, RotateCcw, Trash2, FileText,
+  Clock, AlertCircle, RotateCcw, Trash2,
 } from 'lucide-react';
 import { Card } from '@/components/common/Card';
 import { Button } from '@/components/common/Button';
