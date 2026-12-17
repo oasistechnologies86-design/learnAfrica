@@ -1,0 +1,49 @@
+name: Receipt and statement PDF regression
+on:
+  push:
+    branches: [fix/email-animation-typography-receipt-pdf]
+    paths:
+      - "frontend/src/lib/pdf.js"
+      - "frontend/src/pages/Receipts/**"
+      - "frontend/scripts/verify-*.mjs"
+      - "frontend/package.json"
+      - "frontend/package-lock.json"
+      - ".github/workflows/receipt-pdf-regression.yml"
+  pull_request:
+    paths:
+      - "frontend/src/lib/pdf.js"
+      - "frontend/src/pages/Receipts/**"
+      - "frontend/scripts/verify-*.mjs"
+      - "frontend/package.json"
+      - "frontend/package-lock.json"
+      - ".github/workflows/receipt-pdf-regression.yml"
+jobs:
+  regression:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Install Chromium
+        id: chrome
+        uses: browser-actions/setup-chrome@v1
+      - name: Install frontend dependencies
+        working-directory: frontend
+        run: npm ci
+      - name: Build production frontend
+        working-directory: frontend
+        run: npm run build
+      - name: Verify receipt and statement PDF geometry
+        working-directory: frontend
+        run: npm run verify:statement
+        env:
+          CHROME_PATH: ${{ steps.chrome.outputs.chrome-path }}
+      - name: Verify PDF print behavior
+        working-directory: frontend
+        run: npm run verify:print
+      - name: Verify PDF document output
+        working-directory: frontend
+        run: npm run verify:pdf
