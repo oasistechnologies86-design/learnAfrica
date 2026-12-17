@@ -111,14 +111,14 @@ const TX = {
     const bad = records.filter((r) => r.end > RIGHT + 0.6 || r.start < LEFT - 0.6);
     check('receipt PDF: text stays inside the expanded print-safe margins', records.length > 0 && bad.length === 0,
       bad.length ? bad.map((b) => `"${b.text.slice(0, 22)}" ${b.start.toFixed(1)}..${b.end.toFixed(1)}mm`).join('; ')
-                 : `${records.length} text runs, all within 18-${OFFICIAL_RIGHT}mm`);
+                 : `${records.length} text runs, all within ${LEFT}-${RIGHT}mm`);
     check('receipt PDF: page is one A4 portrait page', doc.internal.getNumberOfPages() === 1, `${doc.internal.getNumberOfPages()} page`);
     const rightCol = records.filter((r) => r.align === 'right');
     check('receipt PDF: every right-aligned value ends on the safe right edge',
       rightCol.length > 0 && rightCol.every((r) => Math.abs(r.end - RIGHT) < 0.6), `${rightCol.length} right-aligned runs at ${RIGHT}mm`);
 
-    // An exceptionally long payer name must expand the dark header instead of
-    // clipping its final line or crowding the receipt details below it.
+    // A long payer name must wrap inside its own field without colliding with
+    // the adjacent student-account column or the next row.
     records.length = 0;
     const longPayerName = 'Very long payer name for header wrapping '.repeat(8);
     await drawStatementPdf({ ...TX, buyer: { ...TX.buyer, name: longPayerName } });
@@ -159,7 +159,7 @@ const TX = {
     check('official statement PDF: every text run stays inside the safe margins',
       records.length > 0 && officialBad.length === 0,
       officialBad.length ? officialBad.map((b) => `"${b.text.slice(0, 24)}" ${b.start.toFixed(1)}..${b.end.toFixed(1)}mm`).join('; ')
-        : `${records.length} text runs, all within ${LEFT}-${RIGHT}mm`);
+        : `${records.length} text runs, all within 18-${OFFICIAL_RIGHT}mm`);
     const officialRight = records.filter((r) => r.align === 'right');
     check('official statement PDF: right-aligned text stays on the safe right edge',
       officialRight.length > 0 && officialRight.every((r) =>
