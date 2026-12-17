@@ -42,6 +42,9 @@ jobs:
         env:
           CHROME_PATH: ${{ steps.setup-chrome.outputs.chrome-path }}
         run: npm run verify:pdf
+      - name: Verify receipt print routing and preview lifecycle
+        working-directory: frontend
+        run: npm run verify:print
       - name: Verify certificate and badge documents
         working-directory: frontend
         env:
