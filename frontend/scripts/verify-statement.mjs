@@ -239,7 +239,7 @@ const TX = {
         if (!res.ok) { check(`statement page @${width}px: buttons render`, false, res.reason); continue; }
         check(`statement page @${width}px: buttons do not overflow their row`,
           res.overflowRight === 0 && res.overflowLeft === 0 && !res.docOverflow,
-          `row ${res.groupWidth.toFixed(0)}px, right+${res.overflowRight} left+${res.overflowLeft}, docOverflow=${res.docOverflow}`);
+          `row ${res.groupWidth.toFixed(0)}px, right+${res.overflowRight} left+${res.overflowLeft}, docOverflow=${res.docOverflow}, offenders=${JSON.stringify(res.offenders)}`);
         await page.close();
       }
     } finally {
