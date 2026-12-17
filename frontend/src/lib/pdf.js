@@ -177,7 +177,7 @@ export async function drawCapturedDocument({
 
 // ── Payment statement (portrait, paginates if needed) ────────────────────────
 const P = A4_PORTRAIT;
-const PDF_SAFE_MARGIN_MM = 18;
+const PDF_SAFE_MARGIN_MM = 11;
 const PDF_RIGHT_EDGE = P.w - PDF_SAFE_MARGIN_MM;
 const PDF_CONTENT_WIDTH = P.w - PDF_SAFE_MARGIN_MM * 2;
 
@@ -241,202 +241,70 @@ const STATUS_COLOR = {
 /**
  * tx: the shaped transaction from GET /api/transactions/<id>
  */
-export async function drawStatementPdf(tx) { // retained export name for existing callers; renders an individual receipt.
-  // Statements are also generated on demand; defer jsPDF until the user
-  // requests a statement download or print.
+export async function drawStatementPdf(tx) {
   const { jsPDF } = await import('jspdf');
   const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
-  let pageNo = 1;
-  let y = statementHeader(doc, tx, pageNo) + 7;
-  const cur = tx?.currency || 'GHS';
-  const money = (n) => formatMoney(n, cur);
-
-  // Lay out each column using the actual wrapped height of its values.
-  const LEFT_X = PDF_SAFE_MARGIN_MM;
-  const RIGHT_X = PDF_RIGHT_EDGE;
-  const COL_W = (PDF_CONTENT_WIDTH - 12) / 2;
-  let leftBottom = labelValue(doc, 'Receipt Number', tx?.receipt_id || '—', LEFT_X, y, { maxWidth: COL_W }) + 7;
-  if (tx?.buyer?.email) {
-    leftBottom = labelValue(doc, 'Student Account', tx.buyer.email, LEFT_X, leftBottom, { valueStyle: 'normal', valueSize: 8.5, maxWidth: COL_W }) + 7;
-  }
-  const payerPhone = tx?.buyer?.phone || tx?.buyer?.contact?.phone || tx?.buyer?.contact?.phone_number || tx?.buyer?.contact?.mobile || '';
-  if (payerPhone) {
-    leftBottom = labelValue(doc, 'Contact Number', payerPhone, LEFT_X, leftBottom, { valueStyle: 'normal', valueSize: 8.5, maxWidth: COL_W }) + 7;
-  }
-
-  const dateStr = tx?.created_at ? new Date(tx.created_at).toLocaleString('en-GB') : '—';
-  let rightBottom = labelValue(doc, 'Payment Date & Time', dateStr, RIGHT_X, y, { valueStyle: 'normal', valueSize: 8.5, align: 'right', maxWidth: COL_W }) + 5;
-  const statusY = Math.max(y + 16, rightBottom);
-  doc.setFont(SANS, 'bold');
-  doc.setFontSize(7.5);
-  doc.setTextColor(...BRAND.slateLite);
-  doc.text('STATUS', RIGHT_X, statusY, { charSpace: 1.1, align: 'right' });
-  const sc = STATUS_COLOR[String(tx?.status || '').toLowerCase()] || BRAND.slate;
-  doc.setFillColor(sc[0], sc[1], sc[2]);
-  const statusTxt = String(tx?.status || 'unknown').toUpperCase();
-  const sw = doc.getTextWidth(statusTxt) + 8;
-  doc.roundedRect(RIGHT_X - sw, statusY + 2, sw, 7, 1.5, 1.5, 'F');
-  doc.setTextColor(...BRAND.white);
-  doc.setFontSize(8);
-  doc.text(statusTxt, RIGHT_X - sw + 4, statusY + 6.8);
-  rightBottom = statusY + 12;
-  rightBottom = labelValue(doc, 'Reference', tx?.reference || tx?.provider_ref || '—', RIGHT_X, rightBottom, { valueStyle: 'normal', valueSize: 8, align: 'right', maxWidth: COL_W }) + 7;
-  rightBottom = labelValue(doc, 'Payment Method', formatPaymentMethod(tx?.payment_method), RIGHT_X, rightBottom, { valueStyle: 'normal', valueSize: 8.5, align: 'right', maxWidth: COL_W }) + 7;
-
-  y = Math.max(y + 68, leftBottom, rightBottom) + 5;
-  if (y > P.h - 80) {
-    doc.addPage();
-    pageNo += 1;
-    y = statementHeader(doc, tx, pageNo) + 7;
-  }
-  doc.setDrawColor(...BRAND.line);
-  doc.setLineWidth(0.3);
-  doc.line(PDF_SAFE_MARGIN_MM, y, PDF_RIGHT_EDGE, y);
-  y += 8;
-
-  // Itemised courses table.
-  doc.setFont(SANS, 'bold');
-  doc.setFontSize(8);
-  doc.setTextColor(...BRAND.slate);
-  doc.text('COURSE', PDF_SAFE_MARGIN_MM, y, { charSpace: 1 });
-  doc.text('AMOUNT', PDF_RIGHT_EDGE, y, { align: 'right', charSpace: 1 });
-  y += 3;
-  doc.setDrawColor(...BRAND.deepGreen);
-  doc.setLineWidth(0.5);
-  doc.line(PDF_SAFE_MARGIN_MM, y, PDF_RIGHT_EDGE, y);
-  y += 7;
-
-  const items = Array.isArray(tx?.line_items) && tx.line_items.length
-    ? tx.line_items
-    : [{ title: tx?.course_title || 'Course purchase', amount: tx?.original_amount ?? tx?.amount ?? 0 }];
-
-  const drawCourseHeading = () => {
-    doc.setFont(SANS, 'bold');
-    doc.setFontSize(8);
-    doc.setTextColor(...BRAND.slate);
-    doc.text('COURSE', PDF_SAFE_MARGIN_MM, y, { charSpace: 1 });
-    doc.text('AMOUNT', PDF_RIGHT_EDGE, y, { align: 'right', charSpace: 1 });
-    y += 3;
-    doc.setDrawColor(...BRAND.deepGreen);
-    doc.setLineWidth(0.5);
-    doc.line(PDF_SAFE_MARGIN_MM, y, PDF_RIGHT_EDGE, y);
-    y += 7;
+  const W=P.w, H=P.h, M=11, R=W-M, CW=R-M, cur=tx?.currency||'GHS';
+  const money=(n)=>formatMoney(n,cur), status=String(tx?.status||'pending').toLowerCase();
+  const sc=STATUS_COLOR[status]||BRAND.slate;
+  const statusLabel=({success:'PAYMENT SUCCESSFUL',pending:'PAYMENT PENDING',failed:'PAYMENT FAILED',refunded:'PAYMENT REFUNDED'})[status]||'PAYMENT STATUS';
+  const items=Array.isArray(tx?.line_items)&&tx.line_items.length?tx.line_items:[{title:tx?.course_title||'Course purchase',amount:tx?.original_amount??tx?.amount??0}];
+  const phone=tx?.buyer?.phone||tx?.buyer?.contact?.phone||tx?.buyer?.contact?.phone_number||tx?.buyer?.contact?.mobile||'—';
+  const date=tx?.created_at?new Date(tx.created_at).toLocaleString('en-GB',{dateStyle:'medium',timeStyle:'short'}):'—';
+  const receiptId=String(tx?.receipt_id||'—'); let page=1,y=0;
+  const txt=(v,x,yy,size=9,font='normal',color=BRAND.ink,opts={})=>{doc.setFont(SANS,font);doc.setFontSize(size);doc.setTextColor(...color);doc.text(String(v??'—'),x,yy,opts);};
+  const rule=(yy,color=BRAND.line,width=.35)=>{doc.setDrawColor(...color);doc.setLineWidth(width);doc.line(M,yy,R,yy);};
+  const section=(label,yy)=>{doc.setFillColor(...BRAND.gold);doc.roundedRect(M,yy-3,1.7,5.8,.7,.7,'F');txt(label.toUpperCase(),M+5,yy+.5,8,'bold',BRAND.deepGreen,{charSpace:1});};
+  const footer=()=>{rule(H-17);txt('LEARN AFRICA  ·  OFFICIAL PAYMENT RECEIPT',M,H-10,6.7,'bold',BRAND.slateLite,{charSpace:.6});txt('RECEIPT '+receiptId,R,H-10,6.7,'normal',BRAND.slateLite,{align:'right',maxWidth:85});txt('PAGE '+page,R,H-5,6,'normal',BRAND.slateLite,{align:'right'});};
+  const header=(continued=false)=>{
+    doc.setFillColor(...BRAND.deepGreen);doc.rect(0,0,W,continued?34:58,'F');doc.setFillColor(...BRAND.gold);doc.rect(0,58,W,1.3,'F');
+    doc.setFillColor(255,255,255);doc.circle(M+7,continued?16:20,7,'F');doc.setFillColor(...BRAND.deepGreen);doc.circle(M+7,continued?16:20,5.5,'F');
+    txt('LA',M+7,continued?17.5:21.5,10,'bold',BRAND.white,{align:'center'});
+    txt('LearnAfrica',M+19,continued?14:18,continued?15:18,'bold',BRAND.white);
+    txt('LEARNING  ·  PROGRESS  ·  OPPORTUNITY',M+19,continued?21:26,6.2,'bold',BRAND.goldSoft,{charSpace:.8});
+    txt(continued?'RECEIPT CONTINUED':'OFFICIAL TRANSACTION DOCUMENT',R,continued?14:18,6.2,'bold',BRAND.goldSoft,{align:'right',charSpace:.5});
+    txt(continued?'PAGE '+page:'PAYMENT RECEIPT',R,continued?22:30,continued?10:16,'bold',BRAND.white,{align:'right'});
+    if(!continued){
+      doc.setFillColor(255,255,255);doc.roundedRect(M,65,CW,30,2,2,'F');
+      txt('TOTAL AMOUNT',M+7,74,7,'bold',BRAND.slate,{charSpace:1});txt(money(tx?.amount),M+7,87,23,'bold',BRAND.deepGreen);txt('Currency: '+cur,M+7,91,6.5,'normal',BRAND.slate);
+      doc.setFillColor(...sc);doc.roundedRect(R-54,72,47,9,2,2,'F');txt(statusLabel,R-30.5,78,6.2,'bold',BRAND.white,{align:'center'});
+      txt('PAYMENT DATE',R-7,87,6.2,'bold',BRAND.slate,{align:'right',charSpace:.4});txt(date,R-7,92,7.2,'bold',BRAND.ink,{align:'right'});y=108;
+    }else y=44;
   };
-
-  doc.setFont(SANS, 'normal');
-  for (const it of items) {
-    doc.setFontSize(10);
-    doc.setTextColor(...BRAND.ink);
-    const itemTitle = String(it.title || 'Course') + (it.instructor_name ? ` · Instructor: ${it.instructor_name}` : '');
-    const titleLines = doc.splitTextToSize(itemTitle, PDF_CONTENT_WIDTH - 42);
-    // A single exceptionally long title must paginate too; never let one row
-    // run through the footer or off the bottom of an A4 page.
-    const chunks = [];
-    for (let i = 0; i < titleLines.length; i += 32) chunks.push(titleLines.slice(i, i + 32));
-    for (let chunkIndex = 0; chunkIndex < chunks.length; chunkIndex += 1) {
-      const chunk = chunks[chunkIndex];
-      const rowHeight = chunk.length * 5.5 + 4;
-      if (y + rowHeight > P.h - 24) {
-        doc.addPage();
-        pageNo += 1;
-        y = statementHeader(doc, tx, pageNo) + 7;
-        drawCourseHeading();
-      }
-      doc.setFont(SANS, 'normal');
-      doc.setFontSize(10);
-      doc.setTextColor(...BRAND.ink);
-      doc.text(chunk, PDF_SAFE_MARGIN_MM, y, { lineHeightFactor: 1.15 });
-      if (chunkIndex === 0) {
-        doc.setFont(SANS, 'bold');
-        doc.setFontSize(9);
-        doc.text(money(it.amount), PDF_RIGHT_EDGE, y, { align: 'right' });
-      }
-      y += rowHeight;
-    }
-  }
-
-  // Keep the totals and confirmation area together on a fresh page when the
-  // item list leaves insufficient room.
-  if (y > P.h - 92) {
-    doc.addPage();
-    pageNo += 1;
-    y = statementHeader(doc, tx, pageNo) + 7;
-  }
-
-  // Totals.
-  y += 2;
-  doc.setDrawColor(...BRAND.line);
-  doc.setLineWidth(0.3);
-  doc.line(PDF_SAFE_MARGIN_MM, y, PDF_RIGHT_EDGE, y);
-  y += 7;
-  const totalsRow = (label, value, { bold = false, color = BRAND.ink } = {}) => {
-    doc.setFont(SANS, bold ? 'bold' : 'normal');
-    doc.setFontSize(bold ? 11 : 9.5);
-    doc.setTextColor(...color);
-    const labelLines = doc.splitTextToSize(String(label), 58);
-    const valueLines = doc.splitTextToSize(String(value), 28);
-    doc.text(labelLines, PDF_RIGHT_EDGE - 90, y, { lineHeightFactor: 1.0 });
-    doc.text(valueLines, PDF_RIGHT_EDGE, y, { align: 'right', lineHeightFactor: 1.0 });
-    y += Math.max(labelLines.length, valueLines.length) * (bold ? 4.8 : 4.2) + (bold ? 3 : 2);
+  const nextPage=()=>{footer();doc.addPage();page++;header(true);};
+  const ensure=(h)=>{if(y+h>H-24)nextPage();};
+  const field=(label,value,x,yy,width,mono=false)=>{
+    txt(label.toUpperCase(),x,yy,6.3,'bold',BRAND.slateLite,{charSpace:.7});
+    doc.setFont(SANS,mono?'normal':'bold');doc.setFontSize(mono?7.3:9);doc.setTextColor(...BRAND.ink);
+    const lines=doc.splitTextToSize(String(value??'—'),width);doc.text(lines,x,yy+6,{lineHeightFactor:1.1});
+    return yy+6+Math.max(0,lines.length-1)*4;
   };
-
-  const original = Number(tx?.original_amount ?? tx?.amount ?? 0);
-  const discount = Number(tx?.discount_applied || 0);
-  totalsRow('Subtotal', money(original));
-  if (discount > 0) {
-    const suffix = tx?.coupon_code ? ` (${tx.coupon_code})` : '';
-    totalsRow(`Discount${suffix}`, `- ${money(discount)}`, { color: [16, 122, 87] });
+  header(false);
+  section('Receipt overview',y);y+=9;const gap=10,col=(CW-gap)/2;
+  let a=field('Receipt number',receiptId,M,y,col),b=field('Payment reference',tx?.reference||tx?.provider_ref||'—',M+col+gap,y,col,true);y=Math.max(a,b)+7;
+  a=field('Student / payer',tx?.buyer?.name||'Name not available',M,y,col);b=field('Student account',tx?.buyer?.email||'—',M+col+gap,y,col);y=Math.max(a,b)+7;
+  a=field('Contact number',phone,M,y,col);b=field('Payment provider',tx?.provider||'—',M+col+gap,y,col);y=Math.max(a,b)+10;rule(y);y+=10;
+  section(tx?.type==='quiz_extra_attempt'?'Service details':'Purchased courses',y);y+=9;
+  doc.setFillColor(239,245,241);doc.roundedRect(M,y-4,CW,10,1.2,1.2,'F');
+  txt('DESCRIPTION',M+4,y+2,6.5,'bold',BRAND.slate,{charSpace:.7});txt('AMOUNT ('+cur+')',R-4,y+2,6.5,'bold',BRAND.slate,{align:'right',charSpace:.5});y+=12;
+  for(const item of items){
+    const title=String(item?.title||'Course purchase'),instructor=item?.instructor_name?'Instructor: '+item.instructor_name:'';
+    const lines=doc.splitTextToSize(title,CW-55),subs=instructor?doc.splitTextToSize(instructor,CW-55):[];
+    const rowH=Math.max(15,lines.length*5+subs.length*3.5+8);ensure(rowH+3);
+    txt(lines,M+4,y+2,9.2,'bold',BRAND.ink,{lineHeightFactor:1.12});if(subs.length)txt(subs,M+4,y+2+lines.length*5,7.2,'normal',BRAND.slate,{lineHeightFactor:1.1});
+    txt(money(item?.amount),R-4,y+2,9,'bold',BRAND.ink,{align:'right'});rule(y+rowH-2);y+=rowH;
   }
-  doc.setDrawColor(...BRAND.line);
-  doc.line(PDF_RIGHT_EDGE - 90, y - 3, PDF_RIGHT_EDGE, y - 3);
-  const receiptStatus = String(tx?.status || '').toLowerCase();
-  const totalLabel = receiptStatus === 'success' ? 'Total Paid' : receiptStatus === 'refunded' ? 'Refunded Amount' : 'Transaction Amount';
-  totalsRow(totalLabel, money(tx?.amount), { bold: true, color: BRAND.deepGreen });
-
-  y += 6;
-  // Confirmation message — reflects the true status only.
-  const status = String(tx?.status || '').toLowerCase();
-  const msg = status === 'success'
-    ? 'Payment confirmed. Thank you — this transaction is complete and the course(s) above are on your account.'
-    : status === 'pending'
-      ? 'This payment is still pending and has not been confirmed as successful. No course access is granted until it succeeds.'
-      : status === 'failed'
-        ? 'This payment did not complete. You were not charged for a successful purchase.'
-        : status === 'refunded'
-          ? 'This payment was refunded.'
-          : 'This payment has an unrecognised status. Please contact support.';
-  doc.setFillColor(...BRAND.paper);
-  doc.setDrawColor(...BRAND.line);
-  const msgLines = doc.splitTextToSize(msg, P.w - 40);
-  const msgBoxHeight = Math.max(20, 10 + msgLines.length * 4.2);
-  if (y + msgBoxHeight > P.h - 22) {
-    doc.addPage();
-    pageNo += 1;
-    y = statementHeader(doc, tx, pageNo) + 7;
-  }
-  doc.roundedRect(PDF_SAFE_MARGIN_MM, y, PDF_CONTENT_WIDTH, msgBoxHeight, 2, 2, 'FD');
-  doc.setFont(SANS, 'italic');
-  doc.setFontSize(9);
-  doc.setTextColor(...BRAND.slate);
-  doc.text(msgLines, PDF_SAFE_MARGIN_MM + 4, y + 7, { lineHeightFactor: 1.15 });
-
-  // Repeat the footer on every page, including pages created by a very long
-  // course title or multi-course purchase.
-  const totalPages = doc.internal.getNumberOfPages();
-  for (let page = 1; page <= totalPages; page += 1) {
-    doc.setPage(page);
-    doc.setFont(SANS, 'normal');
-    doc.setFontSize(7);
-    doc.setTextColor(...BRAND.slateLite);
-    doc.text('Computer-generated payment receipt · LearnAfrica', PDF_SAFE_MARGIN_MM, P.h - 12);
-    if (tx?.receipt_id) {
-      doc.text('Receipt ' + String(tx.receipt_id), PDF_RIGHT_EDGE, P.h - 12, {
-        align: 'right', maxWidth: 65,
-      });
-    }
-  }
-
-  return doc;
+  y+=8;ensure(50);const totalsX=R-83;
+  const totalRow=(label,value,bold=false,color=BRAND.ink)=>{txt(label,totalsX,y,bold?9:8,'normal',color);txt(value,R-3,y,bold?12:8.5,'bold',color,{align:'right'});y+=bold?10:7;};
+  totalRow('Subtotal',money(tx?.original_amount??tx?.amount??0));
+  const discount=Number(tx?.discount_applied||0);if(discount>0)totalRow('Discount'+(tx?.coupon_code?' ('+tx.coupon_code+')':''),'− '+money(discount),false,[16,122,87]);
+  rule(y-3,BRAND.deepGreen,.7);totalRow(status==='success'?'TOTAL PAID':status==='refunded'?'REFUNDED AMOUNT':'TRANSACTION AMOUNT',money(tx?.amount),true,BRAND.deepGreen);y+=8;
+  const note=status==='success'?(tx?.type==='quiz_extra_attempt'?'Payment confirmed. The additional quiz attempt has been credited to your account.':'Payment confirmed. This transaction is complete. The course(s) listed on this receipt are associated with your account.'):status==='pending'?'Payment is pending and has not yet been confirmed. Access is granted only after successful payment.':status==='failed'?'This payment did not complete. No successful purchase was recorded.':status==='refunded'?'This payment was refunded.':'Please contact LearnAfrica support to confirm this transaction status.';
+  const noteLines=doc.splitTextToSize(note,CW-18),noteH=Math.max(25,14+noteLines.length*4.3);ensure(noteH+8);
+  doc.setFillColor(246,248,247);doc.roundedRect(M,y,CW,noteH,2,2,'F');doc.setFillColor(...sc);doc.roundedRect(M,y,2,noteH,1,1,'F');
+  txt('TRANSACTION NOTE',M+8,y+8,6.5,'bold',BRAND.slate,{charSpace:.7});txt(noteLines,M+8,y+15,8,'normal',BRAND.ink,{lineHeightFactor:1.15});y+=noteH+9;
+  ensure(18);txt('Thank you for choosing LearnAfrica.',M,y,9,'bold',BRAND.deepGreen);txt('This is a computer-generated receipt. Please retain it for your records.',M,y+6,7,'normal',BRAND.slate);
+  footer();return doc;
 }
 
 
