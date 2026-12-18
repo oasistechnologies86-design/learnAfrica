@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import {
   Lock, CheckCircle2, Loader2, AlertCircle, Ticket,
@@ -31,6 +31,7 @@ export default function PaymentPage() {
   const [pendingAccessCode, setPendingAccessCode] = useState('');
   const [fallbackCheckoutUrl, setFallbackCheckoutUrl] = useState('');
   const [verifyingPayment, setVerifyingPayment] = useState(false);
+  const verificationInFlight = useRef(false);
 
   // Students tell us who they are here; payment details are collected securely
   // by Paystack's hosted or popup checkout. Raw card details never pass through
@@ -85,7 +86,8 @@ export default function PaymentPage() {
   };
 
   const verifyPendingPayment = useCallback(async (reference = pendingPaymentRef) => {
-    if (!reference || verifyingPayment) return;
+    if (!reference || verificationInFlight.current) return;
+    verificationInFlight.current = true;
     setVerifyingPayment(true);
     try {
       const token = sessionStorage.getItem('auth_token');
@@ -125,9 +127,10 @@ export default function PaymentPage() {
     } catch (_) {
       setError('We could not verify the payment right now. Your payment reference is saved; please check again.');
     } finally {
+      verificationInFlight.current = false;
       setVerifyingPayment(false);
     }
-  }, [pendingPaymentRef, verifyingPayment, courseId, refreshCourses, refreshProfile]);
+  }, [pendingPaymentRef, courseId, refreshCourses, refreshProfile]);
 
   const openPaystackCheckout = (data) => {
     const reference = data.transaction_id || data.receipt_id || '';
@@ -500,7 +503,7 @@ export default function PaymentPage() {
 
                 <div className="rounded-md border border-border bg-muted/30 px-3.5 py-2.5">
                   {!appliedCoupon && !showCouponInput && (
-                    <button type="button" onClick={() => setShowCouponInput(true)} aria-expanded="false" className="flex w-full items-center justify-between text-left text-xs font-medium text-foreground transition hover:text-primary">
+                    <button type="button" onClick={() => setShowCouponInput(true)} aria-expanded={showCouponInput} className="flex w-full items-center justify-between text-left text-xs font-medium text-foreground transition hover:text-primary">
                       <span className="flex items-center gap-2"><Ticket className="h-4 w-4 text-primary" />Have a coupon code?</span><span className="font-semibold text-primary">+ Add</span>
                     </button>
                   )}
@@ -550,7 +553,6 @@ export default function PaymentPage() {
                   </div>
                 )}
 
-                <p className="flex items-center justify-center gap-1 border-t border-border pt-3 text-center text-[11px] text-muted-foreground"><Lock className="h-3 w-3" />Payment is handled securely by Paystack. We never store your full card details.</p>
               </form>
             </section>
           </div>
