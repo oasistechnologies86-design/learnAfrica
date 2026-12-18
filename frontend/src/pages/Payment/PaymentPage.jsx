@@ -151,9 +151,13 @@ export default function PaymentPage() {
         popupActive.current = false;
         setError('Paystack has confirmed that this payment was not completed. You can safely try again.');
       } else {
+        // A successful popup return can arrive before the webhook settles.
+        // Keep the recovery actions available while the same reference is pending.
+        setShowPendingRecovery(true);
         setError('Payment is still awaiting confirmation. Do not pay again; you can check its status again shortly.');
       }
     } catch (_) {
+      setShowPendingRecovery(true);
       setError('We could not verify the payment right now. Your payment reference is saved; please check again.');
     } finally {
       verificationInFlight.current = false;
