@@ -746,6 +746,7 @@ export default function PaymentPage() {
                       )}
                     </div>
                   </div>
+                )}
                 {verificationFeedback && (
                   <div
                     role={verificationFeedback.type === 'error' || verificationFeedback.type === 'failed' ? 'alert' : 'status'}
@@ -767,7 +768,6 @@ export default function PaymentPage() {
                       </div>
                     </div>
                   </div>
-                )}
                 )}
 
               </form>
