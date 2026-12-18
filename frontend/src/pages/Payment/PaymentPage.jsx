@@ -735,7 +735,6 @@ export default function PaymentPage() {
 
                     <div className="flex flex-col items-center text-center">
                       <p className="text-sm font-semibold text-foreground">Already made payment?</p>
-                      <p className="mt-1 max-w-md text-xs leading-relaxed text-muted-foreground">If you have completed your payment, you can check its status here.</p>
                       <p className="mt-3 max-w-md text-xs leading-relaxed text-muted-foreground">If you have already completed payment, verify it here. This checks your existing transaction; it does not start another payment.</p>
                       <button
                         type="button"
