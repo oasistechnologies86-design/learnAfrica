@@ -20,6 +20,13 @@ export default function PaymentPage() {
   const navigate = useNavigate();
   const { user, refreshCourses, refreshProfile } = useAuth();
 
+  // React Router's history index distinguishes an in-app visit from a direct
+  // checkout URL. Never send a learner back to an unrelated external page.
+  const handleBack = () => {
+    if (window.history.state?.idx > 0) navigate(-1);
+    else navigate(courseId ? `/courses/${courseId}` : '/courses');
+  };
+
   const [course,  setCourse]  = useState(null);
   const [loading, setLoading] = useState(true);
   const [loadErr, setLoadErr] = useState('');
@@ -363,7 +370,7 @@ export default function PaymentPage() {
           <AlertCircle className="h-10 w-10 mx-auto text-destructive mb-3" />
           <h2 className="text-lg font-bold">Could not load course</h2>
           <p className="text-sm text-muted-foreground mt-1">{loadErr || 'Please try again.'}</p>
-          <Button onClick={() => navigate(-1)} className="mt-5">Go back</Button>
+          <Button onClick={handleBack} className="mt-5">Go back</Button>
         </Card>
       </div>
     );
@@ -401,7 +408,7 @@ export default function PaymentPage() {
       <main className="mx-auto flex min-h-screen max-w-4xl items-center justify-center px-3 py-5 sm:px-6 sm:py-10">
         <div className="w-full overflow-hidden rounded-xl border border-border bg-card shadow-[0_14px_40px_rgba(0,0,0,0.08)]">
           <header className="flex items-center gap-3 border-b border-border px-4 py-4 sm:px-6">
-            <button type="button" onClick={() => navigate(-1)} className="inline-flex shrink-0 items-center gap-1.5 rounded-md px-2 py-2 text-sm font-semibold text-foreground transition hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" aria-label="Go back">
+            <button type="button" onClick={handleBack} className="inline-flex shrink-0 items-center gap-1.5 rounded-md px-2 py-2 text-sm font-semibold text-foreground transition hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" aria-label="Go back">
               <ArrowLeft className="h-4 w-4" /> Back
             </button>
             <div className="min-w-0 flex-1">
