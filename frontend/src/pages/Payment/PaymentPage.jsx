@@ -661,27 +661,7 @@ export default function PaymentPage() {
                 </div>
               </div>
 
-              {pendingPaymentRef && (
-                <div className="la-paystack-recovery space-y-2">
-                  <p className="la-paystack-recovery-title">Already paid or left checkout?</p>
-                  <p className="la-paystack-recovery-copy">Resume your existing Paystack checkout, or verify if you have already completed payment. Do not start a second payment.</p>
-                  <div className="la-paystack-recovery-actions">
-                    {pendingAccessCode && (
-                      <Button type="button" variant="outline" size="sm" onClick={() => openPaystackCheckout({ access_code: pendingAccessCode, checkout_url: fallbackCheckoutUrl, transaction_id: pendingPaymentRef })}>
-                        Resume Paystack checkout
-                      </Button>
-                    )}
-                    <Button type="button" variant="outline" size="sm" onClick={() => verifyPendingPayment()} disabled={verifyingPayment}>
-                      {verifyingPayment ? <><Loader2 className="h-4 w-4 animate-spin mr-2" /> Checking payment…</> : 'I have paid — verify payment'}
-                    </Button>
-                    {fallbackCheckoutUrl && (
-                      <Button type="button" variant="ghost" size="sm" onClick={() => { window.location.href = fallbackCheckoutUrl; }}>
-                        Open secure checkout page instead
-                      </Button>
-                    )}
-                  </div>
-                </div>
-              )}
+
 
               {error && (
                 <div className="p-3 rounded-lg bg-destructive/10 border border-destructive/30 text-sm text-destructive flex items-start gap-2">
@@ -776,6 +756,28 @@ export default function PaymentPage() {
                   ? <><Loader2 className="h-4 w-4 animate-spin mr-2" /> Opening secure payment…</>
                   : <><Lock className="h-4 w-4 mr-2" /> Continue to payment · {formatPrice(appliedCoupon ? appliedCoupon.final_amount : course.price)}</>}
               </Button>
+
+              {pendingPaymentRef && (
+                <div className="la-paystack-recovery space-y-2">
+                  <p className="la-paystack-recovery-title">Already paid or left checkout?</p>
+                  <p className="la-paystack-recovery-copy">Resume your existing Paystack checkout, or verify if you have already completed payment. Do not start a second payment.</p>
+                  <div className="la-paystack-recovery-actions">
+                    {pendingAccessCode && (
+                      <Button type="button" variant="outline" size="sm" onClick={() => openPaystackCheckout({ access_code: pendingAccessCode, checkout_url: fallbackCheckoutUrl, transaction_id: pendingPaymentRef })}>
+                        Resume Paystack checkout
+                      </Button>
+                    )}
+                    <Button type="button" variant="outline" size="sm" onClick={() => verifyPendingPayment()} disabled={verifyingPayment}>
+                      {verifyingPayment ? <><Loader2 className="h-4 w-4 animate-spin mr-2" /> Checking payment…</> : 'I have paid — verify payment'}
+                    </Button>
+                    {fallbackCheckoutUrl && (
+                      <Button type="button" variant="ghost" size="sm" onClick={() => { window.location.href = fallbackCheckoutUrl; }}>
+                        Open secure checkout page instead
+                      </Button>
+                    )}
+                  </div>
+                </div>
+              )}
 
               <p className="la-paystack-payment-note text-2xs text-center text-muted-foreground flex items-center justify-center gap-1">
                 <Lock className="h-3 w-3" /> Payment is handled securely by Paystack. We never store your full card details.
