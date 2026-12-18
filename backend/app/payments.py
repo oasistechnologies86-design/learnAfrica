@@ -92,6 +92,7 @@ def initiate_payment(user, course, amount, currency='GHS', payment_method='card'
             'provider': 'paystack',
             'provider_ref': checkout.get('reference', ''),
             'checkout_url': checkout.get('authorization_url', ''),
+            'access_code': checkout.get('access_code', ''),
             'status': 'pending',  # Paystack: pending until webhook confirms
             'payment_method': payment_method,
             'payment_details': payment_details or {},
@@ -190,9 +191,9 @@ def _paystack_channels_for(payment_method):
 
 def _paystack_initialize(user, course, amount, currency, txn_id,
                          payment_method=None, payment_details=None):
-    """Initialize a Paystack checkout. Returns {authorization_url, reference}.
+    """Initialize a Paystack checkout. Returns authorization_url, access_code and reference.
 
-    On success the frontend redirects the student to authorization_url.
+    The frontend uses access_code for InlineJS V2 and keeps authorization_url as an alternative.
     Paystack collects the payment and calls our webhook /api/payments/paystack/webhook
     with the final status.
     """
@@ -249,6 +250,7 @@ def _paystack_initialize(user, course, amount, currency, txn_id,
         data = rj.get('data') or {}
         return {
             'authorization_url': data.get('authorization_url') or '',
+            'access_code':       data.get('access_code') or '',
             'reference':         data.get('reference') or txn_id,
         }
     except Exception as e:
