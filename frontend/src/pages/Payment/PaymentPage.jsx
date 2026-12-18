@@ -420,6 +420,7 @@ export default function PaymentPage() {
     if (!validate()) return;
     setStep('processing');
     setError('');
+    setVerificationFeedback(null);
 
     const payment_details = {
       name:  details.name.trim(),
