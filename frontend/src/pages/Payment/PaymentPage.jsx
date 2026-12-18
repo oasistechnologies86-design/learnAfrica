@@ -72,6 +72,7 @@ export default function PaymentPage() {
       } else {
         setAppliedCoupon(data);
         setCouponInput(code);
+        setShowCouponInput(false);
       }
     } catch {
       setCouponError('Could not validate coupon. Try again.');
@@ -83,6 +84,7 @@ export default function PaymentPage() {
     setAppliedCoupon(null);
     setCouponInput('');
     setCouponError('');
+    setShowCouponInput(false);
   };
 
   const verifyPendingPayment = useCallback(async (reference = pendingPaymentRef) => {
@@ -486,7 +488,7 @@ export default function PaymentPage() {
                         setDetails((prev) => ({ ...prev, phone: value.target.value }));
                         if (value.target.value.trim() && isValidIntlPhone(value.target.value)) setErrs((prev) => { const next = { ...prev }; delete next.phone; return next; });
                       }}
-                      error={errs.phone} className="mt-0" controlHeightClass="h-10"
+                      error={errs.phone} className="mt-0" controlHeightClass="h-10" stackOnMobile showPhoneIcon={false}
                       selectClassName="rounded-md border-input bg-background text-sm"
                       inputClassName="rounded-md border-input bg-background text-sm"
                     />
