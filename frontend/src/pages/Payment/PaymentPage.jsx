@@ -481,7 +481,7 @@ export default function PaymentPage() {
             </span>
             <span>Back</span>
           </button>
-          <ThemeToggle compact />
+          <ThemeToggle compact iconOnly />
         </div>
         <div className="w-full overflow-hidden rounded-xl border border-border bg-card shadow-[0_14px_40px_rgba(0,0,0,0.08)]">
           <header className="flex items-center gap-3 border-b border-border px-4 py-4 sm:px-6">
