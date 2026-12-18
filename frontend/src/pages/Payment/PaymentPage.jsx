@@ -366,8 +366,8 @@ export default function PaymentPage() {
       if (!res.ok) {
         // If another checkout is already pending, resume that exact provider
         // session rather than creating a second transaction.
-        if ((data.access_code || data.checkout_url) && data.code === 'existing_payment_pending') {
-          if (openPaystackCheckout(data)) return;
+        if (data.code === 'existing_payment_pending') {
+          if (openPaystackCheckout(data, { showRecovery: true })) return;
         }
         throw new Error(data.detail || data.error || 'Payment failed');
       }
