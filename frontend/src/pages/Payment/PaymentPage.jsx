@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import {
-  Lock, CheckCircle2, Loader2, ShieldCheck, AlertCircle, Ticket,
+  Lock, CheckCircle2, Loader2, AlertCircle, Ticket,
 } from 'lucide-react';
 import { Button } from '@/components/common/Button';
 import { Card } from '@/components/common/Card';
@@ -13,6 +13,7 @@ import { courseThumbnail } from '@/lib/courseThumbnail';
 import { normalizeGhPhone, isValidIntlPhone } from '@/lib/payoutDetails';
 import { PhoneField } from '@/components/common/PhoneField';
 import { CertificateSeal } from '@/components/certificate/CertificateSeal';
+import { formatPaymentMethod } from '@/lib/paymentMethod';
 
 // ────────────────────────────────────────────────────────────────────────────
 export default function PaymentPage() {
