@@ -405,12 +405,22 @@ export default function PaymentPage() {
 
   return (
     <div className="min-h-screen bg-muted/30 text-foreground">
-      <main className="mx-auto flex min-h-screen max-w-4xl items-center justify-center px-3 py-5 sm:px-6 sm:py-10">
+      <main className="mx-auto flex min-h-screen max-w-4xl flex-col items-center justify-start gap-3 px-3 py-5 sm:gap-4 sm:px-6 sm:py-10">
+        <div className="flex w-full items-center">
+          <button
+            type="button"
+            onClick={handleBack}
+            aria-label="Go back to the course"
+            className="group inline-flex min-h-12 items-center gap-3 rounded-xl border border-border bg-card px-3.5 py-2.5 text-sm font-semibold text-foreground shadow-sm transition hover:-translate-x-0.5 hover:border-primary/40 hover:bg-muted/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
+          >
+            <span className="flex h-9 w-9 items-center justify-center rounded-full bg-muted text-foreground transition group-hover:bg-primary/10 group-hover:text-primary">
+              <ArrowLeft className="h-6 w-6" strokeWidth={2.5} />
+            </span>
+            <span>Back to course</span>
+          </button>
+        </div>
         <div className="w-full overflow-hidden rounded-xl border border-border bg-card shadow-[0_14px_40px_rgba(0,0,0,0.08)]">
           <header className="flex items-center gap-3 border-b border-border px-4 py-4 sm:px-6">
-            <button type="button" onClick={handleBack} className="inline-flex shrink-0 items-center gap-1.5 rounded-md px-2 py-2 text-sm font-semibold text-foreground transition hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" aria-label="Go back">
-              <ArrowLeft className="h-4 w-4" /> Back
-            </button>
             <div className="min-w-0 flex-1">
               <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-primary">LearnAfrica</p>
               <h1 className="truncate text-sm font-semibold text-foreground sm:text-[15px]">{course.title}</h1>
