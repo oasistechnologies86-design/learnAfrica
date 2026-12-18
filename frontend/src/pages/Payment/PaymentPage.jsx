@@ -40,6 +40,7 @@ export default function PaymentPage() {
   const [fallbackCheckoutUrl, setFallbackCheckoutUrl] = useState('');
   const [showPendingRecovery, setShowPendingRecovery] = useState(false);
   const [verifyingPayment, setVerifyingPayment] = useState(false);
+  const [verificationFeedback, setVerificationFeedback] = useState(null);
   const verificationInFlight = useRef(false);
   const popupActive = useRef(false);
 
@@ -99,20 +100,25 @@ export default function PaymentPage() {
 
   const verifyPendingPayment = useCallback(async (reference) => {
     if (!reference) {
-      setShowPendingRecovery(true);
-      setError('We could not find the saved payment details on this page. Return to your course payment page or contact LearnAfrica support before paying again.');
+      setVerificationFeedback({
+        type: 'error',
+        title: 'Payment details not found',
+        message: 'We could not find the saved payment reference. Please contact LearnAfrica support before making another payment.',
+      });
       return;
     }
     if (verificationInFlight.current) return;
     verificationInFlight.current = true;
     setVerifyingPayment(true);
+    setVerificationFeedback(null);
     try {
       const token = sessionStorage.getItem('auth_token');
       const res = await fetch(`${API_BASE}/api/payments/verify/${encodeURIComponent(reference)}`, {
         headers: token ? { Authorization: `Bearer ${token}` } : {},
       });
       const data = await res.json().catch(() => ({}));
-      if (!res.ok) {
+      const recognisedStatus = ['success', 'failed', 'pending', 'refunded'].includes(data.status);
+      if (!res.ok && !recognisedStatus) {
         throw new Error(data.error || data.message || data.detail || `Payment verification could not be completed (HTTP ${res.status}). Please try again shortly.`);
       }
       if (data.status === 'success') {
@@ -131,8 +137,9 @@ export default function PaymentPage() {
         setReceipt(data);
         setStep('success');
         setError('');
+        setVerificationFeedback(null);
         await Promise.allSettled([refreshCourses?.(), refreshProfile?.()]);
-      } else if (res.ok && data.status === 'refunded') {
+      } else if (data.status === 'refunded') {
         try {
           sessionStorage.removeItem('pending_payment_ref');
           sessionStorage.removeItem('pending_payment_course');
@@ -145,8 +152,12 @@ export default function PaymentPage() {
         setFallbackCheckoutUrl('');
         setShowPendingRecovery(false);
         popupActive.current = false;
-        setError('Paystack reports that this payment was reversed or refunded. Your receipt will show the updated status. Please contact LearnAfrica support before attempting another payment.');
-      } else if (res.ok && data.status === 'failed') {
+        setVerificationFeedback({
+          type: 'warning',
+          title: 'Payment reversed or refunded',
+          message: 'Paystack reports that this payment was reversed or refunded. Please contact LearnAfrica support before trying again.',
+        });
+      } else if (data.status === 'failed') {
         try {
           sessionStorage.removeItem('pending_payment_ref');
           sessionStorage.removeItem('pending_payment_course');
@@ -159,16 +170,26 @@ export default function PaymentPage() {
         setFallbackCheckoutUrl('');
         setShowPendingRecovery(false);
         popupActive.current = false;
-        setError('Paystack has confirmed that this payment was not completed. You can safely try again.');
+        setVerificationFeedback({
+          type: 'failed',
+          title: 'Payment unsuccessful',
+          message: 'Paystack has confirmed that this payment was not completed. You can try again when you are ready.',
+        });
       } else {
-        // A successful popup return can arrive before the webhook settles.
-        // Keep the recovery actions available while the same reference is pending.
         setShowPendingRecovery(true);
-        setError('Payment is still awaiting confirmation. Do not pay again; you can check its status again shortly.');
+        setVerificationFeedback({
+          type: 'pending',
+          title: 'Payment not confirmed yet',
+          message: 'We have not received confirmation of your payment. If you have already paid, please wait a little and check again. If you have not completed payment, continue your existing checkout. Do not make another payment while this transaction is being checked.',
+        });
       }
     } catch (verifyError) {
       setShowPendingRecovery(true);
-      setError(verifyError?.message || 'We could not verify the payment right now. Your payment is still saved; please try again shortly.');
+      setVerificationFeedback({
+        type: 'error',
+        title: 'We could not verify your payment',
+        message: verifyError?.message || 'The verification service is temporarily unavailable. Your payment reference is still saved. Please try again shortly.',
+      });
     } finally {
       verificationInFlight.current = false;
       setVerifyingPayment(false);
@@ -399,6 +420,7 @@ export default function PaymentPage() {
     if (!validate()) return;
     setStep('processing');
     setError('');
+    setVerificationFeedback(null);
 
     const payment_details = {
       name:  details.name.trim(),
@@ -609,7 +631,7 @@ export default function PaymentPage() {
 
             <section className="order-1 p-4 sm:p-6 md:order-2 md:col-span-7">
               <form onSubmit={handlePay} noValidate className="space-y-4">
-                <p className="text-sm leading-relaxed text-muted-foreground">Enter your details for the receipt. You will then choose how to pay — card, mobile money or bank transfer — on Paystack's secure payment page.</p>
+                <p className="text-sm leading-relaxed text-muted-foreground">Enter your details for your receipt. On the next page, choose your preferred payment method: card, mobile money or bank transfer. Payments are processed securely by Paystack.</p>
                 <div className="space-y-3">
                   <div>
                     <div className={cn('rounded-md border bg-background px-3 py-2 transition focus-within:border-primary focus-within:ring-1 focus-within:ring-primary', errs.name ? 'border-destructive' : 'border-input')}>
@@ -704,11 +726,33 @@ export default function PaymentPage() {
                     <div className="my-4 border-t border-amber-300/70 dark:border-amber-800/70" />
                     <div className="rounded-md bg-background/70 p-3 dark:bg-background/40">
                       <p className="text-center text-xs font-semibold text-foreground">Already completed the payment?</p>
-                      <p className="mt-1 text-center text-[11px] leading-relaxed text-muted-foreground">Check Paystack's confirmation before trying another payment.</p>
+                      <p className="mt-1 text-center text-[11px] leading-relaxed text-muted-foreground">Check whether Paystack has confirmed your payment before trying again.</p>
                       <button type="button" onClick={() => verifyPendingPayment(pendingPaymentRef)} disabled={verifyingPayment || !pendingPaymentRef} className="mt-3 inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-md border border-amber-500/70 bg-background px-4 py-2.5 text-sm font-semibold text-foreground transition hover:bg-amber-100/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60 dark:hover:bg-amber-900/30">
                         {verifyingPayment ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <ShieldCheck className="h-4 w-4" aria-hidden="true" />}
-                        {verifyingPayment ? 'Checking Payment…' : "I've Paid — Verify Payment"}
+                        {verifyingPayment ? 'Checking payment...' : "I've Paid. Verify Payment"}
                       </button>
+                    </div>
+                  </div>
+                )}
+                {verificationFeedback && (
+                  <div
+                    role={verificationFeedback.type === 'error' || verificationFeedback.type === 'failed' ? 'alert' : 'status'}
+                    aria-live="polite"
+                    className={cn(
+                      'rounded-md border px-3 py-3 text-left',
+                      verificationFeedback.type === 'pending' || verificationFeedback.type === 'warning'
+                        ? 'border-amber-300/70 bg-amber-50/80 text-amber-950 dark:border-amber-800/80 dark:bg-amber-950/25 dark:text-amber-100'
+                        : 'border-destructive/30 bg-destructive/5 text-foreground'
+                    )}
+                  >
+                    <div className="flex items-start gap-2">
+                      {verificationFeedback.type === 'pending' || verificationFeedback.type === 'warning'
+                        ? <Clock className="mt-0.5 h-4 w-4 shrink-0 text-amber-700 dark:text-amber-300" aria-hidden="true" />
+                        : <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-destructive" aria-hidden="true" />}
+                      <div className="min-w-0">
+                        <p className="text-xs font-semibold">{verificationFeedback.title}</p>
+                        <p className="mt-1 text-xs leading-relaxed">{verificationFeedback.message}</p>
+                      </div>
                     </div>
                   </div>
                 )}
