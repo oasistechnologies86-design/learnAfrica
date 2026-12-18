@@ -48,6 +48,8 @@ export function PhoneField({
   selectClassName,
   inputClassName,
   controlHeightClass = 'h-10',
+  stackOnMobile = false,
+  showPhoneIcon = true,
   placeholder = '244 123 456',
   error,
   helperText,
@@ -155,10 +157,10 @@ export function PhoneField({
 
   return (
     <div className={cn('space-y-2', className)}>
-      <div className="flex w-full min-w-0 items-stretch gap-2">
+      <div className={cn("flex w-full min-w-0 items-stretch gap-2", stackOnMobile && "flex-col sm:flex-row")}>
         <BrandedSelect
           aria-label="Country code"
-          containerClassName={cn(controlHeightClass, "w-[42%] min-w-[7.25rem] max-w-44 flex-none")}
+          containerClassName={cn(controlHeightClass, stackOnMobile ? "w-full sm:w-1/3 sm:min-w-0 sm:max-w-none sm:flex-none" : "w-[42%] min-w-[7.25rem] max-w-44 flex-none")}
           value={country}
           onChange={onCountryChange}
           disabled={disabled}
@@ -174,8 +176,8 @@ export function PhoneField({
             <option key={option.code} value={option.code}>{option.flag || countryFlag(option.code)} {option.dial} · {option.name}</option>
           ))}
         </BrandedSelect>
-        <div className={cn("relative min-w-0 flex-1", controlHeightClass)}>
-          <Phone className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+        <div className={cn("relative min-w-0 flex-1", controlHeightClass, stackOnMobile && "w-full sm:w-auto")}>
+          {showPhoneIcon && <Phone className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />}
           <Input
             id={id}
             name={name}
@@ -189,7 +191,7 @@ export function PhoneField({
             required={required}
             placeholder={country === 'GH' ? placeholder : 'Enter national number'}
             style={controlStyle}
-            className={cn('box-border h-10 w-full min-w-0 self-stretch rounded-lg pl-10 leading-5', controlHeightClass, inputError, inputClassName)}
+            className={cn('box-border h-10 w-full min-w-0 self-stretch rounded-lg pl-10 leading-5', controlHeightClass, !showPhoneIcon && 'pl-3', inputError, inputClassName)}
           />
         </div>
       </div>
