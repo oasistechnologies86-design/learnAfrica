@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { BrandedSelect } from '@/components/common/BrandedSelect';
 import { useParams, useNavigate } from 'react-router-dom';
 import {
@@ -96,7 +96,7 @@ export default function PaymentPage() {
     setCouponError('');
   };
 
-  const verifyPendingPayment = async (reference = pendingPaymentRef) => {
+  const verifyPendingPayment = useCallback(async (reference = pendingPaymentRef) => {
     if (!reference || verifyingPayment) return;
     setVerifyingPayment(true);
     try {
@@ -131,7 +131,7 @@ export default function PaymentPage() {
     } finally {
       setVerifyingPayment(false);
     }
-  };
+  }, [pendingPaymentRef, verifyingPayment, courseId, refreshCourses, refreshProfile]);
 
   const openPaystackCheckout = (data) => {
     const reference = data.transaction_id || data.receipt_id || '';
@@ -231,7 +231,7 @@ export default function PaymentPage() {
     const handleFocus = () => window.setTimeout(() => verifyPendingPayment(pendingPaymentRef), 900);
     window.addEventListener('focus', handleFocus);
     return () => window.removeEventListener('focus', handleFocus);
-  }, [pendingPaymentRef]);
+  }, [pendingPaymentRef, verifyPendingPayment]);
 
   // If the user leaves for Paystack and comes back (via close/back button),
   // the browser may restore the frozen page state including the spinning
