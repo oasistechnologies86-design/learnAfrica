@@ -419,6 +419,10 @@ export default function PaymentPage() {
         const saved = JSON.parse(sessionStorage.getItem(checkoutStorageKey) || 'null');
         if (saved?.fingerprint === checkoutFingerprint && saved?.key) {
           checkoutRequestKey = saved.key;
+          sessionStorage.setItem(checkoutStorageKey, JSON.stringify({
+            ...saved,
+            payload: checkoutPayload,
+          }));
         } else {
           checkoutRequestKey = window.crypto?.randomUUID?.() ||
             `checkout-${Date.now()}-${Math.random().toString(36).slice(2)}`;
