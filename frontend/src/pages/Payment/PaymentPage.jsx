@@ -572,35 +572,26 @@ export default function PaymentPage() {
                 </Button>
 
                 {showRecovery && (
-                  <div role="region" aria-label="Payment confirmation" className="rounded-md border border-red-300 bg-red-50 p-3 text-red-950 dark:border-red-900 dark:bg-red-950/40 dark:text-red-100">
-                    <div className="flex items-start gap-2.5">
-                      <span aria-hidden="true" className="mt-0.5 inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-red-600 text-[10px] font-bold text-white">!</span>
-                      <div className="min-w-0 flex-1 space-y-3">
-                        <div>
-                          <h2 className="text-xs font-semibold text-red-800 dark:text-red-200">Payment not completed?</h2>
-                          <p className="mt-0.5 text-[11px] leading-relaxed text-red-700 dark:text-red-300">Use <strong>Continue payment</strong> if you have not finished paying. If you already completed payment, tap <strong>Verify payment</strong> to check Paystack. Do not start a new payment while this one is pending.</p>
-                        </div>
-                        <div className="flex flex-wrap items-center gap-2">
-                          <button type="button" onClick={() => openPaystackCheckout({ access_code: pendingAccessCode, checkout_url: fallbackCheckoutUrl, transaction_id: pendingPaymentRef })} disabled={!pendingAccessCode && !fallbackCheckoutUrl} className="rounded-md border border-red-400 bg-white px-2.5 py-1.5 text-[11px] font-semibold text-red-700 transition hover:bg-red-100 disabled:cursor-not-allowed disabled:opacity-50 dark:border-red-700 dark:bg-red-950/70 dark:text-red-100 dark:hover:bg-red-900/60">Continue payment</button>
-                          <button type="button" onClick={() => verifyPendingPayment(pendingPaymentRef)} disabled={verifyingPayment} className="inline-flex items-center gap-1.5 rounded-md bg-red-600 px-2.5 py-1.5 text-[11px] font-semibold text-white transition hover:bg-red-700 disabled:opacity-60">
-                            {verifyingPayment && <Loader2 className="h-3 w-3 animate-spin" />}{verifyingPayment ? 'Checking payment…' : "I've paid — Verify payment"}
-                          </button>
-                        </div>
-                        {fallbackCheckoutUrl && (
-                          <div className="border-t border-red-200 pt-2.5 dark:border-red-800">
-                            <p className="mb-1 text-[10px] font-bold uppercase tracking-wider text-red-700 dark:text-red-300">Other checkout option</p>
-                            <button
-                              type="button"
-                              aria-label="Open secure checkout page"
-                              onClick={() => { if (fallbackCheckoutUrl) window.location.assign(fallbackCheckoutUrl); }}
-                              className="inline-flex items-center gap-1.5 rounded-t-md border-b-2 border-red-500/70 px-1.5 py-1 text-[11px] font-semibold text-red-700 transition hover:bg-red-100/70 hover:text-red-950 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500 dark:border-red-400 dark:text-red-200 dark:hover:bg-red-900/40 dark:hover:text-white"
-                            >
-                              <Hand className="h-3.5 w-3.5" aria-hidden="true" />Open Secure Checkout
-                            </button>
-                          </div>
-                        )}
-                      </div>
+                  <div role="region" aria-label="Payment confirmation" className="rounded-md border border-red-200 bg-red-50/80 px-2.5 py-2 text-red-950 dark:border-red-900/80 dark:bg-red-950/30 dark:text-red-100">
+                    <p className="text-[11px] leading-relaxed text-red-800 dark:text-red-200">Payment is awaiting confirmation. Do not pay again using a new checkout.</p>
+                    <div className="mt-2 flex flex-wrap items-center gap-2">
+                      <button type="button" onClick={() => openPaystackCheckout({ access_code: pendingAccessCode, checkout_url: fallbackCheckoutUrl, transaction_id: pendingPaymentRef })} disabled={!pendingAccessCode && !fallbackCheckoutUrl} className="rounded-md border border-red-300 bg-white px-2.5 py-1.5 text-[11px] font-semibold text-red-700 transition hover:bg-red-100 disabled:cursor-not-allowed disabled:opacity-50 dark:border-red-700 dark:bg-red-950/70 dark:text-red-100 dark:hover:bg-red-900/60">Continue payment</button>
+                      <button type="button" onClick={() => verifyPendingPayment(pendingPaymentRef)} disabled={verifyingPayment} className="inline-flex items-center gap-1.5 rounded-md bg-red-600 px-2.5 py-1.5 text-[11px] font-semibold text-white transition hover:bg-red-700 disabled:opacity-60">
+                        {verifyingPayment && <Loader2 className="h-3 w-3 animate-spin" />}{verifyingPayment ? 'Checking payment…' : "I've paid — Verify"}
+                      </button>
                     </div>
+                    {fallbackCheckoutUrl && (
+                      <div className="mt-2 border-t border-red-200/80 pt-1.5 dark:border-red-800/80">
+                        <button
+                          type="button"
+                          aria-label="Open secure checkout page"
+                          onClick={() => { if (fallbackCheckoutUrl) window.location.assign(fallbackCheckoutUrl); }}
+                          className="inline-flex min-h-8 items-center gap-1.5 border-b-2 border-red-500/70 px-1.5 py-1 text-[11px] font-semibold text-red-700 transition hover:bg-red-100/70 hover:text-red-950 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500 dark:border-red-400 dark:text-red-200 dark:hover:bg-red-900/40 dark:hover:text-white"
+                        >
+                          <Hand className="h-3.5 w-3.5" aria-hidden="true" />Open Secure Checkout
+                        </button>
+                      </div>
+                    )}
                   </div>
                 )}
 
