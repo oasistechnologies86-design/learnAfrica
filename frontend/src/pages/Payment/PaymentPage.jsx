@@ -98,7 +98,7 @@ export default function PaymentPage() {
     setShowCouponInput(false);
   };
 
-  const verifyPendingPayment = useCallback(async (reference) => {
+  const verifyPendingPayment = useCallback(async (reference, { manual = false } = {}) => {
     if (!reference) {
       setVerificationFeedback({
         type: 'error',
@@ -107,6 +107,13 @@ export default function PaymentPage() {
       });
       return;
     }
+    const dismissedKey = `learnafrica:payment-verification-dismissed:${reference}`;
+    if (manual) {
+      try { localStorage.removeItem(dismissedKey); } catch (_) {}
+    }
+    const feedbackWasDismissed = () => {
+      try { return localStorage.getItem(dismissedKey) === '1'; } catch (_) { return false; }
+    };
     if (verificationInFlight.current) return;
     verificationInFlight.current = true;
     setVerifyingPayment(true);
@@ -177,7 +184,7 @@ export default function PaymentPage() {
         });
       } else {
         setShowPendingRecovery(true);
-        setVerificationFeedback({
+        if (!feedbackWasDismissed()) setVerificationFeedback({
           type: 'pending',
           title: 'Payment not confirmed yet',
           message: 'We have not received confirmation of your payment. If you have already paid, please wait a little and check again. If you have not completed payment, continue your existing checkout. Do not make another payment while this transaction is being checked.',
@@ -185,7 +192,7 @@ export default function PaymentPage() {
       }
     } catch (verifyError) {
       setShowPendingRecovery(true);
-      setVerificationFeedback({
+      if (!feedbackWasDismissed()) setVerificationFeedback({
         type: 'error',
         title: 'We could not verify your payment',
         message: verifyError?.message || 'The verification service is temporarily unavailable. Your payment reference is still saved. Please try again shortly.',
@@ -738,7 +745,7 @@ export default function PaymentPage() {
                       <p className="mt-3 max-w-md text-xs leading-relaxed text-muted-foreground">If you have already completed payment, verify it here. This checks your existing transaction; it does not start another payment.</p>
                       <button
                         type="button"
-                        onClick={() => verifyPendingPayment(pendingPaymentRef)}
+                        onClick={() => verifyPendingPayment(pendingPaymentRef, { manual: true })}
                         disabled={verifyingPayment || !pendingPaymentRef}
                         className="mt-3 inline-flex min-h-[46px] w-full items-center justify-center gap-2 rounded-md bg-primary px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60"
                       >
@@ -768,7 +775,7 @@ export default function PaymentPage() {
                                 <p className="mt-1 text-xs leading-relaxed">{verificationFeedback.message}</p>
                               </div>
                             </div>
-                            <button type="button" onClick={() => setVerificationFeedback(null)} className="shrink-0 text-[11px] font-medium text-muted-foreground underline underline-offset-2 hover:text-foreground">Clear</button>
+                            <button type="button" onClick={() => { try { localStorage.setItem(`learnafrica:payment-verification-dismissed:${pendingPaymentRef}`, '1'); } catch (_) {} setVerificationFeedback(null); }} className="shrink-0 text-[11px] font-medium text-muted-foreground underline underline-offset-2 hover:text-foreground">Clear</button>
                           </div>
                         </div>
                       )}
