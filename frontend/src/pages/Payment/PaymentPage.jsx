@@ -731,6 +731,9 @@ export default function PaymentPage() {
                         {verifyingPayment ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <ShieldCheck className="h-4 w-4" aria-hidden="true" />}
                         {verifyingPayment ? 'Checking payment...' : "I've Paid. Verify Payment"}
                       </button>
+                    </div>
+                  </div>
+                )}
                 {verificationFeedback && (
                   <div
                     role={verificationFeedback.type === 'error' || verificationFeedback.type === 'failed' ? 'alert' : 'status'}
