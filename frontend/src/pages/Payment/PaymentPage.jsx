@@ -41,7 +41,6 @@ export default function PaymentPage() {
   const [showPendingRecovery, setShowPendingRecovery] = useState(false);
   const [verifyingPayment, setVerifyingPayment] = useState(false);
   const [verificationFeedback, setVerificationFeedback] = useState(null);
-  const [showVerificationDetails, setShowVerificationDetails] = useState(false);
   const verificationInFlight = useRef(false);
   const popupActive = useRef(false);
 
@@ -736,52 +735,47 @@ export default function PaymentPage() {
 
                     <div className="flex flex-col items-center text-center">
                       <p className="text-sm font-semibold text-foreground">Already made payment?</p>
-                      <p className="mt-1 max-w-md text-xs leading-relaxed text-muted-foreground">If you have completed your payment, you can check its status here.</p>
+                      <p className="mt-3 max-w-md text-xs leading-relaxed text-muted-foreground">If you have already completed payment, verify it here. This checks your existing transaction; it does not start another payment.</p>
                       <button
                         type="button"
-                        onClick={() => setShowVerificationDetails((visible) => !visible)}
-                        aria-expanded={showVerificationDetails}
-                        aria-controls="payment-verification-details"
-                        className="mt-3 inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-md border border-amber-500/70 bg-background px-4 py-2.5 text-sm font-semibold text-foreground transition hover:bg-amber-100/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 dark:hover:bg-amber-900/30"
+                        onClick={() => verifyPendingPayment(pendingPaymentRef)}
+                        disabled={verifyingPayment || !pendingPaymentRef}
+                        className="mt-3 inline-flex min-h-[46px] w-full items-center justify-center gap-2 rounded-md bg-primary px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60"
                       >
-                        <ShieldCheck className="h-4 w-4" aria-hidden="true" />
-                        {showVerificationDetails ? 'Close Verification' : 'Verify Payment'}
+                        {verifyingPayment ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <ShieldCheck className="h-4 w-4" aria-hidden="true" />}
+                        {verifyingPayment ? 'Checking payment...' : 'Verify Payment'}
                       </button>
-
-                      {showVerificationDetails && (
-                        <div id="payment-verification-details" className="mt-3 w-full rounded-md bg-background/70 p-3 text-center dark:bg-background/40">
-                          <p className="text-xs leading-relaxed text-muted-foreground">If you have already completed payment, verify it here. This checks your existing transaction; it does not start another payment.</p>
-                          <button type="button" onClick={() => verifyPendingPayment(pendingPaymentRef)} disabled={verifyingPayment || !pendingPaymentRef} className="mt-3 inline-flex min-h-[46px] w-full items-center justify-center gap-2 rounded-md bg-primary px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60">
-                            {verifyingPayment ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <ShieldCheck className="h-4 w-4" aria-hidden="true" />}
-                            {verifyingPayment ? 'Checking payment...' : "I've Paid. Verify Payment"}
-                          </button>
+                      {verificationFeedback && (
+                        <div
+                          role={verificationFeedback.type === 'error' || verificationFeedback.type === 'failed' ? 'alert' : 'status'}
+                          aria-live="polite"
+                          className={cn(
+                            'mt-3 w-full rounded-md border px-3 py-3 text-left',
+                            verificationFeedback.type === 'pending' || verificationFeedback.type === 'warning'
+                              ? 'border-amber-300/70 bg-amber-50/80 text-amber-950 dark:border-amber-800/80 dark:bg-amber-950/25 dark:text-amber-100'
+                              : verificationFeedback.type === 'success'
+                                ? 'border-emerald-300/70 bg-emerald-50/80 text-emerald-950 dark:border-emerald-800/70 dark:bg-emerald-950/25 dark:text-emerald-100'
+                                : 'border-destructive/30 bg-destructive/5 text-foreground'
+                          )}
+                        >
+                          <div className="flex items-start justify-between gap-3">
+                            <div className="flex min-w-0 items-start gap-2">
+                              {verificationFeedback.type === 'pending' || verificationFeedback.type === 'warning'
+                                ? <Clock className="mt-0.5 h-4 w-4 shrink-0 text-amber-700 dark:text-amber-300" aria-hidden="true" />
+                                : <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-destructive" aria-hidden="true" />}
+                              <div className="min-w-0">
+                                <p className="text-xs font-semibold">{verificationFeedback.title}</p>
+                                <p className="mt-1 text-xs leading-relaxed">{verificationFeedback.message}</p>
+                              </div>
+                            </div>
+                            <button type="button" onClick={() => setVerificationFeedback(null)} className="shrink-0 text-[11px] font-medium text-muted-foreground underline underline-offset-2 hover:text-foreground">Clear</button>
+                          </div>
                         </div>
                       )}
                     </div>
                   </div>
                 )}
-                {showVerificationDetails && verificationFeedback && (
-                  <div
-                    role={verificationFeedback.type === 'error' || verificationFeedback.type === 'failed' ? 'alert' : 'status'}
-                    aria-live="polite"
-                    className={cn(
-                      'rounded-md border px-3 py-3 text-left',
-                      verificationFeedback.type === 'pending' || verificationFeedback.type === 'warning'
-                        ? 'border-amber-300/70 bg-amber-50/80 text-amber-950 dark:border-amber-800/80 dark:bg-amber-950/25 dark:text-amber-100'
-                        : 'border-destructive/30 bg-destructive/5 text-foreground'
-                    )}
-                  >
-                    <div className="flex items-start gap-2">
-                      {verificationFeedback.type === 'pending' || verificationFeedback.type === 'warning'
-                        ? <Clock className="mt-0.5 h-4 w-4 shrink-0 text-amber-700 dark:text-amber-300" aria-hidden="true" />
-                        : <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-destructive" aria-hidden="true" />}
-                      <div className="min-w-0">
-                        <p className="text-xs font-semibold">{verificationFeedback.title}</p>
-                        <p className="mt-1 text-xs leading-relaxed">{verificationFeedback.message}</p>
-                      </div>
-                    </div>
-                  </div>
-                )}
+
 
               </form>
             </section>
