@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import {
-  Lock, CheckCircle2, Loader2, AlertCircle, Ticket,
+  Lock, CheckCircle2, Loader2, AlertCircle, Ticket, ArrowLeft, Award, Calendar, Clock,
 } from 'lucide-react';
 import { Button } from '@/components/common/Button';
 import { Card } from '@/components/common/Card';
@@ -12,7 +12,6 @@ import { formatPrice } from '@/lib/money';
 import { courseThumbnail } from '@/lib/courseThumbnail';
 import { normalizeGhPhone, isValidIntlPhone } from '@/lib/payoutDetails';
 import { PhoneField } from '@/components/common/PhoneField';
-import { CertificateSeal } from '@/components/certificate/CertificateSeal';
 import { formatPaymentMethod } from '@/lib/paymentMethod';
 
 // ────────────────────────────────────────────────────────────────────────────
@@ -20,6 +19,13 @@ export default function PaymentPage() {
   const { courseId } = useParams();
   const navigate = useNavigate();
   const { user, refreshCourses, refreshProfile } = useAuth();
+
+  // React Router's history index distinguishes an in-app visit from a direct
+  // checkout URL. Never send a learner back to an unrelated external page.
+  const handleBack = () => {
+    if (window.history.state?.idx > 0) navigate(-1);
+    else navigate(courseId ? `/courses/${courseId}` : '/courses');
+  };
 
   const [course,  setCourse]  = useState(null);
   const [loading, setLoading] = useState(true);
@@ -364,7 +370,7 @@ export default function PaymentPage() {
           <AlertCircle className="h-10 w-10 mx-auto text-destructive mb-3" />
           <h2 className="text-lg font-bold">Could not load course</h2>
           <p className="text-sm text-muted-foreground mt-1">{loadErr || 'Please try again.'}</p>
-          <Button onClick={() => navigate(-1)} className="mt-5">Go back</Button>
+          <Button onClick={handleBack} className="mt-5">Go back</Button>
         </Card>
       </div>
     );
@@ -401,8 +407,11 @@ export default function PaymentPage() {
     <div className="min-h-screen bg-muted/30 text-foreground">
       <main className="mx-auto flex min-h-screen max-w-4xl items-center justify-center px-3 py-5 sm:px-6 sm:py-10">
         <div className="w-full overflow-hidden rounded-xl border border-border bg-card shadow-[0_14px_40px_rgba(0,0,0,0.08)]">
-          <header className="flex items-start justify-between gap-4 border-b border-border px-4 py-4 sm:px-6">
-            <div className="min-w-0">
+          <header className="flex items-center gap-3 border-b border-border px-4 py-4 sm:px-6">
+            <button type="button" onClick={handleBack} className="inline-flex shrink-0 items-center gap-1.5 rounded-md px-2 py-2 text-sm font-semibold text-foreground transition hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" aria-label="Go back">
+              <ArrowLeft className="h-4 w-4" /> Back
+            </button>
+            <div className="min-w-0 flex-1">
               <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-primary">LearnAfrica</p>
               <h1 className="truncate text-sm font-semibold text-foreground sm:text-[15px]">{course.title}</h1>
               <p className="truncate text-xs text-muted-foreground">{details.name || user?.name || ''}</p>
@@ -429,10 +438,10 @@ export default function PaymentPage() {
                 {appliedCoupon && <div className="flex items-center justify-between text-primary"><dt>Coupon discount ({appliedCoupon.code})</dt><dd className="font-semibold tabular-nums">−{formatPrice(appliedCoupon.discount_amount)}</dd></div>}
                 <div className="flex items-center justify-between border-t border-border pt-2.5 text-sm font-bold"><dt className="text-foreground">Total</dt><dd className="tabular-nums text-foreground">{formatPrice(totalAmount)}</dd></div>
               </dl>
-              <ul className="mt-5 space-y-1.5 border-t border-border pt-3.5 text-[11px] text-muted-foreground">
-                <li className="flex items-center gap-2"><span className="h-1.5 w-1.5 shrink-0 rounded-full bg-primary" aria-hidden="true" />Lifetime course access</li>
-                <li className="flex items-center gap-2"><CertificateSeal size={17} className="shrink-0" />Certificate on completion</li>
-                <li className="flex items-center gap-2"><span className="h-1.5 w-1.5 shrink-0 rounded-full bg-primary" aria-hidden="true" />Learn at your own pace</li>
+              <ul className="mt-5 space-y-2 border-t border-border pt-3.5 text-[11px] text-muted-foreground">
+                <li className="flex items-center gap-2"><Calendar className="h-4 w-4 shrink-0 text-primary" />Lifetime course access</li>
+                <li className="flex items-center gap-2"><Award className="h-4 w-4 shrink-0 text-primary" />Certificate of completion</li>
+                <li className="flex items-center gap-2"><Clock className="h-4 w-4 shrink-0 text-primary" />Learn at your own pace</li>
               </ul>
             </aside>
 
@@ -462,9 +471,9 @@ export default function PaymentPage() {
                         setDetails((prev) => ({ ...prev, phone: value.target.value }));
                         if (value.target.value.trim() && isValidIntlPhone(value.target.value)) setErrs((prev) => { const next = { ...prev }; delete next.phone; return next; });
                       }}
-                      error={errs.phone} className="mt-0" controlHeightClass="h-10" stackOnMobile showPhoneIcon={false}
-                      selectClassName="rounded-md border-input bg-background text-sm"
-                      inputClassName="rounded-md border-input bg-background text-sm"
+                      error={errs.phone} className="mt-0" controlHeightClass="h-10" joined showPhoneIcon={false}
+                      selectClassName="border-input bg-background text-xs"
+                      inputClassName="border-input bg-background text-sm"
                     />
                   </div>
 
@@ -490,6 +499,7 @@ export default function PaymentPage() {
                         className="h-9 min-w-0 flex-1 rounded-md border border-input bg-background px-3 text-xs uppercase text-foreground outline-none focus:border-primary focus:ring-1 focus:ring-primary"
                       />
                       <Button type="button" onClick={applyCoupon} disabled={couponLoading || !couponInput.trim()} className="h-9 min-w-[72px] rounded-md px-3.5 text-xs">{couponLoading ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : 'Apply'}</Button>
+                      <Button type="button" variant="outline" onClick={() => { setShowCouponInput(false); setCouponError(''); }} disabled={couponLoading} className="h-9 rounded-md px-3 text-xs">Cancel</Button>
                     </div>
                   )}
                   {appliedCoupon && (

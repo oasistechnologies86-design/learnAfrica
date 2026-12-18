@@ -49,6 +49,7 @@ export function PhoneField({
   inputClassName,
   controlHeightClass = 'h-10',
   stackOnMobile = false,
+  joined = false,
   showPhoneIcon = true,
   placeholder = '244 123 456',
   error,
@@ -157,10 +158,10 @@ export function PhoneField({
 
   return (
     <div className={cn('space-y-2', className)}>
-      <div className={cn("flex w-full min-w-0 items-stretch gap-2", stackOnMobile && "flex-col sm:flex-row")}>
+      <div className={cn("flex w-full min-w-0 items-stretch", joined ? "gap-0" : "gap-2", stackOnMobile && "flex-col sm:flex-row")}>
         <BrandedSelect
           aria-label="Country code"
-          containerClassName={cn(controlHeightClass, stackOnMobile ? "w-full sm:w-1/3 sm:min-w-0 sm:max-w-none sm:flex-none" : "w-[42%] min-w-[7.25rem] max-w-44 flex-none")}
+          containerClassName={cn(controlHeightClass, stackOnMobile ? "w-full sm:w-1/3 sm:min-w-0 sm:max-w-none sm:flex-none" : "w-[42%] min-w-[7.25rem] max-w-44 flex-none", joined && "min-w-[6.5rem] max-w-36")}
           value={country}
           onChange={onCountryChange}
           disabled={disabled}
@@ -169,6 +170,7 @@ export function PhoneField({
             cn('box-border h-10 w-full self-stretch rounded-lg border border-input bg-background px-2 text-sm leading-5 outline-none', controlHeightClass),
             'focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50',
             (error || validationError) && 'border-destructive focus-visible:ring-destructive',
+            joined && 'rounded-r-none border-r-0',
             selectClassName
           )}
         >
@@ -191,7 +193,7 @@ export function PhoneField({
             required={required}
             placeholder={country === 'GH' ? placeholder : 'Enter national number'}
             style={controlStyle}
-            className={cn('box-border h-10 w-full min-w-0 self-stretch rounded-lg pl-10 leading-5', controlHeightClass, !showPhoneIcon && 'pl-3', inputError, inputClassName)}
+            className={cn('box-border h-10 w-full min-w-0 self-stretch rounded-lg pl-10 leading-5', controlHeightClass, !showPhoneIcon && 'pl-3', joined && 'rounded-l-none', inputError, inputClassName)}
           />
         </div>
       </div>
