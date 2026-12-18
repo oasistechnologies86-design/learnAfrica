@@ -41,6 +41,7 @@ export default function PaymentPage() {
   const [showPendingRecovery, setShowPendingRecovery] = useState(false);
   const [verifyingPayment, setVerifyingPayment] = useState(false);
   const [verificationFeedback, setVerificationFeedback] = useState(null);
+  const [showVerificationDetails, setShowVerificationDetails] = useState(false);
   const verificationInFlight = useRef(false);
   const popupActive = useRef(false);
 
@@ -703,38 +704,63 @@ export default function PaymentPage() {
                 </Button>
 
                 {showRecovery && (
-                  <div role="region" aria-label="Payment confirmation" className="rounded-lg border border-amber-300/70 bg-amber-50/80 px-3.5 py-3 text-amber-950 dark:border-amber-800/80 dark:bg-amber-950/25 dark:text-amber-100">
-                    <div className="flex items-start gap-2.5">
-                      <AlertCircle className="mt-0.5 h-5 w-5 shrink-0 text-amber-700 dark:text-amber-300" aria-hidden="true" />
-                      <div className="min-w-0">
-                        <p className="text-sm font-semibold">Payment confirmation pending</p>
-                        <p className="mt-1 text-xs leading-relaxed text-amber-900/90 dark:text-amber-100/90">Your payment has been started, but LearnAfrica has not received confirmation yet. Please don't make another payment. If you've already paid, verify it below.</p>
-                      </div>
+                  <div role="region" aria-label="Payment recovery options" className="rounded-lg border border-amber-300/70 bg-amber-50/80 px-4 py-4 text-amber-950 dark:border-amber-800/80 dark:bg-amber-950/25 dark:text-amber-100">
+                    <div className="flex flex-col items-center text-center">
+                      <AlertCircle className="h-5 w-5 text-amber-700 dark:text-amber-300" aria-hidden="true" />
+                      <p className="mt-2 text-sm font-semibold">Continue Payment</p>
+                      <p className="mt-1 max-w-md text-xs leading-relaxed text-amber-900/90 dark:text-amber-100/90">Your previous payment was not completed. Continue your existing checkout to finish making your payment.</p>
                     </div>
-                    <div className="mt-4 flex flex-col items-center gap-2">
+
+                    <div className="mt-4 flex flex-col items-center gap-3">
                       <button type="button" onClick={resumePendingCheckout} disabled={step === 'processing'} className="inline-flex min-h-[50px] w-full items-center justify-center gap-2 rounded-md bg-primary px-4 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50">
                         {step === 'processing' ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <RotateCcw className="h-4 w-4" aria-hidden="true" />}
                         {step === 'processing' ? 'Reopening Payment…' : 'Continue Payment'}
                       </button>
-                      {fallbackCheckoutUrl && (
-                        <a href={fallbackCheckoutUrl} className="inline-flex min-h-10 items-center justify-center gap-2 rounded-md px-3 text-xs font-semibold text-primary underline-offset-4 transition hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2">
-                          <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />Open Secure Checkout
+
+                      <div className="flex w-full items-center gap-3" aria-hidden="true">
+                        <div className="h-px flex-1 bg-amber-300/80 dark:bg-amber-800/80" />
+                        <span className="text-[11px] font-semibold tracking-wide text-amber-800 dark:text-amber-200">OR</span>
+                        <div className="h-px flex-1 bg-amber-300/80 dark:bg-amber-800/80" />
+                      </div>
+
+                      {fallbackCheckoutUrl ? (
+                        <a href={fallbackCheckoutUrl} className="inline-flex min-h-[46px] w-full items-center justify-center gap-2 rounded-md border border-amber-500/70 bg-background px-4 py-2.5 text-sm font-semibold text-foreground transition hover:bg-amber-100/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 dark:hover:bg-amber-900/30">
+                          <ExternalLink className="h-4 w-4" aria-hidden="true" />Open Secure Checkout
                         </a>
+                      ) : (
+                        <p className="text-center text-[11px] leading-relaxed text-muted-foreground">The secure checkout link is not available for this saved payment. Continue Payment will try to reopen the same transaction.</p>
                       )}
                     </div>
-                    <p className="mt-2 text-center text-[11px] leading-relaxed text-muted-foreground">Continue Payment reopens the same payment. If the popup does not load, use Open Secure Checkout. Both options keep you on the existing transaction.</p>
+
                     <div className="my-4 border-t border-amber-300/70 dark:border-amber-800/70" />
-                    <div className="rounded-md bg-background/70 p-3 dark:bg-background/40">
-                      <p className="text-center text-xs font-semibold text-foreground">Already completed the payment?</p>
-                      <p className="mt-1 text-center text-[11px] leading-relaxed text-muted-foreground">Check whether Paystack has confirmed your payment before trying again.</p>
-                      <button type="button" onClick={() => verifyPendingPayment(pendingPaymentRef)} disabled={verifyingPayment || !pendingPaymentRef} className="mt-3 inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-md border border-amber-500/70 bg-background px-4 py-2.5 text-sm font-semibold text-foreground transition hover:bg-amber-100/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60 dark:hover:bg-amber-900/30">
-                        {verifyingPayment ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <ShieldCheck className="h-4 w-4" aria-hidden="true" />}
-                        {verifyingPayment ? 'Checking payment...' : "I've Paid. Verify Payment"}
+
+                    <div className="flex flex-col items-center text-center">
+                      <p className="text-sm font-semibold text-foreground">Already made payment?</p>
+                      <p className="mt-1 max-w-md text-xs leading-relaxed text-muted-foreground">If you have completed your payment, you can check its status here.</p>
+                      <button
+                        type="button"
+                        onClick={() => setShowVerificationDetails((visible) => !visible)}
+                        aria-expanded={showVerificationDetails}
+                        aria-controls="payment-verification-details"
+                        className="mt-3 inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-md border border-amber-500/70 bg-background px-4 py-2.5 text-sm font-semibold text-foreground transition hover:bg-amber-100/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 dark:hover:bg-amber-900/30"
+                      >
+                        <ShieldCheck className="h-4 w-4" aria-hidden="true" />
+                        {showVerificationDetails ? 'Close Verification' : 'Verify Payment'}
                       </button>
+
+                      {showVerificationDetails && (
+                        <div id="payment-verification-details" className="mt-3 w-full rounded-md bg-background/70 p-3 text-center dark:bg-background/40">
+                          <p className="text-xs leading-relaxed text-muted-foreground">If you have already completed payment, verify it here. This checks your existing transaction; it does not start another payment.</p>
+                          <button type="button" onClick={() => verifyPendingPayment(pendingPaymentRef)} disabled={verifyingPayment || !pendingPaymentRef} className="mt-3 inline-flex min-h-[46px] w-full items-center justify-center gap-2 rounded-md bg-primary px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60">
+                            {verifyingPayment ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <ShieldCheck className="h-4 w-4" aria-hidden="true" />}
+                            {verifyingPayment ? 'Checking payment...' : "I've Paid. Verify Payment"}
+                          </button>
+                        </div>
+                      )}
                     </div>
                   </div>
                 )}
-                {verificationFeedback && (
+                {showVerificationDetails && verificationFeedback && (
                   <div
                     role={verificationFeedback.type === 'error' || verificationFeedback.type === 'failed' ? 'alert' : 'status'}
                     aria-live="polite"
