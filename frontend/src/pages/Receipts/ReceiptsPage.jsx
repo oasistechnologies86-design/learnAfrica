@@ -374,7 +374,7 @@ export default function ReceiptsPage() {
                   <ChevronRight className="ml-1 h-4 w-4" />
                 </div>
               </Link>
-              {isStudent && showHidden ? (
+              {(isStudent && showHidden) || (isAdmin && t.is_hidden) ? (
                 <button
                   type="button"
                   aria-label="Restore receipt"
