@@ -100,7 +100,6 @@ export default function PaymentPage() {
 
   const verifyPendingPayment = useCallback(async (reference) => {
     if (!reference) {
-      setShowPendingRecovery(true);
       setVerificationFeedback({
         type: 'error',
         title: 'Payment details not found',
@@ -118,7 +117,8 @@ export default function PaymentPage() {
         headers: token ? { Authorization: `Bearer ${token}` } : {},
       });
       const data = await res.json().catch(() => ({}));
-      if (!res.ok) {
+      const recognisedStatus = ['success', 'failed', 'pending', 'refunded'].includes(data.status);
+      if (!res.ok && !recognisedStatus) {
         throw new Error(data.error || data.message || data.detail || `Payment verification could not be completed (HTTP ${res.status}). Please try again shortly.`);
       }
       if (data.status === 'success') {
@@ -731,16 +731,7 @@ export default function PaymentPage() {
                         {verifyingPayment ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <ShieldCheck className="h-4 w-4" aria-hidden="true" />}
                         {verifyingPayment ? 'Checking payment...' : "I've Paid. Verify Payment"}
                       </button>
-                      {verificationFeedback && (
-                        <div
-                          role={verificationFeedback.type === 'error' || verificationFeedback.type === 'failed' ? 'alert' : 'status'}
-                          aria-live="polite"
-                          className={cn(
-                            'mt-3 rounded-md border px-3 py-3 text-left',
-                            verificationFeedback.type === 'pending' || verificationFeedback.type === 'warning'
-                              ? 'border-amber-300/70 bg-amber-50/80 text-amber-950 dark:border-amber-800/80 dark:bg-amber-950/25 dark:text-amber-100'
-                              : 'border-destructive/30 bg-destructive/5 text-foreground'
-                          )}
+
                         >
                           <div className="flex items-start gap-2">
                             {verificationFeedback.type === 'pending' || verificationFeedback.type === 'warning'
@@ -755,6 +746,28 @@ export default function PaymentPage() {
                       )}
                     </div>
                   </div>
+                {verificationFeedback && (
+                  <div
+                    role={verificationFeedback.type === 'error' || verificationFeedback.type === 'failed' ? 'alert' : 'status'}
+                    aria-live="polite"
+                    className={cn(
+                      'rounded-md border px-3 py-3 text-left',
+                      verificationFeedback.type === 'pending' || verificationFeedback.type === 'warning'
+                        ? 'border-amber-300/70 bg-amber-50/80 text-amber-950 dark:border-amber-800/80 dark:bg-amber-950/25 dark:text-amber-100'
+                        : 'border-destructive/30 bg-destructive/5 text-foreground'
+                    )}
+                  >
+                    <div className="flex items-start gap-2">
+                      {verificationFeedback.type === 'pending' || verificationFeedback.type === 'warning'
+                        ? <Clock className="mt-0.5 h-4 w-4 shrink-0 text-amber-700 dark:text-amber-300" aria-hidden="true" />
+                        : <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-destructive" aria-hidden="true" />}
+                      <div className="min-w-0">
+                        <p className="text-xs font-semibold">{verificationFeedback.title}</p>
+                        <p className="mt-1 text-xs leading-relaxed">{verificationFeedback.message}</p>
+                      </div>
+                    </div>
+                  </div>
+                )}
                 )}
 
               </form>
