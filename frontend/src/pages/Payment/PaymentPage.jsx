@@ -82,6 +82,10 @@ const PAYSTACK_CHECKOUT_STYLES = `
   .la-paystack-checkout .la-paystack-coupon { padding:13px 14px !important; border:1px solid #e1e9ef !important; border-radius:8px !important; background:#f8fafc !important; }
   .la-paystack-checkout .la-paystack-coupon input { min-width:0; height:40px; font-size:12px; letter-spacing:.04em; }
   .la-paystack-checkout .la-paystack-coupon button { white-space:nowrap; }
+  .la-paystack-checkout .la-paystack-coupon > button:first-child { color:#008fc8 !important; }
+  .la-paystack-checkout .la-paystack-coupon .la-paystack-coupon-apply { background:#00a9e8 !important; color:#fff !important; border:0 !important; border-radius:6px !important; font-weight:700 !important; }
+  .la-paystack-checkout .la-paystack-coupon .la-paystack-coupon-apply:hover:not(:disabled) { background:#008fc8 !important; }
+  .la-paystack-checkout .la-paystack-coupon .la-paystack-coupon-apply:disabled { opacity:.55; }
   .la-paystack-checkout .la-paystack-recovery { padding:11px 13px !important; border:1px solid #efc7c9 !important; border-radius:8px !important; background:#fff8f8 !important; }
   .la-paystack-recovery-title { color:#8e2e35; font-size:12px; font-weight:750; }
   .la-paystack-recovery-copy { color:#775b60; font-size:11px; line-height:1.45; }
@@ -702,7 +706,7 @@ export default function PaymentPage() {
                         size="sm"
                         onClick={applyCoupon}
                         disabled={couponLoading || !couponInput.trim()}
-                        className="h-9"
+                        className="la-paystack-coupon-apply h-9"
                       >
                         {couponLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : 'Apply'}
                       </Button>
