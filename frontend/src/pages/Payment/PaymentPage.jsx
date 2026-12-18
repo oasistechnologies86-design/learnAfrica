@@ -731,22 +731,6 @@ export default function PaymentPage() {
                         {verifyingPayment ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <ShieldCheck className="h-4 w-4" aria-hidden="true" />}
                         {verifyingPayment ? 'Checking payment...' : "I've Paid. Verify Payment"}
                       </button>
-
-                        >
-                          <div className="flex items-start gap-2">
-                            {verificationFeedback.type === 'pending' || verificationFeedback.type === 'warning'
-                              ? <Clock className="mt-0.5 h-4 w-4 shrink-0 text-amber-700 dark:text-amber-300" aria-hidden="true" />
-                              : <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-destructive" aria-hidden="true" />}
-                            <div className="min-w-0">
-                              <p className="text-xs font-semibold">{verificationFeedback.title}</p>
-                              <p className="mt-1 text-xs leading-relaxed">{verificationFeedback.message}</p>
-                            </div>
-                          </div>
-                        </div>
-                      )}
-                    </div>
-                  </div>
-                )}
                 {verificationFeedback && (
                   <div
                     role={verificationFeedback.type === 'error' || verificationFeedback.type === 'failed' ? 'alert' : 'status'}
