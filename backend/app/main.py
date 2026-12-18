@@ -11114,6 +11114,8 @@ def create_app() -> Flask:
 
             db = get_db()
             ensure_transactions_table(db)
+            ensure_column(db, 'transactions', 'paystack_access_code', 'TEXT')
+            ensure_column(db, 'transactions', 'paystack_checkout_url', 'TEXT')
             course = db.execute(
                 'SELECT id, title, instructor_id, price, is_free FROM courses WHERE id=?', (cid,)
             ).fetchone()
@@ -11133,6 +11135,36 @@ def create_app() -> Flask:
             ).fetchone()
             if already:
                 return jsonify({'error': 'You are already enrolled in this course.'}), 400
+
+            # If this learner already has an unfinished Paystack checkout for
+            # this course, return that exact provider session instead of
+            # initializing another charge. Access codes cannot be reconstructed
+            # from a transaction reference, so persist them at initialization.
+            existing_pending = db.execute(
+                """SELECT id, receipt_id, provider_ref, amount, currency,
+                          paystack_access_code, paystack_checkout_url
+                   FROM transactions
+                   WHERE user_id=? AND course_id=? AND type='purchase'
+                     AND provider='paystack' AND status='pending'
+                   ORDER BY rowid DESC LIMIT 1""",
+                (uid, cid)
+            ).fetchone()
+            if existing_pending:
+                pending = dict(existing_pending)
+                return jsonify({
+                    'code': 'existing_payment_pending',
+                    'error': 'You already have a pending payment for this course.',
+                    'transaction_id': pending['id'],
+                    'receipt_id': pending['receipt_id'],
+                    'reference': pending['provider_ref'] or pending['id'],
+                    'access_code': pending.get('paystack_access_code') or '',
+                    'checkout_url': pending.get('paystack_checkout_url') or '',
+                    'status': 'pending',
+                    'provider': 'paystack',
+                    'amount': float(pending.get('amount') or 0),
+                    'currency': pending.get('currency') or 'GHS',
+                    'enrolled': False,
+                }), 409
 
             user_row = db.execute(
                 'SELECT name, email FROM users WHERE id=?', (uid,)
@@ -11289,8 +11321,9 @@ def create_app() -> Flask:
                     instructor_share, platform_share, status, provider, provider_ref,
                     payment_method, payment_details, payout_status,
                     coupon_code, discount_applied, original_amount,
-                    paystack_fee_estimate, paystack_fee_status)
-                   VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)''',
+                    paystack_fee_estimate, paystack_fee_status,
+                    paystack_access_code, paystack_checkout_url)
+                   VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)''',
                 (pay['id'], pay['receipt_id'], 'purchase',
                  uid, user_row['name'], user_row['email'],
                  cid, course['title'], course['instructor_id'],
@@ -11299,7 +11332,8 @@ def create_app() -> Flask:
                  payment_method, json.dumps(payment_details), payout_status,
                  applied_coupon['code'] if applied_coupon else None,
                  discount_applied, original_amount, fee_estimate,
-                 'estimated')
+                 'estimated', pay.get('access_code') or None,
+                 pay.get('checkout_url') or None)
             )
 
             # Increment coupon uses if a coupon was applied
@@ -11329,6 +11363,7 @@ def create_app() -> Flask:
                 'transaction_id': pay['id'],
                 'receipt_id':     pay['receipt_id'],
                 'checkout_url':   pay.get('checkout_url') or '',
+                'access_code':    pay.get('access_code') or '',
                 'status':         pay['status'],
                 'provider':       pay['provider'],
                 'amount':         amount,

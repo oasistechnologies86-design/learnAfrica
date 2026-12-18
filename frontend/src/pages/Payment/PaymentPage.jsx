@@ -36,8 +36,10 @@ export default function PaymentPage() {
   const [pendingPaymentRef, setPendingPaymentRef] = useState('');
   const [pendingAccessCode, setPendingAccessCode] = useState('');
   const [fallbackCheckoutUrl, setFallbackCheckoutUrl] = useState('');
+  const [showPendingRecovery, setShowPendingRecovery] = useState(false);
   const [verifyingPayment, setVerifyingPayment] = useState(false);
   const verificationInFlight = useRef(false);
+  const popupActive = useRef(false);
 
   // Students tell us who they are here; payment details are collected securely
   // by Paystack's hosted or popup checkout. Raw card details never pass through
@@ -93,7 +95,7 @@ export default function PaymentPage() {
     setShowCouponInput(false);
   };
 
-  const verifyPendingPayment = useCallback(async (reference = pendingPaymentRef) => {
+  const verifyPendingPayment = useCallback(async (reference) => {
     if (!reference || verificationInFlight.current) return;
     verificationInFlight.current = true;
     setVerifyingPayment(true);
@@ -112,7 +114,10 @@ export default function PaymentPage() {
           sessionStorage.removeItem(`learnafrica:checkout:${courseId}`);
         } catch (_) {}
         setPendingPaymentRef('');
+        setPendingAccessCode('');
         setFallbackCheckoutUrl('');
+        setShowPendingRecovery(false);
+        popupActive.current = false;
         setReceipt(data);
         setStep('success');
         setError('');
@@ -128,6 +133,8 @@ export default function PaymentPage() {
         setPendingPaymentRef('');
         setPendingAccessCode('');
         setFallbackCheckoutUrl('');
+        setShowPendingRecovery(false);
+        popupActive.current = false;
         setError('Paystack reports that this payment was reversed or refunded. Your receipt will show the updated status. Please contact LearnAfrica support before attempting another payment.');
       } else if (res.ok && data.status === 'failed') {
         try {
@@ -140,6 +147,8 @@ export default function PaymentPage() {
         setPendingPaymentRef('');
         setPendingAccessCode('');
         setFallbackCheckoutUrl('');
+        setShowPendingRecovery(false);
+        popupActive.current = false;
         setError('Paystack has confirmed that this payment was not completed. You can safely try again.');
       } else {
         setError('Payment is still awaiting confirmation. Do not pay again; you can check its status again shortly.');
@@ -150,39 +159,61 @@ export default function PaymentPage() {
       verificationInFlight.current = false;
       setVerifyingPayment(false);
     }
-  }, [pendingPaymentRef, courseId, refreshCourses, refreshProfile]);
+  }, [courseId, refreshCourses, refreshProfile]);
 
-  const openPaystackCheckout = (data) => {
-    const reference = data.transaction_id || data.receipt_id || '';
-    setPendingAccessCode(data.access_code || '');
-    setFallbackCheckoutUrl(data.checkout_url || '');
+  const openPaystackCheckout = (data, { showRecovery = false } = {}) => {
+    const reference = data.transaction_id || data.reference || data.receipt_id || '';
+    const accessCode = data.access_code || '';
+    const checkoutUrl = data.checkout_url || '';
+    setPendingAccessCode(accessCode);
+    setFallbackCheckoutUrl(checkoutUrl);
     if (reference) {
       try {
         sessionStorage.setItem('pending_payment_ref', reference);
         sessionStorage.setItem('pending_payment_course', courseId);
-        sessionStorage.setItem('pending_payment_access_code', data.access_code || '');
-        sessionStorage.setItem('pending_payment_checkout_url', data.checkout_url || '');
+        sessionStorage.setItem('pending_payment_access_code', accessCode);
+        sessionStorage.setItem('pending_payment_checkout_url', checkoutUrl);
       } catch (_) {}
       setPendingPaymentRef(reference);
     }
+    setShowPendingRecovery(showRecovery);
 
-    if (data.access_code && typeof window.PaystackPop === 'function') {
+    if (accessCode && typeof window.PaystackPop === 'function') {
       try {
-        new window.PaystackPop().resumeTransaction(data.access_code, {
-          onSuccess: () => verifyPendingPayment(reference),
-          onCancel: () => setError('You closed the Paystack checkout. Your payment remains pending; resume it or verify its status before trying again.'),
-          onError: (checkoutError) => setError(checkoutError?.message || 'Paystack could not load this checkout. Your pending payment is saved; you can retry or use the secure checkout page instead.'),
+        popupActive.current = true;
+        new window.PaystackPop().resumeTransaction(accessCode, {
+          onSuccess: () => {
+            popupActive.current = false;
+            verifyPendingPayment(reference);
+          },
+          onCancel: () => {
+            popupActive.current = false;
+            setShowPendingRecovery(true);
+            setError('You closed the Paystack checkout. Your payment remains pending; verify its status or continue the same payment.');
+          },
+          onError: (checkoutError) => {
+            popupActive.current = false;
+            setShowPendingRecovery(true);
+            setError(checkoutError?.message || 'Paystack could not load this checkout. You can retry or use the alternative secure checkout page.');
+          },
         });
         setStep('form');
         setError('');
         return true;
       } catch (_) {
-        // Fall back to the hosted checkout if the popup cannot be launched.
+        popupActive.current = false;
+        // Use the hosted checkout for the same Paystack transaction if the popup cannot launch.
       }
     }
 
-    if (data.checkout_url) {
-      window.location.href = data.checkout_url;
+    if (checkoutUrl) {
+      window.location.href = checkoutUrl;
+      return true;
+    }
+    if (reference) {
+      setShowPendingRecovery(true);
+      setStep('form');
+      setError('This payment is already pending, but its checkout session could not be restored. Verify its status before attempting another payment.');
       return true;
     }
     return false;
@@ -224,6 +255,7 @@ export default function PaymentPage() {
     setPendingPaymentRef(pendingRef);
     setPendingAccessCode(savedAccessCode);
     setFallbackCheckoutUrl(savedCheckoutUrl);
+    setShowPendingRecovery(true);
     verifyPendingPayment(pendingRef);
   }, [courseId, verifyPendingPayment]);
 
@@ -231,7 +263,12 @@ export default function PaymentPage() {
   // checkout window; a manual verification control is also provided below.
   useEffect(() => {
     if (!pendingPaymentRef) return undefined;
-    const handleFocus = () => window.setTimeout(() => verifyPendingPayment(pendingPaymentRef), 900);
+    const handleFocus = () => {
+      if (!popupActive.current) return;
+      popupActive.current = false;
+      setShowPendingRecovery(true);
+      window.setTimeout(() => verifyPendingPayment(pendingPaymentRef), 900);
+    };
     window.addEventListener('focus', handleFocus);
     return () => window.removeEventListener('focus', handleFocus);
   }, [pendingPaymentRef, verifyPendingPayment]);
@@ -245,7 +282,8 @@ export default function PaymentPage() {
       // back/close from Paystack). This is the reliable signal.
       if (event.persisted) {
         setStep('form');
-        setError(pendingPaymentRef ? 'You returned from Paystack. Your payment is still being checked; resume it or verify its status below. Do not start another payment while it is pending.' : 'You returned from the payment page. Check your payment status before trying again.');
+        if (pendingPaymentRef) setShowPendingRecovery(true);
+        setError(pendingPaymentRef ? 'You returned from Paystack. Your payment is still being checked; verify its status or continue the same payment below.' : 'You returned from the payment page. Check your payment status before trying again.');
       }
     };
     window.addEventListener('pageshow', handlePageShow);
@@ -328,8 +366,8 @@ export default function PaymentPage() {
       if (!res.ok) {
         // If another checkout is already pending, resume that exact provider
         // session rather than creating a second transaction.
-        if ((data.access_code || data.checkout_url) && data.code === 'existing_payment_pending') {
-          if (openPaystackCheckout(data)) return;
+        if (data.code === 'existing_payment_pending') {
+          if (openPaystackCheckout(data, { showRecovery: true })) return;
         }
         throw new Error(data.detail || data.error || 'Payment failed');
       }
@@ -402,15 +440,26 @@ export default function PaymentPage() {
 
   const totalAmount = appliedCoupon ? appliedCoupon.final_amount : course.price;
   const paymentPending = Boolean(pendingPaymentRef);
+  const showRecovery = paymentPending && showPendingRecovery;
 
   return (
     <div className="min-h-screen bg-muted/30 text-foreground">
-      <main className="mx-auto flex min-h-screen max-w-4xl items-center justify-center px-3 py-5 sm:px-6 sm:py-10">
+      <main className="mx-auto flex min-h-screen max-w-4xl flex-col items-center justify-start gap-3 px-3 py-5 sm:gap-4 sm:px-6 sm:py-10">
+        <div className="flex w-full items-center">
+          <button
+            type="button"
+            onClick={handleBack}
+            aria-label="Go back to the course"
+            className="group inline-flex min-h-12 items-center gap-3 rounded-xl border border-border bg-card px-3.5 py-2.5 text-sm font-semibold text-foreground shadow-sm transition hover:-translate-x-0.5 hover:border-primary/40 hover:bg-muted/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
+          >
+            <span className="flex h-9 w-9 items-center justify-center rounded-full bg-muted text-foreground transition group-hover:bg-primary/10 group-hover:text-primary">
+              <ArrowLeft className="h-6 w-6" strokeWidth={2.5} />
+            </span>
+            <span>Back to course</span>
+          </button>
+        </div>
         <div className="w-full overflow-hidden rounded-xl border border-border bg-card shadow-[0_14px_40px_rgba(0,0,0,0.08)]">
           <header className="flex items-center gap-3 border-b border-border px-4 py-4 sm:px-6">
-            <button type="button" onClick={handleBack} className="inline-flex shrink-0 items-center gap-1.5 rounded-md px-2 py-2 text-sm font-semibold text-foreground transition hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" aria-label="Go back">
-              <ArrowLeft className="h-4 w-4" /> Back
-            </button>
             <div className="min-w-0 flex-1">
               <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-primary">LearnAfrica</p>
               <h1 className="truncate text-sm font-semibold text-foreground sm:text-[15px]">{course.title}</h1>
@@ -515,25 +564,30 @@ export default function PaymentPage() {
 
                 <Button type="submit" disabled={step === 'processing' || paymentPending} aria-disabled={step === 'processing' || paymentPending}
                   className={cn('inline-flex h-auto min-h-[48px] w-full items-center justify-center gap-2 rounded-md px-5 py-3.5 text-sm font-semibold text-white shadow-sm transition focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-65', 'bg-primary hover:bg-primary/90')}>
-                  {step === 'processing' ? <><Loader2 className="h-4 w-4 animate-spin" />Opening secure payment…</> : paymentPending ? 'Pending payment active' : <><Lock className="h-4 w-4" />Pay {formatPrice(totalAmount)}</>}
+                  {step === 'processing' ? <><Loader2 className="h-4 w-4 animate-spin" />Opening secure payment…</> : paymentPending ? (showRecovery ? 'Pending payment active' : 'Payment in progress') : <><Lock className="h-4 w-4" />Pay {formatPrice(totalAmount)}</>}
                 </Button>
 
-                {paymentPending && (
+                {showRecovery && (
                   <div role="region" aria-label="Payment confirmation" className="rounded-md border border-red-300 bg-red-50 p-3 text-red-950 dark:border-red-900 dark:bg-red-950/40 dark:text-red-100">
                     <div className="flex items-start gap-2.5">
                       <span aria-hidden="true" className="mt-0.5 inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-red-600 text-[10px] font-bold text-white">!</span>
-                      <div className="min-w-0 flex-1 space-y-2">
+                      <div className="min-w-0 flex-1 space-y-3">
                         <div>
-                          <h2 className="text-xs font-semibold text-red-800 dark:text-red-200">Already completed your payment?</h2>
-                          <p className="mt-0.5 text-[11px] leading-relaxed text-red-700 dark:text-red-300">If you have already completed your payment but your course access has not been activated, verify your payment before attempting another transaction.</p>
+                          <h2 className="text-xs font-semibold text-red-800 dark:text-red-200">Payment not completed?</h2>
+                          <p className="mt-0.5 text-[11px] leading-relaxed text-red-700 dark:text-red-300">Continue your existing payment or check whether Paystack has already confirmed it. Do not start a new payment while this one is pending.</p>
                         </div>
                         <div className="flex flex-wrap items-center gap-2">
-                          {pendingAccessCode && <button type="button" onClick={() => openPaystackCheckout({ access_code: pendingAccessCode, checkout_url: fallbackCheckoutUrl, transaction_id: pendingPaymentRef })} className="rounded-md border border-red-400 bg-white px-2.5 py-1.5 text-[11px] font-semibold text-red-700 transition hover:bg-red-100 disabled:opacity-50 dark:border-red-700 dark:bg-red-950/70 dark:text-red-100 dark:hover:bg-red-900/60">Resume Paystack checkout</button>}
-                          <button type="button" onClick={() => verifyPendingPayment()} disabled={verifyingPayment} className="inline-flex items-center gap-1.5 rounded-md bg-red-600 px-2.5 py-1.5 text-[11px] font-semibold text-white transition hover:bg-red-700 disabled:opacity-60">
+                          <button type="button" onClick={() => openPaystackCheckout({ access_code: pendingAccessCode, checkout_url: fallbackCheckoutUrl, transaction_id: pendingPaymentRef })} disabled={!pendingAccessCode && !fallbackCheckoutUrl} className="rounded-md border border-red-400 bg-white px-2.5 py-1.5 text-[11px] font-semibold text-red-700 transition hover:bg-red-100 disabled:cursor-not-allowed disabled:opacity-50 dark:border-red-700 dark:bg-red-950/70 dark:text-red-100 dark:hover:bg-red-900/60">Continue payment</button>
+                          <button type="button" onClick={() => verifyPendingPayment(pendingPaymentRef)} disabled={verifyingPayment} className="inline-flex items-center gap-1.5 rounded-md bg-red-600 px-2.5 py-1.5 text-[11px] font-semibold text-white transition hover:bg-red-700 disabled:opacity-60">
                             {verifyingPayment && <Loader2 className="h-3 w-3 animate-spin" />}{verifyingPayment ? 'Checking payment…' : "I've paid — Verify payment"}
                           </button>
-                          {fallbackCheckoutUrl && <button type="button" onClick={() => { window.location.href = fallbackCheckoutUrl; }} className="text-[11px] font-medium text-red-700 underline underline-offset-2 transition hover:text-red-950 dark:text-red-300 dark:hover:text-white">Open secure checkout page instead</button>}
                         </div>
+                        {fallbackCheckoutUrl && (
+                          <div className="border-t border-red-200 pt-2.5 dark:border-red-800">
+                            <p className="mb-1 text-[10px] font-bold uppercase tracking-wider text-red-700 dark:text-red-300">Alternative checkout option</p>
+                            <button type="button" onClick={() => { window.location.href = fallbackCheckoutUrl; }} className="text-[11px] font-medium text-red-700 underline underline-offset-2 transition hover:text-red-950 dark:text-red-300 dark:hover:text-white">Having trouble with the popup? Open secure checkout page instead</button>
+                          </div>
+                        )}
                       </div>
                     </div>
                   </div>
