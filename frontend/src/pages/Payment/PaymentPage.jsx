@@ -1,5 +1,4 @@
 import { useState, useEffect, useCallback } from 'react';
-import { BrandedSelect } from '@/components/common/BrandedSelect';
 import { useParams, useNavigate } from 'react-router-dom';
 import {
   Lock, CheckCircle2, ChevronLeft, Loader2, ShieldCheck,
@@ -20,11 +19,103 @@ import { formatPaymentMethod } from '@/lib/paymentMethod';
 // These are a *preference*. Paystack's hosted checkout shows the matching
 // channel(s), and the student can still switch method on that page.
 const PROVIDERS = [
-  { id: 'any', name: 'Any', hint: 'Choose card, mobile money or bank transfer on Paystack.' },
-  { id: 'card', name: 'Card', hint: 'Continue to Paystack to pay securely by card.' },
-  { id: 'mobile_money', name: 'Mobile Money', hint: 'Continue to Paystack to complete a mobile money payment.' },
-  { id: 'bank_transfer', name: 'Bank Transfer', hint: 'Continue to Paystack to complete a bank transfer.' },
+  { id: 'any', name: 'All payment methods', hint: 'Choose your preferred method securely in Paystack.' },
+  { id: 'card', name: 'Card', hint: 'Visa and Mastercard.' },
+  { id: 'mobile_money', name: 'Mobile Money', hint: 'MTN MoMo, Telecel Cash and AT Money.' },
+  { id: 'bank_transfer', name: 'Bank Transfer', hint: 'Pay through your bank.' },
 ];
+
+function ProviderLogos({ method }) {
+  if (method === 'any') {
+    return <img className="la-paystack-logo-any" src="/payment-logos/paystack.svg" alt="Paystack" />;
+  }
+  if (method === 'card') {
+    return (
+      <span className="la-paystack-logo-row">
+        <img src="/payment-logos/visa.svg" alt="Visa" />
+        <img src="/payment-logos/mastercard.svg" alt="Mastercard" />
+      </span>
+    );
+  }
+  if (method === 'mobile_money') {
+    return (
+      <span className="la-paystack-logo-row la-paystack-logo-row-mobile">
+        <img src="/payment-logos/mtn-momo.svg" alt="MTN Mobile Money" />
+        <img src="/payment-logos/telecel-cash.svg" alt="Telecel Cash" />
+        <img src="/payment-logos/at-money.svg" alt="AT Money" />
+      </span>
+    );
+  }
+  return <img className="la-paystack-logo-bank" src="/payment-logos/bank-transfer.svg" alt="Bank transfer" />;
+}
+
+const PAYSTACK_CHECKOUT_STYLES = `
+  .la-paystack-checkout { min-height:100vh; background:#f4f7fa !important; color:#011b33 !important; }
+  .la-paystack-checkout .la-paystack-shell { max-width:1120px; margin:0 auto; }
+  .la-paystack-topbar { display:flex; align-items:center; justify-content:space-between; gap:14px; margin:0 0 24px; padding:15px 0; border-bottom:1px solid #e2eaf0; }
+  .la-paystack-topbar-brand { display:flex; align-items:center; gap:12px; min-width:0; }
+  .la-paystack-topbar-brand img { display:block; width:142px; height:auto; }
+  .la-paystack-topbar-brand span { padding-left:12px; border-left:1px solid #dce5ec; color:#52677b; font-size:12px; font-weight:600; }
+  .la-paystack-secure { display:flex; align-items:center; gap:7px; color:#607487; font-size:11px; font-weight:600; white-space:nowrap; }
+  .la-paystack-checkout .la-paystack-panel { background:#fff !important; color:#011b33 !important; border:1px solid #e3eaf0 !important; border-radius:11px !important; box-shadow:0 8px 28px rgba(1,27,51,.055) !important; }
+  .la-paystack-checkout .la-paystack-panel h1 { color:#011b33 !important; font-size:20px !important; letter-spacing:-.025em; }
+  .la-paystack-checkout .la-paystack-panel p { line-height:1.55; }
+  .la-paystack-checkout label { color:#40576c !important; letter-spacing:.045em; }
+  .la-paystack-checkout input:not([type=checkbox]) { min-height:44px; border:1px solid #d5e0e8 !important; border-radius:7px !important; background:#fff !important; color:#011b33 !important; box-shadow:none !important; }
+  .la-paystack-checkout input:not([type=checkbox]):focus { border-color:#00a9e8 !important; outline:0; box-shadow:0 0 0 3px rgba(0,169,232,.12) !important; }
+  .la-paystack-checkout input::placeholder { color:#9aaab7 !important; }
+  .la-paystack-checkout .la-paystack-methods { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; margin-top:9px; }
+  .la-paystack-checkout .la-paystack-method { display:flex; align-items:center; gap:11px; width:100%; min-height:74px; padding:11px 12px; border:1px solid #dce5ec; border-radius:8px; background:#fff; color:#17344c; text-align:left; transition:border-color .16s ease,background .16s ease,box-shadow .16s ease; }
+  .la-paystack-checkout .la-paystack-method:hover { border-color:#7ccde9; background:#f8fcfe; }
+  .la-paystack-checkout .la-paystack-method[aria-pressed="true"] { border:1.5px solid #00a9e8; background:#f0faff; box-shadow:0 0 0 2px rgba(0,169,232,.08); }
+  .la-paystack-method-copy { display:flex; flex:1; min-width:0; flex-direction:column; gap:3px; }
+  .la-paystack-method-copy strong { color:#092b45; font-size:12px; font-weight:700; }
+  .la-paystack-method-copy small { color:#718395; font-size:10px; line-height:1.35; }
+  .la-paystack-radio { display:grid; place-items:center; width:16px; height:16px; flex:none; border:1.5px solid #aebdca; border-radius:50%; }
+  .la-paystack-method[aria-pressed="true"] .la-paystack-radio { border:5px solid #00a9e8; }
+  .la-paystack-logo-any { display:block; width:78px; height:34px; object-fit:contain; flex:none; }
+  .la-paystack-logo-bank { display:block; width:48px; height:34px; object-fit:contain; flex:none; }
+  .la-paystack-logo-row { display:flex; align-items:center; gap:4px; flex:none; }
+  .la-paystack-logo-row img { display:block; width:43px; height:29px; object-fit:contain; border:1px solid #edf1f4; border-radius:4px; }
+  .la-paystack-logo-row-mobile { flex-wrap:wrap; max-width:104px; gap:3px; }
+  .la-paystack-logo-row-mobile img { width:47px; height:24px; }
+  .la-paystack-checkout .la-paystack-coupon { padding:13px 14px !important; border:1px solid #e1e9ef !important; border-radius:8px !important; background:#f8fafc !important; }
+  .la-paystack-checkout .la-paystack-coupon input { min-width:0; height:40px; font-size:12px; letter-spacing:.04em; }
+  .la-paystack-checkout .la-paystack-coupon button { white-space:nowrap; }
+  .la-paystack-checkout .la-paystack-coupon > button:first-child { color:#008fc8 !important; }
+  .la-paystack-checkout .la-paystack-coupon .la-paystack-coupon-apply { background:#00a9e8 !important; color:#fff !important; border:0 !important; border-radius:6px !important; font-weight:700 !important; }
+  .la-paystack-checkout .la-paystack-coupon .la-paystack-coupon-apply:hover:not(:disabled) { background:#008fc8 !important; }
+  .la-paystack-checkout .la-paystack-coupon .la-paystack-coupon-apply:disabled { opacity:.55; }
+  .la-paystack-checkout .la-paystack-recovery { padding:11px 13px !important; border:1px solid #efc7c9 !important; border-radius:8px !important; background:#fff8f8 !important; }
+  .la-paystack-recovery-title { color:#8e2e35; font-size:12px; font-weight:750; }
+  .la-paystack-recovery-copy { color:#775b60; font-size:11px; line-height:1.45; }
+  .la-paystack-recovery-actions { display:flex; flex-wrap:wrap; gap:7px; margin-top:9px; }
+  .la-paystack-recovery-actions button { min-height:34px; font-size:11px; }
+  .la-paystack-checkout .la-paystack-cta { min-height:48px !important; border:0 !important; border-radius:7px !important; background:#00a9e8 !important; color:#fff !important; box-shadow:none !important; font-weight:750 !important; }
+  .la-paystack-checkout .la-paystack-cta:hover:not(:disabled) { background:#008fc8 !important; }
+  .la-paystack-checkout .la-paystack-cta:disabled { opacity:.58; }
+  .la-paystack-checkout .la-paystack-summary { position:sticky; top:22px; }
+  .la-paystack-checkout .la-paystack-summary > p:first-child { color:#536b7f !important; }
+  .la-paystack-checkout .la-paystack-summary .la-paystack-total { color:#011b33; }
+  .la-paystack-checkout .la-paystack-summary .la-paystack-includes { background:#f2f9fc !important; color:#4c667a; }
+  .la-paystack-checkout .la-paystack-summary .la-paystack-includes p { color:#087cae !important; }
+  .la-paystack-checkout .la-paystack-back { color:#526b7f !important; }
+  .la-paystack-checkout .la-paystack-back:hover { color:#008fc8 !important; }
+  .la-paystack-checkout .la-paystack-payment-note { color:#748698 !important; font-size:10px !important; }
+  @media (max-width:700px) {
+    .la-paystack-topbar { margin-bottom:17px; padding:10px 0 13px; }
+    .la-paystack-topbar-brand img { width:120px; }
+    .la-paystack-secure { font-size:10px; }
+    .la-paystack-checkout .la-paystack-methods { grid-template-columns:1fr; gap:8px; }
+    .la-paystack-checkout .la-paystack-method { min-height:64px; }
+    .la-paystack-checkout .la-paystack-summary { position:static; }
+  }
+  @media (max-width:380px) {
+    .la-paystack-topbar-brand span { display:none; }
+    .la-paystack-logo-row-mobile { max-width:96px; }
+    .la-paystack-logo-row-mobile img { width:43px; }
+  }
+`;
 
 // ────────────────────────────────────────────────────────────────────────────
 export default function PaymentPage() {
@@ -427,9 +518,17 @@ export default function PaymentPage() {
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-background via-background to-primary/5 p-4">
-      <div className="max-w-4xl mx-auto pt-6 pb-12">
-        <button onClick={() => navigate(-1)} className="flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground mb-5">
+    <div className="la-paystack-checkout min-h-screen p-4">
+      <style>{PAYSTACK_CHECKOUT_STYLES}</style>
+      <div className="la-paystack-shell max-w-6xl mx-auto pt-3 pb-12">
+        <div className="la-paystack-topbar">
+          <div className="la-paystack-topbar-brand">
+            <img src="/payment-logos/paystack.svg" alt="Paystack" />
+            <span>LearnAfrica course payment</span>
+          </div>
+          <div className="la-paystack-secure"><Lock className="h-3.5 w-3.5" /> Secure checkout</div>
+        </div>
+        <button onClick={() => navigate(-1)} className="la-paystack-back flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground mb-5">
           <ChevronLeft className="h-4 w-4" /> Back to course
         </button>
 
@@ -453,9 +552,9 @@ export default function PaymentPage() {
         )}
 
         <div className="grid md:grid-cols-[1fr,340px] gap-6">
-          <Card className="p-5 sm:p-6">
+          <Card className="la-paystack-panel p-5 sm:p-6">
             <h1 className="text-xl font-bold flex items-center gap-2">
-              <ShieldCheck className="h-5 w-5 text-primary" /> Your details
+              <ShieldCheck className="h-5 w-5" /> Your details
             </h1>
             <p className="text-sm text-muted-foreground mt-1">
               Tell us who you are for your receipt, then complete your payment securely in Paystack checkout.
@@ -545,45 +644,28 @@ export default function PaymentPage() {
               </div>
 
               <div>
-                <label htmlFor="payment-method" className="text-xs font-bold uppercase text-muted-foreground">
-                  Payment method
-                </label>
-                <BrandedSelect
-                  id="payment-method"
-                  value={provider}
-                  onChange={e => setProvider(e.target.value)}
-                  className="w-full mt-1.5 h-11 px-3 rounded-lg border-2 border-border bg-background text-sm outline-none transition focus:border-primary"
-                >
+                <label className="text-xs font-bold uppercase text-muted-foreground">Choose payment method</label>
+                <div className="la-paystack-methods" role="group" aria-label="Preferred payment method">
                   {PROVIDERS.map(method => (
-                    <option key={method.id} value={method.id}>{method.name}</option>
+                    <button
+                      key={method.id}
+                      type="button"
+                      className="la-paystack-method"
+                      aria-pressed={provider === method.id}
+                      onClick={() => setProvider(method.id)}
+                    >
+                      <ProviderLogos method={method.id} />
+                      <span className="la-paystack-method-copy">
+                        <strong>{method.name}</strong>
+                        <small>{method.hint}</small>
+                      </span>
+                      <span className="la-paystack-radio" aria-hidden="true" />
+                    </button>
                   ))}
-                </BrandedSelect>
-                <p className="text-xs text-muted-foreground mt-1.5">
-                  {PROVIDERS.find(method => method.id === provider)?.hint}
-                </p>
+                </div>
               </div>
 
-              {pendingPaymentRef && (
-                <div className="p-3 rounded-lg border border-primary/30 bg-primary/5 space-y-2">
-                  <p className="text-sm font-semibold">Payment awaiting confirmation</p>
-                  <p className="text-xs text-muted-foreground">If you have completed the Paystack payment, verify it here. Do not start another payment while this one is pending.</p>
-                  <div className="flex flex-wrap gap-2">
-                    {pendingAccessCode && (
-                      <Button type="button" variant="outline" size="sm" onClick={() => openPaystackCheckout({ access_code: pendingAccessCode, checkout_url: fallbackCheckoutUrl, transaction_id: pendingPaymentRef })}>
-                        Resume Paystack checkout
-                      </Button>
-                    )}
-                    <Button type="button" variant="outline" size="sm" onClick={() => verifyPendingPayment()} disabled={verifyingPayment}>
-                      {verifyingPayment ? <><Loader2 className="h-4 w-4 animate-spin mr-2" /> Checking payment…</> : 'I have paid — verify payment'}
-                    </Button>
-                    {fallbackCheckoutUrl && (
-                      <Button type="button" variant="ghost" size="sm" onClick={() => { window.location.href = fallbackCheckoutUrl; }}>
-                        Open secure checkout page instead
-                      </Button>
-                    )}
-                  </div>
-                </div>
-              )}
+
 
               {error && (
                 <div className="p-3 rounded-lg bg-destructive/10 border border-destructive/30 text-sm text-destructive flex items-start gap-2">
@@ -593,7 +675,7 @@ export default function PaymentPage() {
               )}
 
               {/* ── Coupon code section ─────────────────────────────── */}
-              <div className="rounded-lg border border-border bg-muted/20 p-3">
+              <div className="la-paystack-coupon rounded-lg border border-border bg-muted/20 p-3">
                 {!appliedCoupon && !showCouponInput && (
                   <button
                     type="button"
@@ -624,7 +706,7 @@ export default function PaymentPage() {
                         size="sm"
                         onClick={applyCoupon}
                         disabled={couponLoading || !couponInput.trim()}
-                        className="h-9"
+                        className="la-paystack-coupon-apply h-9"
                       >
                         {couponLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : 'Apply'}
                       </Button>
@@ -673,20 +755,42 @@ export default function PaymentPage() {
                 )}
               </div>
 
-              <Button type="submit" disabled={step === 'processing' || !!pendingPaymentRef} className="w-full h-11 text-sm">
+              <Button type="submit" disabled={step === 'processing' || !!pendingPaymentRef} className="la-paystack-cta w-full h-12 text-sm">
                 {step === 'processing'
                   ? <><Loader2 className="h-4 w-4 animate-spin mr-2" /> Opening secure payment…</>
                   : <><Lock className="h-4 w-4 mr-2" /> Continue to payment · {formatPrice(appliedCoupon ? appliedCoupon.final_amount : course.price)}</>}
               </Button>
 
-              <p className="text-2xs text-center text-muted-foreground flex items-center justify-center gap-1">
+              {pendingPaymentRef && (
+                <div className="la-paystack-recovery space-y-2">
+                  <p className="la-paystack-recovery-title">Already paid or left checkout?</p>
+                  <p className="la-paystack-recovery-copy">Resume your existing Paystack checkout, or verify if you have already completed payment. Do not start a second payment.</p>
+                  <div className="la-paystack-recovery-actions">
+                    {pendingAccessCode && (
+                      <Button type="button" variant="outline" size="sm" onClick={() => openPaystackCheckout({ access_code: pendingAccessCode, checkout_url: fallbackCheckoutUrl, transaction_id: pendingPaymentRef })}>
+                        Resume Paystack checkout
+                      </Button>
+                    )}
+                    <Button type="button" variant="outline" size="sm" onClick={() => verifyPendingPayment()} disabled={verifyingPayment}>
+                      {verifyingPayment ? <><Loader2 className="h-4 w-4 animate-spin mr-2" /> Checking payment…</> : 'I have paid — verify payment'}
+                    </Button>
+                    {fallbackCheckoutUrl && (
+                      <Button type="button" variant="ghost" size="sm" onClick={() => { window.location.href = fallbackCheckoutUrl; }}>
+                        Open secure checkout page instead
+                      </Button>
+                    )}
+                  </div>
+                </div>
+              )}
+
+              <p className="la-paystack-payment-note text-2xs text-center text-muted-foreground flex items-center justify-center gap-1">
                 <Lock className="h-3 w-3" /> Payment is handled securely by Paystack. We never store your full card details.
               </p>
             </form>
           </Card>
 
           {/* Order summary */}
-          <Card className="p-5 sm:p-6 h-fit md:sticky md:top-6">
+          <Card className="la-paystack-panel la-paystack-summary p-5 sm:p-6 h-fit md:sticky md:top-6">
             <p className="text-xs uppercase tracking-wider font-bold text-muted-foreground">Order summary</p>
             <div className="flex gap-3 mt-3 pb-4 border-b border-border">
               <img src={courseThumbnail(course)} alt={course.title} className="w-16 h-16 rounded-lg object-cover"
@@ -705,12 +809,12 @@ export default function PaymentPage() {
                   <span>−{formatPrice(appliedCoupon.discount_amount)}</span>
                 </div>
               )}
-              <div className="flex justify-between pt-3 mt-3 border-t border-border font-bold text-base">
+              <div className="la-paystack-total flex justify-between pt-3 mt-3 border-t border-border font-bold text-base">
                 <span>Total</span>
                 <span>{formatPrice(appliedCoupon ? appliedCoupon.final_amount : course.price)}</span>
               </div>
             </div>
-            <div className="mt-5 p-3 rounded-lg bg-primary/5 text-2xs space-y-1.5">
+            <div className="la-paystack-includes mt-5 p-3 rounded-lg bg-primary/5 text-2xs space-y-1.5">
               <p className="flex items-center gap-1.5 font-bold text-primary"><ShieldCheck className="h-3.5 w-3.5" /> What you get</p>
               <ul className="space-y-1 text-muted-foreground pl-1">
                 <li>✓ Lifetime access</li>
