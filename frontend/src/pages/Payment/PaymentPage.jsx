@@ -95,7 +95,7 @@ export default function PaymentPage() {
     setShowCouponInput(false);
   };
 
-  const verifyPendingPayment = useCallback(async (reference = pendingPaymentRef) => {
+  const verifyPendingPayment = useCallback(async (reference) => {
     if (!reference || verificationInFlight.current) return;
     verificationInFlight.current = true;
     setVerifyingPayment(true);
@@ -159,7 +159,7 @@ export default function PaymentPage() {
       verificationInFlight.current = false;
       setVerifyingPayment(false);
     }
-  }, [pendingPaymentRef, courseId, refreshCourses, refreshProfile]);
+  }, [courseId, refreshCourses, refreshProfile]);
 
   const openPaystackCheckout = (data, { showRecovery = false } = {}) => {
     const reference = data.transaction_id || data.reference || data.receipt_id || '';
@@ -578,7 +578,7 @@ export default function PaymentPage() {
                         </div>
                         <div className="flex flex-wrap items-center gap-2">
                           <button type="button" onClick={() => openPaystackCheckout({ access_code: pendingAccessCode, checkout_url: fallbackCheckoutUrl, transaction_id: pendingPaymentRef })} disabled={!pendingAccessCode && !fallbackCheckoutUrl} className="rounded-md border border-red-400 bg-white px-2.5 py-1.5 text-[11px] font-semibold text-red-700 transition hover:bg-red-100 disabled:cursor-not-allowed disabled:opacity-50 dark:border-red-700 dark:bg-red-950/70 dark:text-red-100 dark:hover:bg-red-900/60">Continue payment</button>
-                          <button type="button" onClick={() => verifyPendingPayment()} disabled={verifyingPayment} className="inline-flex items-center gap-1.5 rounded-md bg-red-600 px-2.5 py-1.5 text-[11px] font-semibold text-white transition hover:bg-red-700 disabled:opacity-60">
+                          <button type="button" onClick={() => verifyPendingPayment(pendingPaymentRef)} disabled={verifyingPayment} className="inline-flex items-center gap-1.5 rounded-md bg-red-600 px-2.5 py-1.5 text-[11px] font-semibold text-white transition hover:bg-red-700 disabled:opacity-60">
                             {verifyingPayment && <Loader2 className="h-3 w-3 animate-spin" />}{verifyingPayment ? 'Checking payment…' : "I've paid — Verify payment"}
                           </button>
                         </div>
