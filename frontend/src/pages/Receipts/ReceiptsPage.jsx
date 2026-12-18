@@ -80,6 +80,8 @@ export default function ReceiptsPage() {
   const [error, setError]     = useState('');
   const [confirmDelete, setConfirmDelete] = useState(null); // { id, label }
   const [deletingId, setDeletingId] = useState(null);
+  const [showHidden, setShowHidden] = useState(false);
+  const [restoringId, setRestoringId] = useState(null);
   const [filters, setFilters] = useState({
     date_from: '', date_to: '', status: '', type: '', search: '',
   });
@@ -90,6 +92,7 @@ export default function ReceiptsPage() {
     Object.entries(filters).forEach(([k, v]) => {
       if (v && k !== 'search') params.set(k, v);
     });
+    if (isStudent && showHidden) params.set('include_hidden', '1');
     authedFetch(`/api/transactions?${params.toString()}`)
       .then(r => r.json())
       .then(d => {
@@ -100,7 +103,7 @@ export default function ReceiptsPage() {
       .finally(() => setLoading(false));
   };
 
-  useEffect(() => { loadRows(); /* eslint-disable-next-line */ }, [filters.date_from, filters.date_to, filters.status, filters.type]);
+  useEffect(() => { loadRows(); /* eslint-disable-next-line */ }, [filters.date_from, filters.date_to, filters.status, filters.type, showHidden]);
 
   // Keep the latest filter-aware loader available to the socket callback.
   const loadRowsRef = useRef(loadRows);
@@ -119,8 +122,10 @@ export default function ReceiptsPage() {
     });
     const refresh = () => loadRowsRef.current();
     socket.on('statement_deleted', refresh);
+    socket.on('statement_restored', refresh);
     return () => {
       socket.off('statement_deleted', refresh);
+      socket.off('statement_restored', refresh);
       socket.disconnect();
     };
   }, []);
@@ -151,6 +156,21 @@ export default function ReceiptsPage() {
     }
   };
 
+  const handleRestore = async (id) => {
+    if (restoringId) return;
+    setRestoringId(id);
+    try {
+      const res = await authedFetch(`/api/transactions/${encodeURIComponent(id)}/restore`, { method: 'POST' });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || 'Could not restore this receipt.');
+      showToast({ type: 'success', message: 'Receipt restored.' });
+      loadRows();
+    } catch (e) {
+      showToast({ type: 'error', message: e.message || 'Could not restore this receipt.' });
+    } finally {
+      setRestoringId(null);
+    }
+  };
   // Client-side search across the visible fields.
   const filtered = useMemo(() => {
     const s = filters.search.trim().toLowerCase();
@@ -223,6 +243,13 @@ export default function ReceiptsPage() {
         </div>
       </Card>
 
+      {isStudent && (
+        <div className="mb-3 flex justify-end">
+          <Button type="button" variant="outline" size="sm" onClick={() => setShowHidden(value => !value)} className="gap-1.5 text-xs">
+            <RotateCcw className="h-3.5 w-3.5" /> {showHidden ? 'Back to visible receipts' : 'View hidden receipts'}
+          </Button>
+        </div>
+      )}
       {/* Filters */}
       <Card className="p-2.5 sm:p-3 mb-4 space-y-3">
         <div className="relative">
@@ -292,7 +319,7 @@ export default function ReceiptsPage() {
         ) : filtered.length === 0 ? (
           <Card className="py-12 text-center text-sm text-muted-foreground">
             <ReceiptIcon className="h-10 w-10 mx-auto mb-2 opacity-30" />
-            No receipts yet.
+            {showHidden ? 'No hidden receipts.' : 'No receipts yet.'}
           </Card>
         ) : filtered.map(t => {
           const isPayout = t.type === 'payout';
@@ -347,16 +374,29 @@ export default function ReceiptsPage() {
                   <ChevronRight className="ml-1 h-4 w-4" />
                 </div>
               </Link>
-              <button
-                type="button"
-                aria-label="Hide receipt"
-                title="Hide receipt"
-                disabled={deletingId === t.id}
-                onClick={() => setConfirmDelete({ id: t.id, label: t.course_title || t.receipt_id })}
-                className="absolute right-2 top-2 flex h-9 w-9 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive disabled:opacity-50 sm:right-3 sm:top-1/2 sm:-translate-y-1/2"
-              >
-                {deletingId === t.id ? <Loader2 className="h-4 w-4 animate-spin" /> : <Trash2 className="h-4 w-4" />}
-              </button>
+              {isStudent && showHidden ? (
+                <button
+                  type="button"
+                  aria-label="Restore receipt"
+                  title="Restore receipt"
+                  disabled={restoringId === t.id}
+                  onClick={() => handleRestore(t.id)}
+                  className="absolute right-2 top-2 flex h-9 w-9 items-center justify-center rounded-lg text-primary transition-colors hover:bg-primary/10 disabled:opacity-50 sm:right-3 sm:top-1/2 sm:-translate-y-1/2"
+                >
+                  {restoringId === t.id ? <Loader2 className="h-4 w-4 animate-spin" /> : <RotateCcw className="h-4 w-4" />}
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  aria-label="Hide receipt"
+                  title="Hide receipt"
+                  disabled={deletingId === t.id}
+                  onClick={() => setConfirmDelete({ id: t.id, label: t.course_title || t.receipt_id })}
+                  className="absolute right-2 top-2 flex h-9 w-9 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive disabled:opacity-50 sm:right-3 sm:top-1/2 sm:-translate-y-1/2"
+                >
+                  {deletingId === t.id ? <Loader2 className="h-4 w-4 animate-spin" /> : <Trash2 className="h-4 w-4" />}
+                </button>
+              )}
             </article>
           );
         })}
