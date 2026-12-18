@@ -40,6 +40,7 @@ export default function PaymentPage() {
   const [receipt, setReceipt] = useState(null);
   const [providerStatus, setProviderStatus] = useState(null); // {is_live, is_mock, provider}
   const [pendingPaymentRef, setPendingPaymentRef] = useState('');
+  const [pendingAccessCode, setPendingAccessCode] = useState('');
   const [fallbackCheckoutUrl, setFallbackCheckoutUrl] = useState('');
   const [verifyingPayment, setVerifyingPayment] = useState(false);
 
@@ -138,11 +139,14 @@ export default function PaymentPage() {
 
   const openPaystackCheckout = (data) => {
     const reference = data.transaction_id || data.receipt_id || '';
+    setPendingAccessCode(data.access_code || '');
     setFallbackCheckoutUrl(data.checkout_url || '');
     if (reference) {
       try {
         sessionStorage.setItem('pending_payment_ref', reference);
         sessionStorage.setItem('pending_payment_course', courseId);
+        sessionStorage.setItem('pending_payment_access_code', data.access_code || '');
+        sessionStorage.setItem('pending_payment_checkout_url', data.checkout_url || '');
       } catch (_) {}
       setPendingPaymentRef(reference);
     }
@@ -192,13 +196,17 @@ export default function PaymentPage() {
   // (or the redirect back to /payment/return got lost), we'll have a saved
   // reference in sessionStorage. Auto-verify it on mount.
   useEffect(() => {
-    let pendingRef, pendingCourse;
+    let pendingRef, pendingCourse, savedAccessCode, savedCheckoutUrl;
     try {
-      pendingRef    = sessionStorage.getItem('pending_payment_ref');
+      pendingRef = sessionStorage.getItem('pending_payment_ref');
       pendingCourse = sessionStorage.getItem('pending_payment_course');
+      savedAccessCode = sessionStorage.getItem('pending_payment_access_code');
+      savedCheckoutUrl = sessionStorage.getItem('pending_payment_checkout_url');
     } catch (_) {}
     if (!pendingRef || pendingCourse !== courseId) return;
     setPendingPaymentRef(pendingRef);
+    setPendingAccessCode(savedAccessCode || '');
+    setFallbackCheckoutUrl(savedCheckoutUrl || '');
     // Keep the reference until the server confirms a terminal state. A lost
     // response or a still-pending Paystack transaction must remain recoverable.
     // Ask backend to verify
@@ -212,12 +220,16 @@ export default function PaymentPage() {
         if (res.ok && data.status === 'success') {
           try { sessionStorage.removeItem('pending_payment_ref'); sessionStorage.removeItem('pending_payment_course'); } catch (_) {}
           setPendingPaymentRef('');
+          setPendingAccessCode('');
+          setFallbackCheckoutUrl('');
           setReceipt(data);
           setStep('success');
           await Promise.allSettled([refreshCourses?.(), refreshProfile?.()]);
         } else if (res.ok && data.status === 'failed') {
           try { sessionStorage.removeItem('pending_payment_ref'); sessionStorage.removeItem('pending_payment_course'); } catch (_) {}
           setPendingPaymentRef('');
+          setPendingAccessCode('');
+          setFallbackCheckoutUrl('');
           setError('The previous payment was not completed. You can try again.');
         } else {
           setError('Your previous payment is still being verified. Please check your receipts before starting another payment.');
@@ -538,6 +550,11 @@ export default function PaymentPage() {
                   <p className="text-sm font-semibold">Payment awaiting confirmation</p>
                   <p className="text-xs text-muted-foreground">If you have completed the Paystack payment, verify it here. Do not start another payment while this one is pending.</p>
                   <div className="flex flex-wrap gap-2">
+                    {pendingAccessCode && (
+                      <Button type="button" variant="outline" size="sm" onClick={() => openPaystackCheckout({ access_code: pendingAccessCode, checkout_url: fallbackCheckoutUrl, transaction_id: pendingPaymentRef })}>
+                        Resume Paystack checkout
+                      </Button>
+                    )}
                     <Button type="button" variant="outline" size="sm" onClick={() => verifyPendingPayment()} disabled={verifyingPayment}>
                       {verifyingPayment ? <><Loader2 className="h-4 w-4 animate-spin mr-2" /> Checking payment…</> : 'I have paid — verify payment'}
                     </Button>
