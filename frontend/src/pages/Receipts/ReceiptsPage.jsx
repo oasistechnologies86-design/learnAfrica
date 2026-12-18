@@ -385,7 +385,7 @@ export default function ReceiptsPage() {
                 >
                   {restoringId === t.id ? <Loader2 className="h-4 w-4 animate-spin" /> : <RotateCcw className="h-4 w-4" />}
                 </button>
-              ) : (
+              ) : isStudent ? (
                 <button
                   type="button"
                   aria-label="Hide receipt"
@@ -396,7 +396,7 @@ export default function ReceiptsPage() {
                 >
                   {deletingId === t.id ? <Loader2 className="h-4 w-4 animate-spin" /> : <Trash2 className="h-4 w-4" />}
                 </button>
-              )}
+              ) : null}
             </article>
           );
         })}
