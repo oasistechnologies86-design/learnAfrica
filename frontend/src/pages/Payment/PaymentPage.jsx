@@ -40,6 +40,7 @@ export default function PaymentPage() {
   const [receipt, setReceipt] = useState(null);
   const [providerStatus, setProviderStatus] = useState(null); // {is_live, is_mock, provider}
   const [pendingPaymentRef, setPendingPaymentRef] = useState('');
+  const [fallbackCheckoutUrl, setFallbackCheckoutUrl] = useState('');
   const [verifyingPayment, setVerifyingPayment] = useState(false);
 
   // Students tell us who they are here; the actual payment (card / mobile
@@ -112,6 +113,7 @@ export default function PaymentPage() {
           sessionStorage.removeItem(`learnafrica:checkout:${courseId}`);
         } catch (_) {}
         setPendingPaymentRef('');
+        setFallbackCheckoutUrl('');
         setReceipt(data);
         setStep('success');
         setError('');
@@ -122,6 +124,7 @@ export default function PaymentPage() {
           sessionStorage.removeItem('pending_payment_course');
         } catch (_) {}
         setPendingPaymentRef('');
+        setFallbackCheckoutUrl('');
         setError('Paystack has not completed this payment. You can safely try again after checking your payment account.');
       } else {
         setError('Payment is still awaiting confirmation. Do not pay again; you can check its status again shortly.');
@@ -135,6 +138,7 @@ export default function PaymentPage() {
 
   const openPaystackCheckout = (data) => {
     const reference = data.transaction_id || data.receipt_id || '';
+    setFallbackCheckoutUrl(data.checkout_url || '');
     if (reference) {
       try {
         sessionStorage.setItem('pending_payment_ref', reference);
@@ -533,9 +537,16 @@ export default function PaymentPage() {
                 <div className="p-3 rounded-lg border border-primary/30 bg-primary/5 space-y-2">
                   <p className="text-sm font-semibold">Payment awaiting confirmation</p>
                   <p className="text-xs text-muted-foreground">If you have completed the Paystack payment, verify it here. Do not start another payment while this one is pending.</p>
-                  <Button type="button" variant="outline" size="sm" onClick={() => verifyPendingPayment()} disabled={verifyingPayment}>
-                    {verifyingPayment ? <><Loader2 className="h-4 w-4 animate-spin mr-2" /> Checking payment…</> : 'I have paid — verify payment'}
-                  </Button>
+                  <div className="flex flex-wrap gap-2">
+                    <Button type="button" variant="outline" size="sm" onClick={() => verifyPendingPayment()} disabled={verifyingPayment}>
+                      {verifyingPayment ? <><Loader2 className="h-4 w-4 animate-spin mr-2" /> Checking payment…</> : 'I have paid — verify payment'}
+                    </Button>
+                    {fallbackCheckoutUrl && (
+                      <Button type="button" variant="ghost" size="sm" onClick={() => { window.location.href = fallbackCheckoutUrl; }}>
+                        Open secure checkout page instead
+                      </Button>
+                    )}
+                  </div>
                 </div>
               )}
 
