@@ -584,8 +584,15 @@ export default function PaymentPage() {
                         </div>
                         {fallbackCheckoutUrl && (
                           <div className="border-t border-red-200 pt-2.5 dark:border-red-800">
-                            <p className="mb-1 text-[10px] font-bold uppercase tracking-wider text-red-700 dark:text-red-300">Alternative checkout option</p>
-                            <button type="button" onClick={() => { window.location.href = fallbackCheckoutUrl; }} className="inline-flex items-center gap-1.5 text-[11px] font-medium text-red-700 underline underline-offset-2 transition hover:text-red-950 dark:text-red-300 dark:hover:text-white"><Hand className="h-3.5 w-3.5" aria-hidden="true" />Having trouble with the popup? Open secure checkout page instead</button>
+                            <p className="mb-1 text-[10px] font-bold uppercase tracking-wider text-red-700 dark:text-red-300">Other checkout option</p>
+                            <button
+                              type="button"
+                              aria-label="Open secure checkout page"
+                              onClick={() => { if (fallbackCheckoutUrl) window.location.assign(fallbackCheckoutUrl); }}
+                              className="inline-flex items-center gap-1.5 rounded-t-md border-b-2 border-red-500/70 px-1.5 py-1 text-[11px] font-semibold text-red-700 transition hover:bg-red-100/70 hover:text-red-950 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500 dark:border-red-400 dark:text-red-200 dark:hover:bg-red-900/40 dark:hover:text-white"
+                            >
+                              <Hand className="h-3.5 w-3.5" aria-hidden="true" />Open Secure Checkout
+                            </button>
                           </div>
                         )}
                       </div>
