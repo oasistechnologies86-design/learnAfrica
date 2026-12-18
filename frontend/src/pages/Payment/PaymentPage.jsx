@@ -1,9 +1,7 @@
 import { useState, useEffect, useCallback } from 'react';
-import { BrandedSelect } from '@/components/common/BrandedSelect';
 import { useParams, useNavigate } from 'react-router-dom';
 import {
-  Lock, CheckCircle2, ChevronLeft, Loader2, ShieldCheck,
-  AlertCircle, Smartphone, Info, Ticket, CreditCard,
+  Lock, CheckCircle2, Loader2, AlertCircle, Ticket,
 } from 'lucide-react';
 import { Button } from '@/components/common/Button';
 import { Card } from '@/components/common/Card';
@@ -14,17 +12,8 @@ import { formatPrice } from '@/lib/money';
 import { courseThumbnail } from '@/lib/courseThumbnail';
 import { normalizeGhPhone, isValidIntlPhone } from '@/lib/payoutDetails';
 import { PhoneField } from '@/components/common/PhoneField';
+import { CertificateSeal } from '@/components/certificate/CertificateSeal';
 import { formatPaymentMethod } from '@/lib/paymentMethod';
-
-// ── Provider definitions ────────────────────────────────────────────────────
-// These are a *preference*. Paystack's hosted checkout shows the matching
-// channel(s), and the student can still switch method on that page.
-const PROVIDERS = [
-  { id: 'any', name: 'Any', hint: 'Choose card, mobile money or bank transfer on Paystack.' },
-  { id: 'card', name: 'Card', hint: 'Continue to Paystack to pay securely by card.' },
-  { id: 'mobile_money', name: 'Mobile Money', hint: 'Continue to Paystack to complete a mobile money payment.' },
-  { id: 'bank_transfer', name: 'Bank Transfer', hint: 'Continue to Paystack to complete a bank transfer.' },
-];
 
 // ────────────────────────────────────────────────────────────────────────────
 export default function PaymentPage() {
@@ -38,7 +27,6 @@ export default function PaymentPage() {
   const [step,    setStep]    = useState('form'); // form | processing | success
   const [error,   setError]   = useState('');
   const [receipt, setReceipt] = useState(null);
-  const [providerStatus, setProviderStatus] = useState(null); // {is_live, is_mock, provider}
   const [pendingPaymentRef, setPendingPaymentRef] = useState('');
   const [pendingAccessCode, setPendingAccessCode] = useState('');
   const [fallbackCheckoutUrl, setFallbackCheckoutUrl] = useState('');
@@ -58,7 +46,6 @@ export default function PaymentPage() {
   // order reference only. The payment method (card / mobile money / bank) and
   // the number are entered once, on Paystack's hosted page — so the student
   // never types the same number twice.
-  const [provider, setProvider] = useState('any');
 
   // ── Coupon state ─────────────────────────────────────────────────
   const [showCouponInput, setShowCouponInput] = useState(false);
@@ -126,11 +113,12 @@ export default function PaymentPage() {
           sessionStorage.removeItem('pending_payment_course');
           sessionStorage.removeItem('pending_payment_access_code');
           sessionStorage.removeItem('pending_payment_checkout_url');
+          sessionStorage.removeItem(`learnafrica:checkout:${courseId}`);
         } catch (_) {}
         setPendingPaymentRef('');
         setPendingAccessCode('');
         setFallbackCheckoutUrl('');
-        setError('Paystack has not completed this payment. You can safely try again after checking your payment account.');
+        setError('Paystack has confirmed that this payment was not completed. You can safely try again.');
       } else {
         setError('Payment is still awaiting confirmation. Do not pay again; you can check its status again shortly.');
       }
@@ -191,11 +179,6 @@ export default function PaymentPage() {
       } catch { if (ok) setLoadErr('Unable to load course.'); }
       if (ok) setLoading(false);
     })();
-    // Fetch payment provider status so we can show/hide the demo banner correctly
-    fetch(`${API_BASE}/api/payments/provider-status`)
-      .then(r => r.ok ? r.json() : null)
-      .then(d => { if (ok && d) setProviderStatus(d); })
-      .catch(() => {});
     return () => { ok = false; };
   }, [courseId, navigate]);
 
@@ -244,11 +227,12 @@ export default function PaymentPage() {
             sessionStorage.removeItem('pending_payment_course');
             sessionStorage.removeItem('pending_payment_access_code');
             sessionStorage.removeItem('pending_payment_checkout_url');
+            sessionStorage.removeItem(`learnafrica:checkout:${courseId}`);
           } catch (_) {}
           setPendingPaymentRef('');
           setPendingAccessCode('');
           setFallbackCheckoutUrl('');
-          setError('The previous payment was not completed. You can try again.');
+          setError('Paystack confirmed that the previous payment was not completed. You can try again.');
         } else {
           setError('Your previous payment is still being verified. Please check your receipts before starting another payment.');
         }
@@ -276,12 +260,12 @@ export default function PaymentPage() {
       // back/close from Paystack). This is the reliable signal.
       if (event.persisted) {
         setStep('form');
-        setError('You returned from the payment page. If you completed the payment, refresh to see your enrolled course. Otherwise you can try again.');
+        setError(pendingPaymentRef ? 'You returned from Paystack. Your payment is still being checked; resume it or verify its status below. Do not start another payment while it is pending.' : 'You returned from the payment page. Check your payment status before trying again.');
       }
     };
     window.addEventListener('pageshow', handlePageShow);
     return () => window.removeEventListener('pageshow', handlePageShow);
-  }, []);
+  }, [pendingPaymentRef]);
 
   const validate = () => {
     const e = {};
@@ -297,6 +281,10 @@ export default function PaymentPage() {
 
   const handlePay = async (evt) => {
     evt.preventDefault();
+    if (pendingPaymentRef) {
+      setError('A payment is already pending. Resume it or verify its status below before starting another payment.');
+      return;
+    }
     if (!validate()) return;
     setStep('processing');
     setError('');
@@ -310,7 +298,7 @@ export default function PaymentPage() {
     try {
       const token = sessionStorage.getItem('auth_token');
       const checkoutPayload = {
-        payment_method: provider,
+        payment_method: 'any',
         payment_details,
         ...(appliedCoupon ? { coupon_code: appliedCoupon.code } : {}),
       };
@@ -426,301 +414,149 @@ export default function PaymentPage() {
     );
   }
 
+
+  const totalAmount = appliedCoupon ? appliedCoupon.final_amount : course.price;
+  const paymentPending = Boolean(pendingPaymentRef);
+
   return (
-    <div className="min-h-screen bg-gradient-to-br from-background via-background to-primary/5 p-4">
-      <div className="max-w-4xl mx-auto pt-6 pb-12">
-        <button onClick={() => navigate(-1)} className="flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground mb-5">
-          <ChevronLeft className="h-4 w-4" /> Back to course
-        </button>
-
-        {providerStatus?.is_mock && (
-          <div className="mb-5 p-3 rounded-lg bg-warning/10 border-2 border-warning/30 flex items-start gap-2.5">
-            <Info className="h-4 w-4 text-warning flex-shrink-0 mt-0.5" />
-            <div className="text-xs">
-              <p className="font-bold text-warning">Demo mode, no real charge</p>
-              <p className="text-muted-foreground mt-0.5">This site is in test mode. Payments are simulated. You'll be enrolled but no money is taken.</p>
+    <div className="min-h-screen bg-muted/30 text-foreground">
+      <main className="mx-auto flex min-h-screen max-w-4xl items-center justify-center px-3 py-5 sm:px-6 sm:py-10">
+        <div className="w-full overflow-hidden rounded-xl border border-border bg-card shadow-[0_14px_40px_rgba(0,0,0,0.08)]">
+          <header className="flex items-start justify-between gap-4 border-b border-border px-4 py-4 sm:px-6">
+            <div className="min-w-0">
+              <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-primary">LearnAfrica</p>
+              <h1 className="truncate text-sm font-semibold text-foreground sm:text-[15px]">{course.title}</h1>
+              <p className="truncate text-xs text-muted-foreground">{details.name || user?.name || ''}</p>
             </div>
-          </div>
-        )}
-        {providerStatus?.is_live && (
-          <div className="mb-5 p-3 rounded-lg bg-success/10 border-2 border-success/30 flex items-start gap-2.5">
-            <ShieldCheck className="h-4 w-4 text-success flex-shrink-0 mt-0.5" />
-            <div className="text-xs">
-              <p className="font-bold text-success">Secure payment via Paystack</p>
-              <p className="text-muted-foreground mt-0.5">Pay securely with Paystack in a checkout window without leaving LearnAfrica.</p>
+            <div className="shrink-0 text-right">
+              <p className="max-w-[165px] truncate text-xs text-muted-foreground sm:max-w-[220px]">{user?.email}</p>
+              <p className="mt-0.5 text-sm font-semibold tabular-nums text-foreground">Pay <span className="font-bold text-primary">{formatPrice(totalAmount)}</span></p>
             </div>
-          </div>
-        )}
+          </header>
 
-        <div className="grid md:grid-cols-[1fr,340px] gap-6">
-          <Card className="p-5 sm:p-6">
-            <h1 className="text-xl font-bold flex items-center gap-2">
-              <ShieldCheck className="h-5 w-5 text-primary" /> Your details
-            </h1>
-            <p className="text-sm text-muted-foreground mt-1">
-              Tell us who you are for your receipt, then complete your payment securely in Paystack checkout.
-              Choose card, mobile money or bank transfer in the secure checkout window.
-            </p>
-
-            <form onSubmit={handlePay} noValidate className="space-y-4 mt-5">
-              {(errs.name || errs.phone) && (
-                <div role="alert" className="rounded-lg border border-destructive/40 bg-destructive/5 px-3 py-2.5">
-                  <p className="text-sm font-semibold text-destructive">Almost there!</p>
-                  <p className="text-xs text-destructive mt-0.5">Please complete all required fields to proceed to payment.</p>
+          <div className="grid grid-cols-1 md:grid-cols-12">
+            <aside className="order-2 border-t border-border bg-muted/20 p-4 sm:p-6 md:order-1 md:col-span-5 md:border-r md:border-t-0">
+              <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Order summary</p>
+              <div className="mt-3 flex items-start gap-3">
+                <img src={courseThumbnail(course)} alt={course.title} className="h-14 w-20 shrink-0 rounded-md border border-border object-cover" onError={(event) => { event.currentTarget.style.display = 'none'; }} />
+                <div className="min-w-0">
+                  <p className="text-xs font-semibold leading-snug text-foreground">{course.title}</p>
+                  <p className="mt-0.5 text-[11px] text-muted-foreground">Instructor: {course.instructor_name}</p>
                 </div>
-              )}
-              {/* ── Personal details ───────────────────────────────── */}
-              <div>
-                <label htmlFor="payment-full-name" className="text-xs font-bold uppercase text-muted-foreground">
-                  Full name <span className="text-destructive" aria-hidden="true">*</span>
-                </label>
-                <input
-                  id="payment-full-name"
-                  type="text"
-                  placeholder="e.g. Ama Mensah"
-                  value={details.name}
-                  required
-                  aria-invalid={!!errs.name}
-                  aria-describedby={errs.name ? 'payment-full-name-error' : undefined}
-                  onChange={e => {
-                    const value = e.target.value;
-                    setDetails(prev => ({ ...prev, name: value }));
-                    if (value.trim()) setErrs(prev => {
-                      const next = { ...prev };
-                      delete next.name;
-                      return next;
-                    });
-                  }}
-                  className={cn(
-                    'w-full mt-1.5 h-11 px-3 rounded-lg border-2 outline-none transition bg-background',
-                    errs.name
-                      ? 'border-destructive ring-2 ring-destructive/20 shadow-[0_0_0_3px_rgba(220,38,38,0.12)]'
-                      : 'border-border focus:border-primary'
-                  )}
-                />
-                {errs.name && <p id="payment-full-name-error" className="text-xs text-destructive mt-1">{errs.name}</p>}
               </div>
-
-              <div>
-                <label className="text-xs font-bold uppercase text-muted-foreground flex items-center gap-1.5">
-                  <Smartphone className="h-3.5 w-3.5" /> Phone number
-                  <span className="text-destructive" aria-hidden="true">*</span>
-                </label>
-                <PhoneField
-                  id="pay-phone"
-                  name="phone"
-                  value={details.phone}
-                  required
-                  onChange={v => {
-                    const value = v.target.value;
-                    setDetails(prev => ({ ...prev, phone: value }));
-                    if (value.trim() && isValidIntlPhone(value)) setErrs(prev => {
-                      const next = { ...prev };
-                      delete next.phone;
-                      return next;
-                    });
-                  }}
-                  error={errs.phone}
-                  className="mt-1.5"
-                  inputClassName="h-11 rounded-lg border-2"
-                  helperText="Pick your country, then type your number."
-                />
-              </div>
-
-              <div>
-                <label className="text-xs font-bold uppercase text-muted-foreground">
-                  City / Town <span className="font-normal normal-case opacity-60">(optional)</span>
-                </label>
-                <input
-                  type="text" placeholder="e.g. Accra"
-                  value={details.city}
-                  onChange={e => setDetails({ ...details, city: e.target.value })}
-                  className="w-full mt-1.5 h-11 px-3 rounded-lg border-2 outline-none transition bg-background border-border focus:border-primary"
-                />
-              </div>
-
-              <div className="flex items-center gap-2 rounded-lg border border-border bg-muted/30 px-3 py-2.5 text-xs text-muted-foreground">
-                <CreditCard className="h-4 w-4 flex-shrink-0 text-primary" />
-                <span>Paying as <strong className="text-foreground">{user?.email}</strong></span>
-              </div>
-
-              <div>
-                <label htmlFor="payment-method" className="text-xs font-bold uppercase text-muted-foreground">
-                  Payment method
-                </label>
-                <BrandedSelect
-                  id="payment-method"
-                  value={provider}
-                  onChange={e => setProvider(e.target.value)}
-                  className="w-full mt-1.5 h-11 px-3 rounded-lg border-2 border-border bg-background text-sm outline-none transition focus:border-primary"
-                >
-                  {PROVIDERS.map(method => (
-                    <option key={method.id} value={method.id}>{method.name}</option>
-                  ))}
-                </BrandedSelect>
-                <p className="text-xs text-muted-foreground mt-1.5">
-                  {PROVIDERS.find(method => method.id === provider)?.hint}
-                </p>
-              </div>
-
-              {pendingPaymentRef && (
-                <div className="p-3 rounded-lg border border-primary/30 bg-primary/5 space-y-2">
-                  <p className="text-sm font-semibold">Payment awaiting confirmation</p>
-                  <p className="text-xs text-muted-foreground">If you have completed the Paystack payment, verify it here. Do not start another payment while this one is pending.</p>
-                  <div className="flex flex-wrap gap-2">
-                    {pendingAccessCode && (
-                      <Button type="button" variant="outline" size="sm" onClick={() => openPaystackCheckout({ access_code: pendingAccessCode, checkout_url: fallbackCheckoutUrl, transaction_id: pendingPaymentRef })}>
-                        Resume Paystack checkout
-                      </Button>
-                    )}
-                    <Button type="button" variant="outline" size="sm" onClick={() => verifyPendingPayment()} disabled={verifyingPayment}>
-                      {verifyingPayment ? <><Loader2 className="h-4 w-4 animate-spin mr-2" /> Checking payment…</> : 'I have paid — verify payment'}
-                    </Button>
-                    {fallbackCheckoutUrl && (
-                      <Button type="button" variant="ghost" size="sm" onClick={() => { window.location.href = fallbackCheckoutUrl; }}>
-                        Open secure checkout page instead
-                      </Button>
-                    )}
-                  </div>
-                </div>
-              )}
-
-              {error && (
-                <div className="p-3 rounded-lg bg-destructive/10 border border-destructive/30 text-sm text-destructive flex items-start gap-2">
-                  <AlertCircle className="h-4 w-4 flex-shrink-0 mt-0.5" />
-                  <span>{error}</span>
-                </div>
-              )}
-
-              {/* ── Coupon code section ─────────────────────────────── */}
-              <div className="rounded-lg border border-border bg-muted/20 p-3">
-                {!appliedCoupon && !showCouponInput && (
-                  <button
-                    type="button"
-                    onClick={() => setShowCouponInput(true)}
-                    className="text-xs font-semibold text-primary hover:underline flex items-center gap-1.5"
-                  >
-                    <Ticket className="h-3.5 w-3.5" /> Have a coupon code?
-                  </button>
-                )}
-
-                {!appliedCoupon && showCouponInput && (
-                  <div className="space-y-2">
-                    <label className="text-3xs font-bold text-muted-foreground uppercase tracking-wider">
-                      Coupon code
-                    </label>
-                    <div className="flex gap-2">
-                      <input
-                        type="text"
-                        value={couponInput}
-                        onChange={e => setCouponInput(e.target.value.toUpperCase().replace(/[^A-Z0-9_-]/g, ''))}
-                        placeholder="e.g. LAUNCH25"
-                        maxLength={40}
-                        onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); applyCoupon(); } }}
-                        className="flex-1 h-9 px-3 rounded-lg border border-input bg-background text-sm font-mono focus:outline-none focus:ring-2 focus:ring-primary"
-                      />
-                      <Button
-                        type="button"
-                        size="sm"
-                        onClick={applyCoupon}
-                        disabled={couponLoading || !couponInput.trim()}
-                        className="h-9"
-                      >
-                        {couponLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : 'Apply'}
-                      </Button>
-                      <Button
-                        type="button"
-                        size="sm"
-                        variant="ghost"
-                        onClick={() => { setShowCouponInput(false); setCouponInput(''); setCouponError(''); }}
-                        className="h-9 text-xs"
-                      >
-                        Cancel
-                      </Button>
-                    </div>
-                    {couponError && (
-                      <p className="text-2xs text-destructive flex items-center gap-1">
-                        <AlertCircle className="h-3 w-3" /> {couponError}
-                      </p>
-                    )}
-                  </div>
-                )}
-
-                {appliedCoupon && (
-                  <div className="flex items-center justify-between gap-2 p-2 rounded-md bg-success/10 border border-success/30">
-                    <div className="flex items-center gap-2 min-w-0">
-                      <div className="h-8 w-8 rounded-full bg-success/20 flex items-center justify-center shrink-0">
-                        <CheckCircle2 className="h-4 w-4 text-success" />
-                      </div>
-                      <div className="min-w-0">
-                        <p className="text-xs font-bold text-success truncate">
-                          {appliedCoupon.code} applied
-                        </p>
-                        <p className="text-2xs text-muted-foreground">
-                          You saved {formatPrice(appliedCoupon.discount_amount)}
-                        </p>
-                      </div>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={removeCoupon}
-                      className="text-xs text-muted-foreground hover:text-destructive px-2 py-1"
-                      aria-label="Remove coupon"
-                    >
-                      ✕
-                    </button>
-                  </div>
-                )}
-              </div>
-
-              <Button type="submit" disabled={step === 'processing' || !!pendingPaymentRef} className="w-full h-11 text-sm">
-                {step === 'processing'
-                  ? <><Loader2 className="h-4 w-4 animate-spin mr-2" /> Opening secure payment…</>
-                  : <><Lock className="h-4 w-4 mr-2" /> Continue to payment · {formatPrice(appliedCoupon ? appliedCoupon.final_amount : course.price)}</>}
-              </Button>
-
-              <p className="text-2xs text-center text-muted-foreground flex items-center justify-center gap-1">
-                <Lock className="h-3 w-3" /> Payment is handled securely by Paystack. We never store your full card details.
-              </p>
-            </form>
-          </Card>
-
-          {/* Order summary */}
-          <Card className="p-5 sm:p-6 h-fit md:sticky md:top-6">
-            <p className="text-xs uppercase tracking-wider font-bold text-muted-foreground">Order summary</p>
-            <div className="flex gap-3 mt-3 pb-4 border-b border-border">
-              <img src={courseThumbnail(course)} alt={course.title} className="w-16 h-16 rounded-lg object-cover"
-                   onError={(e) => { e.target.style.display = 'none'; }} />
-              <div className="flex-1 min-w-0">
-                <p className="font-bold text-sm leading-snug">{course.title}</p>
-                <p className="text-2xs text-muted-foreground mt-0.5">by {course.instructor_name}</p>
-              </div>
-            </div>
-            <div className="mt-4 space-y-2 text-sm">
-              <div className="flex justify-between"><span className="text-muted-foreground">Course price</span><span>{formatPrice(course.price)}</span></div>
-              <div className="flex justify-between"><span className="text-muted-foreground">Platform fee</span><span>Included</span></div>
-              {appliedCoupon && (
-                <div className="flex justify-between text-success">
-                  <span>Coupon ({appliedCoupon.code})</span>
-                  <span>−{formatPrice(appliedCoupon.discount_amount)}</span>
-                </div>
-              )}
-              <div className="flex justify-between pt-3 mt-3 border-t border-border font-bold text-base">
-                <span>Total</span>
-                <span>{formatPrice(appliedCoupon ? appliedCoupon.final_amount : course.price)}</span>
-              </div>
-            </div>
-            <div className="mt-5 p-3 rounded-lg bg-primary/5 text-2xs space-y-1.5">
-              <p className="flex items-center gap-1.5 font-bold text-primary"><ShieldCheck className="h-3.5 w-3.5" /> What you get</p>
-              <ul className="space-y-1 text-muted-foreground pl-1">
-                <li>✓ Lifetime access</li>
-                <li>✓ Certificate on completion</li>
-                <li>✓ Learn at your own pace</li>
+              <dl className="mt-4 space-y-2 border-t border-border pt-3.5 text-xs">
+                <div className="flex items-center justify-between"><dt className="text-muted-foreground">Course price</dt><dd className="font-medium tabular-nums text-foreground">{formatPrice(course.price)}</dd></div>
+                <div className="flex items-center justify-between"><dt className="text-muted-foreground">Platform fee</dt><dd className="font-medium text-foreground">Included</dd></div>
+                {appliedCoupon && <div className="flex items-center justify-between text-primary"><dt>Coupon discount ({appliedCoupon.code})</dt><dd className="font-semibold tabular-nums">−{formatPrice(appliedCoupon.discount_amount)}</dd></div>}
+                <div className="flex items-center justify-between border-t border-border pt-2.5 text-sm font-bold"><dt className="text-foreground">Total</dt><dd className="tabular-nums text-foreground">{formatPrice(totalAmount)}</dd></div>
+              </dl>
+              <ul className="mt-5 space-y-1.5 border-t border-border pt-3.5 text-[11px] text-muted-foreground">
+                <li className="flex items-center gap-2"><span className="h-1.5 w-1.5 shrink-0 rounded-full bg-primary" aria-hidden="true" />Lifetime course access</li>
+                <li className="flex items-center gap-2"><CertificateSeal size={17} className="shrink-0" />Certificate on completion</li>
+                <li className="flex items-center gap-2"><span className="h-1.5 w-1.5 shrink-0 rounded-full bg-primary" aria-hidden="true" />Learn at your own pace</li>
               </ul>
-            </div>
-          </Card>
+            </aside>
+
+            <section className="order-1 p-4 sm:p-6 md:order-2 md:col-span-7">
+              <form onSubmit={handlePay} noValidate className="space-y-4">
+                <p className="text-xs leading-relaxed text-muted-foreground">Tell us who you are for your receipt, then complete your payment securely in Paystack checkout. Choose card, mobile money or bank transfer in the secure checkout window.</p>
+                <div className="space-y-3">
+                  <div>
+                    <div className={cn('rounded-md border bg-background px-3 py-2 transition focus-within:border-primary focus-within:ring-1 focus-within:ring-primary', errs.name ? 'border-destructive' : 'border-input')}>
+                      <label htmlFor="payment-full-name" className="block text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">Full name <span className="text-destructive">*</span></label>
+                      <input id="payment-full-name" type="text" autoComplete="name" placeholder="Enter your full name" value={details.name} required aria-invalid={!!errs.name}
+                        onChange={(event) => {
+                          const value = event.target.value;
+                          setDetails((prev) => ({ ...prev, name: value }));
+                          if (value.trim()) setErrs((prev) => { const next = { ...prev }; delete next.name; return next; });
+                        }}
+                        className="mt-0.5 h-6 w-full bg-transparent text-sm text-foreground outline-none placeholder:text-muted-foreground"
+                      />
+                    </div>
+                    {errs.name && <p className="mt-1 text-[11px] font-medium text-destructive">{errs.name}</p>}
+                  </div>
+
+                  <div>
+                    <label className="mb-1 block text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">Phone number <span className="text-destructive">*</span></label>
+                    <PhoneField id="pay-phone" name="phone" value={details.phone} required
+                      onChange={(value) => {
+                        setDetails((prev) => ({ ...prev, phone: value.target.value }));
+                        if (value.target.value.trim() && isValidIntlPhone(value.target.value)) setErrs((prev) => { const next = { ...prev }; delete next.phone; return next; });
+                      }}
+                      error={errs.phone} className="mt-0" controlHeightClass="h-10"
+                      selectClassName="rounded-md border-input bg-background text-sm"
+                      inputClassName="rounded-md border-input bg-background text-sm"
+                    />
+                  </div>
+
+                  <div className="rounded-md border border-input bg-background px-3 py-2 transition focus-within:border-primary focus-within:ring-1 focus-within:ring-primary">
+                    <label htmlFor="payment-city" className="block text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">City / town <span className="font-normal normal-case text-muted-foreground">(optional)</span></label>
+                    <input id="payment-city" type="text" autoComplete="address-level2" placeholder="e.g. Accra, Kumasi, Mampong" value={details.city}
+                      onChange={(event) => setDetails((prev) => ({ ...prev, city: event.target.value }))}
+                      className="mt-0.5 h-6 w-full bg-transparent text-sm text-foreground outline-none placeholder:text-muted-foreground"
+                    />
+                  </div>
+                </div>
+
+                <div className="rounded-md border border-border bg-muted/30 px-3.5 py-2.5">
+                  {!appliedCoupon && !showCouponInput && (
+                    <button type="button" onClick={() => setShowCouponInput(true)} aria-expanded="false" className="flex w-full items-center justify-between text-left text-xs font-medium text-foreground transition hover:text-primary">
+                      <span className="flex items-center gap-2"><Ticket className="h-4 w-4 text-primary" />Have a coupon code?</span><span className="font-semibold text-primary">+ Add</span>
+                    </button>
+                  )}
+                  {!appliedCoupon && showCouponInput && (
+                    <div className="mt-0.5 flex flex-wrap gap-2">
+                      <input type="text" value={couponInput} onChange={(event) => setCouponInput(event.target.value.toUpperCase().replace(/[^A-Z0-9_-]/g, ''))} placeholder="Enter coupon code" aria-label="Coupon code" maxLength={40}
+                        onKeyDown={(event) => { if (event.key === 'Enter') { event.preventDefault(); applyCoupon(); } }}
+                        className="h-9 min-w-0 flex-1 rounded-md border border-input bg-background px-3 text-xs uppercase text-foreground outline-none focus:border-primary focus:ring-1 focus:ring-primary"
+                      />
+                      <Button type="button" onClick={applyCoupon} disabled={couponLoading || !couponInput.trim()} className="h-9 min-w-[72px] rounded-md px-3.5 text-xs">{couponLoading ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : 'Apply'}</Button>
+                    </div>
+                  )}
+                  {appliedCoupon && (
+                    <div className="flex items-center justify-between gap-2 text-xs">
+                      <span className="inline-flex items-center gap-1.5 rounded-full bg-primary/10 px-2.5 py-1 font-semibold text-primary"><CheckCircle2 className="h-3.5 w-3.5" />{appliedCoupon.code} applied · −{formatPrice(appliedCoupon.discount_amount)}</span>
+                      <button type="button" onClick={removeCoupon} className="font-medium text-muted-foreground underline underline-offset-2 hover:text-foreground">Remove</button>
+                    </div>
+                  )}
+                  {couponError && <p role="alert" className="mt-1.5 text-[11px] font-medium text-destructive">{couponError}</p>}
+                </div>
+
+                {error && <div role="status" className="rounded-md border border-primary/30 bg-primary/10 px-3 py-2 text-xs text-foreground">{error}</div>}
+
+                <Button type="submit" disabled={step === 'processing' || paymentPending} aria-disabled={step === 'processing' || paymentPending}
+                  className={cn('inline-flex h-auto min-h-[48px] w-full items-center justify-center gap-2 rounded-md px-5 py-3.5 text-sm font-semibold text-white shadow-sm transition focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-65', 'bg-primary hover:bg-primary/90')}>
+                  {step === 'processing' ? <><Loader2 className="h-4 w-4 animate-spin" />Opening secure payment…</> : paymentPending ? 'Pending payment active' : <><Lock className="h-4 w-4" />Pay {formatPrice(totalAmount)}</>}
+                </Button>
+
+                {paymentPending && (
+                  <div role="region" aria-label="Payment confirmation" className="rounded-md border border-red-300 bg-red-50 p-3 text-red-950 dark:border-red-900 dark:bg-red-950/40 dark:text-red-100">
+                    <div className="flex items-start gap-2.5">
+                      <span aria-hidden="true" className="mt-0.5 inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-red-600 text-[10px] font-bold text-white">!</span>
+                      <div className="min-w-0 flex-1 space-y-2">
+                        <div>
+                          <h2 className="text-xs font-semibold text-red-800 dark:text-red-200">Already completed your payment?</h2>
+                          <p className="mt-0.5 text-[11px] leading-relaxed text-red-700 dark:text-red-300">If you have already completed your payment but your course access has not been activated, verify your payment before attempting another transaction.</p>
+                        </div>
+                        <div className="flex flex-wrap items-center gap-2">
+                          {pendingAccessCode && <button type="button" onClick={() => openPaystackCheckout({ access_code: pendingAccessCode, checkout_url: fallbackCheckoutUrl, transaction_id: pendingPaymentRef })} className="rounded-md border border-red-400 bg-white px-2.5 py-1.5 text-[11px] font-semibold text-red-700 transition hover:bg-red-100 disabled:opacity-50 dark:border-red-700 dark:bg-red-950/70 dark:text-red-100 dark:hover:bg-red-900/60">Resume Paystack checkout</button>}
+                          <button type="button" onClick={() => verifyPendingPayment()} disabled={verifyingPayment} className="inline-flex items-center gap-1.5 rounded-md bg-red-600 px-2.5 py-1.5 text-[11px] font-semibold text-white transition hover:bg-red-700 disabled:opacity-60">
+                            {verifyingPayment && <Loader2 className="h-3 w-3 animate-spin" />}{verifyingPayment ? 'Checking payment…' : "I've paid — Verify payment"}
+                          </button>
+                          {fallbackCheckoutUrl && <button type="button" onClick={() => { window.location.href = fallbackCheckoutUrl; }} className="text-[11px] font-medium text-red-700 underline underline-offset-2 transition hover:text-red-950 dark:text-red-300 dark:hover:text-white">Open secure checkout page instead</button>}
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                <p className="flex items-center justify-center gap-1 border-t border-border pt-3 text-center text-[11px] text-muted-foreground"><Lock className="h-3 w-3" />Payment is handled securely by Paystack. We never store your full card details.</p>
+              </form>
+            </section>
+          </div>
         </div>
-      </div>
+      </main>
     </div>
   );
+
 }
