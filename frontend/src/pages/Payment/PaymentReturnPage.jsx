@@ -11,8 +11,8 @@ import { formatPrice } from '@/lib/money';
  * Landing page after Paystack redirects the user back from checkout.
  * URL: /payment/return?reference=<txn_id>&trxref=<txn_id>
  *
- * Calls the backend verify endpoint to confirm the payment status
- * and enroll the student if successful.
+ * Calls the backend verify endpoint. Transport/API errors are inconclusive,
+ * not proof that Paystack declined the charge.
  */
 export default function PaymentReturnPage() {
   const [params] = useSearchParams();
@@ -40,8 +40,11 @@ export default function PaymentReturnPage() {
         const data = await res.json();
         if (cancelled) return;
         if (!res.ok) {
-          setError(data.detail || data.error || 'Could not verify the payment.');
-          setState('failed');
+          // An HTTP error (especially 5xx/401/network) does not establish that
+          // Paystack declined the charge. Keep the reference and ask the learner
+          // to verify again rather than encouraging a duplicate payment.
+          setError(data.detail || data.error || 'We could not reach payment verification. Your payment may still be processing.');
+          setState('pending');
           return;
         }
         setResult(data);
@@ -70,8 +73,8 @@ export default function PaymentReturnPage() {
         }
       } catch (e) {
         if (!cancelled) {
-          setError(e.message || 'Unable to verify payment.');
-          setState('failed');
+          setError('We could not contact LearnAfrica to confirm this payment. This does not mean the payment failed. Keep your reference and check again.');
+          setState('pending');
         }
       }
     })();
@@ -136,7 +139,7 @@ export default function PaymentReturnPage() {
             </div>
             <h2 className="text-2xl font-bold">Payment Not Completed</h2>
             <p className="text-sm text-muted-foreground mt-2">
-              {error || 'We could not confirm the payment. Check your receipts before trying to pay again.'}
+              {error || 'Paystack confirmed that this payment was not completed. You can check your receipts before starting another payment.'}
             </p>
             <div className="mt-6 flex flex-col sm:flex-row gap-2">
               <Button onClick={() => window.location.reload()} className="flex-1">Verify again</Button>
@@ -156,6 +159,8 @@ export default function PaymentReturnPage() {
               Your payment is still being processed. If you completed the payment,
               please check back in a few minutes, or view your receipts.
             </p>
+            <p className="mt-3 text-xs text-muted-foreground">Reference: <span className="font-mono break-all">{reference}</span></p>
+            {error && <p role="status" className="mt-2 text-xs text-muted-foreground">{error}</p>}
             <div className="mt-6 flex flex-col sm:flex-row gap-2">
               <Button onClick={() => window.location.reload()} className="flex-1">Check again</Button>
               <Button variant="outline" onClick={() => navigate('/receipts')} className="flex-1">View receipts</Button>
