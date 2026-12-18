@@ -39,6 +39,8 @@ export default function PaymentPage() {
   const [error,   setError]   = useState('');
   const [receipt, setReceipt] = useState(null);
   const [providerStatus, setProviderStatus] = useState(null); // {is_live, is_mock, provider}
+  const [pendingPaymentRef, setPendingPaymentRef] = useState('');
+  const [verifyingPayment, setVerifyingPayment] = useState(false);
 
   // Students tell us who they are here; the actual payment (card / mobile
   // money / bank transfer) is entered once, on Paystack's hosted page. So the
@@ -94,6 +96,72 @@ export default function PaymentPage() {
     setCouponError('');
   };
 
+  const verifyPendingPayment = async (reference = pendingPaymentRef) => {
+    if (!reference || verifyingPayment) return;
+    setVerifyingPayment(true);
+    try {
+      const token = sessionStorage.getItem('auth_token');
+      const res = await fetch(`${API_BASE}/api/payments/verify/${encodeURIComponent(reference)}`, {
+        headers: token ? { Authorization: `Bearer ${token}` } : {},
+      });
+      const data = await res.json();
+      if (res.ok && data.status === 'success') {
+        try {
+          sessionStorage.removeItem('pending_payment_ref');
+          sessionStorage.removeItem('pending_payment_course');
+          sessionStorage.removeItem(`learnafrica:checkout:${courseId}`);
+        } catch (_) {}
+        setPendingPaymentRef('');
+        setReceipt(data);
+        setStep('success');
+        setError('');
+        await Promise.allSettled([refreshCourses?.(), refreshProfile?.()]);
+      } else if (res.ok && data.status === 'failed') {
+        try {
+          sessionStorage.removeItem('pending_payment_ref');
+          sessionStorage.removeItem('pending_payment_course');
+        } catch (_) {}
+        setPendingPaymentRef('');
+        setError('Paystack has not completed this payment. You can safely try again after checking your payment account.');
+      } else {
+        setError('Payment is still awaiting confirmation. Do not pay again; you can check its status again shortly.');
+      }
+    } catch (_) {
+      setError('We could not verify the payment right now. Your payment reference is saved; please check again.');
+    } finally {
+      setVerifyingPayment(false);
+    }
+  };
+
+  const openPaystackCheckout = (data) => {
+    const reference = data.transaction_id || data.receipt_id || '';
+    if (reference) {
+      try {
+        sessionStorage.setItem('pending_payment_ref', reference);
+        sessionStorage.setItem('pending_payment_course', courseId);
+      } catch (_) {}
+      setPendingPaymentRef(reference);
+    }
+
+    if (data.access_code && typeof window.PaystackPop === 'function') {
+      try {
+        new window.PaystackPop().resumeTransaction(data.access_code);
+        setStep('form');
+        setError('');
+        return true;
+      } catch (_) {
+        // Fall back to the hosted checkout if the popup cannot be launched.
+      }
+    }
+
+    if (data.checkout_url) {
+      window.location.href = data.checkout_url;
+      return true;
+    }
+    return false;
+  };
+
+
   useEffect(() => {
     let ok = true;
     (async () => {
@@ -126,6 +194,7 @@ export default function PaymentPage() {
       pendingCourse = sessionStorage.getItem('pending_payment_course');
     } catch (_) {}
     if (!pendingRef || pendingCourse !== courseId) return;
+    setPendingPaymentRef(pendingRef);
     // Keep the reference until the server confirms a terminal state. A lost
     // response or a still-pending Paystack transaction must remain recoverable.
     // Ask backend to verify
@@ -152,6 +221,16 @@ export default function PaymentPage() {
       }
     })();
   }, [courseId, refreshCourses, refreshProfile]);
+
+  // Popup V2 keeps this page mounted. Verify when the learner returns from the
+  // checkout window; a manual verification control is also provided below.
+  useEffect(() => {
+    if (!pendingPaymentRef) return undefined;
+    const handleFocus = () => window.setTimeout(() => verifyPendingPayment(pendingPaymentRef), 900);
+    window.addEventListener('focus', handleFocus);
+    return () => window.removeEventListener('focus', handleFocus);
+  }, [pendingPaymentRef]);
+
   // If the user leaves for Paystack and comes back (via close/back button),
   // the browser may restore the frozen page state including the spinning
   // button. Reset it to 'form' so the button becomes clickable again.
@@ -240,9 +319,8 @@ export default function PaymentPage() {
       if (!res.ok) {
         // If another checkout is already pending, resume that exact provider
         // session rather than creating a second transaction.
-        if (data.checkout_url && data.code === 'existing_payment_pending') {
-          window.location.href = data.checkout_url;
-          return;
+        if ((data.access_code || data.checkout_url) && data.code === 'existing_payment_pending') {
+          if (openPaystackCheckout(data)) return;
         }
         throw new Error(data.detail || data.error || 'Payment failed');
       }
@@ -251,21 +329,11 @@ export default function PaymentPage() {
         throw new Error(data.error || 'Your checkout is still being initialized. Please wait briefly and retry this same checkout.');
       }
 
-      // Paystack path: MUST have a checkout URL to redirect to.
-      // If the backend returned `pending` but no URL, something went wrong
-      // upstream (Paystack API error, invalid key, etc.). Show a real error.
+      // Course purchases use Paystack InlineJS V2 when an access code is
+      // available. Older transactions retain the hosted-checkout fallback.
       if (data.provider === 'paystack' || data.status === 'pending') {
-        if (data.checkout_url) {
-          // Save the transaction reference so we can verify status if the
-          // user closes/cancels the Paystack window without completing.
-          try {
-            sessionStorage.setItem('pending_payment_ref', data.transaction_id || data.receipt_id || '');
-            sessionStorage.setItem('pending_payment_course', courseId);
-          } catch (_) {}
-          window.location.href = data.checkout_url;
-          return;
-        }
-        // No checkout URL means Paystack init failed silently.
+        if (openPaystackCheckout(data)) return;
+        // Neither a Popup access code nor a hosted checkout URL was returned.
         throw new Error(
           'Could not open the payment gateway. Please contact support with this reference: ' +
           (data.receipt_id || data.transaction_id || 'unknown')
@@ -343,7 +411,7 @@ export default function PaymentPage() {
             <ShieldCheck className="h-4 w-4 text-success flex-shrink-0 mt-0.5" />
             <div className="text-xs">
               <p className="font-bold text-success">Secure payment via Paystack</p>
-              <p className="text-muted-foreground mt-0.5">You will be redirected to Paystack to complete your payment safely.</p>
+              <p className="text-muted-foreground mt-0.5">Pay securely with Paystack in a checkout window without leaving LearnAfrica.</p>
             </div>
           </div>
         )}
@@ -354,8 +422,8 @@ export default function PaymentPage() {
               <ShieldCheck className="h-5 w-5 text-primary" /> Your details
             </h1>
             <p className="text-sm text-muted-foreground mt-1">
-              Tell us who you are for your receipt, then pay securely on Paystack.
-              Choose card, mobile money or bank transfer, then enter your payment details securely on Paystack.
+              Tell us who you are for your receipt, then complete your payment securely in Paystack checkout.
+              Choose card, mobile money or bank transfer in the secure checkout window.
             </p>
 
             <form onSubmit={handlePay} noValidate className="space-y-4 mt-5">
@@ -458,6 +526,16 @@ export default function PaymentPage() {
                   {PROVIDERS.find(method => method.id === provider)?.hint}
                 </p>
               </div>
+
+              {pendingPaymentRef && (
+                <div className="p-3 rounded-lg border border-primary/30 bg-primary/5 space-y-2">
+                  <p className="text-sm font-semibold">Payment awaiting confirmation</p>
+                  <p className="text-xs text-muted-foreground">If you have completed the Paystack payment, verify it here. Do not start another payment while this one is pending.</p>
+                  <Button type="button" variant="outline" size="sm" onClick={() => verifyPendingPayment()} disabled={verifyingPayment}>
+                    {verifyingPayment ? <><Loader2 className="h-4 w-4 animate-spin mr-2" /> Checking payment…</> : 'I have paid — verify payment'}
+                  </Button>
+                </div>
+              )}
 
               {error && (
                 <div className="p-3 rounded-lg bg-destructive/10 border border-destructive/30 text-sm text-destructive flex items-start gap-2">
