@@ -271,7 +271,7 @@ export default function PaymentPage() {
         access_code: pendingAccessCode,
         checkout_url: fallbackCheckoutUrl,
         transaction_id: pendingPaymentRef,
-      });
+      }, { showRecovery: true });
       return;
     }
 
