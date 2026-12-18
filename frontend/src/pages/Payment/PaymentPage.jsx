@@ -187,65 +187,27 @@ export default function PaymentPage() {
     return () => { ok = false; };
   }, [courseId, navigate]);
 
-  // ── Check if we have a pending payment from a previous session (Paystack) ─
-  // If the user was redirected to Paystack but came back without completing
-  // (or the redirect back to /payment/return got lost), we'll have a saved
-  // reference in sessionStorage. Auto-verify it on mount.
+  // ── Restore and verify an unfinished Paystack transaction ───────────────
+  // Keep the same reference/access code across reloads. All verification paths
+  // share verifyPendingPayment so focus events and the manual button cannot
+  // race the initial return-from-checkout verification.
   useEffect(() => {
-    let pendingRef, pendingCourse, savedAccessCode, savedCheckoutUrl;
+    let pendingRef = '';
+    let pendingCourse = '';
+    let savedAccessCode = '';
+    let savedCheckoutUrl = '';
     try {
-      pendingRef = sessionStorage.getItem('pending_payment_ref');
-      pendingCourse = sessionStorage.getItem('pending_payment_course');
-      savedAccessCode = sessionStorage.getItem('pending_payment_access_code');
-      savedCheckoutUrl = sessionStorage.getItem('pending_payment_checkout_url');
+      pendingRef = sessionStorage.getItem('pending_payment_ref') || '';
+      pendingCourse = sessionStorage.getItem('pending_payment_course') || '';
+      savedAccessCode = sessionStorage.getItem('pending_payment_access_code') || '';
+      savedCheckoutUrl = sessionStorage.getItem('pending_payment_checkout_url') || '';
     } catch (_) {}
     if (!pendingRef || pendingCourse !== courseId) return;
     setPendingPaymentRef(pendingRef);
-    setPendingAccessCode(savedAccessCode || '');
-    setFallbackCheckoutUrl(savedCheckoutUrl || '');
-    // Keep the reference until the server confirms a terminal state. A lost
-    // response or a still-pending Paystack transaction must remain recoverable.
-    // Ask backend to verify
-    (async () => {
-      try {
-        const token = sessionStorage.getItem('auth_token');
-        const res = await fetch(`${API_BASE}/api/payments/verify/${encodeURIComponent(pendingRef)}`, {
-          headers: token ? { Authorization: `Bearer ${token}` } : {},
-        });
-        const data = await res.json();
-        if (res.ok && data.status === 'success') {
-          try {
-            sessionStorage.removeItem('pending_payment_ref');
-            sessionStorage.removeItem('pending_payment_course');
-            sessionStorage.removeItem('pending_payment_access_code');
-            sessionStorage.removeItem('pending_payment_checkout_url');
-          } catch (_) {}
-          setPendingPaymentRef('');
-          setPendingAccessCode('');
-          setFallbackCheckoutUrl('');
-          setReceipt(data);
-          setStep('success');
-          await Promise.allSettled([refreshCourses?.(), refreshProfile?.()]);
-        } else if (res.ok && data.status === 'failed') {
-          try {
-            sessionStorage.removeItem('pending_payment_ref');
-            sessionStorage.removeItem('pending_payment_course');
-            sessionStorage.removeItem('pending_payment_access_code');
-            sessionStorage.removeItem('pending_payment_checkout_url');
-            sessionStorage.removeItem(`learnafrica:checkout:${courseId}`);
-          } catch (_) {}
-          setPendingPaymentRef('');
-          setPendingAccessCode('');
-          setFallbackCheckoutUrl('');
-          setError('Paystack confirmed that the previous payment was not completed. You can try again.');
-        } else {
-          setError('Your previous payment is still being verified. Please check your receipts before starting another payment.');
-        }
-      } catch (_) {
-        setError('We could not confirm the previous payment because the connection was interrupted. Your payment reference has been kept; check your receipts before trying again.');
-      }
-    })();
-  }, [courseId, refreshCourses, refreshProfile]);
+    setPendingAccessCode(savedAccessCode);
+    setFallbackCheckoutUrl(savedCheckoutUrl);
+    verifyPendingPayment(pendingRef);
+  }, [courseId, verifyPendingPayment]);
 
   // Popup V2 keeps this page mounted. Verify when the learner returns from the
   // checkout window; a manual verification control is also provided below.
