@@ -111,6 +111,18 @@ export default function PaymentPage() {
         setStep('success');
         setError('');
         await Promise.allSettled([refreshCourses?.(), refreshProfile?.()]);
+      } else if (res.ok && data.status === 'refunded') {
+        try {
+          sessionStorage.removeItem('pending_payment_ref');
+          sessionStorage.removeItem('pending_payment_course');
+          sessionStorage.removeItem('pending_payment_access_code');
+          sessionStorage.removeItem('pending_payment_checkout_url');
+          sessionStorage.removeItem(`learnafrica:checkout:${courseId}`);
+        } catch (_) {}
+        setPendingPaymentRef('');
+        setPendingAccessCode('');
+        setFallbackCheckoutUrl('');
+        setError('Paystack reports that this payment was reversed or refunded. Your receipt will show the updated status. Please contact LearnAfrica support before attempting another payment.');
       } else if (res.ok && data.status === 'failed') {
         try {
           sessionStorage.removeItem('pending_payment_ref');
