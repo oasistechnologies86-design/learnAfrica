@@ -207,11 +207,13 @@ export default function PaymentPage() {
         const data = await res.json();
         if (res.ok && data.status === 'success') {
           try { sessionStorage.removeItem('pending_payment_ref'); sessionStorage.removeItem('pending_payment_course'); } catch (_) {}
+          setPendingPaymentRef('');
           setReceipt(data);
           setStep('success');
           await Promise.allSettled([refreshCourses?.(), refreshProfile?.()]);
         } else if (res.ok && data.status === 'failed') {
           try { sessionStorage.removeItem('pending_payment_ref'); sessionStorage.removeItem('pending_payment_course'); } catch (_) {}
+          setPendingPaymentRef('');
           setError('The previous payment was not completed. You can try again.');
         } else {
           setError('Your previous payment is still being verified. Please check your receipts before starting another payment.');
@@ -625,7 +627,7 @@ export default function PaymentPage() {
                 )}
               </div>
 
-              <Button type="submit" disabled={step === 'processing'} className="w-full h-11 text-sm">
+              <Button type="submit" disabled={step === 'processing' || !!pendingPaymentRef} className="w-full h-11 text-sm">
                 {step === 'processing'
                   ? <><Loader2 className="h-4 w-4 animate-spin mr-2" /> Opening secure payment…</>
                   : <><Lock className="h-4 w-4 mr-2" /> Continue to payment · {formatPrice(appliedCoupon ? appliedCoupon.final_amount : course.price)}</>}
