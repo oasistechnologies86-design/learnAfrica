@@ -44,10 +44,9 @@ export default function PaymentPage() {
   const [fallbackCheckoutUrl, setFallbackCheckoutUrl] = useState('');
   const [verifyingPayment, setVerifyingPayment] = useState(false);
 
-  // Students tell us who they are here; the actual payment (card / mobile
-  // money / bank transfer) is entered once, on Paystack's hosted page. So the
-  // raw card number and CVV never pass through our servers (PCI scope stays
-  // with Paystack).
+  // Students tell us who they are here; payment details are collected securely
+  // by Paystack's hosted or popup checkout. Raw card details never pass through
+  // our servers (PCI scope stays with Paystack).
   const [details,  setDetails]  = useState({
     name:  user?.name  || '',
     phone: user?.phone || '',
@@ -111,6 +110,8 @@ export default function PaymentPage() {
         try {
           sessionStorage.removeItem('pending_payment_ref');
           sessionStorage.removeItem('pending_payment_course');
+          sessionStorage.removeItem('pending_payment_access_code');
+          sessionStorage.removeItem('pending_payment_checkout_url');
           sessionStorage.removeItem(`learnafrica:checkout:${courseId}`);
         } catch (_) {}
         setPendingPaymentRef('');
@@ -123,8 +124,11 @@ export default function PaymentPage() {
         try {
           sessionStorage.removeItem('pending_payment_ref');
           sessionStorage.removeItem('pending_payment_course');
+          sessionStorage.removeItem('pending_payment_access_code');
+          sessionStorage.removeItem('pending_payment_checkout_url');
         } catch (_) {}
         setPendingPaymentRef('');
+        setPendingAccessCode('');
         setFallbackCheckoutUrl('');
         setError('Paystack has not completed this payment. You can safely try again after checking your payment account.');
       } else {
@@ -153,7 +157,11 @@ export default function PaymentPage() {
 
     if (data.access_code && typeof window.PaystackPop === 'function') {
       try {
-        new window.PaystackPop().resumeTransaction(data.access_code);
+        new window.PaystackPop().resumeTransaction(data.access_code, {
+          onSuccess: () => verifyPendingPayment(reference),
+          onCancel: () => setError('You closed the Paystack checkout. Your payment remains pending; resume it or verify its status before trying again.'),
+          onError: (checkoutError) => setError(checkoutError?.message || 'Paystack could not load this checkout. Your pending payment is saved; you can retry or use the secure checkout page instead.'),
+        });
         setStep('form');
         setError('');
         return true;
@@ -218,7 +226,12 @@ export default function PaymentPage() {
         });
         const data = await res.json();
         if (res.ok && data.status === 'success') {
-          try { sessionStorage.removeItem('pending_payment_ref'); sessionStorage.removeItem('pending_payment_course'); } catch (_) {}
+          try {
+            sessionStorage.removeItem('pending_payment_ref');
+            sessionStorage.removeItem('pending_payment_course');
+            sessionStorage.removeItem('pending_payment_access_code');
+            sessionStorage.removeItem('pending_payment_checkout_url');
+          } catch (_) {}
           setPendingPaymentRef('');
           setPendingAccessCode('');
           setFallbackCheckoutUrl('');
@@ -226,7 +239,12 @@ export default function PaymentPage() {
           setStep('success');
           await Promise.allSettled([refreshCourses?.(), refreshProfile?.()]);
         } else if (res.ok && data.status === 'failed') {
-          try { sessionStorage.removeItem('pending_payment_ref'); sessionStorage.removeItem('pending_payment_course'); } catch (_) {}
+          try {
+            sessionStorage.removeItem('pending_payment_ref');
+            sessionStorage.removeItem('pending_payment_course');
+            sessionStorage.removeItem('pending_payment_access_code');
+            sessionStorage.removeItem('pending_payment_checkout_url');
+          } catch (_) {}
           setPendingPaymentRef('');
           setPendingAccessCode('');
           setFallbackCheckoutUrl('');
