@@ -203,7 +203,7 @@ export default function PaymentPage() {
     }
   }, [courseId, refreshCourses, refreshProfile]);
 
-  const openPaystackCheckout = (data, { showRecovery = false } = {}) => {
+  const openPaystackCheckout = (data, { showRecovery = true } = {}) => {
     const reference = data.transaction_id || data.reference || data.receipt_id || '';
     const accessCode = data.access_code || '';
     const checkoutUrl = data.checkout_url || '';
@@ -218,7 +218,9 @@ export default function PaymentPage() {
       } catch (_) {}
       setPendingPaymentRef(reference);
     }
-    setShowPendingRecovery(showRecovery);
+    // A provider checkout is an existing transaction. Keep its recovery controls visible
+    // even while the popup/hosted page is opening or when the learner returns from it.
+    setShowPendingRecovery(showRecovery || Boolean(reference));
 
     if (accessCode && typeof window.PaystackPop === 'function') {
       try {
@@ -714,7 +716,7 @@ export default function PaymentPage() {
                     <div className="flex flex-col items-center text-center">
                       <AlertCircle className="h-5 w-5 text-amber-700 dark:text-amber-300" aria-hidden="true" />
                       <p className="mt-2 text-sm font-semibold">Continue Payment</p>
-                      <p className="mt-1 max-w-md text-xs leading-relaxed text-amber-900/90 dark:text-amber-100/90">Your previous payment was not completed. Continue your existing checkout to finish making your payment.</p>
+                      <p className="mt-1 max-w-md text-xs leading-relaxed text-amber-900/90 dark:text-amber-100/90">Your existing payment has not yet been confirmed. Continue the same checkout or verify its status here. Do not start another payment while it is being checked.</p>
                     </div>
 
                     <div className="mt-4 flex flex-col items-center gap-3">
