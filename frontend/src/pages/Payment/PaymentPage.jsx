@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import {
-  Lock, CheckCircle2, Loader2, AlertCircle, Ticket, ArrowLeft, Award, Calendar, Clock, Hand,
+  Lock, CheckCircle2, Loader2, AlertCircle, Ticket, ArrowLeft, Award, Calendar, Clock,
 } from 'lucide-react';
 import { Button } from '@/components/common/Button';
 import { Card } from '@/components/common/Card';
@@ -13,6 +13,7 @@ import { courseThumbnail } from '@/lib/courseThumbnail';
 import { normalizeGhPhone, isValidIntlPhone } from '@/lib/payoutDetails';
 import { PhoneField } from '@/components/common/PhoneField';
 import { formatPaymentMethod } from '@/lib/paymentMethod';
+import { ThemeToggle } from '@/components/layout/ThemeToggle';
 
 // ────────────────────────────────────────────────────────────────────────────
 export default function PaymentPage() {
@@ -224,6 +225,80 @@ export default function PaymentPage() {
   };
 
 
+  // Resume a checkout whose Paystack initialization response was lost.
+  // Reuse the original idempotency key and exact payload so this can only
+  // recover the existing reservation, never create a second purchase.
+  const resumePendingCheckout = async () => {
+    if (pendingAccessCode || fallbackCheckoutUrl) {
+      openPaystackCheckout({
+        access_code: pendingAccessCode,
+        checkout_url: fallbackCheckoutUrl,
+        transaction_id: pendingPaymentRef,
+      });
+      return;
+    }
+
+    let savedRequest = null;
+    try {
+      savedRequest = JSON.parse(sessionStorage.getItem(`learnafrica:checkout:${courseId}`) || 'null');
+    } catch (_) {}
+    if (!savedRequest?.key || !savedRequest?.payload) {
+      setError('We have kept your payment reference, but the original payment details are not available on this device. Please use Verify Payment or contact LearnAfrica support before trying another payment.');
+      return;
+    }
+
+    setStep('processing');
+    setError('');
+    try {
+      const token = sessionStorage.getItem('auth_token');
+      const res = await fetch(`${API_BASE}/api/courses/${courseId}/purchase`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: token ? `Bearer ${token}` : '',
+          'Idempotency-Key': savedRequest.key,
+        },
+        body: JSON.stringify(savedRequest.payload),
+      });
+      const data = await res.json();
+      const returnedReference = data.transaction_id || data.reference || data.receipt_id || '';
+      if (returnedReference && pendingPaymentRef && returnedReference !== pendingPaymentRef) {
+        setStep('form');
+        setShowPendingRecovery(true);
+        setError('LearnAfrica returned a different payment reference. We have not opened it. Please verify your existing payment or contact support.');
+        return;
+      }
+      if (data.code === 'payment_initializing' || data.code === 'payment_initialization_uncertain') {
+        setStep('form');
+        setShowPendingRecovery(true);
+        setError('Your existing payment is still being prepared. Wait a moment, then select Continue Payment again or verify if you have already paid.');
+        return;
+      }
+      if (!res.ok && data.code !== 'existing_payment_pending') {
+        throw new Error(data.error || data.detail || 'We could not resume your existing payment yet.');
+      }
+      if (data.provider === 'paystack' || data.status === 'pending' || data.code === 'existing_payment_pending') {
+        setPendingAccessCode(data.access_code || '');
+        setFallbackCheckoutUrl(data.checkout_url || '');
+        try {
+          sessionStorage.setItem('pending_payment_access_code', data.access_code || '');
+          sessionStorage.setItem('pending_payment_checkout_url', data.checkout_url || '');
+        } catch (_) {}
+        setStep('form');
+        if (openPaystackCheckout(data, { showRecovery: true })) return;
+        setShowPendingRecovery(true);
+        setError('Your payment is still saved, but Paystack has not returned a payment page yet. Please verify again shortly.');
+        return;
+      }
+      setStep('form');
+      await verifyPendingPayment(pendingPaymentRef);
+    } catch (resumeError) {
+      setStep('form');
+      setShowPendingRecovery(true);
+      setError(resumeError.message || 'We could not resume your existing payment. Your payment reference is still saved.');
+    }
+  };
+
   useEffect(() => {
     let ok = true;
     (async () => {
@@ -344,12 +419,17 @@ export default function PaymentPage() {
         const saved = JSON.parse(sessionStorage.getItem(checkoutStorageKey) || 'null');
         if (saved?.fingerprint === checkoutFingerprint && saved?.key) {
           checkoutRequestKey = saved.key;
+          sessionStorage.setItem(checkoutStorageKey, JSON.stringify({
+            ...saved,
+            payload: checkoutPayload,
+          }));
         } else {
           checkoutRequestKey = window.crypto?.randomUUID?.() ||
             `checkout-${Date.now()}-${Math.random().toString(36).slice(2)}`;
           sessionStorage.setItem(checkoutStorageKey, JSON.stringify({
             fingerprint: checkoutFingerprint,
             key: checkoutRequestKey,
+            payload: checkoutPayload,
           }));
         }
       } catch (_) {
@@ -367,17 +447,36 @@ export default function PaymentPage() {
         body: JSON.stringify(checkoutPayload),
       });
       const data = await res.json();
+      // A reserved transaction may exist even when Paystack's initialization
+      // response was interrupted. Preserve its reference and show recovery
+      // controls instead of leaving the learner with a dead-end error.
+      if (['payment_initializing', 'payment_initialization_uncertain'].includes(data.code)) {
+        const reference = data.transaction_id || data.reference || data.receipt_id || '';
+        if (reference) {
+          try {
+            sessionStorage.setItem('pending_payment_ref', reference);
+            sessionStorage.setItem('pending_payment_course', courseId);
+            sessionStorage.setItem('pending_payment_access_code', data.access_code || '');
+            sessionStorage.setItem('pending_payment_checkout_url', data.checkout_url || '');
+          } catch (_) {}
+          setPendingPaymentRef(reference);
+          setPendingAccessCode(data.access_code || '');
+          setFallbackCheckoutUrl(data.checkout_url || '');
+          setShowPendingRecovery(true);
+          setStep('form');
+          setError('We have saved your payment request, but Paystack has not confirmed that the payment page is ready. Please check your payment or continue the same payment below. Do not pay again.');
+          verifyPendingPayment(reference);
+          return;
+        }
+      }
+
       if (!res.ok) {
         // If another checkout is already pending, resume that exact provider
         // session rather than creating a second transaction.
         if (data.code === 'existing_payment_pending') {
           if (openPaystackCheckout(data, { showRecovery: true })) return;
         }
-        throw new Error(data.detail || data.error || 'Payment failed');
-      }
-
-      if (data.code === 'payment_initializing') {
-        throw new Error(data.error || 'Your checkout is still being initialized. Please wait briefly and retry this same checkout.');
+        throw new Error(data.detail || data.error || 'Payment could not be started. Please try again.');
       }
 
       // Course purchases use Paystack InlineJS V2 when an access code is
@@ -449,7 +548,7 @@ export default function PaymentPage() {
   return (
     <div className="min-h-screen bg-muted/30 text-foreground">
       <main className="mx-auto flex min-h-screen max-w-4xl flex-col items-center justify-start gap-3 px-3 py-5 sm:gap-4 sm:px-6 sm:py-10">
-        <div className="flex w-full items-center">
+        <div className="flex w-full items-center justify-between">
           <button
             type="button"
             onClick={handleBack}
@@ -461,6 +560,7 @@ export default function PaymentPage() {
             </span>
             <span>Back</span>
           </button>
+          <ThemeToggle compact iconOnly />
         </div>
         <div className="w-full overflow-hidden rounded-xl border border-border bg-card shadow-[0_14px_40px_rgba(0,0,0,0.08)]">
           <header className="flex items-center gap-3 border-b border-border px-4 py-4 sm:px-6">
@@ -500,7 +600,7 @@ export default function PaymentPage() {
 
             <section className="order-1 p-4 sm:p-6 md:order-2 md:col-span-7">
               <form onSubmit={handlePay} noValidate className="space-y-4">
-                <p className="text-xs leading-relaxed text-muted-foreground">Tell us who you are for your receipt, then complete your payment securely in Paystack checkout. Choose card, mobile money or bank transfer in the secure checkout window.</p>
+                <p className="text-sm leading-relaxed text-muted-foreground">Enter your details for the receipt. You will then choose how to pay — card, mobile money or bank transfer — on Paystack's secure payment page.</p>
                 <div className="space-y-3">
                   <div>
                     <div className={cn('rounded-md border bg-background px-3 py-2 transition focus-within:border-primary focus-within:ring-1 focus-within:ring-primary', errs.name ? 'border-destructive' : 'border-input')}>
@@ -567,31 +667,27 @@ export default function PaymentPage() {
                 {error && <div role="status" className="rounded-md border border-primary/30 bg-primary/10 px-3 py-2 text-xs text-foreground">{error}</div>}
 
                 <Button type="submit" disabled={step === 'processing' || paymentPending} aria-disabled={step === 'processing' || paymentPending}
-                  className={cn('inline-flex h-auto min-h-[48px] w-full items-center justify-center gap-2 rounded-md px-5 py-3.5 text-sm font-semibold text-white shadow-sm transition focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-65', 'bg-primary hover:bg-primary/90')}>
+                  className={cn('inline-flex h-auto min-h-[52px] w-full items-center justify-center gap-2 rounded-md px-5 py-4 text-base font-semibold text-white shadow-sm transition focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-65', 'bg-primary hover:bg-primary/90')}>
                   {step === 'processing' ? <><Loader2 className="h-4 w-4 animate-spin" />Opening secure payment…</> : paymentPending ? (showRecovery ? 'Pending payment active' : 'Payment in progress') : <><Lock className="h-4 w-4" />Pay {formatPrice(totalAmount)}</>}
                 </Button>
 
                 {showRecovery && (
-                  <div role="region" aria-label="Payment confirmation" className="rounded-md border border-red-200 bg-red-50/80 px-2.5 py-2 text-red-950 dark:border-red-900/80 dark:bg-red-950/30 dark:text-red-100">
-                    <p className="text-[11px] leading-relaxed text-red-800 dark:text-red-200">Payment is awaiting confirmation. Do not pay again using a new checkout.</p>
-                    <div className="mt-2 flex flex-wrap items-center gap-2">
-                      <button type="button" onClick={() => openPaystackCheckout({ access_code: pendingAccessCode, checkout_url: fallbackCheckoutUrl, transaction_id: pendingPaymentRef })} disabled={!pendingAccessCode && !fallbackCheckoutUrl} className="rounded-md border border-red-300 bg-white px-2.5 py-1.5 text-[11px] font-semibold text-red-700 transition hover:bg-red-100 disabled:cursor-not-allowed disabled:opacity-50 dark:border-red-700 dark:bg-red-950/70 dark:text-red-100 dark:hover:bg-red-900/60">Continue payment</button>
-                      <button type="button" onClick={() => verifyPendingPayment(pendingPaymentRef)} disabled={verifyingPayment} className="inline-flex items-center gap-1.5 rounded-md bg-red-600 px-2.5 py-1.5 text-[11px] font-semibold text-white transition hover:bg-red-700 disabled:opacity-60">
-                        {verifyingPayment && <Loader2 className="h-3 w-3 animate-spin" />}{verifyingPayment ? 'Checking payment…' : "I've paid — Verify"}
+                  <div role="region" aria-label="Payment confirmation" className="rounded-lg border border-amber-300/70 bg-amber-50/80 px-3.5 py-3 text-amber-950 dark:border-amber-800/80 dark:bg-amber-950/25 dark:text-amber-100">
+                    <div className="flex items-start gap-2.5">
+                      <AlertCircle className="mt-0.5 h-5 w-5 shrink-0 text-amber-700 dark:text-amber-300" aria-hidden="true" />
+                      <div className="min-w-0">
+                        <p className="text-sm font-semibold">Payment confirmation pending</p>
+                        <p className="mt-1 text-xs leading-relaxed text-amber-900/90 dark:text-amber-100/90">Your payment has been started, but LearnAfrica has not received confirmation yet. Please don't make another payment. If you've already paid, verify it below.</p>
+                      </div>
+                    </div>
+                    <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
+                      <button type="button" onClick={resumePendingCheckout} disabled={step === 'processing'} className="inline-flex min-h-[48px] items-center justify-center rounded-md bg-primary px-4 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50">{step === 'processing' ? 'Reopening Payment…' : 'Continue Payment'}</button>
+                      <button type="button" onClick={() => verifyPendingPayment(pendingPaymentRef)} disabled={verifyingPayment || !pendingPaymentRef} className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-md border border-amber-500/70 bg-background px-4 py-3 text-sm font-semibold text-foreground transition hover:bg-amber-100/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60 dark:hover:bg-amber-900/30">
+                        {verifyingPayment && <Loader2 className="h-4 w-4 animate-spin" />}{verifyingPayment ? 'Checking Payment…' : "I've Paid — Verify Payment"}
                       </button>
                     </div>
-                    {fallbackCheckoutUrl && (
-                      <div className="mt-2 border-t border-red-200/80 pt-1.5 dark:border-red-800/80">
-                        <button
-                          type="button"
-                          aria-label="Open secure checkout page"
-                          onClick={() => { if (fallbackCheckoutUrl) window.location.assign(fallbackCheckoutUrl); }}
-                          className="inline-flex min-h-8 items-center gap-1.5 border-b-2 border-red-500/70 px-1.5 py-1 text-[11px] font-semibold text-red-700 transition hover:bg-red-100/70 hover:text-red-950 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500 dark:border-red-400 dark:text-red-200 dark:hover:bg-red-900/40 dark:hover:text-white"
-                        >
-                          <Hand className="h-3.5 w-3.5" aria-hidden="true" />Open Secure Checkout
-                        </button>
-                      </div>
-                    )}
+                    <p className="mt-2 text-[11px] leading-relaxed text-muted-foreground">Continue Payment reopens the same secure Paystack payment. If the payment page doesn't open, use it again to retry; it will not create a second payment.</p>
+                    {pendingPaymentRef && <p className="mt-2 break-all text-[10px] text-muted-foreground">Payment reference: <span className="font-mono">{pendingPaymentRef}</span></p>}
                   </div>
                 )}
 
