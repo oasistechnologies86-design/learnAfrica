@@ -280,7 +280,8 @@ export default function PaymentPage() {
       if (!res.ok && data.code !== 'existing_payment_pending') {
         throw new Error(data.error || data.detail || 'We could not resume your existing payment yet.');
       }
-      if (data.status === 'success' || data.enrolled === true) {
+      if (data.status === 'success' || data.enrolled === true ||
+          data.status === 'failed' || data.status === 'refunded') {
         setStep('form');
         await verifyPendingPayment(returnedReference || pendingPaymentRef);
         return;
