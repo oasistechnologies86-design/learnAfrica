@@ -637,6 +637,8 @@ export default function PaymentPage() {
   const totalAmount = appliedCoupon ? appliedCoupon.final_amount : course.price;
   const paymentPending = Boolean(pendingPaymentRef);
   const showRecovery = paymentPending && showPendingRecovery;
+  // Hosted checkout is a fallback only when V2 cannot be used or the popup failed.
+  const showHostedFallback = Boolean(fallbackCheckoutUrl && (paystackSdkStatus !== 'ready' || error));
 
   return (
     <div className="min-h-screen bg-muted/30 text-foreground">
@@ -758,6 +760,23 @@ export default function PaymentPage() {
                 </div>
 
                 {error && <div role="status" className="rounded-md border border-primary/30 bg-primary/10 px-3 py-2 text-xs text-foreground">{error}</div>}
+                {verificationFeedback && !showRecovery && (
+                  <div
+                    role={verificationFeedback.type === 'error' || verificationFeedback.type === 'failed' ? 'alert' : 'status'}
+                    aria-live="polite"
+                    className={cn(
+                      'rounded-md border px-3 py-3 text-xs',
+                      verificationFeedback.type === 'pending' || verificationFeedback.type === 'warning'
+                        ? 'border-amber-300/70 bg-amber-50/80 text-amber-950 dark:border-amber-800/80 dark:bg-amber-950/25 dark:text-amber-100'
+                        : verificationFeedback.type === 'success'
+                          ? 'border-emerald-300/70 bg-emerald-50/80 text-emerald-950 dark:border-emerald-800/70 dark:bg-emerald-950/25 dark:text-emerald-100'
+                          : 'border-destructive/30 bg-destructive/5 text-foreground'
+                    )}
+                  >
+                    <p className="font-semibold">{verificationFeedback.title}</p>
+                    <p className="mt-1 leading-relaxed">{verificationFeedback.message}</p>
+                  </div>
+                )}
 
                 <Button type="submit" disabled={step === 'processing' || paymentPending || paystackSdkStatus === 'loading'} aria-disabled={step === 'processing' || paymentPending || paystackSdkStatus === 'loading'}
                   className={cn('inline-flex h-auto min-h-[52px] w-full items-center justify-center gap-2 rounded-md px-5 py-4 text-base font-semibold text-white shadow-sm transition focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-65', 'bg-primary hover:bg-primary/90')}>
@@ -771,7 +790,7 @@ export default function PaymentPage() {
                         <Wallet className="h-4 w-4 text-primary" aria-hidden="true" />
                         <p className="text-sm font-semibold">Continue Payment</p>
                       </div>
-                      <p className="mt-1 max-w-md text-xs leading-relaxed text-muted-foreground">Your previous payment was not completed. Continue your existing checkout to finish making your payment.</p>
+                      <p className="mt-1 max-w-md text-xs leading-relaxed text-muted-foreground">Your existing payment is saved. Continue the same checkout, or verify its status if you have already paid. Do not start another payment.</p>
                     </div>
 
                     <div className="mt-3 flex flex-col items-center gap-2.5">
@@ -780,18 +799,17 @@ export default function PaymentPage() {
                         {step === 'processing' ? 'Reopening Payment…' : 'Continue Payment'}
                       </button>
 
-                      <div className="flex w-full items-center gap-3" aria-hidden="true">
-                        <div className="h-px flex-1 bg-border" />
-                        <span className="text-[10px] font-semibold tracking-wide text-muted-foreground">OR</span>
-                        <div className="h-px flex-1 bg-border" />
-                      </div>
-
-                      {fallbackCheckoutUrl ? (
-                        <a href={fallbackCheckoutUrl} className="inline-flex min-h-10 w-full max-w-[210px] items-center justify-center gap-2 rounded-md border border-border bg-background px-4 py-2 text-xs font-medium text-foreground transition hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2">
-                          <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />Open Secure Checkout
-                        </a>
-                      ) : (
-                        <p className="max-w-sm text-center text-[11px] leading-relaxed text-muted-foreground">The secure checkout link is not available for this saved payment. Continue Payment will try to reopen the same transaction.</p>
+                      {showHostedFallback && (
+                        <>
+                          <div className="flex w-full items-center gap-3" aria-hidden="true">
+                            <div className="h-px flex-1 bg-border" />
+                            <span className="text-[10px] font-semibold tracking-wide text-muted-foreground">OR</span>
+                            <div className="h-px flex-1 bg-border" />
+                          </div>
+                          <a href={fallbackCheckoutUrl} className="inline-flex min-h-10 w-full max-w-[210px] items-center justify-center gap-2 rounded-md border border-border bg-background px-4 py-2 text-xs font-medium text-foreground transition hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2">
+                            <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />Open Secure Checkout
+                          </a>
+                        </>
                       )}
                     </div>
 
