@@ -55,22 +55,24 @@ export default function PaymentPage() {
       return undefined;
     }
     const script = document.querySelector('script[src*="js.paystack.co/v2/inline.js"]');
-    let settled = false;
+    let disposed = false;
+    let ready = false;
     let pollId;
     let timeoutId;
     const markReady = () => {
-      if (settled || typeof window.PaystackPop !== 'function') return;
-      settled = true;
+      if (disposed || ready || typeof window.PaystackPop !== 'function') return;
+      ready = true;
       window.clearInterval(pollId);
       window.clearTimeout(timeoutId);
       setPaystackSdkStatus('ready');
     };
     const markUnavailable = () => {
-      if (settled) return;
-      settled = true;
+      if (disposed || ready) return;
       window.clearInterval(pollId);
       window.clearTimeout(timeoutId);
       setPaystackSdkStatus('unavailable');
+      // Keep the script load listener active: a slow CDN response may still
+      // arrive after the UI timeout and make V2 available later in this visit.
     };
     script?.addEventListener('load', markReady);
     script?.addEventListener('error', markUnavailable);
@@ -80,7 +82,7 @@ export default function PaymentPage() {
       else markUnavailable();
     }, 10000);
     return () => {
-      settled = true;
+      disposed = true;
       window.clearInterval(pollId);
       window.clearTimeout(timeoutId);
       script?.removeEventListener('load', markReady);
@@ -283,19 +285,26 @@ export default function PaymentPage() {
         return true;
       } catch (_) {
         popupActive.current = false;
-        // Fall through to the hosted URL for this same initialized transaction.
+        setShowPendingRecovery(true);
+        setStep('form');
+        setError('Paystack Popup could not open. Your payment reference is saved. Use Open Secure Checkout below if you want to continue on Paystack, or verify the transaction first.');
+        return true;
       }
     }
 
-    if (accessCode && paystackSdkStatus === 'unavailable' && !checkoutUrl) {
+    if (accessCode && paystackSdkStatus === 'unavailable') {
       setShowPendingRecovery(true);
       setStep('form');
-      setError('Paystack Popup could not load and no secure checkout link is available. Verify this saved payment or contact LearnAfrica support before trying again.');
+      setError(checkoutUrl
+        ? 'Paystack Popup is not available yet. Your payment is saved; you can retry Continue Payment or choose Open Secure Checkout.'
+        : 'Paystack Popup could not load and no secure checkout link is available. Verify this saved payment or contact LearnAfrica support before trying again.');
       return true;
     }
 
-    if (checkoutUrl) {
-      window.location.href = checkoutUrl;
+    if (!accessCode && checkoutUrl) {
+      setShowPendingRecovery(true);
+      setStep('form');
+      setError('This saved payment has no Paystack Popup access code. Your transaction is preserved; choose Open Secure Checkout to continue, or verify its status first.');
       return true;
     }
     if (reference) {
@@ -317,7 +326,7 @@ export default function PaymentPage() {
         access_code: pendingAccessCode,
         checkout_url: fallbackCheckoutUrl,
         transaction_id: pendingPaymentRef,
-      });
+      }, { showRecovery: true });
       return;
     }
 
