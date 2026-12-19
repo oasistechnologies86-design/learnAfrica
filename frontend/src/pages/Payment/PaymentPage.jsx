@@ -783,7 +783,7 @@ export default function PaymentPage() {
                         {verifyingPayment ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <ShieldCheck className="h-4 w-4" aria-hidden="true" />}
                         {verifyingPayment ? 'Checking payment...' : 'Verify Payment'}
                       </button>
-                      {verificationFeedback && <PaymentVerificationFeedback feedback={verificationFeedback} onDismiss=() => { try { localStorage.setItem(`learnafrica:payment-verification-dismissed:${pendingPaymentRef}`, '1'); } catch (_) {} setVerificationFeedback(null); } />}
+                      {verificationFeedback && <PaymentVerificationFeedback feedback={verificationFeedback} onDismiss={() => { try { localStorage.setItem(`learnafrica:payment-verification-dismissed:${pendingPaymentRef}`, '1'); } catch (_) {} setVerificationFeedback(null); }} />}
                     </div>
                   </div>
                 )}
