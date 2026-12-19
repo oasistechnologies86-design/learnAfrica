@@ -484,6 +484,20 @@ export default function PaymentPage() {
         throw new Error(data.detail || data.error || 'Payment could not be started. Please try again.');
       }
 
+      if (data.status === 'success' || data.enrolled === true) {
+        try {
+          sessionStorage.removeItem('pending_payment_ref');
+          sessionStorage.removeItem('pending_payment_course');
+          sessionStorage.removeItem('pending_payment_access_code');
+          sessionStorage.removeItem('pending_payment_checkout_url');
+          sessionStorage.removeItem(`learnafrica:checkout:${courseId}`);
+        } catch (_) {}
+        await Promise.allSettled([refreshCourses?.(), refreshProfile?.()]);
+        setReceipt(data);
+        setStep('success');
+        return;
+      }
+
       // New course purchases always use Paystack hosted Secure Checkout.
       if (data.provider === 'paystack' || data.status === 'pending') {
         if (openPaystackCheckout(data)) return;
