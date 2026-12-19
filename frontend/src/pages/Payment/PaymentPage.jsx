@@ -2,7 +2,7 @@ import { useState, useEffect, useCallback, useRef } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import {
   LockKeyhole, CheckCircle2, Loader2, AlertCircle, Ticket, ArrowLeft, Award, Calendar, Clock,
-  Wallet, ExternalLink, ShieldCheck, BookOpen, FileText, X, TicketCheck,
+  Wallet, ArrowRightCircle, ExternalLink, ShieldCheck, BookOpen, FileText, X, TicketCheck,
 } from 'lucide-react';
 import { Button } from '@/components/common/Button';
 import { Card } from '@/components/common/Card';
@@ -721,7 +721,7 @@ export default function PaymentPage() {
 
                     <div className="mt-3 flex flex-col items-center gap-2.5">
                       <button type="button" onClick={resumePendingCheckout} disabled={step === 'processing'} className="inline-flex min-h-10 w-full max-w-[210px] items-center justify-center gap-2 rounded-md bg-primary px-4 py-2 text-xs font-semibold text-white shadow-sm transition hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50">
-                        {step === 'processing' ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <ArrowLeft className="h-4 w-4 rotate-180" aria-hidden="true" />}
+                        {step === 'processing' ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <ArrowRightCircle className="h-4 w-4" aria-hidden="true" />}
                         {step === 'processing' ? 'Reopening Payment…' : 'Continue Payment'}
                       </button>
 
