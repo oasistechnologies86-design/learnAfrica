@@ -581,7 +581,6 @@ export default function PaymentPage() {
   const totalAmount = appliedCoupon ? appliedCoupon.final_amount : course.price;
   const paymentPending = Boolean(pendingPaymentRef);
   const showRecovery = paymentPending && showPendingRecovery;
-  const showHostedFallback = Boolean(fallbackCheckoutUrl);
 
   return (
     <div className="min-h-screen bg-muted/30 text-foreground">
@@ -749,18 +748,6 @@ export default function PaymentPage() {
                         {step === 'processing' ? 'Reopening Payment…' : 'Continue Payment'}
                       </button>
 
-                      {showHostedFallback && (
-                        <>
-                          <div className="flex w-full items-center gap-3" aria-hidden="true">
-                            <div className="h-px flex-1 bg-border" />
-                            <span className="text-[10px] font-semibold tracking-wide text-muted-foreground">OR</span>
-                            <div className="h-px flex-1 bg-border" />
-                          </div>
-                          <a href={fallbackCheckoutUrl} className="inline-flex min-h-10 w-full max-w-[210px] items-center justify-center gap-2 rounded-md border border-border bg-background px-4 py-2 text-xs font-medium text-foreground transition hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2">
-                            <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />Open Secure Checkout
-                          </a>
-                        </>
-                      )}
                     </div>
 
                     <div className="my-3 border-t border-border" />
