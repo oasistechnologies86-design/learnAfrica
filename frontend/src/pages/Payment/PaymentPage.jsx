@@ -321,17 +321,32 @@ export default function PaymentPage() {
     let pendingCourse = '';
     let savedAccessCode = '';
     let savedCheckoutUrl = '';
+    const returnParams = new URLSearchParams(window.location.search);
+    const returnReference = returnParams.get('reference') || returnParams.get('trxref') || '';
+    const wasCancelled = returnParams.get('cancelled') === '1';
     try {
       pendingRef = sessionStorage.getItem('pending_payment_ref') || '';
       pendingCourse = sessionStorage.getItem('pending_payment_course') || '';
       savedAccessCode = sessionStorage.getItem('pending_payment_access_code') || '';
       savedCheckoutUrl = sessionStorage.getItem('pending_payment_checkout_url') || '';
+      // Paystack's explicit cancel return includes the same transaction
+      // reference, allowing recovery even if browser storage was unavailable.
+      if (!pendingRef && wasCancelled && returnReference) {
+        pendingRef = returnReference;
+        pendingCourse = courseId;
+        sessionStorage.setItem('pending_payment_ref', pendingRef);
+        sessionStorage.setItem('pending_payment_course', courseId);
+      }
     } catch (_) {}
     if (!pendingRef || pendingCourse !== courseId) return;
     setPendingPaymentRef(pendingRef);
     setPendingAccessCode(savedAccessCode);
     setFallbackCheckoutUrl(savedCheckoutUrl);
     setShowPendingRecovery(true);
+    if (wasCancelled) {
+      setStep('form');
+      setError('You cancelled checkout. Your existing transaction is saved below; continue the same Secure Checkout or verify its status. Do not start another payment.');
+    }
     verifyPendingPayment(pendingRef);
   }, [courseId, verifyPendingPayment]);
 
