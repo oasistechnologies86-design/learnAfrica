@@ -20,6 +20,9 @@ export default function PaymentReturnPage() {
   const { refreshCourses, refreshProfile } = useAuth();
 
   const reference = params.get('reference') || params.get('trxref') || '';
+  const [pendingCourseId] = useState(() => {
+    try { return sessionStorage.getItem('pending_payment_course') || ''; } catch (_) { return ''; }
+  });
   const [state, setState]   = useState('checking'); // checking | success | failed | pending
   const [result, setResult] = useState(null);
   const [error,  setError]  = useState('');
@@ -167,6 +170,9 @@ export default function PaymentReturnPage() {
             {error && <p role="status" className="mt-2 text-xs text-muted-foreground">{error}</p>}
             <div className="mt-6 flex flex-col sm:flex-row gap-2">
               <Button onClick={() => window.location.reload()} className="flex-1">Check again</Button>
+              {pendingCourseId && (
+                <Button variant="outline" onClick={() => navigate(`/payment/${pendingCourseId}`)} className="flex-1">Return to payment</Button>
+              )}
               <Button variant="outline" onClick={() => navigate('/receipts')} className="flex-1">View receipts</Button>
             </div>
           </>
