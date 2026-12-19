@@ -662,8 +662,15 @@ export default function PaymentPage() {
                           : 'border-destructive/30 bg-destructive/5 text-foreground'
                     )}
                   >
-                    <p className="font-semibold">{verificationFeedback.title}</p>
-                    <p className="mt-1 leading-relaxed">{verificationFeedback.message}</p>
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="min-w-0">
+                        <p className="font-semibold">{verificationFeedback.title}</p>
+                        <p className="mt-1 leading-relaxed">{verificationFeedback.message}</p>
+                      </div>
+                      <button type="button" aria-label="Close verification message" title="Close" onClick={() => { setVerificationFeedback(null); }} className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-muted-foreground transition hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+                        <X className="h-4 w-4" aria-hidden="true" />
+                      </button>
+                    </div>
                   </div>
                 )}
 
