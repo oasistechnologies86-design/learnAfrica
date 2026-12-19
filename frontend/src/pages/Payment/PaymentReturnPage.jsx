@@ -55,6 +55,8 @@ export default function PaymentReturnPage() {
             if (pendingCourse) sessionStorage.removeItem(`learnafrica:checkout:${pendingCourse}`);
             sessionStorage.removeItem('pending_payment_ref');
             sessionStorage.removeItem('pending_payment_course');
+            sessionStorage.removeItem('pending_payment_access_code');
+            sessionStorage.removeItem('pending_payment_checkout_url');
           } catch (_) {}
           // Refresh user info so the newly-enrolled course shows up
           await Promise.allSettled([refreshCourses?.(), refreshProfile?.()]);
@@ -65,6 +67,8 @@ export default function PaymentReturnPage() {
             if (pendingCourse) sessionStorage.removeItem(`learnafrica:checkout:${pendingCourse}`);
             sessionStorage.removeItem('pending_payment_ref');
             sessionStorage.removeItem('pending_payment_course');
+            sessionStorage.removeItem('pending_payment_access_code');
+            sessionStorage.removeItem('pending_payment_checkout_url');
           } catch (_) {}
           setState('failed');
           setError('The payment was not completed.');
