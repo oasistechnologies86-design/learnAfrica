@@ -34,7 +34,7 @@ function PaymentVerificationFeedback({ feedback, onDismiss }) {
 
   return (
     <div role={isError ? 'alert' : 'status'} aria-live={isError ? 'assertive' : 'polite'}
-      className={cn('w-full rounded-md border px-3 py-3 text-left', tone)}>
+      className={cn('w-full rounded-md border px-2.5 py-2 text-left', tone)}>
       <div className="flex items-start justify-between gap-3">
         <div className="flex min-w-0 items-start gap-2.5">
           <Icon className={cn('mt-0.5 h-4 w-4 shrink-0',
@@ -43,7 +43,7 @@ function PaymentVerificationFeedback({ feedback, onDismiss }) {
             aria-hidden="true" />
           <div className="min-w-0">
             <p className="text-xs font-semibold">{feedback.title}</p>
-            <p className="mt-1 text-xs leading-relaxed">{feedback.message}</p>
+            <p className="mt-0.5 text-[11px] leading-snug">{feedback.message}</p>
           </div>
         </div>
         <button type="button" aria-label="Dismiss payment verification message" title="Dismiss"
@@ -91,6 +91,9 @@ export default function PaymentPage() {
     city:  '',
   });
   const [errs,     setErrs]     = useState({});
+  const [learnerPaymentMethod, setLearnerPaymentMethod] = useState(() => {
+    try { return sessionStorage.getItem(`learnafrica:payment-method:${courseId}`) || 'any'; } catch (_) { return 'any'; }
+  });
 
   // The first screen collects the student's contact details for the receipt and
   // order reference only. The payment method (card / mobile money / bank) and
@@ -321,8 +324,24 @@ export default function PaymentPage() {
       }
       if (data.status === 'success' || data.enrolled === true ||
           data.status === 'failed' || data.status === 'refunded') {
-        setStep('form');
-        await verifyPendingPayment(returnedReference || pendingPaymentRef);
+        if (data.status === 'success' || data.enrolled === true) {
+          try {
+            sessionStorage.removeItem('pending_payment_ref');
+            sessionStorage.removeItem('pending_payment_course');
+            sessionStorage.removeItem('pending_payment_access_code');
+            sessionStorage.removeItem('pending_payment_checkout_url');
+            sessionStorage.removeItem(`learnafrica:checkout:${courseId}`);
+          } catch (_) {}
+          setPendingPaymentRef('');
+          setShowPendingRecovery(false);
+          await Promise.allSettled([refreshCourses?.(), refreshProfile?.()]);
+          setReceipt(data);
+          setStep('success');
+        } else {
+          setStep('form');
+          setShowPendingRecovery(true);
+          setError('This transaction has reached a final or unresolved state. Use Verify Payment to check the existing transaction; no new payment has been created.');
+        }
         return;
       }
       if (data.provider === 'paystack' || data.status === 'pending' || data.code === 'existing_payment_pending') {
@@ -392,8 +411,9 @@ export default function PaymentPage() {
       setStep('form');
       setError('You cancelled checkout. Your existing transaction is saved below; continue the same Secure Checkout or verify its status. Do not start another payment.');
     }
-    verifyPendingPayment(pendingRef);
-  }, [courseId, verifyPendingPayment]);
+    // Restoring a pending checkout must never trigger a provider verification.
+    // The learner chooses Verify Payment explicitly after returning.
+  }, [courseId]);
 
   // Restore recovery controls when the learner returns from hosted Secure Checkout.
   useEffect(() => {
@@ -404,7 +424,6 @@ export default function PaymentPage() {
         setStep('form');
         if (pendingPaymentRef) {
           setShowPendingRecovery(true);
-          window.setTimeout(() => verifyPendingPayment(pendingPaymentRef), 500);
         }
         setError(pendingPaymentRef ? 'You returned from Secure Checkout. Your existing payment is being checked; you can verify it or continue the same checkout below.' : 'You returned from the payment page. Check your payment status before trying again.');
       }
@@ -445,7 +464,10 @@ export default function PaymentPage() {
     try {
       const token = sessionStorage.getItem('auth_token');
       const checkoutPayload = {
+        // Keep Paystack's hosted checkout unrestricted. This separate field
+        // records the learner's LearnAfrica receipt preference only.
         payment_method: 'any',
+        learner_payment_method: learnerPaymentMethod,
         payment_details,
         ...(appliedCoupon ? { coupon_code: appliedCoupon.code } : {}),
       };
@@ -455,6 +477,7 @@ export default function PaymentPage() {
       const checkoutFingerprint = JSON.stringify({
         courseId,
         payment_method: checkoutPayload.payment_method,
+        learner_payment_method: checkoutPayload.learner_payment_method,
         payment_details: checkoutPayload.payment_details,
         coupon_code: checkoutPayload.coupon_code || '',
       });
@@ -509,8 +532,7 @@ export default function PaymentPage() {
           setFallbackCheckoutUrl(data.checkout_url || '');
           setShowPendingRecovery(true);
           setStep('form');
-          setError('We have saved your payment request, but Paystack has not confirmed that the payment page is ready. Please check your payment or continue the same payment below. Do not pay again.');
-          verifyPendingPayment(reference);
+          setError('We have saved your payment request, but Paystack has not confirmed that the payment page is ready. Continue the same checkout or select Verify Payment if you have already paid. Do not pay again.');
           return;
         }
       }
@@ -537,7 +559,9 @@ export default function PaymentPage() {
           setPendingAccessCode('');
           setFallbackCheckoutUrl('');
           setShowPendingRecovery(true);
-          await verifyPendingPayment(terminalReference);
+          setError(data.status === 'refunded'
+            ? 'This transaction is marked as refunded. Select Verify Payment for the latest confirmed status or contact support.'
+            : 'This transaction is marked unsuccessful. Select Verify Payment to confirm its final status before starting another payment.');
           return;
         }
         throw new Error('This payment has reached a terminal status. Please verify the receipt before starting another payment.');
@@ -604,7 +628,8 @@ export default function PaymentPage() {
           <p className="text-sm text-muted-foreground mt-1.5">You are now enrolled in <strong>{course.title}</strong>.</p>
           <div className="mt-6 p-4 rounded-lg bg-muted/40 text-left text-sm space-y-1.5">
             <div className="flex justify-between"><span className="text-muted-foreground">Amount</span><span className="font-bold">{formatPrice(receipt?.amount)}</span></div>
-            <div className="flex justify-between"><span className="text-muted-foreground">Method</span><span>{formatPaymentMethod(receipt?.payment_method)}</span></div>
+            <div className="flex justify-between gap-3"><span className="text-muted-foreground">LearnAfrica selection</span><span>{formatPaymentMethod(receipt?.learner_payment_method || learnerPaymentMethod)}</span></div>
+            {receipt?.provider_payment_method && <div className="flex justify-between gap-3"><span className="text-muted-foreground">Paid through</span><span>{formatPaymentMethod(receipt.provider_payment_method)}</span></div>}
             <div className="flex justify-between"><span className="text-muted-foreground">Receipt ID</span><span className="font-mono text-xs">{receipt?.receipt_id}</span></div>
           </div>
           <div className="mt-6 flex flex-col sm:flex-row gap-2">
@@ -713,6 +738,23 @@ export default function PaymentPage() {
                       className="mt-0.5 h-6 w-full bg-transparent text-sm text-foreground outline-none placeholder:text-muted-foreground"
                     />
                   </div>
+                </div>
+
+                <div className="space-y-1.5">
+                  <label htmlFor="learner-payment-method" className="block text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">Payment method for your receipt</label>
+                  <select id="learner-payment-method" value={learnerPaymentMethod}
+                    onChange={(event) => {
+                      const value = event.target.value;
+                      setLearnerPaymentMethod(value);
+                      try { sessionStorage.setItem(`learnafrica:payment-method:${courseId}`, value); } catch (_) {}
+                    }}
+                    className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm text-foreground outline-none transition focus:border-primary focus:ring-1 focus:ring-primary">
+                    <option value="any">Any</option>
+                    <option value="card">Card</option>
+                    <option value="mobile_money">Mobile Money</option>
+                    <option value="bank_transfer">Bank Transfer</option>
+                  </select>
+                  <p className="text-[11px] text-muted-foreground">This records your preference on your LearnAfrica receipt. Paystack will still let you choose an available method at checkout.</p>
                 </div>
 
                 <div className="rounded-md border border-border bg-muted/30 px-3.5 py-2.5">
