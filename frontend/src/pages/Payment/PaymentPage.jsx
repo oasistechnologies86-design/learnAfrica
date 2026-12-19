@@ -485,6 +485,25 @@ export default function PaymentPage() {
         throw new Error(data.detail || data.error || 'Payment could not be started. Please try again.');
       }
 
+      if (data.status === 'failed' || data.status === 'refunded') {
+        const terminalReference = data.transaction_id || data.reference || data.receipt_id || '';
+        if (terminalReference) {
+          try {
+            sessionStorage.setItem('pending_payment_ref', terminalReference);
+            sessionStorage.setItem('pending_payment_course', courseId);
+            sessionStorage.setItem('pending_payment_access_code', '');
+            sessionStorage.setItem('pending_payment_checkout_url', '');
+          } catch (_) {}
+          setPendingPaymentRef(terminalReference);
+          setPendingAccessCode('');
+          setFallbackCheckoutUrl('');
+          setShowPendingRecovery(true);
+          await verifyPendingPayment(terminalReference);
+          return;
+        }
+        throw new Error('This payment has reached a terminal status. Please verify the receipt before starting another payment.');
+      }
+
       if (data.status === 'success' || data.enrolled === true) {
         try {
           sessionStorage.removeItem('pending_payment_ref');
