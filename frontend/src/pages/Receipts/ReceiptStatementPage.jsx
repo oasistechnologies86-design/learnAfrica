@@ -292,7 +292,8 @@ export default function ReceiptStatementPage() {
               <h2 className="text-[11px] font-extrabold uppercase tracking-[0.16em] text-[#073F32]">Payment particulars</h2>
             </div>
             <div className="grid grid-cols-1 gap-x-8 gap-y-4 sm:grid-cols-2">
-              <Detail label="Payment method" value={formatPaymentMethod(tx.payment_method)} />
+              <Detail label="LearnAfrica selection" value={formatPaymentMethod(tx.learner_payment_method || tx.payment_method)} />
+              {tx.provider_payment_method && <Detail label="Paid through" value={formatPaymentMethod(tx.provider_payment_method)} />}
               <Detail label="Transaction reference" value={tx.reference || tx.provider_ref} mono
                 copyValue={tx.reference || tx.provider_ref} copied={copiedField === 'Transaction reference'} onCopy={copyValue} />
             </div>
