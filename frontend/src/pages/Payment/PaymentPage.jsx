@@ -316,6 +316,13 @@ export default function PaymentPage() {
         return;
       }
       if (data.code === 'payment_initializing' || data.code === 'payment_initialization_uncertain') {
+        // A resumed idempotent request can also return a usable checkout URL.
+        // Reopen that exact provider session instead of leaving the learner
+        // on recovery controls while a valid hosted checkout is available.
+        if (data.checkout_url || data.authorization_url) {
+          openPaystackCheckout(data);
+          return;
+        }
         setStep('form');
         setShowPendingRecovery(true);
         setError('Your existing payment is still being prepared. Wait a moment, then select Continue Payment again or verify if you have already paid.');
@@ -348,7 +355,7 @@ export default function PaymentPage() {
       }
       if (data.provider === 'paystack' || data.status === 'pending' || data.code === 'existing_payment_pending') {
         setStep('form');
-        if (openPaystackCheckout(data, { showRecovery: true })) return;
+        if (openPaystackCheckout(data)) return;
         setShowPendingRecovery(Boolean(pendingPaymentRef));
         setError('Your payment is still saved, but Paystack has not returned a Secure Checkout link yet. Please verify again shortly.');
         return;
