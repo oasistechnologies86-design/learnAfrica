@@ -32,6 +32,7 @@ export default function PaymentPage() {
   const [course,  setCourse]  = useState(null);
   const [loading, setLoading] = useState(true);
   const [loadErr, setLoadErr] = useState('');
+  const [paystackSdkStatus, setPaystackSdkStatus] = useState(() => typeof window !== 'undefined' && typeof window.PaystackPop === 'function' ? 'ready' : 'loading');
   const [step,    setStep]    = useState('form'); // form | processing | success
   const [error,   setError]   = useState('');
   const [receipt, setReceipt] = useState(null);
@@ -43,6 +44,49 @@ export default function PaymentPage() {
   const [verificationFeedback, setVerificationFeedback] = useState(null);
   const verificationInFlight = useRef(false);
   const popupActive = useRef(false);
+
+  // Paystack V2 is loaded before checkout is enabled. This avoids silently
+  // sending the first payment attempt to hosted checkout merely because the
+  // deferred CDN script has not finished loading yet.
+  useEffect(() => {
+    if (typeof window === 'undefined') return undefined;
+    if (typeof window.PaystackPop === 'function') {
+      setPaystackSdkStatus('ready');
+      return undefined;
+    }
+    const script = document.querySelector('script[src*="js.paystack.co/v2/inline.js"]');
+    let settled = false;
+    let pollId;
+    let timeoutId;
+    const markReady = () => {
+      if (settled || typeof window.PaystackPop !== 'function') return;
+      settled = true;
+      window.clearInterval(pollId);
+      window.clearTimeout(timeoutId);
+      setPaystackSdkStatus('ready');
+    };
+    const markUnavailable = () => {
+      if (settled) return;
+      settled = true;
+      window.clearInterval(pollId);
+      window.clearTimeout(timeoutId);
+      setPaystackSdkStatus('unavailable');
+    };
+    script?.addEventListener('load', markReady);
+    script?.addEventListener('error', markUnavailable);
+    pollId = window.setInterval(markReady, 50);
+    timeoutId = window.setTimeout(() => {
+      if (typeof window.PaystackPop === 'function') markReady();
+      else markUnavailable();
+    }, 10000);
+    return () => {
+      settled = true;
+      window.clearInterval(pollId);
+      window.clearTimeout(timeoutId);
+      script?.removeEventListener('load', markReady);
+      script?.removeEventListener('error', markUnavailable);
+    };
+  }, []);
 
   // Students tell us who they are here; payment details are collected securely
   // by Paystack's hosted or popup checkout. Raw card details never pass through
@@ -220,32 +264,34 @@ export default function PaymentPage() {
     }
     setShowPendingRecovery(showRecovery);
 
-    if (accessCode && typeof window.PaystackPop === 'function') {
+    if (accessCode && paystackSdkStatus === 'loading') {
+      setShowPendingRecovery(true);
+      setStep('form');
+      setError('Paystack secure checkout is still loading. Please wait a moment and select Continue Payment again.');
+      return true;
+    }
+
+    if (accessCode && paystackSdkStatus === 'ready' && typeof window.PaystackPop === 'function') {
       try {
         popupActive.current = true;
-        new window.PaystackPop().resumeTransaction(accessCode, {
-          onSuccess: () => {
-            popupActive.current = false;
-            verifyPendingPayment(reference);
-          },
-          onCancel: () => {
-            popupActive.current = false;
-            setShowPendingRecovery(true);
-            setError('You closed the Paystack checkout. Your payment remains pending; verify its status or continue the same payment.');
-          },
-          onError: (checkoutError) => {
-            popupActive.current = false;
-            setShowPendingRecovery(true);
-            setError(checkoutError?.message || 'The Paystack popup could not open. Use the secure checkout-page option below to continue this same payment.');
-          },
-        });
+        // Paystack V2 documents resumeTransaction(accessCode) as a one-argument
+        // method. Completion is confirmed against our backend when the learner
+        // returns to this tab; webhook/server verification remains authoritative.
+        new window.PaystackPop().resumeTransaction(accessCode);
         setStep('form');
         setError('');
         return true;
       } catch (_) {
         popupActive.current = false;
-        // Use the hosted checkout for the same Paystack transaction if the popup cannot launch.
+        // Fall through to the hosted URL for this same initialized transaction.
       }
+    }
+
+    if (accessCode && paystackSdkStatus === 'unavailable' && !checkoutUrl) {
+      setShowPendingRecovery(true);
+      setStep('form');
+      setError('Paystack Popup could not load and no secure checkout link is available. Verify this saved payment or contact LearnAfrica support before trying again.');
+      return true;
     }
 
     if (checkoutUrl) {
@@ -704,7 +750,7 @@ export default function PaymentPage() {
 
                 {error && <div role="status" className="rounded-md border border-primary/30 bg-primary/10 px-3 py-2 text-xs text-foreground">{error}</div>}
 
-                <Button type="submit" disabled={step === 'processing' || paymentPending} aria-disabled={step === 'processing' || paymentPending}
+                <Button type="submit" disabled={step === 'processing' || paymentPending || paystackSdkStatus === 'loading'} aria-disabled={step === 'processing' || paymentPending || paystackSdkStatus === 'loading'}
                   className={cn('inline-flex h-auto min-h-[52px] w-full items-center justify-center gap-2 rounded-md px-5 py-4 text-base font-semibold text-white shadow-sm transition focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-65', 'bg-primary hover:bg-primary/90')}>
                   {step === 'processing' ? <><Loader2 className="h-4 w-4 animate-spin" />Opening secure payment…</> : paymentPending ? (showRecovery ? 'Pending payment active' : 'Payment in progress') : <><LockKeyhole className="h-4 w-4" aria-hidden="true" />Pay {formatPrice(totalAmount)}</>}
                 </Button>
