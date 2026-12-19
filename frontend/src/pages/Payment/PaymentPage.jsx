@@ -245,7 +245,7 @@ export default function PaymentPage() {
   }, [courseId, refreshCourses, refreshProfile]);
 
   // New and resumed purchases use Paystack hosted Secure Checkout.
-  const openPaystackCheckout = (data, { showRecovery = false } = {}) => {
+  const openPaystackCheckout = (data) => {
     const reference = data.transaction_id || data.reference || data.receipt_id || '';
     const checkoutUrl = data.checkout_url || data.authorization_url || '';
     if (reference) {
@@ -348,7 +348,7 @@ export default function PaymentPage() {
       }
       if (data.provider === 'paystack' || data.status === 'pending' || data.code === 'existing_payment_pending') {
         setStep('form');
-        if (openPaystackCheckout(data, { showRecovery: true })) return;
+        if (openPaystackCheckout(data)) return;
         setShowPendingRecovery(Boolean(pendingPaymentRef));
         setError('Your payment is still saved, but Paystack has not returned a Secure Checkout link yet. Please verify again shortly.');
         return;
@@ -761,8 +761,7 @@ export default function PaymentPage() {
                         <button
                           key={value}
                           type="button"
-                          role="radio"
-                          aria-checked={selected}
+                          aria-pressed={selected}
                           onClick={() => {
                             setLearnerPaymentMethod(value);
                             try { sessionStorage.setItem(`learnafrica:payment-method:${courseId}`, value); } catch (_) {}
