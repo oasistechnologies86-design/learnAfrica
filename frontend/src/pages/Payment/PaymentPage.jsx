@@ -2,7 +2,7 @@ import { useState, useEffect, useCallback, useRef } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import {
   LockKeyhole, CheckCircle2, Loader2, AlertCircle, Ticket, ArrowLeft, Award, Calendar, Clock,
-  Wallet, ArrowRightCircle, ExternalLink, ShieldCheck, BookOpen, FileText, X, TicketCheck,
+  Wallet, ArrowRightCircle, ShieldCheck, BookOpen, FileText, X, TicketCheck,
 } from 'lucide-react';
 import { Button } from '@/components/common/Button';
 import { Card } from '@/components/common/Card';
