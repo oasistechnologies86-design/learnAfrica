@@ -352,7 +352,8 @@ export default function PaymentPage() {
         return;
       }
       setStep('form');
-      await verifyPendingPayment(pendingPaymentRef);
+      setShowPendingRecovery(true);
+      setError('The saved checkout could not be reopened automatically. Select Verify Payment to check the existing transaction; no new payment was created.');
     } catch (resumeError) {
       setStep('form');
       setShowPendingRecovery(true);
@@ -425,7 +426,7 @@ export default function PaymentPage() {
         if (pendingPaymentRef) {
           setShowPendingRecovery(true);
         }
-        setError(pendingPaymentRef ? 'You returned from Secure Checkout. Your existing payment is being checked; you can verify it or continue the same checkout below.' : 'You returned from the payment page. Check your payment status before trying again.');
+        setError(pendingPaymentRef ? 'You returned from Secure Checkout. Your existing payment is saved; you can verify it or continue the same checkout below.' : 'You returned from the payment page. Check your payment status before trying again.');
       }
     };
     window.addEventListener('pageshow', handlePageShow);
