@@ -259,8 +259,10 @@ export default function PaymentPage() {
     }
     setPendingAccessCode('');
     setFallbackCheckoutUrl(checkoutUrl);
-    setShowPendingRecovery(showRecovery || Boolean(reference));
     if (checkoutUrl) {
+      // Do not render recovery controls during the initial redirect. They
+      // become available only after the learner returns to LearnAfrica.
+      setShowPendingRecovery(false);
       setError('');
       window.location.assign(checkoutUrl);
       return true;
@@ -531,6 +533,10 @@ export default function PaymentPage() {
           setPendingPaymentRef(reference);
           setPendingAccessCode(data.access_code || '');
           setFallbackCheckoutUrl(data.checkout_url || '');
+          if (data.checkout_url || data.authorization_url) {
+            openPaystackCheckout(data);
+            return;
+          }
           setShowPendingRecovery(true);
           setStep('form');
           setError('We have saved your payment request, but Paystack has not confirmed that the payment page is ready. Continue the same checkout or select Verify Payment if you have already paid. Do not pay again.');
@@ -741,22 +747,45 @@ export default function PaymentPage() {
                   </div>
                 </div>
 
-                <div className="space-y-1.5">
-                  <label htmlFor="learner-payment-method" className="block text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">Payment method for your receipt</label>
-                  <select id="learner-payment-method" value={learnerPaymentMethod}
-                    onChange={(event) => {
-                      const value = event.target.value;
-                      setLearnerPaymentMethod(value);
-                      try { sessionStorage.setItem(`learnafrica:payment-method:${courseId}`, value); } catch (_) {}
-                    }}
-                    className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm text-foreground outline-none transition focus:border-primary focus:ring-1 focus:ring-primary">
-                    <option value="any">Any</option>
-                    <option value="card">Card</option>
-                    <option value="mobile_money">Mobile Money</option>
-                    <option value="bank_transfer">Bank Transfer</option>
-                  </select>
-                  <p className="text-[11px] text-muted-foreground">This records your preference on your LearnAfrica receipt. Paystack will still let you choose an available method at checkout.</p>
-                </div>
+                <fieldset className="space-y-2">
+                  <legend className="block text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">Payment method preference</legend>
+                  <div className="grid grid-cols-2 gap-2">
+                    {[
+                      { value: 'any', label: 'Any method', detail: 'Choose at checkout', icon: Wallet },
+                      { value: 'card', label: 'Card', detail: 'Debit or credit card', icon: LockKeyhole },
+                      { value: 'mobile_money', label: 'Mobile Money', detail: 'MTN, Telecel or AT', icon: Wallet },
+                      { value: 'bank_transfer', label: 'Bank transfer', detail: 'Where available', icon: ArrowRightCircle },
+                    ].map(({ value, label, detail, icon: MethodIcon }) => {
+                      const selected = learnerPaymentMethod === value;
+                      return (
+                        <button
+                          key={value}
+                          type="button"
+                          role="radio"
+                          aria-checked={selected}
+                          onClick={() => {
+                            setLearnerPaymentMethod(value);
+                            try { sessionStorage.setItem(`learnafrica:payment-method:${courseId}`, value); } catch (_) {}
+                          }}
+                          className={cn(
+                            'flex min-h-[64px] items-center gap-2 rounded-md border px-3 py-2 text-left transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2',
+                            selected
+                              ? 'border-primary bg-primary/10 ring-1 ring-primary'
+                              : 'border-input bg-background hover:border-primary/50 hover:bg-muted/40'
+                          )}
+                        >
+                          <MethodIcon className={cn('h-4 w-4 shrink-0', selected ? 'text-primary' : 'text-muted-foreground')} aria-hidden="true" />
+                          <span className="min-w-0">
+                            <span className="block text-xs font-semibold text-foreground">{label}</span>
+                            <span className="mt-0.5 block text-[10px] leading-tight text-muted-foreground">{detail}</span>
+                          </span>
+                          {selected && <CheckCircle2 className="ml-auto h-4 w-4 shrink-0 text-primary" aria-hidden="true" />}
+                        </button>
+                      );
+                    })}
+                  </div>
+                  <p className="text-[11px] text-muted-foreground">This is your preference for the LearnAfrica receipt. Paystack securely confirms the actual method used during checkout.</p>
+                </fieldset>
 
                 <div className="rounded-md border border-border bg-muted/30 px-3.5 py-2.5">
                   {!appliedCoupon && !showCouponInput && (
