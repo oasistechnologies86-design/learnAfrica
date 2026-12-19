@@ -32,7 +32,6 @@ export default function PaymentPage() {
   const [course,  setCourse]  = useState(null);
   const [loading, setLoading] = useState(true);
   const [loadErr, setLoadErr] = useState('');
-  const [paystackSdkStatus, setPaystackSdkStatus] = useState(() => typeof window !== 'undefined' && typeof window.PaystackPop === 'function' ? 'ready' : 'loading');
   const [step,    setStep]    = useState('form'); // form | processing | success
   const [error,   setError]   = useState('');
   const [receipt, setReceipt] = useState(null);
@@ -43,52 +42,6 @@ export default function PaymentPage() {
   const [verifyingPayment, setVerifyingPayment] = useState(false);
   const [verificationFeedback, setVerificationFeedback] = useState(null);
   const verificationInFlight = useRef(false);
-  const popupActive = useRef(false);
-
-  // Paystack V2 is loaded before checkout is enabled. This avoids silently
-  // sending the first payment attempt to hosted checkout merely because the
-  // deferred CDN script has not finished loading yet.
-  useEffect(() => {
-    if (typeof window === 'undefined') return undefined;
-    if (typeof window.PaystackPop === 'function') {
-      setPaystackSdkStatus('ready');
-      return undefined;
-    }
-    const script = document.querySelector('script[src*="js.paystack.co/v2/inline.js"]');
-    let disposed = false;
-    let ready = false;
-    let pollId;
-    let timeoutId;
-    const markReady = () => {
-      if (disposed || ready || typeof window.PaystackPop !== 'function') return;
-      ready = true;
-      window.clearInterval(pollId);
-      window.clearTimeout(timeoutId);
-      setPaystackSdkStatus('ready');
-    };
-    const markUnavailable = () => {
-      if (disposed || ready) return;
-      window.clearInterval(pollId);
-      window.clearTimeout(timeoutId);
-      setPaystackSdkStatus('unavailable');
-      // Keep the script load listener active: a slow CDN response may still
-      // arrive after the UI timeout and make V2 available later in this visit.
-    };
-    script?.addEventListener('load', markReady);
-    script?.addEventListener('error', markUnavailable);
-    pollId = window.setInterval(markReady, 50);
-    timeoutId = window.setTimeout(() => {
-      if (typeof window.PaystackPop === 'function') markReady();
-      else markUnavailable();
-    }, 10000);
-    return () => {
-      disposed = true;
-      window.clearInterval(pollId);
-      window.clearTimeout(timeoutId);
-      script?.removeEventListener('load', markReady);
-      script?.removeEventListener('error', markUnavailable);
-    };
-  }, []);
 
   // Students tell us who they are here; payment details are collected securely
   // by Paystack's hosted or popup checkout. Raw card details never pass through
@@ -186,7 +139,7 @@ export default function PaymentPage() {
         setPendingAccessCode('');
         setFallbackCheckoutUrl('');
         setShowPendingRecovery(false);
-        popupActive.current = false;
+
         setReceipt(data);
         setStep('success');
         setError('');
@@ -204,7 +157,7 @@ export default function PaymentPage() {
         setPendingAccessCode('');
         setFallbackCheckoutUrl('');
         setShowPendingRecovery(false);
-        popupActive.current = false;
+
         setVerificationFeedback({
           type: 'warning',
           title: 'Payment reversed or refunded',
@@ -222,7 +175,7 @@ export default function PaymentPage() {
         setPendingAccessCode('');
         setFallbackCheckoutUrl('');
         setShowPendingRecovery(false);
-        popupActive.current = false;
+
         setVerificationFeedback({
           type: 'failed',
           title: 'Payment unsuccessful',
@@ -249,71 +202,33 @@ export default function PaymentPage() {
     }
   }, [courseId, refreshCourses, refreshProfile]);
 
+  // New and resumed purchases use Paystack hosted Secure Checkout.
   const openPaystackCheckout = (data, { showRecovery = false } = {}) => {
     const reference = data.transaction_id || data.reference || data.receipt_id || '';
-    const accessCode = data.access_code || '';
-    const checkoutUrl = data.checkout_url || '';
-    setPendingAccessCode(accessCode);
-    setFallbackCheckoutUrl(checkoutUrl);
+    const checkoutUrl = data.checkout_url || data.authorization_url || '';
     if (reference) {
       try {
         sessionStorage.setItem('pending_payment_ref', reference);
         sessionStorage.setItem('pending_payment_course', courseId);
-        sessionStorage.setItem('pending_payment_access_code', accessCode);
+        sessionStorage.setItem('pending_payment_access_code', '');
         sessionStorage.setItem('pending_payment_checkout_url', checkoutUrl);
       } catch (_) {}
       setPendingPaymentRef(reference);
     }
-    setShowPendingRecovery(showRecovery);
-
-    if (accessCode && paystackSdkStatus === 'loading') {
-      setShowPendingRecovery(true);
-      setStep('form');
-      setError('Paystack secure checkout is still loading. Please wait a moment and select Continue Payment again.');
+    setPendingAccessCode('');
+    setFallbackCheckoutUrl(checkoutUrl);
+    setShowPendingRecovery(showRecovery || Boolean(reference));
+    if (checkoutUrl) {
+      setError('');
+      window.location.assign(checkoutUrl);
       return true;
     }
-
-    if (accessCode && paystackSdkStatus === 'ready' && typeof window.PaystackPop === 'function') {
-      try {
-        popupActive.current = true;
-        // Paystack V2 documents resumeTransaction(accessCode) as a one-argument
-        // method. Completion is confirmed against our backend when the learner
-        // returns to this tab; webhook/server verification remains authoritative.
-        new window.PaystackPop().resumeTransaction(accessCode);
-        setStep('form');
-        setError('');
-        return true;
-      } catch (_) {
-        popupActive.current = false;
-        setShowPendingRecovery(true);
-        setStep('form');
-        setError('Paystack Popup could not open. Your payment reference is saved. Use Open Secure Checkout below if you want to continue on Paystack, or verify the transaction first.');
-        return true;
-      }
-    }
-
-    if (accessCode && paystackSdkStatus === 'unavailable') {
-      setShowPendingRecovery(true);
-      setStep('form');
-      setError(checkoutUrl
-        ? 'Paystack Popup is not available yet. Your payment is saved; you can retry Continue Payment or choose Open Secure Checkout.'
-        : 'Paystack Popup could not load and no secure checkout link is available. Verify this saved payment or contact LearnAfrica support before trying again.');
-      return true;
-    }
-
-    if (!accessCode && checkoutUrl) {
-      setShowPendingRecovery(true);
-      setStep('form');
-      setError('This saved payment has no Paystack Popup access code. Your transaction is preserved; choose Open Secure Checkout to continue, or verify its status first.');
-      return true;
-    }
-    if (reference) {
-      setShowPendingRecovery(true);
-      setStep('form');
-      setError('This payment is already pending, but its checkout session could not be restored. Verify its status before attempting another payment.');
-      return true;
-    }
-    return false;
+    setStep('form');
+    setShowPendingRecovery(Boolean(reference));
+    setError(reference
+      ? 'Your payment reference is saved, but Paystack has not returned a Secure Checkout link. Do not start another payment. Verify the transaction or contact LearnAfrica support.'
+      : 'Paystack did not return a Secure Checkout link. No payment page was opened. Please try again or contact LearnAfrica support.');
+    return Boolean(reference);
   };
 
 
@@ -321,12 +236,8 @@ export default function PaymentPage() {
   // Reuse the original idempotency key and exact payload so this can only
   // recover the existing reservation, never create a second purchase.
   const resumePendingCheckout = async () => {
-    if (pendingAccessCode || fallbackCheckoutUrl) {
-      openPaystackCheckout({
-        access_code: pendingAccessCode,
-        checkout_url: fallbackCheckoutUrl,
-        transaction_id: pendingPaymentRef,
-      }, { showRecovery: true });
+    if (fallbackCheckoutUrl) {
+      window.location.assign(fallbackCheckoutUrl);
       return;
     }
 
@@ -370,16 +281,10 @@ export default function PaymentPage() {
         throw new Error(data.error || data.detail || 'We could not resume your existing payment yet.');
       }
       if (data.provider === 'paystack' || data.status === 'pending' || data.code === 'existing_payment_pending') {
-        setPendingAccessCode(data.access_code || '');
-        setFallbackCheckoutUrl(data.checkout_url || '');
-        try {
-          sessionStorage.setItem('pending_payment_access_code', data.access_code || '');
-          sessionStorage.setItem('pending_payment_checkout_url', data.checkout_url || '');
-        } catch (_) {}
         setStep('form');
         if (openPaystackCheckout(data, { showRecovery: true })) return;
-        setShowPendingRecovery(true);
-        setError('Your payment is still saved, but Paystack has not returned a payment page yet. Please verify again shortly.');
+        setShowPendingRecovery(Boolean(pendingPaymentRef));
+        setError('Your payment is still saved, but Paystack has not returned a Secure Checkout link yet. Please verify again shortly.');
         return;
       }
       setStep('form');
@@ -430,31 +335,18 @@ export default function PaymentPage() {
     verifyPendingPayment(pendingRef);
   }, [courseId, verifyPendingPayment]);
 
-  // Popup V2 keeps this page mounted. Verify when the learner returns from the
-  // checkout window; a manual verification control is also provided below.
-  useEffect(() => {
-    if (!pendingPaymentRef) return undefined;
-    const handleFocus = () => {
-      if (!popupActive.current) return;
-      popupActive.current = false;
-      setShowPendingRecovery(true);
-      window.setTimeout(() => verifyPendingPayment(pendingPaymentRef), 900);
-    };
-    window.addEventListener('focus', handleFocus);
-    return () => window.removeEventListener('focus', handleFocus);
-  }, [pendingPaymentRef, verifyPendingPayment]);
-
-  // If the user leaves for Paystack and comes back (via close/back button),
-  // the browser may restore the frozen page state including the spinning
-  // button. Reset it to 'form' so the button becomes clickable again.
+  // Restore recovery controls when the learner returns from hosted Secure Checkout.
   useEffect(() => {
     const handlePageShow = (event) => {
       // event.persisted = true when page was restored from bfcache (they hit
       // back/close from Paystack). This is the reliable signal.
       if (event.persisted) {
         setStep('form');
-        if (pendingPaymentRef) setShowPendingRecovery(true);
-        setError(pendingPaymentRef ? 'You returned from Paystack. Your payment is still being checked; verify its status or continue the same payment below.' : 'You returned from the payment page. Check your payment status before trying again.');
+        if (pendingPaymentRef) {
+          setShowPendingRecovery(true);
+          window.setTimeout(() => verifyPendingPayment(pendingPaymentRef), 500);
+        }
+        setError(pendingPaymentRef ? 'You returned from Secure Checkout. Your existing payment is being checked; you can verify it or continue the same checkout below.' : 'You returned from the payment page. Check your payment status before trying again.');
       }
     };
     window.addEventListener('pageshow', handlePageShow);
@@ -572,13 +464,11 @@ export default function PaymentPage() {
         throw new Error(data.detail || data.error || 'Payment could not be started. Please try again.');
       }
 
-      // Course purchases use Paystack InlineJS V2 when an access code is
-      // available. Older transactions retain the hosted-checkout fallback.
+      // New course purchases always use Paystack hosted Secure Checkout.
       if (data.provider === 'paystack' || data.status === 'pending') {
         if (openPaystackCheckout(data)) return;
-        // Neither a Popup access code nor a hosted checkout URL was returned.
         throw new Error(
-          'Could not open the payment gateway. Please contact support with this reference: ' +
+          'Could not open Paystack Secure Checkout. Please contact support with this reference: ' +
           (data.receipt_id || data.transaction_id || 'unknown')
         );
       }
@@ -637,8 +527,7 @@ export default function PaymentPage() {
   const totalAmount = appliedCoupon ? appliedCoupon.final_amount : course.price;
   const paymentPending = Boolean(pendingPaymentRef);
   const showRecovery = paymentPending && showPendingRecovery;
-  // Hosted checkout is a fallback only when V2 cannot be used or the popup failed.
-  const showHostedFallback = Boolean(fallbackCheckoutUrl && (paystackSdkStatus !== 'ready' || error));
+  const showHostedFallback = Boolean(fallbackCheckoutUrl);
 
   return (
     <div className="min-h-screen bg-muted/30 text-foreground">
@@ -778,7 +667,7 @@ export default function PaymentPage() {
                   </div>
                 )}
 
-                <Button type="submit" disabled={step === 'processing' || paymentPending || paystackSdkStatus === 'loading'} aria-disabled={step === 'processing' || paymentPending || paystackSdkStatus === 'loading'}
+                <Button type="submit" disabled={step === 'processing' || paymentPending} aria-disabled={step === 'processing' || paymentPending}
                   className={cn('inline-flex h-auto min-h-[52px] w-full items-center justify-center gap-2 rounded-md px-5 py-4 text-base font-semibold text-white shadow-sm transition focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-65', 'bg-primary hover:bg-primary/90')}>
                   {step === 'processing' ? <><Loader2 className="h-4 w-4 animate-spin" />Opening secure payment…</> : paymentPending ? (showRecovery ? 'Pending payment active' : 'Payment in progress') : <><LockKeyhole className="h-4 w-4" aria-hidden="true" />Pay {formatPrice(totalAmount)}</>}
                 </Button>
@@ -853,7 +742,7 @@ export default function PaymentPage() {
                                 <p className="mt-1 text-xs leading-relaxed">{verificationFeedback.message}</p>
                               </div>
                             </div>
-                            <button type="button" onClick={() => { try { localStorage.setItem(`learnafrica:payment-verification-dismissed:${pendingPaymentRef}`, '1'); } catch (_) {} setVerificationFeedback(null); }} className="shrink-0 text-[11px] font-medium text-muted-foreground underline underline-offset-2 hover:text-foreground">Clear</button>
+                            <button type="button" aria-label="Close verification message" title="Close" onClick={() => { try { localStorage.setItem(`learnafrica:payment-verification-dismissed:${pendingPaymentRef}`, '1'); } catch (_) {} setVerificationFeedback(null); }} className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-muted-foreground transition hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"><X className="h-4 w-4" aria-hidden="true" /></button>
                           </div>
                         </div>
                       )}
