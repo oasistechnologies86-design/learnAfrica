@@ -17,6 +17,45 @@ import { formatPaymentMethod } from '@/lib/paymentMethod';
 import { ThemeToggle } from '@/components/layout/ThemeToggle';
 
 // ────────────────────────────────────────────────────────────────────────────
+
+function PaymentVerificationFeedback({ feedback, onDismiss }) {
+  if (!feedback) return null;
+
+  const isPending = feedback.type === 'pending';
+  const isWarning = feedback.type === 'warning';
+  const isSuccess = feedback.type === 'success';
+  const isError = feedback.type === 'error' || feedback.type === 'failed';
+  const Icon = isPending ? Clock : isWarning ? AlertCircle : isSuccess ? CheckCircle2 : AlertCircle;
+  const tone = isPending || isWarning
+    ? 'border-amber-300/70 bg-amber-50/80 text-amber-950 dark:border-amber-800/80 dark:bg-amber-950/25 dark:text-amber-100'
+    : isSuccess
+      ? 'border-emerald-300/70 bg-emerald-50/80 text-emerald-950 dark:border-emerald-800/70 dark:bg-emerald-950/25 dark:text-emerald-100'
+      : 'border-destructive/30 bg-destructive/5 text-foreground';
+
+  return (
+    <div role={isError ? 'alert' : 'status'} aria-live={isError ? 'assertive' : 'polite'}
+      className={cn('w-full rounded-md border px-3 py-3 text-left', tone)}>
+      <div className="flex items-start justify-between gap-3">
+        <div className="flex min-w-0 items-start gap-2.5">
+          <Icon className={cn('mt-0.5 h-4 w-4 shrink-0',
+            isPending || isWarning ? 'text-amber-700 dark:text-amber-300' :
+              isSuccess ? 'text-emerald-700 dark:text-emerald-300' : 'text-destructive')}
+            aria-hidden="true" />
+          <div className="min-w-0">
+            <p className="text-xs font-semibold">{feedback.title}</p>
+            <p className="mt-1 text-xs leading-relaxed">{feedback.message}</p>
+          </div>
+        </div>
+        <button type="button" aria-label="Dismiss payment verification message" title="Dismiss"
+          onClick={onDismiss}
+          className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-current/70 transition hover:bg-black/5 hover:text-current focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary dark:hover:bg-white/10">
+          <X className="h-4 w-4" aria-hidden="true" />
+        </button>
+      </div>
+    </div>
+  );
+}
+
 export default function PaymentPage() {
   const { courseId } = useParams();
   const navigate = useNavigate();
@@ -702,30 +741,7 @@ export default function PaymentPage() {
                 </div>
 
                 {error && <div role="status" className="rounded-md border border-primary/30 bg-primary/10 px-3 py-2 text-xs text-foreground">{error}</div>}
-                {verificationFeedback && !showRecovery && (
-                  <div
-                    role={verificationFeedback.type === 'error' || verificationFeedback.type === 'failed' ? 'alert' : 'status'}
-                    aria-live="polite"
-                    className={cn(
-                      'rounded-md border px-3 py-3 text-xs',
-                      verificationFeedback.type === 'pending' || verificationFeedback.type === 'warning'
-                        ? 'border-amber-300/70 bg-amber-50/80 text-amber-950 dark:border-amber-800/80 dark:bg-amber-950/25 dark:text-amber-100'
-                        : verificationFeedback.type === 'success'
-                          ? 'border-emerald-300/70 bg-emerald-50/80 text-emerald-950 dark:border-emerald-800/70 dark:bg-emerald-950/25 dark:text-emerald-100'
-                          : 'border-destructive/30 bg-destructive/5 text-foreground'
-                    )}
-                  >
-                    <div className="flex items-start justify-between gap-3">
-                      <div className="min-w-0">
-                        <p className="font-semibold">{verificationFeedback.title}</p>
-                        <p className="mt-1 leading-relaxed">{verificationFeedback.message}</p>
-                      </div>
-                      <button type="button" aria-label="Close verification message" title="Close" onClick={() => { setVerificationFeedback(null); }} className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-muted-foreground transition hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
-                        <X className="h-4 w-4" aria-hidden="true" />
-                      </button>
-                    </div>
-                  </div>
-                )}
+                {verificationFeedback && !showRecovery && <PaymentVerificationFeedback feedback={verificationFeedback} onDismiss={() => setVerificationFeedback(null)} />}
 
                 <Button type="submit" disabled={step === 'processing' || paymentPending} aria-disabled={step === 'processing' || paymentPending}
                   className={cn('inline-flex h-auto min-h-[52px] w-full items-center justify-center gap-2 rounded-md px-5 py-4 text-base font-semibold text-white shadow-sm transition focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-65', 'bg-primary hover:bg-primary/90')}>
@@ -767,33 +783,7 @@ export default function PaymentPage() {
                         {verifyingPayment ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <ShieldCheck className="h-4 w-4" aria-hidden="true" />}
                         {verifyingPayment ? 'Checking payment...' : 'Verify Payment'}
                       </button>
-                      {verificationFeedback && (
-                        <div
-                          role={verificationFeedback.type === 'error' || verificationFeedback.type === 'failed' ? 'alert' : 'status'}
-                          aria-live="polite"
-                          className={cn(
-                            'mt-3 w-full rounded-md border px-3 py-3 text-left',
-                            verificationFeedback.type === 'pending' || verificationFeedback.type === 'warning'
-                              ? 'border-amber-300/70 bg-amber-50/80 text-amber-950 dark:border-amber-800/80 dark:bg-amber-950/25 dark:text-amber-100'
-                              : verificationFeedback.type === 'success'
-                                ? 'border-emerald-300/70 bg-emerald-50/80 text-emerald-950 dark:border-emerald-800/70 dark:bg-emerald-950/25 dark:text-emerald-100'
-                                : 'border-destructive/30 bg-destructive/5 text-foreground'
-                          )}
-                        >
-                          <div className="flex items-start justify-between gap-3">
-                            <div className="flex min-w-0 items-start gap-2">
-                              {verificationFeedback.type === 'pending' || verificationFeedback.type === 'warning'
-                                ? <Clock className="mt-0.5 h-4 w-4 shrink-0 text-amber-700 dark:text-amber-300" aria-hidden="true" />
-                                : <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-destructive" aria-hidden="true" />}
-                              <div className="min-w-0">
-                                <p className="text-xs font-semibold">{verificationFeedback.title}</p>
-                                <p className="mt-1 text-xs leading-relaxed">{verificationFeedback.message}</p>
-                              </div>
-                            </div>
-                            <button type="button" aria-label="Close verification message" title="Close" onClick={() => { try { localStorage.setItem(`learnafrica:payment-verification-dismissed:${pendingPaymentRef}`, '1'); } catch (_) {} setVerificationFeedback(null); }} className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-muted-foreground transition hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"><X className="h-4 w-4" aria-hidden="true" /></button>
-                          </div>
-                        </div>
-                      )}
+                      {verificationFeedback && <PaymentVerificationFeedback feedback={verificationFeedback} onDismiss=() => { try { localStorage.setItem(`learnafrica:payment-verification-dismissed:${pendingPaymentRef}`, '1'); } catch (_) {} setVerificationFeedback(null); } />}
                     </div>
                   </div>
                 )}
