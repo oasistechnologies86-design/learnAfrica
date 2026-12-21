@@ -177,36 +177,62 @@ a[href],
   cursor: pointer;
 }
 
-/* Small tactile press feedback for app buttons and button-like controls. */
+/* Tactile press feedback for native buttons and accessible button-like controls.
+   Keep links/navigation unscaled; only controls that behave like buttons receive
+   the press animation. */
 button:not(:disabled),
 [role="button"]:not([aria-disabled="true"]),
+[role="tab"]:not([aria-disabled="true"]),
+[role="menuitem"]:not([aria-disabled="true"]),
+[role="switch"]:not([aria-disabled="true"]),
+[role="option"]:not([aria-disabled="true"]),
 input[type="button"]:not(:disabled),
 input[type="submit"]:not(:disabled),
-input[type="reset"]:not(:disabled) {
+input[type="reset"]:not(:disabled),
+input[type="checkbox"]:not(:disabled),
+input[type="radio"]:not(:disabled) {
   transition: transform 120ms cubic-bezier(.2,.8,.2,1), filter 120ms ease;
   -webkit-tap-highlight-color: transparent;
 }
 button:not(:disabled):active,
 [role="button"]:not([aria-disabled="true"]):active,
+[role="tab"]:not([aria-disabled="true"]):active,
+[role="menuitem"]:not([aria-disabled="true"]):active,
+[role="switch"]:not([aria-disabled="true"]):active,
+[role="option"]:not([aria-disabled="true"]):active,
 input[type="button"]:not(:disabled):active,
 input[type="submit"]:not(:disabled):active,
-input[type="reset"]:not(:disabled):active {
+input[type="reset"]:not(:disabled):active,
+input[type="checkbox"]:not(:disabled):active,
+input[type="radio"]:not(:disabled):active {
   transform: scale(.975);
   filter: brightness(.96);
 }
 @media (prefers-reduced-motion: reduce) {
   button:not(:disabled),
   [role="button"]:not([aria-disabled="true"]),
+  [role="tab"]:not([aria-disabled="true"]),
+  [role="menuitem"]:not([aria-disabled="true"]),
+  [role="switch"]:not([aria-disabled="true"]),
+  [role="option"]:not([aria-disabled="true"]),
   input[type="button"]:not(:disabled),
   input[type="submit"]:not(:disabled),
-  input[type="reset"]:not(:disabled) {
+  input[type="reset"]:not(:disabled),
+  input[type="checkbox"]:not(:disabled),
+  input[type="radio"]:not(:disabled) {
     transition: none;
   }
   button:not(:disabled):active,
   [role="button"]:not([aria-disabled="true"]):active,
+  [role="tab"]:not([aria-disabled="true"]):active,
+  [role="menuitem"]:not([aria-disabled="true"]):active,
+  [role="switch"]:not([aria-disabled="true"]):active,
+  [role="option"]:not([aria-disabled="true"]):active,
   input[type="button"]:not(:disabled):active,
   input[type="submit"]:not(:disabled):active,
-  input[type="reset"]:not(:disabled):active {
+  input[type="reset"]:not(:disabled):active,
+  input[type="checkbox"]:not(:disabled):active,
+  input[type="radio"]:not(:disabled):active {
     transform: none;
     filter: none;
   }
