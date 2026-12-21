@@ -224,12 +224,19 @@ export default function ReceiptStatementPage() {
       {/* Responsive on screen; the same DOM node is captured for both print and PDF. */}
       <article ref={receiptRef} className="mx-auto box-border w-full max-w-[640px] overflow-hidden rounded-xl bg-white text-slate-900 shadow-lg ring-1 ring-slate-200 dark:bg-[#20282d] dark:text-slate-100 dark:ring-slate-700"
         style={{ fontFamily: "Arial, Helvetica, sans-serif" }}>
-        <header className="grid grid-cols-[1fr_auto_1fr] items-center bg-[#46545f] px-5 py-6 text-white sm:px-8 sm:py-7">
-          <div className="flex min-w-0 items-center">
-            <Logo size={42} className="overflow-hidden rounded-full bg-white p-1" />
+        <header className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 bg-[#46545f] px-4 py-5 text-white sm:grid-cols-[1fr_auto_1fr] sm:px-8 sm:py-7">
+          <div className="flex min-w-0 items-center gap-2 sm:gap-3">
+            <Logo size={38} className="shrink-0 overflow-hidden rounded-full bg-white p-1 sm:h-[42px] sm:w-[42px]" />
+            <div className="min-w-0">
+              <div className="truncate text-[13px] font-bold sm:text-[15px]">LearnAfrica</div>
+              <div className="hidden text-[9px] text-white/75 sm:block">Learning • Progress • Opportunity</div>
+            </div>
           </div>
-          <div className="text-center text-[25px] font-normal tracking-tight sm:text-[29px]">Receipt</div>
-          <div aria-hidden="true" />
+          <div className="text-right sm:col-start-2 sm:text-center">
+            <div className="text-[23px] font-normal tracking-tight sm:text-[29px]">Receipt</div>
+            <div className="mt-1 text-[9px] text-white/75 sm:text-[10px]">Official transaction document</div>
+          </div>
+          <div aria-hidden="true" className="hidden sm:block" />
         </header>
 
         <div className="px-5 pb-7 pt-7 sm:px-9 sm:pb-9">
