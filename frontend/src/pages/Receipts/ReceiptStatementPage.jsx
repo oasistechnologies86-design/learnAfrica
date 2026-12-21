@@ -280,7 +280,7 @@ export default function ReceiptStatementPage() {
               <span>Description</span><span className="text-right">Amount ({cur})</span>
             </div>
             {items.map((it, i) => (
-              <div key={i} className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-3 border-t border-slate-200 py-3 text-[13px] dark:border-slate-700">
+              <div key={i} className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-3 border-t border-border py-3 text-[13px] ">
                 <div className="min-w-0 break-words font-medium">{it.title || (isExtraAttempt ? 'Additional quiz attempt' : 'Course purchase')}
                   {it.instructor_name && <div className="mt-1 text-[11px] text-muted-foreground">Instructor: {it.instructor_name}</div>}
                 </div>
@@ -292,18 +292,18 @@ export default function ReceiptStatementPage() {
           <div className="mt-1 border-t border-border">
             {receiptRow('Subtotal', money(tx.original_amount ?? tx.amount))}
             {discount > 0 && receiptRow(tx.coupon_code ? `Discount (${tx.coupon_code})` : 'Discount', money(discount))}
-            <div className="grid grid-cols-[minmax(0,0.78fr)_minmax(0,1.22fr)] items-center gap-3 border-b-2 border-slate-300 py-4 text-[14px] font-bold dark:border-slate-600">
+            <div className="grid grid-cols-[minmax(0,0.78fr)_minmax(0,1.22fr)] items-center gap-3 border-b-2 border-border py-4 text-[14px] font-bold ">
               <span className="text-muted-foreground">{totalLabel}</span>
               <span className="break-words text-foreground">{money(tx.amount)}</span>
             </div>
           </div>
 
-          <div className="mt-5 border-t border-slate-200 pt-4 dark:border-slate-700">
+          <div className="mt-5 border-t border-border pt-4 ">
             <div className="mb-2 text-[11px] font-bold uppercase tracking-[0.12em] text-muted-foreground">Transaction note</div>
             <p className="break-words text-[12px] leading-relaxed text-muted-foreground">{confirmation}</p>
           </div>
 
-          <footer className="mt-7 border-t border-slate-200 pt-4 text-center dark:border-slate-700">
+          <footer className="mt-7 border-t border-border pt-4 text-center ">
             <div className="text-[13px] font-bold text-foreground">LearnAfrica</div>
             <p className="mt-1 text-[10px] leading-relaxed text-muted-foreground">This is a computer-generated payment receipt. Keep it for your records.</p>
             <p className="mt-1 break-all font-mono text-[9px] text-muted-foreground">{valueOrDash(tx.receipt_id)}</p>
