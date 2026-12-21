@@ -28,26 +28,6 @@ const fmtDate = (s) => {
 };
 const valueOrDash = (v) => v === null || v === undefined || v === '' ? '—' : String(v);
 
-function Detail({ label, value, mono = false, copyValue, copied, onCopy }) {
-  return (
-    <div className="min-w-0 border-b border-slate-200 pb-3">
-      <div className="mb-1 text-[9px] font-bold uppercase tracking-[0.13em] text-slate-500">{label}</div>
-      <div className="flex min-w-0 items-start gap-2">
-        <div className={cn('min-w-0 flex-1 break-all text-[12px] font-semibold leading-relaxed text-slate-900', mono && 'font-mono text-[10px]')}>
-          {valueOrDash(value)}
-        </div>
-        {copyValue ? (
-          <button type="button" onClick={() => onCopy(copyValue, label)} aria-label={`Copy ${label}`}
-            className="print:hidden inline-flex h-7 shrink-0 items-center gap-1 rounded-md border border-slate-300 bg-white px-2 text-[10px] font-semibold text-slate-600 hover:bg-slate-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700">
-            {copied ? <Check className="h-3 w-3 text-emerald-700" /> : <Copy className="h-3 w-3" />}
-            {copied ? 'Copied' : 'Copy'}
-          </button>
-        ) : null}
-      </div>
-    </div>
-  );
-}
-
 export default function ReceiptStatementPage() {
   const { tid } = useParams();
   const navigate = useNavigate();
@@ -187,10 +167,26 @@ export default function ReceiptStatementPage() {
         ? 'This payment did not complete. No successful purchase was recorded.'
         : status === 'refunded' ? 'This payment was refunded.' : 'This payment has an unrecognised status. Please contact support.';
 
+  const receiptRow = (label, value, options = {}) => (
+    <div className="grid grid-cols-[minmax(0,0.78fr)_minmax(0,1.22fr)] items-start gap-3 border-b border-slate-200 px-0 py-3 text-[13px] dark:border-slate-700 sm:gap-5">
+      <div className="min-w-0 text-slate-500 dark:text-slate-400">{label}</div>
+      <div className={cn("min-w-0 break-words font-medium leading-relaxed text-slate-900 dark:text-slate-100", options.mono && "font-mono text-[11px] sm:text-xs")}>
+        {valueOrDash(value)}
+        {options.copyValue ? (
+          <button type="button" onClick={() => copyValue(options.copyValue, label)} aria-label={`Copy ${label}`}
+            className="print:hidden ml-2 inline-flex min-h-7 items-center gap-1 rounded-md px-2 text-[10px] font-semibold text-primary hover:bg-primary/10">
+            {copiedField === label ? <Check className="h-3 w-3" /> : <Copy className="h-3 w-3" />}
+            {copiedField === label ? 'Copied' : 'Copy'}
+          </button>
+        ) : null}
+      </div>
+    </div>
+  );
+
   return (
     <>
       <style>{`
-        @page { size: A4 portrait; margin: 10mm; }
+        @page { size: A4 portrait; margin: 12mm; }
         @media print {
           html, body { background: #fff !important; margin: 0 !important; padding: 0 !important; }
           body * { visibility: hidden !important; }
@@ -199,6 +195,8 @@ export default function ReceiptStatementPage() {
           .receipt-print-root article { display: block !important; box-sizing: border-box !important; width: 100% !important; min-width: 0 !important; max-width: none !important; margin: 0 !important; padding: 0 !important; overflow: visible !important; box-shadow: none !important; ring: 0 !important; }
           .receipt-print-root article > div { box-sizing: border-box !important; width: 100% !important; max-width: 100% !important; overflow: visible !important; }
           .receipt-print-root article header { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+          .receipt-print-root article { break-inside: avoid; page-break-inside: avoid; }
+          .receipt-print-root article header { border-radius: 0 !important; }
           .receipt-print-root article section { break-inside: avoid; page-break-inside: avoid; }
           .receipt-print-root article footer { break-inside: avoid; page-break-inside: avoid; }
           .receipt-print-root button { display: none !important; }
@@ -224,123 +222,82 @@ export default function ReceiptStatementPage() {
       </div>
 
       {/* Responsive on screen; the same DOM node is captured for both print and PDF. */}
-      <article ref={receiptRef} className="mx-auto box-border min-w-0 w-full max-w-full overflow-hidden bg-white sm:max-w-[780px] text-slate-900 shadow-xl ring-1 ring-slate-200"
-        style={{ fontFamily: "Arial, Helvetica, sans-serif", width: "100%", maxWidth: "100%", overflowX: "clip" }}>
-        <header className="relative overflow-hidden bg-[#073F32] px-4 py-5 text-white sm:px-8 sm:py-7">
-          <div className="absolute -right-12 -top-16 h-52 w-52 rounded-full border-[22px] border-white/5" />
-          <div className="absolute -right-2 -bottom-24 h-48 w-48 rounded-full border-[18px] border-amber-300/10" />
-          <div className="relative flex flex-wrap items-center justify-between gap-4">
-            <div className="flex min-w-0 items-center gap-3">
-              <Logo size={48} className="overflow-hidden bg-white ring-2 ring-white/30" />
-              <div className="min-w-0">
-                <div className="text-xl font-extrabold tracking-tight sm:text-2xl">LearnAfrica</div>
-                <div className="mt-1 text-[9px] font-bold uppercase tracking-[0.22em] text-emerald-100">Learning • Progress • Opportunity</div>
-              </div>
-            </div>
-            <div className="sm:text-right">
-              <div className="text-[10px] font-bold uppercase tracking-[0.24em] text-amber-200">Official transaction document</div>
-              <div className="mt-1 text-2xl font-black tracking-wide sm:text-3xl">RECEIPT</div>
-            </div>
+      <article ref={receiptRef} className="mx-auto box-border w-full max-w-[640px] overflow-hidden rounded-xl bg-white text-slate-900 shadow-lg ring-1 ring-slate-200 dark:bg-[#20282d] dark:text-slate-100 dark:ring-slate-700"
+        style={{ fontFamily: "Arial, Helvetica, sans-serif" }}>
+        <header className="grid grid-cols-[1fr_auto_1fr] items-center bg-[#46545f] px-5 py-6 text-white sm:px-8 sm:py-7">
+          <div className="flex min-w-0 items-center">
+            <Logo size={42} className="overflow-hidden rounded-full bg-white p-1" />
           </div>
-          <div className="relative mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-white/20 pt-4">
-            <div className="min-w-0">
-              <div className="text-[9px] font-bold uppercase tracking-[0.16em] text-emerald-100">Receipt number</div>
-              <div className="mt-1 flex min-w-0 flex-wrap items-center gap-2">
-                <span className="break-all font-mono text-xs font-bold sm:text-sm">{valueOrDash(tx.receipt_id)}</span>
-                {tx.receipt_id && <button type="button" onClick={() => copyValue(tx.receipt_id, 'Receipt number')} aria-label="Copy receipt number"
-                  className="print:hidden inline-flex h-7 shrink-0 items-center gap-1 rounded-md border border-white/30 bg-white/10 px-2 text-[10px] font-semibold text-white hover:bg-white/20">
-                  {copiedField === 'Receipt number' ? <Check className="h-3 w-3" /> : <Copy className="h-3 w-3" />}
-                  {copiedField === 'Receipt number' ? 'Copied' : 'Copy'}
-                </button>}
-              </div>
-            </div>
-            <div className={cn('inline-flex max-w-full items-center gap-2 rounded-md border px-3 py-2 text-[9px] font-extrabold tracking-wide', statusMeta.tone)}>
-              <StatusIcon className="h-4 w-4 shrink-0" /> {statusMeta.label}
-            </div>
-          </div>
+          <div className="text-center text-[25px] font-normal tracking-tight sm:text-[29px]">Receipt</div>
+          <div aria-hidden="true" />
         </header>
 
-        <div className="box-border w-full min-w-0 max-w-full space-y-5 overflow-x-clip px-4 py-5 sm:space-y-6 sm:px-8 sm:py-7">
-          <section className="grid grid-cols-1 gap-4 rounded-lg border border-slate-200 bg-slate-50 p-4 sm:grid-cols-[1fr_auto] sm:items-center sm:p-5">
-            <div className="min-w-0">
-              <div className="text-[9px] font-bold uppercase tracking-[0.16em] text-slate-500">Amount {status === 'success' ? 'received' : 'on transaction'}</div>
-              <div className="mt-1 break-words text-3xl font-black tracking-tight text-[#073F32] sm:text-4xl">{money(tx.amount)}</div>
-              <div className="mt-1 text-[10px] font-semibold uppercase tracking-wider text-slate-500">Currency: {cur}</div>
-            </div>
-            <div className="sm:text-right">
-              <div className="text-[9px] font-bold uppercase tracking-[0.14em] text-slate-500">Payment date</div>
-              <div className="mt-1 text-xs font-bold text-slate-900">{fmtDate(tx.created_at)}</div>
-            </div>
-          </section>
+        <div className="px-5 pb-7 pt-7 sm:px-9 sm:pb-9">
+          <div className="mb-5 text-center">
+            <h1 className="text-[19px] font-bold leading-snug text-slate-900 dark:text-slate-100">
+              {isExtraAttempt ? 'Additional Quiz Attempt' : (items[0]?.title || tx.course_title || 'Course Payment')}
+            </h1>
+            <p className="mt-2 text-[14px] text-slate-700 dark:text-slate-300">{fmtDate(tx.created_at)}</p>
+          </div>
 
-          <section>
-            <div className="mb-3 flex items-center gap-2 border-b-2 border-[#0B6B50] pb-2">
-              <span className="h-5 w-1 rounded-sm bg-[#D4AF37]" />
-              <h2 className="text-[11px] font-extrabold uppercase tracking-[0.16em] text-[#073F32]">Payer information</h2>
-            </div>
-            <div className="grid grid-cols-1 gap-x-8 gap-y-4 sm:grid-cols-2">
-              <Detail label="Full name" value={tx.buyer?.name || 'Name not available'} />
-              <Detail label="Student account / email" value={tx.buyer?.email} />
-              {buyerPhone && <Detail label="Contact number" value={buyerPhone} />}
-              <Detail label="Payment provider" value={tx.provider} />
-            </div>
-          </section>
+          <div className="border-t border-slate-200 dark:border-slate-700">
+            {receiptRow('Receipt number', tx.receipt_id, { copyValue: tx.receipt_id })}
+            {receiptRow('Status', statusMeta.label)}
+            {receiptRow('Amount on transaction', money(tx.amount))}
+            {receiptRow('Currency', cur)}
+            {receiptRow('Payment date', fmtDate(tx.created_at))}
+          </div>
 
-          <section>
-            <div className="mb-3 flex items-center gap-2 border-b-2 border-[#0B6B50] pb-2">
-              <span className="h-5 w-1 rounded-sm bg-[#D4AF37]" />
-              <h2 className="text-[11px] font-extrabold uppercase tracking-[0.16em] text-[#073F32]">Payment particulars</h2>
-            </div>
-            <div className="grid grid-cols-1 gap-x-8 gap-y-4 sm:grid-cols-2">
-              <Detail label="LearnAfrica selection" value={formatPaymentMethod(tx.learner_payment_method || tx.payment_method)} />
-              {tx.provider_payment_method && <Detail label="Paid through" value={formatPaymentMethod(tx.provider_payment_method)} />}
-              <Detail label="Transaction reference" value={tx.reference || tx.provider_ref} mono
-                copyValue={tx.reference || tx.provider_ref} copied={copiedField === 'Transaction reference'} onCopy={copyValue} />
-            </div>
-          </section>
+          <div className="mt-2 border-t border-slate-200 dark:border-slate-700">
+            <div className="py-2 text-[11px] font-bold uppercase tracking-[0.12em] text-slate-500 dark:text-slate-400">Payer information</div>
+            {receiptRow('Full name', tx.buyer?.name || 'Name not available')}
+            {receiptRow('Student account / email', tx.buyer?.email)}
+            {buyerPhone && receiptRow('Contact number', buyerPhone)}
+            {receiptRow('Payment provider', tx.provider)}
+          </div>
 
-          <section>
-            <div className="mb-3 flex items-center gap-2 border-b-2 border-[#0B6B50] pb-2">
-              <span className="h-5 w-1 rounded-sm bg-[#D4AF37]" />
-              <h2 className="text-[11px] font-extrabold uppercase tracking-[0.16em] text-[#073F32]">{isExtraAttempt ? 'Service details' : 'Course details'}</h2>
+          <div className="mt-2 border-t border-slate-200 dark:border-slate-700">
+            <div className="py-2 text-[11px] font-bold uppercase tracking-[0.12em] text-slate-500 dark:text-slate-400">Payment particulars</div>
+            {receiptRow('LearnAfrica selection', formatPaymentMethod(tx.learner_payment_method || tx.payment_method))}
+            {tx.provider_payment_method && receiptRow('Paid through', formatPaymentMethod(tx.provider_payment_method))}
+            {receiptRow('Transaction reference', tx.reference || tx.provider_ref, { mono: true, copyValue: tx.reference || tx.provider_ref })}
+          </div>
+
+          <div className="mt-2 border-t border-slate-200 dark:border-slate-700">
+            <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-3 py-3 text-[11px] font-bold uppercase tracking-[0.1em] text-slate-500 dark:text-slate-400">
+              <span>Description</span><span className="text-right">Amount ({cur})</span>
             </div>
-            <div className="overflow-hidden border border-slate-200">
-              <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-3 bg-[#F0F4F2] px-3 py-3 text-[9px] font-extrabold uppercase tracking-[0.12em] text-slate-600 sm:px-4">
-                <span>Description</span><span className="text-right">Amount ({cur})</span>
-              </div>
-              {items.map((it, i) => (
-                <div key={i} className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-3 border-t border-slate-200 px-3 py-3 text-xs sm:px-4">
-                  <div className="min-w-0">
-                    <div className="break-words font-bold leading-relaxed text-slate-900">{it.title || (isExtraAttempt ? 'Additional quiz attempt' : 'Course purchase')}</div>
-                    {it.instructor_name && <div className="mt-1 break-words text-[10px] text-slate-500">Instructor: {it.instructor_name}</div>}
-                  </div>
-                  <div className="max-w-[116px] break-words text-right font-bold tabular-nums text-slate-900">{money(it.amount)}</div>
+            {items.map((it, i) => (
+              <div key={i} className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-3 border-t border-slate-200 py-3 text-[13px] dark:border-slate-700">
+                <div className="min-w-0 break-words font-medium">{it.title || (isExtraAttempt ? 'Additional quiz attempt' : 'Course purchase')}
+                  {it.instructor_name && <div className="mt-1 text-[11px] text-slate-500 dark:text-slate-400">Instructor: {it.instructor_name}</div>}
                 </div>
-              ))}
+                <div className="max-w-[125px] break-words text-right font-medium tabular-nums">{money(it.amount)}</div>
+              </div>
+            ))}
+          </div>
+
+          <div className="mt-1 border-t border-slate-200 dark:border-slate-700">
+            {receiptRow('Subtotal', money(tx.original_amount ?? tx.amount))}
+            {discount > 0 && receiptRow(tx.coupon_code ? `Discount (${tx.coupon_code})` : 'Discount', money(discount))}
+            <div className="grid grid-cols-[minmax(0,0.78fr)_minmax(0,1.22fr)] items-center gap-3 border-b-2 border-slate-300 py-4 text-[14px] font-bold dark:border-slate-600">
+              <span className="text-slate-600 dark:text-slate-300">{totalLabel}</span>
+              <span className="break-words text-slate-950 dark:text-white">{money(tx.amount)}</span>
             </div>
-          </section>
+          </div>
 
-          <section className="ml-auto w-full max-w-sm space-y-2">
-            <div className="flex justify-between gap-4 text-xs"><span className="text-slate-600">Subtotal</span><span className="font-bold tabular-nums">{money(tx.original_amount ?? tx.amount)}</span></div>
-            {discount > 0 && <div className="flex justify-between gap-4 text-xs text-emerald-700"><span>Discount{tx.coupon_code ? ` (${tx.coupon_code})` : ''}</span><span className="font-bold tabular-nums">− {money(discount)}</span></div>}
-            <div className="flex items-center justify-between gap-4 border-t-2 border-[#0B6B50] pt-3">
-              <span className="text-[11px] font-black uppercase tracking-wide text-[#073F32]">{totalLabel}</span>
-              <span className="break-words text-xl font-black tabular-nums text-[#073F32]">{money(tx.amount)}</span>
-            </div>
-          </section>
+          <div className="mt-5 border-t border-slate-200 pt-4 dark:border-slate-700">
+            <div className="mb-2 text-[11px] font-bold uppercase tracking-[0.12em] text-slate-500 dark:text-slate-400">Transaction note</div>
+            <p className="break-words text-[12px] leading-relaxed text-slate-700 dark:text-slate-300">{confirmation}</p>
+          </div>
 
-          <section className="border-l-4 px-4 py-3" style={{ borderColor: statusMeta.accent, backgroundColor: '#F6F8F7' }}>
-            <div className="mb-1 text-[9px] font-extrabold uppercase tracking-[0.14em] text-slate-600">Transaction note</div>
-            <p className="break-words text-[11px] leading-relaxed text-slate-700">{confirmation}</p>
-          </section>
-
-          <footer className="border-t border-slate-200 pt-4 text-center">
-            <div className="text-[10px] font-extrabold uppercase tracking-[0.18em] text-[#073F32]">LearnAfrica</div>
-            <p className="mt-1 text-[9px] leading-relaxed text-slate-500">This is a computer-generated payment receipt. Keep it for your records.</p>
-            <p className="mt-1 break-all font-mono text-[8px] text-slate-400">{valueOrDash(tx.receipt_id)}</p>
+          <footer className="mt-7 border-t border-slate-200 pt-4 text-center dark:border-slate-700">
+            <div className="text-[13px] font-bold text-slate-800 dark:text-slate-100">LearnAfrica</div>
+            <p className="mt-1 text-[10px] leading-relaxed text-slate-500 dark:text-slate-400">This is a computer-generated payment receipt. Keep it for your records.</p>
+            <p className="mt-1 break-all font-mono text-[9px] text-slate-400">{valueOrDash(tx.receipt_id)}</p>
           </footer>
         </div>
-      </article>
+      </article>ticle>
 
       {confirmDelete && createPortal(
         <div className="fixed inset-0 z-[10000] flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm" onClick={() => !deleting && setConfirmDelete(false)}>
