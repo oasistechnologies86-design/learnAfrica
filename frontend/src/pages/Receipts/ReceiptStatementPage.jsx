@@ -297,7 +297,7 @@ export default function ReceiptStatementPage() {
             <p className="mt-1 break-all font-mono text-[9px] text-slate-400">{valueOrDash(tx.receipt_id)}</p>
           </footer>
         </div>
-      </article>ticle>
+      </article>
 
       {confirmDelete && createPortal(
         <div className="fixed inset-0 z-[10000] flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm" onClick={() => !deleting && setConfirmDelete(false)}>
