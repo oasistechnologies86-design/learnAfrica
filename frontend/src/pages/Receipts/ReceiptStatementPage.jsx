@@ -16,10 +16,10 @@ import { cn } from '@/lib/utils';
 import { formatPaymentMethod } from '@/lib/paymentMethod';
 
 const STATUS_STYLE = {
-  success:  { icon: CheckCircle2, label: 'PAYMENT SUCCESSFUL', tone: 'text-emerald-800 bg-emerald-50 border-emerald-200', accent: '#087443' },
-  pending:  { icon: Clock, label: 'PAYMENT PENDING', tone: 'text-amber-800 bg-amber-50 border-amber-200', accent: '#A16207' },
-  failed:   { icon: XCircle, label: 'PAYMENT FAILED', tone: 'text-red-800 bg-red-50 border-red-200', accent: '#B42318' },
-  refunded: { icon: RotateCcw, label: 'PAYMENT REFUNDED', tone: 'text-slate-700 bg-slate-100 border-slate-300', accent: '#475569' },
+  success:  { icon: CheckCircle2, label: 'PAYMENT SUCCESSFUL', tone: 'border-primary/30 bg-primary/10 text-primary' },
+  pending:  { icon: Clock, label: 'PAYMENT PENDING', tone: 'border-amber-300 bg-amber-50 text-amber-800 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-300' },
+  failed:   { icon: XCircle, label: 'PAYMENT FAILED', tone: 'border-red-300 bg-red-50 text-red-800 dark:border-red-800 dark:bg-red-950/40 dark:text-red-300' },
+  refunded: { icon: RotateCcw, label: 'PAYMENT REFUNDED', tone: 'border-sky-300 bg-sky-50 text-sky-800 dark:border-sky-800 dark:bg-sky-950/40 dark:text-sky-300' },
 };
 const fmtDate = (s) => {
   if (!s) return '—';
@@ -168,10 +168,10 @@ export default function ReceiptStatementPage() {
         : status === 'refunded' ? 'This payment was refunded.' : 'This payment has an unrecognised status. Please contact support.';
 
   const receiptRow = (label, value, options = {}) => (
-    <div className="grid grid-cols-[minmax(0,0.78fr)_minmax(0,1.22fr)] items-start gap-3 border-b border-slate-200 px-0 py-3 text-[13px] dark:border-slate-700 sm:gap-5">
-      <div className="min-w-0 text-slate-500 dark:text-slate-400">{label}</div>
-      <div className={cn("min-w-0 break-words font-medium leading-relaxed text-slate-900 dark:text-slate-100", options.mono && "font-mono text-[11px] sm:text-xs")}>
-        {valueOrDash(value)}
+    <div className="grid grid-cols-[minmax(0,0.78fr)_minmax(0,1.22fr)] items-start gap-3 border-b border-border px-0 py-2.5 text-[13px] sm:gap-5">
+      <div className="min-w-0 text-muted-foreground">{label}</div>
+      <div className={cn("min-w-0 break-words font-medium leading-relaxed text-foreground", options.mono && "font-mono text-[11px] sm:text-xs")}>
+        {options.status ? <span className={cn("inline-flex max-w-full items-center gap-1.5 rounded-full border px-2.5 py-1 text-[10px] font-bold tracking-wide", statusMeta.tone)}><StatusIcon className="h-3.5 w-3.5 shrink-0" />{value}</span> : valueOrDash(value)}
         {options.copyValue ? (
           <button type="button" onClick={() => copyValue(options.copyValue, label)} aria-label={`Copy ${label}`}
             className="print:hidden ml-2 inline-flex min-h-7 items-center gap-1 rounded-md px-2 text-[10px] font-semibold text-primary hover:bg-primary/10">
@@ -186,7 +186,7 @@ export default function ReceiptStatementPage() {
   return (
     <>
       <style>{`
-        @page { size: A4 portrait; margin: 12mm; }
+        @page { size: A4 portrait; margin: 8mm; }
         @media print {
           html, body { background: #fff !important; margin: 0 !important; padding: 0 !important; }
           body * { visibility: hidden !important; }
@@ -194,12 +194,17 @@ export default function ReceiptStatementPage() {
           .receipt-print-root { position: static !important; display: block !important; inset: auto !important; box-sizing: border-box !important; width: 100% !important; max-width: none !important; margin: 0 !important; padding: 0 !important; overflow: visible !important; }
           .receipt-print-root article { display: block !important; box-sizing: border-box !important; width: 100% !important; min-width: 0 !important; max-width: none !important; margin: 0 !important; padding: 0 !important; overflow: visible !important; box-shadow: none !important; ring: 0 !important; }
           .receipt-print-root article > div { box-sizing: border-box !important; width: 100% !important; max-width: 100% !important; overflow: visible !important; }
-          .receipt-print-root article header { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
-          .receipt-print-root article { break-inside: avoid; page-break-inside: avoid; }
-          .receipt-print-root article header { border-radius: 0 !important; }
+          .receipt-print-root article header { print-color-adjust: exact; -webkit-print-color-adjust: exact; background: var(--primary) !important; }
+          .receipt-print-root article { break-inside: avoid; page-break-inside: avoid; font-size: 10px !important; }
+          .receipt-print-root article header { border-radius: 0 !important; padding-top: 10px !important; padding-bottom: 10px !important; }
           .receipt-print-root article section { break-inside: avoid; page-break-inside: avoid; }
           .receipt-print-root article footer { break-inside: avoid; page-break-inside: avoid; }
           .receipt-print-root button { display: none !important; }
+          .receipt-print-root article > div { padding: 10px 14px !important; }
+          .receipt-print-root article footer { margin-top: 10px !important; padding-top: 8px !important; }
+          .receipt-print-root article .py-3 { padding-top: 5px !important; padding-bottom: 5px !important; }
+          .receipt-print-root article .mt-5 { margin-top: 8px !important; }
+          .receipt-print-root article .mt-7 { margin-top: 10px !important; }
         }
       `}</style>
       <div className="receipt-print-root mx-auto box-border min-w-0 w-full max-w-[100vw] overflow-x-clip px-3 py-4 sm:max-w-5xl sm:px-5 sm:py-7" style={{ width: "100%", maxWidth: "100vw", overflowX: "clip" }}>
@@ -222,9 +227,9 @@ export default function ReceiptStatementPage() {
       </div>
 
       {/* Responsive on screen; the same DOM node is captured for both print and PDF. */}
-      <article ref={receiptRef} className="mx-auto box-border w-full max-w-[640px] overflow-hidden rounded-xl bg-white text-slate-900 shadow-lg ring-1 ring-slate-200 dark:bg-[#20282d] dark:text-slate-100 dark:ring-slate-700"
+      <article ref={receiptRef} className="la-receipt mx-auto box-border w-full max-w-[640px] overflow-hidden rounded-xl border border-border bg-card text-card-foreground shadow-lg"
         style={{ fontFamily: "Arial, Helvetica, sans-serif" }}>
-        <header className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 bg-[#46545f] px-4 py-5 text-white sm:grid-cols-[1fr_auto_1fr] sm:px-8 sm:py-7">
+        <header className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 bg-primary px-4 py-5 text-primary-foreground sm:grid-cols-[1fr_auto_1fr] sm:px-8 sm:py-7">
           <div className="flex min-w-0 items-center gap-2 sm:gap-3">
             <Logo size={38} className="shrink-0 overflow-hidden rounded-full bg-white p-1 sm:h-[42px] sm:w-[42px]" />
             <div className="min-w-0">
@@ -241,67 +246,67 @@ export default function ReceiptStatementPage() {
 
         <div className="px-5 pb-7 pt-7 sm:px-9 sm:pb-9">
           <div className="mb-5 text-center">
-            <h1 className="text-[19px] font-bold leading-snug text-slate-900 dark:text-slate-100">
+            <h1 className="text-[19px] font-bold leading-snug text-foreground">
               {isExtraAttempt ? 'Additional Quiz Attempt' : (items[0]?.title || tx.course_title || 'Course Payment')}
             </h1>
-            <p className="mt-2 text-[14px] text-slate-700 dark:text-slate-300">{fmtDate(tx.created_at)}</p>
+            <p className="mt-2 text-[14px] text-muted-foreground">{fmtDate(tx.created_at)}</p>
           </div>
 
-          <div className="border-t border-slate-200 dark:border-slate-700">
+          <div className="border-t border-border">
             {receiptRow('Receipt number', tx.receipt_id, { copyValue: tx.receipt_id })}
-            {receiptRow('Status', statusMeta.label)}
+            {receiptRow('Status', statusMeta.label, { status: true })}
             {receiptRow('Amount on transaction', money(tx.amount))}
             {receiptRow('Currency', cur)}
             {receiptRow('Payment date', fmtDate(tx.created_at))}
           </div>
 
-          <div className="mt-2 border-t border-slate-200 dark:border-slate-700">
-            <div className="py-2 text-[11px] font-bold uppercase tracking-[0.12em] text-slate-500 dark:text-slate-400">Payer information</div>
+          <div className="mt-2 border-t border-border">
+            <div className="py-2 text-[11px] font-bold uppercase tracking-[0.12em] text-muted-foreground">Payer information</div>
             {receiptRow('Full name', tx.buyer?.name || 'Name not available')}
             {receiptRow('Student account / email', tx.buyer?.email)}
             {buyerPhone && receiptRow('Contact number', buyerPhone)}
             {receiptRow('Payment provider', tx.provider)}
           </div>
 
-          <div className="mt-2 border-t border-slate-200 dark:border-slate-700">
-            <div className="py-2 text-[11px] font-bold uppercase tracking-[0.12em] text-slate-500 dark:text-slate-400">Payment particulars</div>
+          <div className="mt-2 border-t border-border">
+            <div className="py-2 text-[11px] font-bold uppercase tracking-[0.12em] text-muted-foreground">Payment particulars</div>
             {receiptRow('LearnAfrica selection', formatPaymentMethod(tx.learner_payment_method || tx.payment_method))}
             {tx.provider_payment_method && receiptRow('Paid through', formatPaymentMethod(tx.provider_payment_method))}
             {receiptRow('Transaction reference', tx.reference || tx.provider_ref, { mono: true, copyValue: tx.reference || tx.provider_ref })}
           </div>
 
-          <div className="mt-2 border-t border-slate-200 dark:border-slate-700">
-            <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-3 py-3 text-[11px] font-bold uppercase tracking-[0.1em] text-slate-500 dark:text-slate-400">
+          <div className="mt-2 border-t border-border">
+            <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-3 py-3 text-[11px] font-bold uppercase tracking-[0.1em] text-muted-foreground">
               <span>Description</span><span className="text-right">Amount ({cur})</span>
             </div>
             {items.map((it, i) => (
-              <div key={i} className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-3 border-t border-slate-200 py-3 text-[13px] dark:border-slate-700">
+              <div key={i} className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-3 border-t border-border py-3 text-[13px] ">
                 <div className="min-w-0 break-words font-medium">{it.title || (isExtraAttempt ? 'Additional quiz attempt' : 'Course purchase')}
-                  {it.instructor_name && <div className="mt-1 text-[11px] text-slate-500 dark:text-slate-400">Instructor: {it.instructor_name}</div>}
+                  {it.instructor_name && <div className="mt-1 text-[11px] text-muted-foreground">Instructor: {it.instructor_name}</div>}
                 </div>
                 <div className="max-w-[125px] break-words text-right font-medium tabular-nums">{money(it.amount)}</div>
               </div>
             ))}
           </div>
 
-          <div className="mt-1 border-t border-slate-200 dark:border-slate-700">
+          <div className="mt-1 border-t border-border">
             {receiptRow('Subtotal', money(tx.original_amount ?? tx.amount))}
             {discount > 0 && receiptRow(tx.coupon_code ? `Discount (${tx.coupon_code})` : 'Discount', money(discount))}
-            <div className="grid grid-cols-[minmax(0,0.78fr)_minmax(0,1.22fr)] items-center gap-3 border-b-2 border-slate-300 py-4 text-[14px] font-bold dark:border-slate-600">
-              <span className="text-slate-600 dark:text-slate-300">{totalLabel}</span>
-              <span className="break-words text-slate-950 dark:text-white">{money(tx.amount)}</span>
+            <div className="grid grid-cols-[minmax(0,0.78fr)_minmax(0,1.22fr)] items-center gap-3 border-b-2 border-border py-4 text-[14px] font-bold ">
+              <span className="text-muted-foreground">{totalLabel}</span>
+              <span className="break-words text-foreground">{money(tx.amount)}</span>
             </div>
           </div>
 
-          <div className="mt-5 border-t border-slate-200 pt-4 dark:border-slate-700">
-            <div className="mb-2 text-[11px] font-bold uppercase tracking-[0.12em] text-slate-500 dark:text-slate-400">Transaction note</div>
-            <p className="break-words text-[12px] leading-relaxed text-slate-700 dark:text-slate-300">{confirmation}</p>
+          <div className="mt-5 border-t border-border pt-4 ">
+            <div className="mb-2 text-[11px] font-bold uppercase tracking-[0.12em] text-muted-foreground">Transaction note</div>
+            <p className="break-words text-[12px] leading-relaxed text-muted-foreground">{confirmation}</p>
           </div>
 
-          <footer className="mt-7 border-t border-slate-200 pt-4 text-center dark:border-slate-700">
-            <div className="text-[13px] font-bold text-slate-800 dark:text-slate-100">LearnAfrica</div>
-            <p className="mt-1 text-[10px] leading-relaxed text-slate-500 dark:text-slate-400">This is a computer-generated payment receipt. Keep it for your records.</p>
-            <p className="mt-1 break-all font-mono text-[9px] text-slate-400">{valueOrDash(tx.receipt_id)}</p>
+          <footer className="mt-7 border-t border-border pt-4 text-center ">
+            <div className="text-[13px] font-bold text-foreground">LearnAfrica</div>
+            <p className="mt-1 text-[10px] leading-relaxed text-muted-foreground">This is a computer-generated payment receipt. Keep it for your records.</p>
+            <p className="mt-1 break-all font-mono text-[9px] text-muted-foreground">{valueOrDash(tx.receipt_id)}</p>
           </footer>
         </div>
       </article>
