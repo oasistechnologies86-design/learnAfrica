@@ -191,33 +191,22 @@ export async function drawReceiptElementPdf(element) {
   if (document.fonts?.ready) { try { await document.fonts.ready; } catch { /* non-fatal */ } }
 
   const original = {
-    width: element.style.width,
-    minWidth: element.style.minWidth,
-    boxSizing: element.style.boxSizing,
-    maxWidth: element.style.maxWidth,
-    overflow: element.style.overflow,
-    overflowX: element.style.overflowX,
+    width: element.style.width, minWidth: element.style.minWidth,
+    boxSizing: element.style.boxSizing, maxWidth: element.style.maxWidth,
+    overflow: element.style.overflow, overflowX: element.style.overflowX,
   };
   let savedTransforms = [];
   const ancestorStyles = [];
   try {
     await inlineImages(element);
-    // A mobile viewport can leave an ancestor with overflow clipping. Expand
-    // the capture chain as well as the receipt itself so the right edge,
-    // amount column, borders and shadows are never cut off in the PDF.
     let ancestor = element.parentElement;
     while (ancestor && ancestor !== document.body) {
-      ancestorStyles.push({
-        node: ancestor,
-        width: ancestor.style.width,
-        maxWidth: ancestor.style.maxWidth,
-        overflow: ancestor.style.overflow,
-        overflowX: ancestor.style.overflowX,
-      });
+      ancestorStyles.push({ node: ancestor, overflow: ancestor.style.overflow, overflowX: ancestor.style.overflowX });
       ancestor.style.overflow = 'visible';
       ancestor.style.overflowX = 'visible';
       ancestor = ancestor.parentElement;
     }
+    // A fixed design width makes the receipt layout consistent on phones and desktop.
     element.style.boxSizing = 'border-box';
     element.style.width = '780px';
     element.style.minWidth = '780px';
@@ -227,45 +216,28 @@ export async function drawReceiptElementPdf(element) {
     await nextFrame();
     savedTransforms = neutraliseAncestorTransforms(element);
     await nextFrame();
+    const computedBackground = getComputedStyle(element).backgroundColor || '#ffffff';
     const canvas = await html2canvas(element, {
-      backgroundColor: '#ffffff',
-      scale: 2,
-      useCORS: true,
-      allowTaint: false,
-      logging: false,
-      windowWidth: 900,
-      windowHeight: Math.max(element.scrollHeight, 1100),
-      scrollX: 0,
-      scrollY: 0,
+      backgroundColor: computedBackground,
+      scale: 2, useCORS: true, allowTaint: false, logging: false,
+      windowWidth: 900, windowHeight: Math.max(element.scrollHeight, 1100),
+      scrollX: 0, scrollY: 0,
     });
 
+    // Always create exactly one A4 portrait page. Fit the complete receipt,
+    // including long/multi-course content, inside the printable area.
     const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4', compress: true });
     const pageW = doc.internal.pageSize.getWidth();
     const pageH = doc.internal.pageSize.getHeight();
     const margin = 8;
     const contentW = pageW - margin * 2;
     const contentH = pageH - margin * 2;
-    const sourcePageHeight = Math.floor(canvas.width * contentH / contentW);
-    let offset = 0;
-    let page = 0;
-
-    while (offset < canvas.height) {
-      const sliceHeight = Math.min(sourcePageHeight, canvas.height - offset);
-      const slice = document.createElement('canvas');
-      slice.width = canvas.width;
-      slice.height = sliceHeight;
-      const context = slice.getContext('2d');
-      if (!context) throw new Error('Could not prepare the receipt pages.');
-      context.fillStyle = '#ffffff';
-      context.fillRect(0, 0, slice.width, slice.height);
-      context.drawImage(canvas, 0, offset, canvas.width, sliceHeight, 0, 0, canvas.width, sliceHeight);
-      const image = slice.toDataURL('image/jpeg', 0.96);
-      const renderedH = sliceHeight * contentW / canvas.width;
-      if (page > 0) doc.addPage('a4', 'portrait');
-      doc.addImage(image, 'JPEG', margin, margin, contentW, renderedH, undefined, 'FAST');
-      offset += sliceHeight;
-      page += 1;
-    }
+    const fit = Math.min(contentW / canvas.width, contentH / canvas.height);
+    const renderedW = canvas.width * fit;
+    const renderedH = canvas.height * fit;
+    doc.addImage(canvas.toDataURL('image/jpeg', 0.96), 'JPEG',
+      (pageW - renderedW) / 2, (pageH - renderedH) / 2,
+      renderedW, renderedH, undefined, 'FAST');
     return doc;
   } finally {
     restoreTransforms(savedTransforms);
@@ -277,8 +249,6 @@ export async function drawReceiptElementPdf(element) {
     element.style.overflow = original.overflow;
     element.style.overflowX = original.overflowX;
     for (const saved of ancestorStyles.reverse()) {
-      saved.node.style.width = saved.width;
-      saved.node.style.maxWidth = saved.maxWidth;
       saved.node.style.overflow = saved.overflow;
       saved.node.style.overflowX = saved.overflowX;
     }
