@@ -14,7 +14,6 @@ import { API_BASE } from '@/lib/api';
 import { courseThumbnail } from '@/lib/courseThumbnail';
 import { useOnScreen, useCountUp } from '@/lib/useOnScreen';
 import { HowItWorksSection } from './HowItWorksSection';
-import ChristmasMessage from '@/components/common/ChristmasMessage';
 
 // ── Mini course card for landing ──────────────────────────────────────────
 const CourseCard = ({ course }) => (
@@ -577,7 +576,6 @@ export function LandingPage() {
           <div className="grid w-full min-w-0 grid-cols-1 items-center gap-12 lg:gap-16">
             {/* ── Text column ── */}
             <div className={cn('w-full min-w-0', !isAuthenticated ? 'max-w-2xl lg:ml-6' : 'max-w-2xl')}>
-              <ChristmasMessage variant="home" />
               <div className={cn('inline-flex max-w-full min-w-0 items-center gap-2 rounded-full border px-4 py-1.5 text-sm font-medium whitespace-normal break-words', !isAuthenticated ? 'border-white/25 bg-black/25 text-white/90 backdrop-blur-md' : 'border-border bg-background/70 text-muted-foreground')}>
                 {!isAuthenticated ? <img src="/logo.png" alt="" className="h-5 w-5 shrink-0 object-contain" /> : <Zap className="h-4 w-4 text-primary" />} {hero.badge}
               </div>
@@ -587,12 +585,12 @@ export function LandingPage() {
               <p className={cn('mt-6 w-full min-w-0 max-w-full break-words [overflow-wrap:anywhere] text-lg leading-relaxed', !isAuthenticated ? 'text-white/85 sm:text-xl' : 'text-muted-foreground')}>
                 {hero.text}
               </p>
-              <div className="mt-8 flex w-full min-w-0 flex-wrap gap-3">
-                <Link to={hero.primary.to}>
+              <div className="la-christmas-cta-row mt-8 flex w-full min-w-0 flex-wrap gap-3">
+                <Link to={hero.primary.to} className="la-christmas-cta-link la-christmas-cta-link--primary">
                   <Button size="lg" className="gap-2">{hero.primary.label} <ArrowRight className="h-5 w-5" /></Button>
                 </Link>
                 {hero.secondary.map(({ to, label, icon: Icon }) => (
-                  <Link key={to} to={to}>
+                  <Link key={to} to={to} className="la-christmas-cta-link">
                     <Button variant="outline" size="lg" className={cn('gap-2', !isAuthenticated && 'border-white/50 bg-white/10 text-white hover:bg-white/20 hover:text-white')}>{Icon && <Icon className="h-5 w-5" />}{label}</Button>
                   </Link>
                 ))}

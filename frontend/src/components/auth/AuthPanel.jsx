@@ -83,7 +83,7 @@ export function AuthPanel({ variant, onSwitch, compact = false, className }) {
 
       <div className={cn('relative flex flex-col items-center', compact && 'flex-row gap-4 text-left')}>
         {/* Glassy icon card with two overlapping corner badges */}
-        <div className={cn('relative', compact ? 'mb-0 shrink-0' : 'mb-7')}>
+        <div className={cn('la-auth-seasonal-icon relative', compact ? 'mb-0 shrink-0' : 'mb-7')}>
           <div
             className={cn(
               'brand-panel-soft flex items-center justify-center rounded-3xl border border-white/20 shadow-lg backdrop-blur-sm',
