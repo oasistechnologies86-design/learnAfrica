@@ -1,57 +1,128 @@
-/* Global seasonal treatment. It is intentionally decorative-only: no layout
-   dimensions are added, controls remain above it, and the user's colour mode
-   continues to be controlled by ThemeContext. */
+/* LearnAfrica's seasonal treatment is opt-in and decorative only. */
 html.christmas-mode header.la-inverted-header {
-  background-image: linear-gradient(90deg,
-    rgba(22, 101, 52, .72), rgba(212, 175, 55, .72),
-    rgba(185, 28, 28, .72), rgba(22, 101, 52, .72));
-  background-size: 100% 2px;
-  background-repeat: no-repeat;
-  background-position: bottom left;
+  position: sticky;
+  isolation: isolate;
+  background-image: linear-gradient(90deg, rgba(19, 75, 48, .08), rgba(190, 151, 69, .08), rgba(19, 75, 48, .08));
 }
-html.christmas-mode header.la-inverted-header::before {
+.la-christmas-lights {
+  position: absolute;
+  z-index: 3;
+  inset: 0 0 auto;
+  display: block;
+  width: 100%;
+  height: 27px;
+  overflow: visible;
+  pointer-events: none;
+}
+.la-christmas-bulb {
+  transform-origin: center;
+  animation: la-christmas-glow 4.8s ease-in-out infinite;
+}
+.la-christmas-bulb--soft { animation-delay: -2.1s; }
+@keyframes la-christmas-glow {
+  0%, 100% { opacity: .78; }
+  48% { opacity: 1; }
+}
+html.christmas-mode header.la-inverted-header > div {
+  position: relative;
+  z-index: 4;
+}
+html.christmas-mode header.la-inverted-header::after {
   content: "";
   position: absolute;
-  inset: 0 0 auto;
-  height: 9px;
+  z-index: 2;
+  inset: auto 0 0;
+  height: 1px;
   pointer-events: none;
-  z-index: 1;
-  opacity: .9;
-  background-image:
-    radial-gradient(ellipse 54px 10px at 50% -2px, transparent 0 86%, rgba(22, 101, 52, .95) 87% 91%, transparent 92%),
-    radial-gradient(circle, #c62828 0 2px, transparent 2.6px),
-    radial-gradient(circle, #d4af37 0 1.8px, transparent 2.5px),
-    radial-gradient(circle, #15803d 0 2px, transparent 2.6px);
-  background-size: 92px 9px, 92px 9px, 92px 9px;
-  background-position: 0 0, 30px 0, 61px 0;
-  background-repeat: repeat-x;
+  background: linear-gradient(90deg, transparent, rgba(197, 160, 83, .8), rgba(255,255,255,.28), rgba(197,160,83,.8), transparent);
 }
-html.christmas-mode header.la-inverted-header > * {
+.la-christmas-message {
   position: relative;
+  isolation: isolate;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  min-width: 0;
+  padding: 13px 16px;
+  border: 1px solid rgba(191, 157, 91, .34);
+  border-left: 3px solid #b99a5a;
+  border-radius: 12px;
+  background: linear-gradient(105deg, rgba(20, 76, 49, .96), rgba(25, 64, 45, .94) 62%, rgba(44, 65, 48, .92));
+  color: #fff;
+  box-shadow: 0 8px 24px rgba(10, 35, 23, .10);
 }
-html.christmas-mode main {
-  background-image:
-    radial-gradient(circle at 16px 20px, rgba(212, 175, 55, .10) 0 1px, transparent 1.8px),
-    radial-gradient(circle at 90px 110px, rgba(22, 101, 52, .08) 0 1px, transparent 1.8px);
-  background-size: 180px 180px, 220px 220px;
+.la-christmas-message::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: 22%;
+  opacity: .34;
+  pointer-events: none;
+  background: radial-gradient(ellipse at 100% 50%, rgba(221, 190, 125, .28), transparent 72%);
+}
+.la-christmas-message__eyebrow {
+  flex: 0 0 auto;
+  color: #e5cc91;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: .16em;
+  line-height: 1.4;
+}
+.la-christmas-message__content { min-width: 0; }
+.la-christmas-message h2 {
+  margin: 0;
+  color: #fff;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.35;
+  letter-spacing: -.01em;
+}
+.la-christmas-message p {
+  margin: 3px 0 0;
+  color: rgba(255,255,255,.78);
+  font-size: 12px;
+  line-height: 1.45;
+}
+.la-christmas-message--home {
+  max-width: 580px;
+  margin-bottom: 22px;
+  border-color: rgba(225, 199, 145, .42);
+  background: linear-gradient(105deg, rgba(15, 64, 42, .96), rgba(21, 76, 48, .90));
+}
+.la-christmas-message--home .la-christmas-message__eyebrow { color: #ead39d; }
+.la-christmas-message--auth {
+  width: min(100% - 24px, 760px);
+  margin: 12px auto 0;
+}
+.la-christmas-message--auth .la-christmas-message__eyebrow { display: none; }
+.la-christmas-message--student,
+.la-christmas-message--instructor,
+.la-christmas-message--admin {
+  margin-bottom: 18px;
+}
+html.dark .la-christmas-message {
+  border-color: rgba(205, 174, 111, .30);
+  background: linear-gradient(105deg, rgba(12, 49, 34, .98), rgba(20, 54, 39, .96));
 }
 @media (max-width: 640px) {
-  html.christmas-mode header.la-inverted-header::before {
-    height: 7px;
-    background-size: 72px 7px;
-    background-position: 0 0, 24px 0, 48px 0;
+  .la-christmas-lights { height: 21px; }
+  .la-christmas-message {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 5px;
+    padding: 11px 13px;
+    border-radius: 10px;
   }
-  html.christmas-mode main {
-    background-image: none;
-  }
+  .la-christmas-message__eyebrow { font-size: 8px; }
+  .la-christmas-message h2 { font-size: 13px; }
+  .la-christmas-message p { font-size: 11px; }
+  .la-christmas-message--home { margin-bottom: 18px; }
+  .la-christmas-message--auth { width: calc(100% - 24px); }
 }
 @media (prefers-reduced-motion: reduce) {
-  html.christmas-mode *,
-  html.christmas-mode *::before,
-  html.christmas-mode *::after {
-    scroll-behavior: auto !important;
-    animation-duration: .01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: .01ms !important;
-  }
+  .la-christmas-bulb { animation: none !important; }
 }
