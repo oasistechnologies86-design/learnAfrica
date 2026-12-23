@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Button } from '@/components/common/Button';
 import { Copy, Check, ArrowLeft } from 'lucide-react';
+import ChristmasMessage from '@/components/common/ChristmasMessage';
 
 /**
  * Email clients cannot run clipboard JavaScript. The email CTA therefore
@@ -57,6 +58,7 @@ export default function CopyVerificationCodePage() {
           <div className="text-3xl font-bold tracking-tight text-white">Learn<span className="text-[#f2c14e]">Africa</span></div>
           <div className="mx-auto mt-2 h-[3px] w-11 rounded bg-[#f2c14e]" />
         </header>
+        <ChristmasMessage variant="auth" />
         <div className="px-6 py-8 text-center">
           <h1 className="text-xl font-bold text-[#0c3b27]">Your verification code</h1>
           {code ? (
