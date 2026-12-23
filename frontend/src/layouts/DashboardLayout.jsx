@@ -4,7 +4,7 @@ import ChristmasMessage from '../components/common/ChristmasMessage';
 
 export default function DashboardLayout() {
   const { pathname } = useLocation();
-  const showGreeting = pathname === '/dashboard' || pathname === '/admin';
+  const showGreeting = true;
 
   return (
     <div className="min-h-screen flex flex-col bg-background">
