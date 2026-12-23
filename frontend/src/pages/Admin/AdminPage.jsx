@@ -3155,6 +3155,7 @@ function AdminUpdateNoticePreviewCard() {
 function AdminSettingsTab() {
   const [instructorPct, setInstructorPct] = useState(80);
   const [adminPct, setAdminPct]           = useState(20);
+  const [splitConfigured, setSplitConfigured] = useState(null);
   const [requirePayoutCourses, setRequirePayoutCourses] = useState(true);
   const [requirePayoutApproval, setRequirePayoutApproval] = useState(false);
   const [homepageStats, setHomepageStats] = useState(true);
@@ -3183,6 +3184,7 @@ function AdminSettingsTab() {
       API('/api/admin/platform-settings').then(d => {
         setInstructorPct(Number(d.instructor_share || 0));
         setAdminPct(Number(d.admin_share || 0));
+        setSplitConfigured(d.split_configured === true);
         setRequirePayoutCourses(d.require_payout_before_courses !== false);
         setRequirePayoutApproval(!!d.require_payout_before_approval);
         setHomepageStats(d.homepage_stats_enabled !== false);
@@ -3246,6 +3248,7 @@ function AdminSettingsTab() {
           },
         })
       });
+      setSplitConfigured(true);
       setPayoutMsg({ type: 'success', text: 'Payout rules saved.' });
     } catch (e) {
       setPayoutMsg({ type: 'error', text: e.message });
@@ -3290,7 +3293,8 @@ function AdminSettingsTab() {
         method: 'PUT',
         body: JSON.stringify({ instructor_share: instructorPct, admin_share: adminPct })
       });
-      setMsg({ type: 'success', text: 'Revenue split saved.' });
+      setSplitConfigured(true);
+      setMsg({ type: 'success', text: 'Revenue split saved for future transactions. Historical allocations remain unchanged.' });
     } catch (e) {
       setMsg({ type: 'error', text: e.message });
     } finally { setSaving(false); }
@@ -3430,6 +3434,11 @@ function AdminSettingsTab() {
             <div className="flex justify-center py-6"><Loader2 className="h-5 w-5 animate-spin text-primary/50" /></div>
           ) : (
             <>
+              {splitConfigured === false && (
+                <div role="status" className="rounded-lg border border-warning/30 bg-warning/5 px-3 py-2 text-xs text-muted-foreground">
+                  The platform-wide revenue split has not been explicitly saved. The percentages below are the system fallback, not a confirmed admin choice. Saving a split applies it to future transactions only; historical payment allocations and payout balances are preserved.
+                </div>
+              )}
               <div className="space-y-3">
                 <div className="flex items-center justify-between">
                   <span className="text-sm font-semibold">Instructor receives</span>
