@@ -119,3 +119,33 @@ html.christmas-mode .la-christmas-cta-link:not(.la-christmas-cta-link--primary):
 @media (prefers-reduced-motion: reduce) {
   .la-christmas-bulb::after { animation: none !important; }
 }
+
+/* Small Santa-cap accent on existing authentication icon panels. */
+html.christmas-mode .la-auth-seasonal-icon::before {
+  content: "";
+  position: absolute;
+  z-index: 4;
+  top: -9px;
+  right: 3px;
+  width: 19px;
+  height: 12px;
+  border-radius: 10px 10px 3px 3px;
+  background: #c62828;
+  border: 1px solid rgba(120, 25, 25, .45);
+  transform: rotate(18deg);
+  pointer-events: none;
+}
+html.christmas-mode .la-auth-seasonal-icon::after {
+  content: "";
+  position: absolute;
+  z-index: 5;
+  top: 0;
+  right: 0;
+  width: 20px;
+  height: 4px;
+  border-radius: 5px;
+  background: #fff7e8;
+  box-shadow: 8px -8px 0 -2px #fff7e8;
+  transform: rotate(18deg);
+  pointer-events: none;
+}
