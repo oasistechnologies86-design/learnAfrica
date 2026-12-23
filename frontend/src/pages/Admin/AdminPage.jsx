@@ -3175,6 +3175,8 @@ function AdminSettingsTab() {
   const [savingReg, setSavingReg] = useState(false);
   const [christmasEnabled, setChristmasEnabled] = useState(false);
   const [christmasExpiry, setChristmasExpiry] = useState(null);
+  const [christmasLoaded, setChristmasLoaded] = useState(false);
+  const [christmasLoadError, setChristmasLoadError] = useState(null);
   const [savingChristmas, setSavingChristmas] = useState(false);
   const [christmasMsg, setChristmasMsg] = useState(null);
 
@@ -3201,7 +3203,11 @@ function AdminSettingsTab() {
       API('/api/admin/christmas-mode').then(d => {
         setChristmasEnabled(d.enabled === true);
         setChristmasExpiry(d.expires_at || null);
-      }).catch(() => {}),
+        setChristmasLoaded(true);
+        setChristmasLoadError(null);
+      }).catch(() => {
+        setChristmasLoadError('Could not load the current global Christmas setting. Refresh the page before changing it.');
+      }),
     ]).finally(() => setLoading(false));
   }, []);
 
@@ -3338,12 +3344,17 @@ function AdminSettingsTab() {
                 className="h-4 w-4 accent-primary"
                 checked={christmasEnabled}
                 onChange={e => setChristmasEnabled(e.target.checked)}
-                disabled={savingChristmas || loading}
+                disabled={savingChristmas || loading || !christmasLoaded}
                 aria-label="Enable global Christmas mode"
               />
               {christmasEnabled ? 'Enabled' : 'Off'}
             </label>
           </div>
+          {christmasLoadError && (
+            <div role="alert" className="rounded-lg border border-destructive/30 bg-destructive/5 px-3 py-2 text-xs text-destructive">
+              {christmasLoadError}
+            </div>
+          )}
           {christmasMsg && (
             <div role="status" className={cn(
               'rounded-lg border px-3 py-2 text-xs',
@@ -3354,7 +3365,7 @@ function AdminSettingsTab() {
               {christmasMsg.text}
             </div>
           )}
-          <Button onClick={saveChristmasMode} disabled={savingChristmas || loading} className="w-full sm:w-auto">
+          <Button onClick={saveChristmasMode} disabled={savingChristmas || loading || !christmasLoaded} className="w-full sm:w-auto">
             {savingChristmas ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
             {savingChristmas ? 'Saving…' : 'Save Christmas setting'}
           </Button>
