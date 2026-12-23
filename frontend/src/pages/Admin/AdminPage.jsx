@@ -3160,6 +3160,10 @@ function AdminSettingsTab() {
   const [regFee, setRegFee]   = useState(0);
   const [regMsg, setRegMsg]   = useState(null);
   const [savingReg, setSavingReg] = useState(false);
+  const [christmasEnabled, setChristmasEnabled] = useState(false);
+  const [christmasExpiry, setChristmasExpiry] = useState(null);
+  const [savingChristmas, setSavingChristmas] = useState(false);
+  const [christmasMsg, setChristmasMsg] = useState(null);
 
   useEffect(() => {
     setLoading(true);
@@ -3179,6 +3183,10 @@ function AdminSettingsTab() {
       API('/api/admin/instructor-registration').then(d => {
         setRegMode(d.mode === 'paid' ? 'paid' : 'free');
         setRegFee(Number(d.fee || 0));
+      }).catch(() => {}),
+      API('/api/admin/christmas-mode').then(d => {
+        setChristmasEnabled(d.enabled === true);
+        setChristmasExpiry(d.expires_at || null);
       }).catch(() => {}),
     ]).finally(() => setLoading(false));
   }, []);
@@ -3232,6 +3240,30 @@ function AdminSettingsTab() {
     } finally { setSavingPayout(false); }
   };
 
+  const saveChristmasMode = async () => {
+    setSavingChristmas(true);
+    setChristmasMsg(null);
+    try {
+      const result = await API('/api/admin/christmas-mode', {
+        method: 'PUT',
+        body: JSON.stringify({ enabled: christmasEnabled }),
+      });
+      setChristmasEnabled(result.enabled === true);
+      setChristmasExpiry(result.expires_at || null);
+      setChristmasMsg({
+        type: 'success',
+        text: result.enabled
+          ? 'Christmas mode is enabled across LearnAfrica and will switch off automatically after the Christmas period.'
+          : 'Christmas mode is now off across LearnAfrica.',
+      });
+      window.dispatchEvent(new Event('learnafrica:christmas-mode-changed'));
+    } catch (e) {
+      setChristmasMsg({ type: 'error', text: e.message || 'Could not save Christmas mode.' });
+    } finally {
+      setSavingChristmas(false);
+    }
+  };
+
   // Keep the two in sync (sliders should always sum to 100)
   const setInstr = (n) => {
     const clamped = Math.max(0, Math.min(100, Number(n) || 0));
@@ -3264,6 +3296,54 @@ function AdminSettingsTab() {
       </div>
 
       <AdminUpdateNoticePreviewCard />
+
+      <Card>
+        <CardHeader>
+          <CardTitle className="text-sm flex items-center gap-2">
+            <Sparkles className="h-4 w-4 text-primary" /> Christmas appearance
+          </CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-3">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <div className="min-w-0">
+              <p className="text-sm font-semibold">Global Christmas mode</p>
+              <p className="mt-1 text-xs text-muted-foreground">
+                Off by default. When enabled, a subtle seasonal design appears for students, instructors and administrators on every device. Each person's light or dark preference is preserved.
+              </p>
+              {christmasExpiry && christmasEnabled && (
+                <p className="mt-1 text-xs text-muted-foreground">
+                  Automatic end: {new Date(christmasExpiry).toLocaleString()}
+                </p>
+              )}
+            </div>
+            <label className="inline-flex min-h-11 shrink-0 cursor-pointer items-center gap-2 rounded-xl border border-border px-3 py-2 text-sm font-semibold">
+              <input
+                type="checkbox"
+                className="h-4 w-4 accent-primary"
+                checked={christmasEnabled}
+                onChange={e => setChristmasEnabled(e.target.checked)}
+                disabled={savingChristmas}
+                aria-label="Enable global Christmas mode"
+              />
+              {christmasEnabled ? 'Enabled' : 'Off'}
+            </label>
+          </div>
+          {christmasMsg && (
+            <div role="status" className={cn(
+              'rounded-lg border px-3 py-2 text-xs',
+              christmasMsg.type === 'success'
+                ? 'border-success/30 bg-success/5 text-success'
+                : 'border-destructive/30 bg-destructive/5 text-destructive'
+            )}>
+              {christmasMsg.text}
+            </div>
+          )}
+          <Button onClick={saveChristmasMode} disabled={savingChristmas} className="w-full sm:w-auto">
+            {savingChristmas ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
+            {savingChristmas ? 'Saving…' : 'Save Christmas setting'}
+          </Button>
+        </CardContent>
+      </Card>
 
       {/* Payment Provider status card */}
       {providerStatus && (
