@@ -14,6 +14,7 @@ import { API_BASE } from '@/lib/api';
 import { courseThumbnail } from '@/lib/courseThumbnail';
 import { useOnScreen, useCountUp } from '@/lib/useOnScreen';
 import { HowItWorksSection } from './HowItWorksSection';
+import ChristmasMessage from '@/components/common/ChristmasMessage';
 
 // ── Mini course card for landing ──────────────────────────────────────────
 const CourseCard = ({ course }) => (
@@ -576,6 +577,7 @@ export function LandingPage() {
           <div className="grid w-full min-w-0 grid-cols-1 items-center gap-12 lg:gap-16">
             {/* ── Text column ── */}
             <div className={cn('w-full min-w-0', !isAuthenticated ? 'max-w-2xl lg:ml-6' : 'max-w-2xl')}>
+              <ChristmasMessage variant="home" />
               <div className={cn('inline-flex max-w-full min-w-0 items-center gap-2 rounded-full border px-4 py-1.5 text-sm font-medium whitespace-normal break-words', !isAuthenticated ? 'border-white/25 bg-black/25 text-white/90 backdrop-blur-md' : 'border-border bg-background/70 text-muted-foreground')}>
                 {!isAuthenticated ? <img src="/logo.png" alt="" className="h-5 w-5 shrink-0 object-contain" /> : <Zap className="h-4 w-4 text-primary" />} {hero.badge}
               </div>
