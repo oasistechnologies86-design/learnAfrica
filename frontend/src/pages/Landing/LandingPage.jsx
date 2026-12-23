@@ -10,6 +10,7 @@ import { Button } from '@/components/common/Button';
 import { Card } from '@/components/common/Card';
 import { useAuth } from '@/context/AuthContext';
 import { useTheme } from '@/context/ThemeContext';
+import ChristmasMessage from '@/components/common/ChristmasMessage';
 import { cn } from '@/lib/utils';
 import { API_BASE } from '@/lib/api';
 import { courseThumbnail } from '@/lib/courseThumbnail';
