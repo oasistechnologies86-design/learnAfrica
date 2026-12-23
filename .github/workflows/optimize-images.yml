@@ -64,6 +64,24 @@ jobs:
             console.log(JSON.stringify({scanned:files.length,changed,beforeBytes:before,afterBytes:after,savedBytes:before-after}));
           })().catch(e => { console.error(e); process.exit(1); });
           NODE
+      - name: Convert seasonal hero to optimized WebP
+        run: |
+          node <<'NODE'
+          const fs = require('fs');
+          const sharp = require('sharp');
+          const source = 'frontend/public/Gemini_Generated_Image.jpeg';
+          const target = 'frontend/public/christmas-hero.webp';
+          if (fs.existsSync(source)) {
+            (async () => {
+              const input = fs.readFileSync(source);
+              const output = await sharp(input).webp({quality:82, effort:6}).toBuffer();
+              if (output.length >= input.length) throw new Error('WebP conversion did not reduce the seasonal hero image.');
+              fs.writeFileSync(target, output);
+              fs.unlinkSync(source);
+              console.log(JSON.stringify({sourceBytes:input.length,webpBytes:output.length,savedBytes:input.length-output.length}));
+            })().catch(error => { console.error(error); process.exit(1); });
+          }
+          NODE
       - name: Losslessly optimize animated GIF assets
         run: |
           sudo apt-get update
