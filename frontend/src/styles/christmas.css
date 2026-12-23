@@ -25,6 +25,7 @@ html.christmas-mode header.la-inverted-header::after {
 html.christmas-mode .la-christmas-greeting { display:inline-flex; align-items:center; gap:7px; margin:0 0 14px; color:var(--foreground); font-size:13px; font-weight:700; line-height:1.4; }
 html.christmas-mode .la-christmas-greeting > span:first-child { font-size:17px; line-height:1; }
 html.christmas-mode .la-christmas-greeting__sparkle { color:#c49a42; font-size:12px; }
+html.christmas-mode .la-christmas-greeting--hero { color:#fff; text-shadow:0 1px 3px rgba(0,0,0,.45); }
 
 /* Decorate only deliberately selected, prominent calls to action. */
 .la-christmas-cta-link { position:relative; display:inline-flex; }
