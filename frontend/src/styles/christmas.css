@@ -66,92 +66,55 @@ html.christmas-mode header.la-inverted-header::after {
   pointer-events: none;
   background: linear-gradient(90deg, transparent, rgba(197, 160, 83, .8), rgba(255,255,255,.28), rgba(197,160,83,.8), transparent);
 }
-.la-christmas-message {
-  position: relative;
-  isolation: isolate;
-  display: flex;
+
+/* Seasonal details decorate existing controls and illustrations only. */
+.la-christmas-greeting {
+  display: inline-flex;
   align-items: center;
-  gap: 14px;
-  width: 100%;
-  min-width: 0;
-  padding: 13px 16px;
-  border: 1px solid rgba(191, 157, 91, .34);
-  border-left: 3px solid #b99a5a;
-  border-radius: 12px;
-  background: linear-gradient(105deg, rgba(20, 76, 49, .96), rgba(25, 64, 45, .94) 62%, rgba(44, 65, 48, .92));
-  color: #fff;
-  box-shadow: 0 8px 24px rgba(10, 35, 23, .10);
-}
-.la-christmas-message::after {
-  content: "";
-  position: absolute;
-  z-index: -1;
-  top: 0;
-  right: 0;
-  bottom: 0;
-  width: 22%;
-  opacity: .34;
-  pointer-events: none;
-  background: radial-gradient(ellipse at 100% 50%, rgba(221, 190, 125, .28), transparent 72%);
-}
-.la-christmas-message__eyebrow {
-  flex: 0 0 auto;
-  color: #e5cc91;
-  font-size: 9px;
-  font-weight: 800;
-  letter-spacing: .16em;
+  gap: 7px;
+  margin: 0 0 14px;
+  color: var(--foreground);
+  font-size: 13px;
+  font-weight: 700;
   line-height: 1.4;
 }
-.la-christmas-message__content { min-width: 0; }
-.la-christmas-message h2 {
-  margin: 0;
-  color: #fff;
-  font-size: 14px;
-  font-weight: 700;
-  line-height: 1.35;
-  letter-spacing: -.01em;
+.la-christmas-greeting > span:first-child {
+  font-size: 17px;
+  line-height: 1;
 }
-.la-christmas-message p {
-  margin: 3px 0 0;
-  color: rgba(255,255,255,.78);
+.la-christmas-greeting__sparkle {
+  color: #c49a42;
   font-size: 12px;
-  line-height: 1.45;
 }
-.la-christmas-message--home {
-  max-width: 580px;
-  margin-bottom: 22px;
-  border-color: rgba(225, 199, 145, .42);
-  background: linear-gradient(105deg, rgba(15, 64, 42, .96), rgba(21, 76, 48, .90));
+.la-christmas-cta-link {
+  position: relative;
+  display: inline-flex;
 }
-.la-christmas-message--home .la-christmas-message__eyebrow { color: #ead39d; }
-.la-christmas-message--auth {
-  width: min(100% - 24px, 760px);
-  margin: 12px auto 0;
+html.christmas-mode .la-christmas-cta-link--primary::after {
+  content: "🎅";
+  position: absolute;
+  z-index: 2;
+  top: -12px;
+  right: -8px;
+  font-size: 17px;
+  line-height: 1;
+  pointer-events: none;
+  transform: rotate(12deg);
 }
-.la-christmas-message--auth .la-christmas-message__eyebrow { display: none; }
-.la-christmas-message--student,
-.la-christmas-message--instructor,
-.la-christmas-message--admin {
-  margin-bottom: 18px;
-}
-html.dark .la-christmas-message {
-  border-color: rgba(205, 174, 111, .30);
-  background: linear-gradient(105deg, rgba(12, 49, 34, .98), rgba(20, 54, 39, .96));
+html.christmas-mode .la-christmas-cta-link:not(.la-christmas-cta-link--primary)::after {
+  content: "✦";
+  position: absolute;
+  z-index: 2;
+  top: -7px;
+  right: -6px;
+  color: #d8b45e;
+  font-size: 13px;
+  line-height: 1;
+  pointer-events: none;
 }
 @media (max-width: 640px) {
-  .la-christmas-lights { height: 14px; }
-  .la-christmas-message {
-    align-items: flex-start;
-    flex-direction: column;
-    gap: 5px;
-    padding: 11px 13px;
-    border-radius: 10px;
-  }
-  .la-christmas-message__eyebrow { font-size: 8px; }
-  .la-christmas-message h2 { font-size: 13px; }
-  .la-christmas-message p { font-size: 11px; }
-  .la-christmas-message--home { margin-bottom: 18px; }
-  .la-christmas-message--auth { width: calc(100% - 24px); }
+  .la-christmas-greeting { margin-bottom: 10px; font-size: 12px; }
+  html.christmas-mode .la-christmas-cta-link--primary::after { font-size: 15px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .la-christmas-bulb::after { animation: none !important; }
