@@ -588,11 +588,11 @@ export function LandingPage() {
                 {hero.text}
               </p>
               <div className="la-christmas-cta-row mt-8 flex w-full min-w-0 flex-wrap gap-3">
-                <Link to={hero.primary.to} className="la-christmas-cta-link la-christmas-cta-link--primary la-christmas-cta-link--festive">
+                <Link to={hero.primary.to} className={cn("la-christmas-cta-link la-christmas-cta-link--primary", !isAuthenticated && "la-christmas-cta-link--festive")}>
                   <Button size="lg" className="gap-2">{hero.primary.label} <ArrowRight className="h-5 w-5" /></Button>
                 </Link>
                 {hero.secondary.map(({ to, label, icon: Icon }) => (
-                  <Link key={to} to={to} className="la-christmas-cta-link">
+                  <Link key={to} to={to} className={cn("la-christmas-cta-link", to === "/courses" && !isAuthenticated && "la-christmas-cta-link--festive")}>
                     <Button variant="outline" size="lg" className={cn('gap-2', !isAuthenticated && 'border-white/50 bg-white/10 text-white hover:bg-white/20 hover:text-white')}>{Icon && <Icon className="h-5 w-5" />}{label}</Button>
                   </Link>
                 ))}
@@ -733,7 +733,7 @@ function InstructorCTASection() {
                   : `Instructor registration is ${reg.currency || 'GHS'} ${Number(reg.fee || 0).toFixed(2)} — a one-time fee.`)}
             </p>
             <div className="flex gap-4 flex-wrap">
-              <Link to="/signup/instructor-info">
+              <Link to="/signup/instructor-info" className="la-christmas-cta-link la-christmas-cta-link--festive">
                 <Button size="lg">
                   Become an instructor <ArrowRight className="h-5 w-5 ml-2" />
                 </Button>
