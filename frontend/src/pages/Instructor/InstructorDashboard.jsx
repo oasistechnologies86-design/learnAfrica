@@ -226,13 +226,21 @@ function EarningsCard({ stats, onChanged }) {
             <span className="font-semibold text-foreground">{formatPrice(grossRevenue)}</span>
           </div>
           <div className="flex justify-between text-muted-foreground">
-            <span>Paystack fee</span>
+            <span>Configured Paystack fee calculation</span>
             <span className="font-medium">−{formatPrice(stats?.paystack_fees || 0)}</span>
           </div>
           <p className="text-[11px] text-muted-foreground -mt-1">
-            Calculated by LearnAfrica using the fee policy saved for each transaction
-            {Number(stats?.paystack_fee_unverified_count || 0) > 0 ? ` · ${stats.paystack_fee_unverified_count} calculated from the saved fee policy` : ''}
+            Calculated once using the saved Paystack fee policy. This is not an additional LearnAfrica fee.
           </p>
+          <div className="flex justify-between text-muted-foreground">
+            <span>Actual Paystack fees reported by provider</span>
+            <span className="font-medium">{formatPrice(stats?.paystack_fees_actual || 0)}</span>
+          </div>
+          {Number(stats?.paystack_fee_unverified_count || 0) > 0 && (
+            <p className="text-[11px] text-muted-foreground -mt-1">
+              Provider fee data is unavailable for {stats.paystack_fee_unverified_count} successful transactions.
+            </p>
+          )}
           {feePolicy && (
             <div className="flex justify-between text-muted-foreground">
               <span>Configured fee rate ({feePolicy.source === 'instructor_override' ? 'instructor override' : 'platform default'})</span>
@@ -240,7 +248,7 @@ function EarningsCard({ stats, onChanged }) {
             </div>
           )}
           <div className="flex justify-between text-muted-foreground">
-            <span>Revenue after Paystack fee</span>
+            <span>Revenue after Paystack transaction fees</span>
             <span className="font-semibold text-foreground">{formatPrice(stats?.net_after_paystack ?? grossRevenue)}</span>
           </div>
           <div className="flex justify-between">

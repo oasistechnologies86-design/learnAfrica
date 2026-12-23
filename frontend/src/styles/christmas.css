@@ -1,0 +1,57 @@
+/* Global seasonal treatment. It is intentionally decorative-only: no layout
+   dimensions are added, controls remain above it, and the user's colour mode
+   continues to be controlled by ThemeContext. */
+html.christmas-mode header.la-inverted-header {
+  background-image: linear-gradient(90deg,
+    rgba(22, 101, 52, .72), rgba(212, 175, 55, .72),
+    rgba(185, 28, 28, .72), rgba(22, 101, 52, .72));
+  background-size: 100% 2px;
+  background-repeat: no-repeat;
+  background-position: bottom left;
+}
+html.christmas-mode header.la-inverted-header::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: 9px;
+  pointer-events: none;
+  z-index: 1;
+  opacity: .9;
+  background-image:
+    radial-gradient(ellipse 54px 10px at 50% -2px, transparent 0 86%, rgba(22, 101, 52, .95) 87% 91%, transparent 92%),
+    radial-gradient(circle, #c62828 0 2px, transparent 2.6px),
+    radial-gradient(circle, #d4af37 0 1.8px, transparent 2.5px),
+    radial-gradient(circle, #15803d 0 2px, transparent 2.6px);
+  background-size: 92px 9px, 92px 9px, 92px 9px;
+  background-position: 0 0, 30px 0, 61px 0;
+  background-repeat: repeat-x;
+}
+html.christmas-mode header.la-inverted-header > * {
+  position: relative;
+}
+html.christmas-mode main {
+  background-image:
+    radial-gradient(circle at 16px 20px, rgba(212, 175, 55, .10) 0 1px, transparent 1.8px),
+    radial-gradient(circle at 90px 110px, rgba(22, 101, 52, .08) 0 1px, transparent 1.8px);
+  background-size: 180px 180px, 220px 220px;
+}
+@media (max-width: 640px) {
+  html.christmas-mode header.la-inverted-header::before {
+    height: 7px;
+    background-size: 72px 7px;
+    background-position: 0 0, 24px 0, 48px 0;
+  }
+  html.christmas-mode main {
+    background-image: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  html.christmas-mode *,
+  html.christmas-mode *::before,
+  html.christmas-mode *::after {
+    scroll-behavior: auto !important;
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+  }
+}

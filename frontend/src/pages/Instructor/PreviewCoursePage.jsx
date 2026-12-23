@@ -8,7 +8,7 @@ import { useParams, Link, useNavigate } from 'react-router-dom';
 import {
   ChevronLeft, ChevronRight, ChevronUp, ChevronDown, CheckCircle, Play, FileText,
   MessageSquare, BookOpen, Clock, Menu, X, FolderOpen,
-  ExternalLink, Download, File, ArrowUpRight, HelpCircle,
+  ExternalLink, Download, File, ArrowUpRight, HelpCircle, List,
   Loader2, AlertTriangle, Eye, Lock, Sparkles, CheckCircle2, ClipboardList
 } from 'lucide-react';
 import { Button } from '@/components/common/Button';
@@ -24,6 +24,7 @@ import { formatPrice } from '@/lib/money';
 import { formatDuration } from '@/components/common/TimePicker';
 import { QuizQuestion } from '@/components/quiz/QuizQuestion';
 import { DiscussionBoard } from '@/components/lesson/DiscussionBoard';
+import { useScrollActivity } from '@/components/lesson/LessonContentsSidebar';
 import BoundedYouTubePlayer, { getYouTubeVideoId } from '@/components/common/BoundedYouTubePlayer';
 
 // ── helpers ───────────────────────────────────────────────────────────────
@@ -471,11 +472,33 @@ export function PreviewCoursePage() {
   const [activeLesson, setActiveLesson] = useState(null);
   const [activeTab,    setActiveTab]    = useState('content');
   const [showSidebar,  setShowSidebar]  = useState(false);
+  const [desktopContentsOpen, setDesktopContentsOpen] = useState(true);
   const [loading,      setLoading]      = useState(true);
   const [lessonLoading,setLessonLoading]= useState(false);
   const [error,        setError]        = useState(null);
   const [previewNotes, setPreviewNotes] = useState('');
   const [quizPreviewActive, setQuizPreviewActive] = useState(false);
+
+  useScrollActivity();
+
+  useEffect(() => {
+    if (!activeLesson) return undefined;
+    const root = document.querySelector('.la-lesson-workspace');
+    const toolbar = document.querySelector('.la-lesson-toolbar');
+    if (!root || !toolbar) return undefined;
+    const updateOffset = () => {
+      root.style.setProperty('--la-mobile-contents-top', `${Math.max(0, Math.ceil(toolbar.getBoundingClientRect().bottom))}px`);
+    };
+    updateOffset();
+    const observer = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(updateOffset) : null;
+    observer?.observe(toolbar);
+    window.addEventListener('resize', updateOffset, { passive: true });
+    return () => {
+      observer?.disconnect();
+      window.removeEventListener('resize', updateOffset);
+      root.style.removeProperty('--la-mobile-contents-top');
+    };
+  }, [activeLesson?.id, activeLesson?.type, quizPreviewActive]);
 
   // ⚠ Defined BEFORE the useEffect below - the effect calls this on mount.
   const loadLesson = useCallback(async (lessonId, cid) => {
@@ -558,12 +581,12 @@ export function PreviewCoursePage() {
   const navBtnClass = "h-11 px-3 sm:px-4 border-primary text-primary hover:bg-primary hover:text-primary-foreground transition-all duration-200 flex items-center justify-center gap-2 shrink-0";
 
   return (
-    <div className="flex min-h-screen flex-col bg-background font-sans antialiased text-foreground lg:h-[calc(100dvh-7rem)] lg:min-h-0 lg:overflow-hidden">
+    <div className="la-lesson-workspace flex min-h-screen flex-col bg-background font-sans antialiased text-foreground lg:h-[calc(100dvh-7rem)] lg:min-h-0 lg:overflow-hidden">
 
       {/* Preview banner */}
       <PreviewBanner courseTitle={course?.title} isPaid={isPaid} price={course?.price} />
       {/* Course header is replaced while the dedicated quiz-taking preview is open. */}
-      {!(activeLesson?.type === 'quiz' && quizPreviewActive) && <header className="sticky top-8 z-30 shrink-0 border-b border-border bg-background/95 backdrop-blur lg:relative lg:top-auto">
+      {!(activeLesson?.type === 'quiz' && quizPreviewActive) && <header className="la-lesson-toolbar sticky top-8 z-30 shrink-0 border-b border-border bg-background/95 backdrop-blur lg:relative lg:top-auto">
         <div className="flex h-14 items-center justify-between px-4 sm:px-6">
           <div className="flex items-center gap-4">
             <Button variant="ghost" size="sm" onClick={() => navigate(backTo)}
@@ -581,6 +604,9 @@ export function PreviewCoursePage() {
               </span>
             )}
             <div className="hidden lg:flex items-center gap-1.5">
+              <Button type="button" variant="outline" size="sm" className="h-8 px-2 gap-1" onClick={() => setDesktopContentsOpen(open => !open)} aria-expanded={desktopContentsOpen} aria-label="Toggle course contents">
+                <List className="h-4 w-4" /><span>Contents</span>
+              </Button>
               <Button variant="outline" size="sm" className="h-8 px-2 gap-1" onClick={() => prevLesson && loadLesson(prevLesson.id)} disabled={!prevLesson}>
                 <ChevronLeft className="h-4 w-4" /><span>Previous</span>
               </Button>
@@ -606,7 +632,7 @@ export function PreviewCoursePage() {
 
       {/* Body */}
       <div className="flex flex-1 lg:overflow-hidden lg:min-h-0">
-        <main className="min-w-0 flex-1 overflow-visible px-4 sm:px-6 lg:px-8 py-6 lg:overflow-y-auto lg:overscroll-contain lg:min-h-0">
+        <main className="la-main la-lesson-reading-pane min-w-0 flex-1 overflow-visible px-4 sm:px-6 lg:px-8 py-6 lg:overflow-y-auto lg:overscroll-contain lg:min-h-0">
 
           {/* Lesson heading appears before media, matching the student lesson layout. */}
           {activeLesson && activeLesson.type !== 'custom' && !lessonLoading && (
@@ -656,8 +682,8 @@ export function PreviewCoursePage() {
             );
           })() : embedSrc && (
             <>
-              <div className="w-full mx-auto max-w-[900px] lg:max-w-[760px]">
-                <div className="aspect-video w-full bg-slate-950 relative shadow-inner rounded-none overflow-hidden">
+              <div className="w-full max-w-[720px] mx-auto">
+                <div className="aspect-video w-full max-h-[min(52dvh,380px)] bg-slate-950 relative shadow-inner rounded-none overflow-hidden">
                 {isYouTube ? (
                   <BoundedYouTubePlayer
                     url={activeLesson?.videoUrl || activeLesson?.video_url || ''}
@@ -870,8 +896,10 @@ export function PreviewCoursePage() {
 
         {/* The student quiz-taking screen has no course sidebar. */}
         {!(activeLesson?.type === 'quiz' && quizPreviewActive) && <aside className={cn(
-          'fixed inset-y-16 right-0 z-50 lg:z-30 w-full sm:w-80 border-l border-border bg-card transition-transform duration-300 lg:relative lg:inset-auto lg:h-full lg:w-80 lg:shrink-0 lg:translate-x-0',
-          showSidebar ? 'translate-x-0' : 'translate-x-full'
+          'la-aside la-lesson-contents fixed right-0 bottom-0 z-50 w-full sm:w-80 border-l border-border bg-card transition-transform duration-300 lg:relative lg:inset-auto lg:z-30 lg:h-full lg:shrink-0',
+          'top-[var(--la-mobile-contents-top,9rem)]',
+          showSidebar ? 'translate-x-0' : 'translate-x-full',
+          desktopContentsOpen ? 'lg:w-80 lg:translate-x-0' : 'lg:w-0 lg:translate-x-full lg:overflow-hidden lg:border-0'
         )}>
           <div className="flex flex-col h-full shadow-2xl lg:shadow-none">
             <PreviewSidebar

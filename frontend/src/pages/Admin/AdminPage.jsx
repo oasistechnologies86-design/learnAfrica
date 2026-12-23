@@ -30,7 +30,7 @@ import {
   GraduationCap, Edit2, X, Search, RefreshCw, Award, BookMarked,
   DollarSign, Video, Plus, ChevronDown, ChevronUp, Save,
   Receipt, Settings, Copy, ScanLine, Wallet, Banknote, CreditCard,
-  Phone, Mail, MapPin, Globe, FileText, History, ShieldAlert, PenTool, ShieldCheck
+  Phone, Mail, MapPin, Globe, FileText, History, ShieldAlert, PenTool, ShieldCheck, Sparkles
 } from 'lucide-react';
 
 
@@ -1145,45 +1145,51 @@ export default function AdminPage() {
                   <>
                     <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-4 gap-3">
                       {[
-                        ['Total collected', financialSummary.total_collected],
-                        ['Paystack fees', financialSummary.paystack_fees],
-                        ['Amount after Paystack fees', financialSummary.net_after_paystack],
-                        ['Instructor earnings', financialSummary.instructor_earned],
-                        ['Platform share (after Paystack fees, before other expenses)', financialSummary.platform_earned],
-                        ['Instructor payments made', financialSummary.instructor_paid],
-                        ['Outstanding instructor earnings', financialSummary.instructor_outstanding],
-                        ['Other business expenses', financialSummary.other_expenses],
+                        ['Total successful payments received', financialSummary.total_collected],
+                        ['Configured Paystack fee calculation', financialSummary.paystack_fees],
+                        ['Revenue after Paystack transaction fees', financialSummary.net_after_paystack],
+                        ['Instructor share earned', financialSummary.instructor_earned],
+                        ['LearnAfrica share (after Paystack fees, before other expenses)', financialSummary.platform_earned],
+                        ['Completed instructor payouts', financialSummary.instructor_paid],
+                        ['Unpaid instructor balance', financialSummary.instructor_outstanding],
+                        ['Recorded operating expenses', financialSummary.other_expenses],
                         ['Owner withdrawals', financialSummary.owner_withdrawals],
-                        ['Payments marked refunded (original transaction value)', financialSummary.refunded_transaction_value],
+                        ['Original value of refunded transactions', financialSummary.refunded_transaction_value],
                       ].map(([label, value]) => (
                         <div key={label} className="rounded-xl border border-border bg-muted/20 p-3">
                           <p className="text-xs text-muted-foreground">{label}</p>
                           <p className="text-lg font-bold mt-1 tabular-nums">{formatPrice(value || 0)}</p>
-                          {label === 'Paystack fees' && (
+                          {label === 'Configured Paystack fee calculation' && (
                             <>
                               <p className="text-[10px] text-muted-foreground mt-1">
-                                Calculated by LearnAfrica using the fee rate you set
+                                Configured Paystack fee calculation using the saved rate
                               </p>
                               <p className="text-[10px] text-muted-foreground">
-                                This is not a provider-reported fee
+                                This is not a separate LearnAfrica fee or a provider-reported amount
                               </p>
                             </>
                           )}
                         </div>
                       ))}
                       <div className="rounded-xl border border-success/30 bg-success/5 p-3">
-                        <p className="text-xs text-muted-foreground">Estimated remaining funds after fees, instructor payments and expenses</p>
+                        <p className="text-xs text-muted-foreground">Estimated platform ledger balance after fees, payouts and recorded expenses</p>
                         <p className="text-lg font-bold text-success mt-1 tabular-nums">{formatPrice(financialSummary.estimated_remaining || 0)}</p>
                       </div>
                       <div className="rounded-xl border border-border bg-muted/20 p-3">
-                        <p className="text-xs text-muted-foreground">Available after outstanding instructor earnings</p>
+                        <p className="text-xs text-muted-foreground">Estimated platform balance after instructor obligations</p>
                         <p className={cn('text-lg font-bold mt-1 tabular-nums', Number(financialSummary.available_after_instructor_obligations || 0) < 0 ? 'text-destructive' : 'text-foreground')}>
                           {formatPrice(financialSummary.available_after_instructor_obligations || 0)}
                         </p>
                       </div>
                     </div>
                     <p className="text-xs text-muted-foreground">
-                      Paystack fees are calculated once by LearnAfrica using your saved fee rate. Do not add them again as a manual business expense. A transfer to your bank is an owner withdrawal, not a business expense.
+                      Actual Paystack processing fees reported by the provider: <strong>{formatPrice(financialSummary.paystack_fees_actual || 0)}</strong>.
+                      {Number(financialSummary.paystack_fee_unverified_count || 0) > 0
+                        ? ` Provider fee data is unavailable for ${financialSummary.paystack_fee_unverified_count} successful course or quiz transactions.`
+                        : ' Provider fee data is available for all included course and quiz transactions.'}
+                    </p>
+                    <p className="text-xs text-muted-foreground">
+                      The configured Paystack fee is counted once. Actual provider-reported fees are shown separately for reconciliation and are not added again. Do not record Paystack fees as manual expenses. A transfer to your bank is an owner withdrawal, not a business expense.
                     </p>
                   </>
                 ) : (
@@ -1391,39 +1397,46 @@ export default function AdminPage() {
               {earnings && (
                 <Card className="overflow-hidden">
                   <div className="p-5 border-b border-border bg-muted/20">
-                    <h2 className="font-bold text-base">Platform Earnings Overview</h2>
+                    <h2 className="font-bold text-base">Platform Income Overview</h2>
                     <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-4 gap-3 mt-4">
                       <div className="text-left p-3 bg-background rounded-xl border border-border">
                         <p className="text-lg font-bold">{formatPrice(earnings.total_gross || 0)}</p>
-                        <p className="text-xs text-muted-foreground mt-1">Course gross revenue</p>
+                        <p className="text-xs text-muted-foreground mt-1">Successful course and quiz payments before fees</p>
                       </div>
                       <div className="text-left p-3 bg-primary/5 rounded-xl border border-primary/20">
                         <p className="text-lg font-bold text-primary">{formatPrice(earnings.instructors_total || 0)}</p>
-                        <p className="text-xs text-muted-foreground mt-1">Instructor earnings</p>
+                        <p className="text-xs text-muted-foreground mt-1">Instructor share earned</p>
                       </div>
                       <div className="text-left p-3 bg-success/5 rounded-xl border border-success/20">
-                        <p className="text-lg font-bold text-success">{formatPrice(earnings.platform_total || 0)}</p>
-                        <p className="text-xs text-muted-foreground mt-1">Platform earnings</p>
+                        <p className="text-lg font-bold text-success">{formatPrice(earnings.platform_course_earnings || 0)}</p>
+                        <p className="text-xs text-muted-foreground mt-1">LearnAfrica course share (excluding service fees)</p>
                       </div>
                       <div className="text-left p-3 bg-warning/5 rounded-xl border border-warning/20">
                         <p className="text-lg font-bold text-warning">{formatPrice(earnings.registration_fees_total || 0)}</p>
-                        <p className="text-xs text-muted-foreground mt-1">Instructor registration fees</p>
+                        <p className="text-xs text-muted-foreground mt-1">Registration income (platform-owned)</p>
                       </div>
                       <div className="text-left p-3 bg-primary/5 rounded-xl border border-primary/20">
                         <p className="text-lg font-bold text-primary">{formatPrice(earnings.statement_service_fees_total || 0)}</p>
-                        <p className="text-xs text-muted-foreground mt-1">Official statement service fees</p>
+                        <p className="text-xs text-muted-foreground mt-1">Statement service income (platform-owned)</p>
                       </div>
                       <div className="text-left p-3 bg-muted/30 rounded-xl border border-border">
                         <p className="text-lg font-bold">{formatPrice(earnings.paystack_fees_total || 0)}</p>
-                        <p className="text-xs text-muted-foreground mt-1">Paystack fees</p>
-                        <p className="text-[10px] text-muted-foreground mt-1">Calculated from the saved fee policy</p>
-                        <p className="text-[10px] text-muted-foreground mt-1"></p>
+                        <p className="text-xs text-muted-foreground mt-1">Configured Paystack fee calculation</p>
+                        <p className="text-[10px] text-muted-foreground mt-1">Counted once, not an additional LearnAfrica fee</p>
+                      </div>
+                      <div className="text-left p-3 bg-muted/30 rounded-xl border border-border">
+                        <p className="text-lg font-bold">{formatPrice(earnings.paystack_fees_actual_total || 0)}</p>
+                        <p className="text-xs text-muted-foreground mt-1">Actual Paystack fees reported by provider</p>
+                        <p className="text-[10px] text-muted-foreground mt-1">
+                          {Number(earnings.paystack_fee_unverified_count || 0)} successful transactions without provider fee data
+                        </p>
                       </div>
                       <div className="text-left p-3 bg-success/5 rounded-xl border border-success/20">
                         <p className="text-lg font-bold text-success">{formatPrice(earnings.net_after_paystack_total ?? earnings.total_gross ?? 0)}</p>
-                        <p className="text-xs text-muted-foreground mt-1">Course revenue after Paystack fees</p>
+                        <p className="text-xs text-muted-foreground mt-1">Course revenue after configured Paystack fees</p>
                       </div>
                     </div>
+                    <p className="mt-3 text-xs text-muted-foreground">The course share, registration income and statement service income are separate components. Add these three figures once to reconcile total LearnAfrica platform income; service fees are not included in the course-share figure.</p>
                   </div>
                   {(earnings.instructors||[]).length > 0 ? (
                     <>
@@ -1448,13 +1461,13 @@ export default function AdminPage() {
                           <tr>
                             <th className="text-left p-3 font-medium text-muted-foreground">Instructor</th>
                             <th className="text-center p-3 font-medium text-muted-foreground">Courses</th>
-                            <th className="text-right p-3 font-medium text-muted-foreground">Gross</th>
-                            <th className="text-right p-3 font-medium text-muted-foreground">Paystack fees</th>
-                            <th className="text-right p-3 font-medium text-muted-foreground">After Fee</th>
-                            <th className="text-right p-3 font-medium text-muted-foreground">Their Share</th>
-                            <th className="text-right p-3 font-medium text-muted-foreground">Platform Share</th>
+                            <th className="text-right p-3 font-medium text-muted-foreground">Gross course revenue</th>
+                            <th className="text-right p-3 font-medium text-muted-foreground">Configured Paystack fee</th>
+                            <th className="text-right p-3 font-medium text-muted-foreground">After Paystack fee</th>
+                            <th className="text-right p-3 font-medium text-muted-foreground">Instructor share earned</th>
+                            <th className="text-right p-3 font-medium text-muted-foreground">LearnAfrica share</th>
                             <th className="text-left p-3 font-medium text-muted-foreground">Future Split Override</th>
-                            <th className="text-left p-3 font-medium text-muted-foreground">Paystack fee override</th>
+                            <th className="text-left p-3 font-medium text-muted-foreground">Configured fee override</th>
                           </tr>
                         </thead>
                         <tbody>
@@ -3143,6 +3156,7 @@ function AdminUpdateNoticePreviewCard() {
 function AdminSettingsTab() {
   const [instructorPct, setInstructorPct] = useState(80);
   const [adminPct, setAdminPct]           = useState(20);
+  const [splitConfigured, setSplitConfigured] = useState(null);
   const [requirePayoutCourses, setRequirePayoutCourses] = useState(true);
   const [requirePayoutApproval, setRequirePayoutApproval] = useState(false);
   const [homepageStats, setHomepageStats] = useState(true);
@@ -3160,6 +3174,12 @@ function AdminSettingsTab() {
   const [regFee, setRegFee]   = useState(0);
   const [regMsg, setRegMsg]   = useState(null);
   const [savingReg, setSavingReg] = useState(false);
+  const [christmasEnabled, setChristmasEnabled] = useState(false);
+  const [christmasExpiry, setChristmasExpiry] = useState(null);
+  const [christmasLoaded, setChristmasLoaded] = useState(false);
+  const [christmasLoadError, setChristmasLoadError] = useState(null);
+  const [savingChristmas, setSavingChristmas] = useState(false);
+  const [christmasMsg, setChristmasMsg] = useState(null);
 
   useEffect(() => {
     setLoading(true);
@@ -3167,6 +3187,7 @@ function AdminSettingsTab() {
       API('/api/admin/platform-settings').then(d => {
         setInstructorPct(Number(d.instructor_share || 0));
         setAdminPct(Number(d.admin_share || 0));
+        setSplitConfigured(d.split_configured === true);
         setRequirePayoutCourses(d.require_payout_before_courses !== false);
         setRequirePayoutApproval(!!d.require_payout_before_approval);
         setHomepageStats(d.homepage_stats_enabled !== false);
@@ -3180,6 +3201,14 @@ function AdminSettingsTab() {
         setRegMode(d.mode === 'paid' ? 'paid' : 'free');
         setRegFee(Number(d.fee || 0));
       }).catch(() => {}),
+      API('/api/admin/christmas-mode').then(d => {
+        setChristmasEnabled(d.enabled === true);
+        setChristmasExpiry(d.expires_at || null);
+        setChristmasLoaded(true);
+        setChristmasLoadError(null);
+      }).catch(() => {
+        setChristmasLoadError('Could not load the current global Christmas setting. Refresh the page before changing it.');
+      }),
     ]).finally(() => setLoading(false));
   }, []);
 
@@ -3226,10 +3255,35 @@ function AdminSettingsTab() {
           },
         })
       });
+      setSplitConfigured(true);
       setPayoutMsg({ type: 'success', text: 'Payout rules saved.' });
     } catch (e) {
       setPayoutMsg({ type: 'error', text: e.message });
     } finally { setSavingPayout(false); }
+  };
+
+  const saveChristmasMode = async () => {
+    setSavingChristmas(true);
+    setChristmasMsg(null);
+    try {
+      const result = await API('/api/admin/christmas-mode', {
+        method: 'PUT',
+        body: JSON.stringify({ enabled: christmasEnabled }),
+      });
+      setChristmasEnabled(result.enabled === true);
+      setChristmasExpiry(result.expires_at || null);
+      setChristmasMsg({
+        type: 'success',
+        text: result.enabled
+          ? 'Christmas mode is enabled across LearnAfrica and will switch off automatically after the Christmas period.'
+          : 'Christmas mode is now off across LearnAfrica.',
+      });
+      window.dispatchEvent(new Event('learnafrica:christmas-mode-changed'));
+    } catch (e) {
+      setChristmasMsg({ type: 'error', text: e.message || 'Could not save Christmas mode.' });
+    } finally {
+      setSavingChristmas(false);
+    }
   };
 
   // Keep the two in sync (sliders should always sum to 100)
@@ -3246,7 +3300,8 @@ function AdminSettingsTab() {
         method: 'PUT',
         body: JSON.stringify({ instructor_share: instructorPct, admin_share: adminPct })
       });
-      setMsg({ type: 'success', text: 'Revenue split saved.' });
+      setSplitConfigured(true);
+      setMsg({ type: 'success', text: 'Revenue split saved for future transactions. Historical allocations remain unchanged.' });
     } catch (e) {
       setMsg({ type: 'error', text: e.message });
     } finally { setSaving(false); }
@@ -3264,6 +3319,59 @@ function AdminSettingsTab() {
       </div>
 
       <AdminUpdateNoticePreviewCard />
+
+      <Card>
+        <CardHeader>
+          <CardTitle className="text-sm flex items-center gap-2">
+            <Sparkles className="h-4 w-4 text-primary" /> Christmas appearance
+          </CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-3">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <div className="min-w-0">
+              <p className="text-sm font-semibold">Global Christmas mode</p>
+              <p className="mt-1 text-xs text-muted-foreground">
+                Off by default. When enabled, a subtle seasonal design appears for students, instructors and administrators on every device. Each person's light or dark preference is preserved.
+              </p>
+              {christmasExpiry && christmasEnabled && (
+                <p className="mt-1 text-xs text-muted-foreground">
+                  Automatic end: {new Date(christmasExpiry).toLocaleString()}
+                </p>
+              )}
+            </div>
+            <label className="inline-flex min-h-11 shrink-0 cursor-pointer items-center gap-2 rounded-xl border border-border px-3 py-2 text-sm font-semibold">
+              <input
+                type="checkbox"
+                className="h-4 w-4 accent-primary"
+                checked={christmasEnabled}
+                onChange={e => setChristmasEnabled(e.target.checked)}
+                disabled={savingChristmas || loading || !christmasLoaded}
+                aria-label="Enable global Christmas mode"
+              />
+              {christmasEnabled ? 'Enabled' : 'Off'}
+            </label>
+          </div>
+          {christmasLoadError && (
+            <div role="alert" className="rounded-lg border border-destructive/30 bg-destructive/5 px-3 py-2 text-xs text-destructive">
+              {christmasLoadError}
+            </div>
+          )}
+          {christmasMsg && (
+            <div role="status" className={cn(
+              'rounded-lg border px-3 py-2 text-xs',
+              christmasMsg.type === 'success'
+                ? 'border-success/30 bg-success/5 text-success'
+                : 'border-destructive/30 bg-destructive/5 text-destructive'
+            )}>
+              {christmasMsg.text}
+            </div>
+          )}
+          <Button onClick={saveChristmasMode} disabled={savingChristmas || loading || !christmasLoaded} className="w-full sm:w-auto">
+            {savingChristmas ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
+            {savingChristmas ? 'Saving…' : 'Save Christmas setting'}
+          </Button>
+        </CardContent>
+      </Card>
 
       {/* Payment Provider status card */}
       {providerStatus && (
@@ -3338,6 +3446,11 @@ function AdminSettingsTab() {
             <div className="flex justify-center py-6"><Loader2 className="h-5 w-5 animate-spin text-primary/50" /></div>
           ) : (
             <>
+              {splitConfigured === false && (
+                <div role="status" className="rounded-lg border border-warning/30 bg-warning/5 px-3 py-2 text-xs text-muted-foreground">
+                  The platform-wide revenue split has not been explicitly saved. The percentages below are the system fallback, not a confirmed admin choice. Saving a split applies it to future transactions only; historical payment allocations and payout balances are preserved.
+                </div>
+              )}
               <div className="space-y-3">
                 <div className="flex items-center justify-between">
                   <span className="text-sm font-semibold">Instructor receives</span>

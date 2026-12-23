@@ -3,6 +3,7 @@ import ReactDOM from 'react-dom/client'
 import App from './App'
 import BackendCheck from './components/common/BackendCheck'
 import './index.css'
+import './styles/christmas.css'
 
 ReactDOM.createRoot(document.getElementById('root')).render(
   <React.StrictMode>

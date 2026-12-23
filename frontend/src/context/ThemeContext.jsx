@@ -1,4 +1,5 @@
-import { createContext, useContext, useState, useEffect } from 'react'
+import { createContext, useContext, useState, useEffect, useCallback } from 'react'
+import { publicFetch, safeJson } from '../lib/api'
 
 const ThemeContext = createContext()
 
@@ -6,14 +7,26 @@ export function ThemeProvider({ children }) {
   const [theme, setTheme] = useState(() => {
     if (typeof window !== 'undefined') {
       const stored = localStorage.getItem('theme')
-      // If the user has been here before, use their saved choice
-      if (stored) return stored
-      
-      // For everyone else, default to light
-      return 'light' 
+      if (stored === 'light' || stored === 'dark') return stored
+      return 'light'
     }
     return 'light'
   })
+  const [christmasMode, setChristmasMode] = useState(false)
+
+  const refreshChristmasMode = useCallback(async () => {
+    try {
+      const response = await publicFetch('/api/platform/christmas-mode', {
+        cache: 'no-store',
+      })
+      const data = await safeJson(response)
+      setChristmasMode(data.enabled === true)
+    } catch {
+      // Fail closed: a missing or unavailable seasonal setting never blocks
+      // the app and never enables decorations unexpectedly.
+      setChristmasMode(false)
+    }
+  }, [])
 
   useEffect(() => {
     const root = document.documentElement
@@ -22,12 +35,27 @@ export function ThemeProvider({ children }) {
     localStorage.setItem('theme', theme)
   }, [theme])
 
+  useEffect(() => {
+    refreshChristmasMode()
+    const interval = window.setInterval(refreshChristmasMode, 60000)
+    const onModeChanged = () => refreshChristmasMode()
+    window.addEventListener('learnafrica:christmas-mode-changed', onModeChanged)
+    return () => {
+      window.clearInterval(interval)
+      window.removeEventListener('learnafrica:christmas-mode-changed', onModeChanged)
+    }
+  }, [refreshChristmasMode])
+
+  useEffect(() => {
+    document.documentElement.classList.toggle('christmas-mode', christmasMode)
+  }, [christmasMode])
+
   const toggleTheme = () => {
     setTheme(prev => prev === 'light' ? 'dark' : 'light')
   }
 
   return (
-    <ThemeContext.Provider value={{ theme, setTheme, toggleTheme }}>
+    <ThemeContext.Provider value={{ theme, setTheme, toggleTheme, christmasMode, refreshChristmasMode }}>
       {children}
     </ThemeContext.Provider>
   )

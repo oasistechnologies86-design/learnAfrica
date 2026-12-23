@@ -85,24 +85,23 @@ export function AnalyticsPage() {
 
           <div className="rounded-xl border border-border bg-background p-4 space-y-2">
             <div className="flex items-center justify-between text-sm">
-              <span className="text-muted-foreground">Paystack fee</span>
+              <span className="text-muted-foreground">Configured Paystack fee calculation</span>
               <span className="font-semibold">{formatPrice(stats?.paystack_fees || 0)}</span>
             </div>
             <div className="flex items-center justify-between text-xs text-muted-foreground">
-              <span>Provider-reported Paystack fee</span>
+              <span>Actual Paystack fee reported by provider</span>
               <span>{formatPrice(stats?.paystack_fees_actual || 0)}</span>
             </div>
-            <div className="flex items-center justify-between text-xs text-muted-foreground">
-              <span>Calculated Paystack fee (saved policy)</span>
-              <span>{formatPrice(stats?.paystack_fees_estimated || 0)}</span>
-            </div>
             <div className="flex items-center justify-between border-t border-border pt-2 text-sm">
-              <span className="font-medium">Revenue after Paystack fee</span>
+              <span className="font-medium">Revenue after Paystack transaction fees</span>
               <span className="font-bold">{formatPrice(stats?.net_after_paystack ?? gross)}</span>
             </div>
+            <p className="text-xs text-muted-foreground">
+              The configured fee calculation is counted once. Actual provider-reported fees are shown separately and are not added again.
+            </p>
             {Number(stats?.paystack_fee_unverified_count || 0) > 0 && (
               <p className="text-xs text-muted-foreground">
-                {stats.paystack_fee_unverified_count} transactions use a calculated Paystack fee because a provider-reported fee is not available.
+                Provider fee data is unavailable for {stats.paystack_fee_unverified_count} successful transactions.
               </p>
             )}
           </div>
@@ -136,7 +135,7 @@ export function AnalyticsPage() {
           {/* Your earnings vs platform */}
           <div className="grid grid-cols-2 gap-3">
             <div className="p-4 rounded-xl bg-success/5 border border-success/20 text-center">
-              <p className="text-3xs font-bold uppercase text-success/70 tracking-widest mb-1">Your Earnings</p>
+              <p className="text-3xs font-bold uppercase text-success/70 tracking-widest mb-1">Instructor Share Earned</p>
               <p className="text-xl font-bold text-success">{formatPrice(myEarnings)}</p>
               <p className="text-2xs text-muted-foreground mt-1">{instructorPctLabel}% of revenue after the Paystack fee</p>
             </div>
