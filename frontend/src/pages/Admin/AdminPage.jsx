@@ -1401,33 +1401,39 @@ export default function AdminPage() {
                     <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-4 gap-3 mt-4">
                       <div className="text-left p-3 bg-background rounded-xl border border-border">
                         <p className="text-lg font-bold">{formatPrice(earnings.total_gross || 0)}</p>
-                        <p className="text-xs text-muted-foreground mt-1">Course gross revenue</p>
+                        <p className="text-xs text-muted-foreground mt-1">Successful course and quiz payments before fees</p>
                       </div>
                       <div className="text-left p-3 bg-primary/5 rounded-xl border border-primary/20">
                         <p className="text-lg font-bold text-primary">{formatPrice(earnings.instructors_total || 0)}</p>
-                        <p className="text-xs text-muted-foreground mt-1">Instructor earnings</p>
+                        <p className="text-xs text-muted-foreground mt-1">Instructor share earned</p>
                       </div>
                       <div className="text-left p-3 bg-success/5 rounded-xl border border-success/20">
                         <p className="text-lg font-bold text-success">{formatPrice(earnings.platform_total || 0)}</p>
-                        <p className="text-xs text-muted-foreground mt-1">Platform earnings</p>
+                        <p className="text-xs text-muted-foreground mt-1">LearnAfrica income, including service fees</p>
                       </div>
                       <div className="text-left p-3 bg-warning/5 rounded-xl border border-warning/20">
                         <p className="text-lg font-bold text-warning">{formatPrice(earnings.registration_fees_total || 0)}</p>
-                        <p className="text-xs text-muted-foreground mt-1">Instructor registration fees</p>
+                        <p className="text-xs text-muted-foreground mt-1">Registration income (platform-owned)</p>
                       </div>
                       <div className="text-left p-3 bg-primary/5 rounded-xl border border-primary/20">
                         <p className="text-lg font-bold text-primary">{formatPrice(earnings.statement_service_fees_total || 0)}</p>
-                        <p className="text-xs text-muted-foreground mt-1">Official statement service fees</p>
+                        <p className="text-xs text-muted-foreground mt-1">Statement service income (platform-owned)</p>
                       </div>
                       <div className="text-left p-3 bg-muted/30 rounded-xl border border-border">
                         <p className="text-lg font-bold">{formatPrice(earnings.paystack_fees_total || 0)}</p>
-                        <p className="text-xs text-muted-foreground mt-1">Paystack fees</p>
-                        <p className="text-[10px] text-muted-foreground mt-1">Calculated from the saved fee policy</p>
-                        <p className="text-[10px] text-muted-foreground mt-1"></p>
+                        <p className="text-xs text-muted-foreground mt-1">Configured Paystack fee calculation</p>
+                        <p className="text-[10px] text-muted-foreground mt-1">Counted once, not an additional LearnAfrica fee</p>
+                      </div>
+                      <div className="text-left p-3 bg-muted/30 rounded-xl border border-border">
+                        <p className="text-lg font-bold">{formatPrice(earnings.paystack_fees_actual_total || 0)}</p>
+                        <p className="text-xs text-muted-foreground mt-1">Actual Paystack fees reported by provider</p>
+                        <p className="text-[10px] text-muted-foreground mt-1">
+                          {Number(earnings.paystack_fee_unverified_count || 0)} successful transactions without provider fee data
+                        </p>
                       </div>
                       <div className="text-left p-3 bg-success/5 rounded-xl border border-success/20">
                         <p className="text-lg font-bold text-success">{formatPrice(earnings.net_after_paystack_total ?? earnings.total_gross ?? 0)}</p>
-                        <p className="text-xs text-muted-foreground mt-1">Course revenue after Paystack fees</p>
+                        <p className="text-xs text-muted-foreground mt-1">Course revenue after configured Paystack fees</p>
                       </div>
                     </div>
                   </div>
