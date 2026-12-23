@@ -9,6 +9,7 @@ import {
 import { Button } from '@/components/common/Button';
 import { Card } from '@/components/common/Card';
 import { useAuth } from '@/context/AuthContext';
+import { useTheme } from '@/context/ThemeContext';
 import { cn } from '@/lib/utils';
 import { API_BASE } from '@/lib/api';
 import { courseThumbnail } from '@/lib/courseThumbnail';
@@ -516,6 +517,7 @@ function QuickActions({ actions }) {
 
 export function LandingPage() {
   const { user, courses, isAuthenticated } = useAuth();
+  const { christmasMode } = useTheme();
   const navigate = useNavigate();
 
   // Backwards compatibility for credential QR codes created before the
@@ -560,7 +562,7 @@ export function LandingPage() {
       <section className={cn('relative overflow-hidden border-b', !isAuthenticated ? 'min-h-[620px] sm:min-h-[680px] flex items-center bg-slate-950' : 'border-border bg-gradient-to-b from-muted/40 via-background to-background')}>
         {!isAuthenticated && (
           <>
-            <img src="/hero-graduation-female.jpg" alt="" aria-hidden="true" fetchPriority="high" className="absolute inset-0 h-full w-full object-cover object-center" />
+            <img src={christmasMode ? "/christmas-hero.webp" : "/hero-graduation-female.jpg"} alt="" aria-hidden="true" fetchPriority="high" className="absolute inset-0 h-full w-full object-cover object-center" />
             <div aria-hidden="true" className="absolute inset-0 bg-gradient-to-r from-slate-950/95 via-slate-950/80 to-slate-950/35" />
             <div aria-hidden="true" className="absolute inset-0 bg-gradient-to-t from-slate-950/45 via-transparent to-slate-950/20" />
           </>
@@ -586,7 +588,7 @@ export function LandingPage() {
                 {hero.text}
               </p>
               <div className="la-christmas-cta-row mt-8 flex w-full min-w-0 flex-wrap gap-3">
-                <Link to={hero.primary.to} className="la-christmas-cta-link la-christmas-cta-link--primary">
+                <Link to={hero.primary.to} className="la-christmas-cta-link la-christmas-cta-link--primary la-christmas-cta-link--festive">
                   <Button size="lg" className="gap-2">{hero.primary.label} <ArrowRight className="h-5 w-5" /></Button>
                 </Link>
                 {hero.secondary.map(({ to, label, icon: Icon }) => (
@@ -772,7 +774,7 @@ function AnimatedFinalCTA() {
             <h2 className="text-3xl font-bold text-primary-foreground mb-4">Ready to Start Learning?</h2>
             <p className="text-primary-foreground/80 mb-8">Join our growing community of African learners today.</p>
             <div className="flex gap-4 justify-center flex-wrap">
-              <Link to="/signup"><Button size="lg" variant="secondary">Create Free Account</Button></Link>
+              <Link to="/signup" className="la-christmas-cta-link la-christmas-cta-link--festive"><Button size="lg" variant="secondary">Create Free Account</Button></Link>
               <Link to="/courses"><Button size="lg" variant="outline" className="bg-transparent border-2 border-white text-white hover:bg-white hover:text-primary transition-colors">Explore Courses</Button></Link>
             </div>
           </div>
