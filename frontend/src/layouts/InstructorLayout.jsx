@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Outlet, Link, Navigate, useLocation } from 'react-router-dom';
 import Navbar from '../components/layout/Navbar';
+import ChristmasMessage from '../components/common/ChristmasMessage';
 import Sidebar from '../components/layout/Sidebar';
 import { Menu, Clock, XCircle, RefreshCw, CreditCard } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
@@ -184,7 +185,8 @@ export default function InstructorLayout() {
             <span className="font-semibold text-sm text-foreground truncate">Instructor Dashboard</span>
           </div>
           <div className="p-4 sm:p-6 lg:p-8 max-w-full overflow-x-hidden">
-            <Outlet />
+            {location.pathname === '/instructor' && <ChristmasMessage variant="instructor" />}
+        <Outlet />
           </div>
         </main>
       </div>

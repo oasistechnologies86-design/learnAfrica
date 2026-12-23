@@ -6,6 +6,7 @@ import ProfileDropdown from './ProfileDropdown';
 import NotificationsDropdown from './NotificationsDropdown';
 import { Button } from '../common/Button';
 import Logo from '../common/Logo';
+import ChristmasLights from './ChristmasLights';
 import LogoutButton from '../common/LogoutButton';
 import { cn } from '../../lib/utils';
 import {
@@ -152,6 +153,7 @@ export default function Navbar({ authMode = false } = {}) {
   return (
     <>
       <header className="la-inverted-header sticky top-0 z-[60] w-full border-b border-border bg-background text-foreground shadow-sm">
+        <ChristmasLights />
         <div className={cn("container mx-auto flex w-full min-w-0 max-w-full items-center justify-between px-3 sm:px-4 gap-2 sm:gap-4", isAuthenticated ? "h-16 sm:h-[4.5rem]" : "h-16")}>
           {isAuthenticated ? (
             <div className="flex w-full min-w-0 items-center justify-between gap-2 sm:gap-4">
