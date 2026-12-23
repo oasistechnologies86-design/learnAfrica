@@ -1408,8 +1408,8 @@ export default function AdminPage() {
                         <p className="text-xs text-muted-foreground mt-1">Instructor share earned</p>
                       </div>
                       <div className="text-left p-3 bg-success/5 rounded-xl border border-success/20">
-                        <p className="text-lg font-bold text-success">{formatPrice(earnings.platform_total || 0)}</p>
-                        <p className="text-xs text-muted-foreground mt-1">LearnAfrica income, including service fees</p>
+                        <p className="text-lg font-bold text-success">{formatPrice(earnings.platform_course_earnings || 0)}</p>
+                        <p className="text-xs text-muted-foreground mt-1">LearnAfrica course share (excluding service fees)</p>
                       </div>
                       <div className="text-left p-3 bg-warning/5 rounded-xl border border-warning/20">
                         <p className="text-lg font-bold text-warning">{formatPrice(earnings.registration_fees_total || 0)}</p>
@@ -1436,6 +1436,7 @@ export default function AdminPage() {
                         <p className="text-xs text-muted-foreground mt-1">Course revenue after configured Paystack fees</p>
                       </div>
                     </div>
+                    <p className="mt-3 text-xs text-muted-foreground">The course share, registration income and statement service income are separate components. Add these three figures once to reconcile total LearnAfrica platform income; service fees are not included in the course-share figure.</p>
                   </div>
                   {(earnings.instructors||[]).length > 0 ? (
                     <>
