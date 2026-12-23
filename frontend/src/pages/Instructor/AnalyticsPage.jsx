@@ -92,10 +92,6 @@ export function AnalyticsPage() {
               <span>Actual Paystack fee reported by provider</span>
               <span>{formatPrice(stats?.paystack_fees_actual || 0)}</span>
             </div>
-            <div className="flex items-center justify-between text-xs text-muted-foreground">
-              <span>Configured fee calculation (saved policy)</span>
-              <span>{formatPrice(stats?.paystack_fees_estimated || 0)}</span>
-            </div>
             <div className="flex items-center justify-between border-t border-border pt-2 text-sm">
               <span className="font-medium">Revenue after Paystack transaction fees</span>
               <span className="font-bold">{formatPrice(stats?.net_after_paystack ?? gross)}</span>
