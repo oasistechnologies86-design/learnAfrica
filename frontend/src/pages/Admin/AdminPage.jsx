@@ -1145,45 +1145,51 @@ export default function AdminPage() {
                   <>
                     <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-4 gap-3">
                       {[
-                        ['Total collected', financialSummary.total_collected],
-                        ['Paystack fees', financialSummary.paystack_fees],
-                        ['Amount after Paystack fees', financialSummary.net_after_paystack],
-                        ['Instructor earnings', financialSummary.instructor_earned],
-                        ['Platform share (after Paystack fees, before other expenses)', financialSummary.platform_earned],
-                        ['Instructor payments made', financialSummary.instructor_paid],
-                        ['Outstanding instructor earnings', financialSummary.instructor_outstanding],
-                        ['Other business expenses', financialSummary.other_expenses],
+                        ['Total successful payments received', financialSummary.total_collected],
+                        ['Configured Paystack fee calculation', financialSummary.paystack_fees],
+                        ['Revenue after Paystack transaction fees', financialSummary.net_after_paystack],
+                        ['Instructor share earned', financialSummary.instructor_earned],
+                        ['LearnAfrica share (after Paystack fees, before other expenses)', financialSummary.platform_earned],
+                        ['Completed instructor payouts', financialSummary.instructor_paid],
+                        ['Unpaid instructor balance', financialSummary.instructor_outstanding],
+                        ['Recorded operating expenses', financialSummary.other_expenses],
                         ['Owner withdrawals', financialSummary.owner_withdrawals],
-                        ['Payments marked refunded (original transaction value)', financialSummary.refunded_transaction_value],
+                        ['Original value of refunded transactions', financialSummary.refunded_transaction_value],
                       ].map(([label, value]) => (
                         <div key={label} className="rounded-xl border border-border bg-muted/20 p-3">
                           <p className="text-xs text-muted-foreground">{label}</p>
                           <p className="text-lg font-bold mt-1 tabular-nums">{formatPrice(value || 0)}</p>
-                          {label === 'Paystack fees' && (
+                          {label === 'Configured Paystack fee calculation' && (
                             <>
                               <p className="text-[10px] text-muted-foreground mt-1">
-                                Calculated by LearnAfrica using the fee rate you set
+                                Configured Paystack fee calculation using the saved rate
                               </p>
                               <p className="text-[10px] text-muted-foreground">
-                                This is not a provider-reported fee
+                                This is not a separate LearnAfrica fee or a provider-reported amount
                               </p>
                             </>
                           )}
                         </div>
                       ))}
                       <div className="rounded-xl border border-success/30 bg-success/5 p-3">
-                        <p className="text-xs text-muted-foreground">Estimated remaining funds after fees, instructor payments and expenses</p>
+                        <p className="text-xs text-muted-foreground">Estimated platform ledger balance after fees, payouts and recorded expenses</p>
                         <p className="text-lg font-bold text-success mt-1 tabular-nums">{formatPrice(financialSummary.estimated_remaining || 0)}</p>
                       </div>
                       <div className="rounded-xl border border-border bg-muted/20 p-3">
-                        <p className="text-xs text-muted-foreground">Available after outstanding instructor earnings</p>
+                        <p className="text-xs text-muted-foreground">Estimated platform balance after instructor obligations</p>
                         <p className={cn('text-lg font-bold mt-1 tabular-nums', Number(financialSummary.available_after_instructor_obligations || 0) < 0 ? 'text-destructive' : 'text-foreground')}>
                           {formatPrice(financialSummary.available_after_instructor_obligations || 0)}
                         </p>
                       </div>
                     </div>
                     <p className="text-xs text-muted-foreground">
-                      Paystack fees are calculated once by LearnAfrica using your saved fee rate. Do not add them again as a manual business expense. A transfer to your bank is an owner withdrawal, not a business expense.
+                      Actual Paystack processing fees reported by the provider: <strong>{formatPrice(financialSummary.paystack_fees_actual || 0)}</strong>.
+                      {Number(financialSummary.paystack_fee_unverified_count || 0) > 0
+                        ? ` Provider fee data is unavailable for ${financialSummary.paystack_fee_unverified_count} successful course or quiz transactions.`
+                        : ' Provider fee data is available for all included course and quiz transactions.'}
+                    </p>
+                    <p className="text-xs text-muted-foreground">
+                      The configured Paystack fee is counted once. Actual provider-reported fees are shown separately for reconciliation and are not added again. Do not record Paystack fees as manual expenses. A transfer to your bank is an owner withdrawal, not a business expense.
                     </p>
                   </>
                 ) : (
