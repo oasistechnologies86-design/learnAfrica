@@ -30,7 +30,7 @@ import {
   GraduationCap, Edit2, X, Search, RefreshCw, Award, BookMarked,
   DollarSign, Video, Plus, ChevronDown, ChevronUp, Save,
   Receipt, Settings, Copy, ScanLine, Wallet, Banknote, CreditCard,
-  Phone, Mail, MapPin, Globe, FileText, History, ShieldAlert, PenTool, ShieldCheck
+  Phone, Mail, MapPin, Globe, FileText, History, ShieldAlert, PenTool, ShieldCheck, Sparkles
 } from 'lucide-react';
 
 
