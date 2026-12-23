@@ -185,7 +185,7 @@ export default function InstructorLayout() {
             <span className="font-semibold text-sm text-foreground truncate">Instructor Dashboard</span>
           </div>
           <div className="p-4 sm:p-6 lg:p-8 max-w-full overflow-x-hidden">
-            {location.pathname === '/instructor' && <ChristmasMessage variant="instructor" />}
+            {location.pathname === '/instructor' && <ChristmasMessage />}
         <Outlet />
           </div>
         </main>
