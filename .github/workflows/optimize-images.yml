@@ -1,0 +1,77 @@
+name: One-time image optimization
+on:
+  push:
+    branches:
+      - fix/global-christmas-image-optimization
+    paths:
+      - .github/workflows/optimize-images.yml
+permissions:
+  contents: write
+jobs:
+  optimize:
+    if: "!contains(github.event.head_commit.message, '[image-optimization]')"
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: fix/global-christmas-image-optimization
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Install image processor
+        run: npm install --no-save sharp
+      - name: Compress raster assets in place
+        run: |
+          node <<'NODE'
+          const fs = require('fs');
+          const path = require('path');
+          const sharp = require('sharp');
+          const roots = ['frontend/public', 'frontend/src'];
+          const exts = new Set(['.jpg', '.jpeg', '.png', '.webp', '.avif']);
+          const files = [];
+          function walk(dir) {
+            if (!fs.existsSync(dir)) return;
+            for (const entry of fs.readdirSync(dir, {withFileTypes:true})) {
+              const full = path.join(dir, entry.name);
+              if (entry.isDirectory()) {
+                if (!['node_modules','dist','.git'].includes(entry.name)) walk(full);
+              } else if (exts.has(path.extname(entry.name).toLowerCase())) files.push(full);
+            }
+          }
+          for (const root of roots) walk(root);
+          (async () => {
+            let changed = 0, before = 0, after = 0;
+            for (const file of files) {
+              const input = fs.readFileSync(file);
+              before += input.length;
+              const ext = path.extname(file).toLowerCase();
+              let pipeline = sharp(input, {animated:false}).rotate();
+              const meta = await pipeline.metadata();
+              if (meta.width > 2400 || meta.height > 2400) {
+                pipeline = pipeline.resize({width:2400,height:2400,fit:'inside',withoutEnlargement:true});
+              }
+              if (ext === '.jpg' || ext === '.jpeg') pipeline = pipeline.jpeg({quality:82,mozjpeg:true,progressive:true});
+              else if (ext === '.png') pipeline = pipeline.png({compressionLevel:9,adaptiveFiltering:true});
+              else if (ext === '.webp') pipeline = pipeline.webp({quality:82, effort:5});
+              else if (ext === '.avif') pipeline = pipeline.avif({quality:58, effort:5});
+              const output = await pipeline.toBuffer();
+              if (output.length < input.length) {
+                fs.writeFileSync(file, output);
+                changed++;
+                after += output.length;
+              } else after += input.length;
+            }
+            console.log(JSON.stringify({scanned:files.length,changed,beforeBytes:before,afterBytes:after,savedBytes:before-after}));
+          })().catch(e => { console.error(e); process.exit(1); });
+          NODE
+      - name: Commit optimized assets
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add frontend/public frontend/src
+          if git diff --cached --quiet; then
+            echo "No image assets needed compression."
+          else
+            git commit -m "Compress frontend raster images [image-optimization]"
+            git push origin HEAD:fix/global-christmas-image-optimization
+          fi
