@@ -562,7 +562,7 @@ export function LandingPage() {
       <section className={cn('relative overflow-hidden border-b', !isAuthenticated ? 'min-h-[620px] sm:min-h-[680px] flex items-center bg-slate-950' : 'border-border bg-gradient-to-b from-muted/40 via-background to-background')}>
         {!isAuthenticated && (
           <>
-            <img src={christmasMode ? "/christmas-hero.webp" : "/hero-graduation-female.jpg"} alt="" aria-hidden="true" fetchPriority="high" className="absolute inset-0 h-full w-full object-cover object-center" />
+            <img src={christmasMode ? "/Gemini_Generated_Image.jpeg" : "/hero-graduation-female.jpg"} alt="" aria-hidden="true" fetchPriority="high" className="absolute inset-0 h-full w-full object-cover object-center" />
             <div aria-hidden="true" className="absolute inset-0 bg-gradient-to-r from-slate-950/95 via-slate-950/80 to-slate-950/35" />
             <div aria-hidden="true" className="absolute inset-0 bg-gradient-to-t from-slate-950/45 via-transparent to-slate-950/20" />
           </>
