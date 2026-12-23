@@ -1397,7 +1397,7 @@ export default function AdminPage() {
               {earnings && (
                 <Card className="overflow-hidden">
                   <div className="p-5 border-b border-border bg-muted/20">
-                    <h2 className="font-bold text-base">Platform Earnings Overview</h2>
+                    <h2 className="font-bold text-base">Platform Income Overview</h2>
                     <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-4 gap-3 mt-4">
                       <div className="text-left p-3 bg-background rounded-xl border border-border">
                         <p className="text-lg font-bold">{formatPrice(earnings.total_gross || 0)}</p>
@@ -1460,13 +1460,13 @@ export default function AdminPage() {
                           <tr>
                             <th className="text-left p-3 font-medium text-muted-foreground">Instructor</th>
                             <th className="text-center p-3 font-medium text-muted-foreground">Courses</th>
-                            <th className="text-right p-3 font-medium text-muted-foreground">Gross</th>
-                            <th className="text-right p-3 font-medium text-muted-foreground">Paystack fees</th>
-                            <th className="text-right p-3 font-medium text-muted-foreground">After Fee</th>
-                            <th className="text-right p-3 font-medium text-muted-foreground">Their Share</th>
-                            <th className="text-right p-3 font-medium text-muted-foreground">Platform Share</th>
+                            <th className="text-right p-3 font-medium text-muted-foreground">Gross course revenue</th>
+                            <th className="text-right p-3 font-medium text-muted-foreground">Configured Paystack fee</th>
+                            <th className="text-right p-3 font-medium text-muted-foreground">After Paystack fee</th>
+                            <th className="text-right p-3 font-medium text-muted-foreground">Instructor share earned</th>
+                            <th className="text-right p-3 font-medium text-muted-foreground">LearnAfrica share</th>
                             <th className="text-left p-3 font-medium text-muted-foreground">Future Split Override</th>
-                            <th className="text-left p-3 font-medium text-muted-foreground">Paystack fee override</th>
+                            <th className="text-left p-3 font-medium text-muted-foreground">Configured fee override</th>
                           </tr>
                         </thead>
                         <tbody>
