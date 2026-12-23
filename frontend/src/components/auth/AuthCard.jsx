@@ -19,6 +19,7 @@ export function AuthThemeToggle() {
  * navigation and viewport controls from the HTML are not rendered.
  */
 export function StudentIllustration({ className = 'h-auto w-full max-w-[210px]' }) {
+  const { christmasMode } = useTheme();
   return (
     <svg className={className} viewBox="0 0 260 165" fill="none" role="img" aria-label="Student learning at a desk">
       <ellipse cx="130" cy="148" rx="95" ry="7" fill="var(--auth-illustration-shadow, #e2e8f0)" />
@@ -39,11 +40,11 @@ export function StudentIllustration({ className = 'h-auto w-full max-w-[210px]' 
       <path d="M135 76C135 72 151 72 152 76L156 99H135L135 76Z" fill="#F59E0B" />
       <circle cx="143" cy="64" r="7.5" fill="#7C4A32" />
       <path d="M136 62C136 57 149 57 150 62" fill="#1E293B" />
-      <g aria-hidden="true">
+      {christmasMode && <g aria-hidden="true">
         <path d="M132 57C135 46 144 42 153 48L159 58C150 54 141 54 132 57Z" fill="#C62828" stroke="#8F1D1D" strokeWidth="1" />
         <path d="M131 57C139 54 150 54 158 58" stroke="#FFF7E8" strokeWidth="4" strokeLinecap="round" />
         <circle cx="155" cy="47" r="4" fill="#FFF7E8" />
-      </g>
+      </g>}
       <path d="M148 79L161 85L168 80" stroke="#7C4A32" strokeWidth="4.5" strokeLinecap="round" strokeLinejoin="round" />
       <rect x="166" y="71" width="7" height="12" rx="1.5" fill="#1E293B" transform="rotate(-12 166 71)" />
     </svg>
@@ -51,6 +52,7 @@ export function StudentIllustration({ className = 'h-auto w-full max-w-[210px]' 
 }
 
 export function InstructorIllustration({ className = 'h-auto w-full max-w-[180px]' }) {
+  const { christmasMode } = useTheme();
   return (
     <svg className={className} viewBox="0 0 260 165" fill="none" role="img" aria-label="Instructor teaching at a board">
       <ellipse cx="130" cy="148" rx="95" ry="7" fill="var(--auth-illustration-shadow, #e2e8f0)" />
@@ -68,11 +70,11 @@ export function InstructorIllustration({ className = 'h-auto w-full max-w-[180px
       <path d="M172 78L181 92L190 78" stroke="#F59E0B" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
       <circle cx="181" cy="60" r="9" fill="#7C4A32" />
       <path d="M172 58C172 49 190 49 190 58C186 54 177 54 172 58Z" fill="#1E293B" />
-      <g aria-hidden="true">
+      {christmasMode && <g aria-hidden="true">
         <path d="M170 53C173 42 183 39 192 46L198 55C189 51 179 51 170 53Z" fill="#C62828" stroke="#8F1D1D" strokeWidth="1" />
         <path d="M169 54C178 51 189 51 197 55" stroke="#FFF7E8" strokeWidth="4" strokeLinecap="round" />
         <circle cx="194" cy="45" r="4" fill="#FFF7E8" />
-      </g>
+      </g>}
       <path d="M165 86L152 70L146 60" stroke="#7C4A32" strokeWidth="5" strokeLinecap="round" strokeLinejoin="round" />
       <rect x="140" y="38" width="3.5" height="36" rx="1.5" fill="#F59E0B" transform="rotate(-18 141 56)" />
       <path d="M198 88L210 100" stroke="#7C4A32" strokeWidth="5" strokeLinecap="round" />
