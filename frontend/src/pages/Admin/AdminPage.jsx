@@ -3334,7 +3334,7 @@ function AdminSettingsTab() {
                 className="h-4 w-4 accent-primary"
                 checked={christmasEnabled}
                 onChange={e => setChristmasEnabled(e.target.checked)}
-                disabled={savingChristmas}
+                disabled={savingChristmas || loading}
                 aria-label="Enable global Christmas mode"
               />
               {christmasEnabled ? 'Enabled' : 'Off'}
@@ -3350,7 +3350,7 @@ function AdminSettingsTab() {
               {christmasMsg.text}
             </div>
           )}
-          <Button onClick={saveChristmasMode} disabled={savingChristmas} className="w-full sm:w-auto">
+          <Button onClick={saveChristmasMode} disabled={savingChristmas || loading} className="w-full sm:w-auto">
             {savingChristmas ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
             {savingChristmas ? 'Saving…' : 'Save Christmas setting'}
           </Button>
