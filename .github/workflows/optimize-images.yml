@@ -64,6 +64,17 @@ jobs:
             console.log(JSON.stringify({scanned:files.length,changed,beforeBytes:before,afterBytes:after,savedBytes:before-after}));
           })().catch(e => { console.error(e); process.exit(1); });
           NODE
+      - name: Losslessly optimize animated GIF assets
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y gifsicle
+          find frontend/public frontend/src -type f -iname '*.gif' -print0 | while IFS= read -r -d '' file; do
+            before=$(stat -c%s "$file")
+            temp="$file.optimized.gif"
+            gifsicle --batch --optimize=3 --output "$temp" "$file"
+            after=$(stat -c%s "$temp")
+            if [ "$after" -lt "$before" ]; then mv "$temp" "$file"; else rm -f "$temp"; fi
+          done
       - name: Commit optimized assets
         run: |
           git config user.name "github-actions[bot]"
