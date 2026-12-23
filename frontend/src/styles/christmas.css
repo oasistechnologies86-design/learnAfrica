@@ -4,148 +4,47 @@ html.christmas-mode header.la-inverted-header {
   isolation: isolate;
   background-image: linear-gradient(90deg, rgba(19, 75, 48, .08), rgba(190, 151, 69, .08), rgba(19, 75, 48, .08));
 }
-.la-christmas-lights {
-  position: absolute;
-  z-index: 3;
-  inset: 0 0 auto;
-  display: block;
-  width: 100%;
-  height: 17px;
-  pointer-events: none;
+html.christmas-mode .la-christmas-lights {
+  position: absolute; z-index: 3; inset: 0 0 auto; display: block; width: 100%; height: 17px; pointer-events: none;
 }
-.la-christmas-lights svg {
-  position: absolute;
-  inset: 0 0 auto;
-  display: block;
-  width: 100%;
-  height: 8px;
+html.christmas-mode .la-christmas-lights svg { position: absolute; inset: 0 0 auto; display: block; width: 100%; height: 8px; }
+html.christmas-mode .la-christmas-bulb { position: absolute; top: 2px; width: 6px; height: 10px; transform: translateX(-50%); }
+html.christmas-mode .la-christmas-bulb::before { content: ""; position: absolute; top: -1px; left: 50%; height: 3px; border-left: 1px solid #8B7548; }
+html.christmas-mode .la-christmas-bulb::after {
+  content: ""; position: absolute; top: 1px; left: 0; width: 6px; height: 8px; border: .5px solid rgba(255, 244, 212, .62);
+  border-radius: 48% 48% 52% 52%; background: radial-gradient(circle at 32% 24%, #fff 0 9%, var(--la-bulb-color) 42%, #80613a 100%);
+  box-shadow: 0 0 4px 1px var(--la-bulb-glow); animation: la-christmas-glow 4.8s ease-in-out infinite;
 }
-.la-christmas-bulb {
-  position: absolute;
-  top: 2px;
-  width: 6px;
-  height: 10px;
-  transform: translateX(-50%);
-}
-.la-christmas-bulb::before {
-  content: "";
-  position: absolute;
-  top: -1px;
-  left: 50%;
-  height: 3px;
-  border-left: 1px solid #8B7548;
-}
-.la-christmas-bulb::after {
-  content: "";
-  position: absolute;
-  top: 1px;
-  left: 0;
-  width: 6px;
-  height: 8px;
-  border: .5px solid rgba(255, 244, 212, .62);
-  border-radius: 48% 48% 52% 52%;
-  background: radial-gradient(circle at 32% 24%, #fff 0 9%, var(--la-bulb-color) 42%, #80613a 100%);
-  box-shadow: 0 0 4px 1px var(--la-bulb-glow);
-  animation: la-christmas-glow 4.8s ease-in-out infinite;
-}
-.la-christmas-bulb--soft::after { animation-delay: -2.1s; }
-@keyframes la-christmas-glow {
-  0%, 100% { opacity: .76; box-shadow: 0 0 3px 1px var(--la-bulb-glow); }
-  48% { opacity: 1; box-shadow: 0 0 6px 1.5px var(--la-bulb-glow); }
-}
-html.christmas-mode header.la-inverted-header > div {
-  position: relative;
-  z-index: 4;
-}
+html.christmas-mode .la-christmas-bulb--soft::after { animation-delay: -2.1s; }
+@keyframes la-christmas-glow { 0%,100% { opacity:.76; box-shadow:0 0 3px 1px var(--la-bulb-glow); } 48% { opacity:1; box-shadow:0 0 6px 1.5px var(--la-bulb-glow); } }
+html.christmas-mode header.la-inverted-header > div { position:relative; z-index:4; }
 html.christmas-mode header.la-inverted-header::after {
-  content: "";
-  position: absolute;
-  z-index: 2;
-  inset: auto 0 0;
-  height: 1px;
-  pointer-events: none;
-  background: linear-gradient(90deg, transparent, rgba(197, 160, 83, .8), rgba(255,255,255,.28), rgba(197,160,83,.8), transparent);
+  content:""; position:absolute; z-index:2; inset:auto 0 0; height:1px; pointer-events:none;
+  background:linear-gradient(90deg,transparent,rgba(197,160,83,.8),rgba(255,255,255,.28),rgba(197,160,83,.8),transparent);
 }
+html.christmas-mode .la-christmas-greeting { display:inline-flex; align-items:center; gap:7px; margin:0 0 14px; color:var(--foreground); font-size:13px; font-weight:700; line-height:1.4; }
+html.christmas-mode .la-christmas-greeting > span:first-child { font-size:17px; line-height:1; }
+html.christmas-mode .la-christmas-greeting__sparkle { color:#c49a42; font-size:12px; }
+html.christmas-mode .la-christmas-greeting--hero { color:#fff; text-shadow:0 1px 3px rgba(0,0,0,.45); }
 
-/* Seasonal details decorate existing controls and illustrations only. */
-.la-christmas-greeting {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  margin: 0 0 14px;
-  color: var(--foreground);
-  font-size: 13px;
-  font-weight: 700;
-  line-height: 1.4;
+/* Decorate only deliberately selected, prominent calls to action. */
+.la-christmas-cta-link { position:relative; display:inline-flex; }
+html.christmas-mode .la-christmas-cta-link--festive::after {
+  content:"🎅"; position:absolute; z-index:2; top:-14px; right:-8px; font-size:21px; line-height:1;
+  pointer-events:none; transform:rotate(12deg);
 }
-.la-christmas-greeting > span:first-child {
-  font-size: 17px;
-  line-height: 1;
+@media (max-width:640px) {
+  html.christmas-mode .la-christmas-greeting { margin-bottom:10px; font-size:12px; }
+  html.christmas-mode .la-christmas-cta-link--festive::after { top:-12px; right:-6px; font-size:19px; }
 }
-.la-christmas-greeting__sparkle {
-  color: #c49a42;
-  font-size: 12px;
-}
-.la-christmas-cta-link {
-  position: relative;
-  display: inline-flex;
-}
-html.christmas-mode .la-christmas-cta-link--primary::after {
-  content: "🎅";
-  position: absolute;
-  z-index: 2;
-  top: -12px;
-  right: -8px;
-  font-size: 17px;
-  line-height: 1;
-  pointer-events: none;
-  transform: rotate(12deg);
-}
-html.christmas-mode .la-christmas-cta-link:not(.la-christmas-cta-link--primary)::after {
-  content: "✦";
-  position: absolute;
-  z-index: 2;
-  top: -7px;
-  right: -6px;
-  color: #d8b45e;
-  font-size: 13px;
-  line-height: 1;
-  pointer-events: none;
-}
-@media (max-width: 640px) {
-  .la-christmas-greeting { margin-bottom: 10px; font-size: 12px; }
-  html.christmas-mode .la-christmas-cta-link--primary::after { font-size: 15px; }
-}
-@media (prefers-reduced-motion: reduce) {
-  .la-christmas-bulb::after { animation: none !important; }
-}
+@media (prefers-reduced-motion:reduce) { html.christmas-mode .la-christmas-bulb::after { animation:none !important; } }
 
 /* Small Santa-cap accent on existing authentication icon panels. */
 html.christmas-mode .la-auth-seasonal-icon::before {
-  content: "";
-  position: absolute;
-  z-index: 4;
-  top: -9px;
-  right: 3px;
-  width: 19px;
-  height: 12px;
-  border-radius: 10px 10px 3px 3px;
-  background: #c62828;
-  border: 1px solid rgba(120, 25, 25, .45);
-  transform: rotate(18deg);
-  pointer-events: none;
+  content:""; position:absolute; z-index:4; top:-9px; right:3px; width:19px; height:12px; border-radius:10px 10px 3px 3px;
+  background:#c62828; border:1px solid rgba(120,25,25,.45); transform:rotate(18deg); pointer-events:none;
 }
 html.christmas-mode .la-auth-seasonal-icon::after {
-  content: "";
-  position: absolute;
-  z-index: 5;
-  top: 0;
-  right: 0;
-  width: 20px;
-  height: 4px;
-  border-radius: 5px;
-  background: #fff7e8;
-  box-shadow: 8px -8px 0 -2px #fff7e8;
-  transform: rotate(18deg);
-  pointer-events: none;
+  content:""; position:absolute; z-index:5; top:0; right:0; width:20px; height:4px; border-radius:5px;
+  background:#fff7e8; box-shadow:8px -8px 0 -2px #fff7e8; transform:rotate(18deg); pointer-events:none;
 }
