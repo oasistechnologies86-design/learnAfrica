@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { BrandedSelect } from '@/components/common/BrandedSelect';
+import { SearchableMultiSelect } from '@/components/common/SearchableMultiSelect';
 import { useNavigate, useParams, Link } from 'react-router-dom';
 import { ArrowLeft, Loader2, CheckCircle2, AlertCircle, Save } from 'lucide-react';
 import { Button } from '@/components/common/Button';
@@ -241,6 +242,11 @@ export function EditCoursePage() {
     if (invalidMultiAnswer) { setError('Each multiple-answer question must have at least two correct options.'); setTab('curriculum'); return; }
     const invalidAttemptQuiz = sections.flatMap(s => s.lessons || []).find(l => l.type === 'quiz' && l.attempts_enabled && (!(Number(l.max_attempts) >= 1 && Number(l.max_attempts) <= 50) || !(Number(l.extra_attempt_price) > 0)));
     if (invalidAttemptQuiz) { setError('For every quiz with attempt limits enabled, set 1-50 included attempts and a price greater than GHS 0.'); setTab('curriculum'); return; }
+    if (audience.mode === 'selected' && audience.institutionIds.length === 0) {
+      setError('Select at least one institution or choose Everyone.');
+      setTab('basics');
+      return;
+    }
     if (!form.title || !form.description || !form.category || !form.difficulty) {
       setError('Please fill in all required fields.');
       setTab('basics');
@@ -381,82 +387,101 @@ export function EditCoursePage() {
                 : <input className={inputCls} value={form[k]} onChange={e => setField(k, e.target.value)} />}
             </div>
           ))}
-          <section className="space-y-3 rounded-xl border border-border p-4">
+          <section className="space-y-4 rounded-xl border border-border bg-muted/20 p-4">
             <div>
-              <h3 className="text-sm font-bold">Course audience</h3>
-              <p className="mt-1 text-xs text-muted-foreground">Existing courses remain open to everyone unless you change this setting.</p>
+              <h3 className="text-sm font-bold">Course availability</h3>
+              <p className="mt-1 text-xs text-muted-foreground">Choose who can discover this course. Existing courses stay available to everyone unless you restrict them here. Students already enrolled keep their access.</p>
             </div>
             <div className="flex flex-wrap gap-2">
               <button type="button" onClick={() => setAudience({ mode: 'all', institutionIds: [], formIds: [], classIds: [], programmeIds: [], levelIds: [] })}
-                className={cn('rounded-lg border px-3 py-2 text-xs font-semibold', audience.mode === 'all' ? 'border-primary bg-primary/10 text-primary' : 'border-border')}>Everyone</button>
+                className={cn('rounded-lg border px-3 py-2 text-xs font-semibold transition-colors', audience.mode === 'all' ? 'border-primary bg-primary/10 text-primary' : 'border-border hover:bg-muted')}>
+                Everyone (default)
+              </button>
               <button type="button" onClick={() => setAudience(prev => ({ ...prev, mode: 'selected' }))}
-                className={cn('rounded-lg border px-3 py-2 text-xs font-semibold', audience.mode === 'selected' ? 'border-primary bg-primary/10 text-primary' : 'border-border')}>Specific academic groups</button>
+                className={cn('rounded-lg border px-3 py-2 text-xs font-semibold transition-colors', audience.mode === 'selected' ? 'border-primary bg-primary/10 text-primary' : 'border-border hover:bg-muted')}>
+                Specific academic groups
+              </button>
             </div>
             {audience.mode === 'selected' && (
               <div className="space-y-4">
-                <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-                  {educationOptions.institutions.filter(item => Number(item.is_active) === 1).map(item => (
-                    <label key={item.id} className="flex items-center gap-2 rounded-lg border border-border p-2 text-xs">
-                      <input type="checkbox" checked={audience.institutionIds.includes(item.id)}
-                        onChange={event => setAudience(prev => {
-                          const institutionIds = event.target.checked ? [...prev.institutionIds, item.id] : prev.institutionIds.filter(id => id !== item.id);
-                          return {
-                            ...prev, institutionIds,
-                            formIds: prev.formIds.filter(id => educationOptions.forms.some(form => form.id === id && institutionIds.includes(form.institution_id))),
-                            classIds: prev.classIds.filter(id => educationOptions.classes.some(cls => cls.id === id && institutionIds.includes(cls.institution_id))),
-                            programmeIds: prev.programmeIds.filter(id => educationOptions.programmes.some(programme => programme.id === id && institutionIds.includes(programme.institution_id))),
-                            levelIds: prev.levelIds.filter(id => educationOptions.levels.some(level => level.id === id && (!level.institution_id || institutionIds.includes(level.institution_id)))),
-                          };
-                        })} className="h-4 w-4 accent-primary" />
-                      {item.name}
-                    </label>
-                  ))}
-                </div>
-                <div className="space-y-2">
-                  <p className="text-xs font-semibold">Programmes (optional)</p>
-                  <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-                    {educationOptions.programmes.filter(item => Number(item.is_active) === 1 && audience.institutionIds.includes(item.institution_id)).map(item => (
-                      <label key={item.id} className="flex items-center gap-2 rounded-lg border border-border p-2 text-xs">
-                        <input type="checkbox" checked={audience.programmeIds.includes(item.id)} onChange={event => setAudience(prev => ({ ...prev, programmeIds: event.target.checked ? [...prev.programmeIds, item.id] : prev.programmeIds.filter(id => id !== item.id) }))} className="h-4 w-4 accent-primary" />
-                        {item.name}
-                      </label>
-                    ))}
-                  </div>
-                </div>
-                <div className="space-y-2">
-                  <p className="text-xs font-semibold">Academic levels (optional)</p>
-                  <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-                    {educationOptions.levels.filter(item => Number(item.is_active) === 1 && (!item.institution_id || audience.institutionIds.includes(item.institution_id))).map(item => (
-                      <label key={item.id} className="flex items-center gap-2 rounded-lg border border-border p-2 text-xs">
-                        <input type="checkbox" checked={audience.levelIds.includes(item.id)} onChange={event => setAudience(prev => ({ ...prev, levelIds: event.target.checked ? [...prev.levelIds, item.id] : prev.levelIds.filter(id => id !== item.id) }))} className="h-4 w-4 accent-primary" />
-                        {item.name}
-                      </label>
-                    ))}
-                  </div>
-                </div>
-                <div className="space-y-2">
-                  <p className="text-xs font-semibold">SHS forms (optional)</p>
-                  <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-                    {educationOptions.forms.filter(item => Number(item.is_active) === 1 && audience.institutionIds.includes(item.institution_id)).map(item => (
-                      <label key={item.id} className="flex items-center gap-2 rounded-lg border border-border p-2 text-xs">
-                        <input type="checkbox" checked={audience.formIds.includes(item.id)} onChange={event => setAudience(prev => ({ ...prev, formIds: event.target.checked ? [...prev.formIds, item.id] : prev.formIds.filter(id => id !== item.id) }))} className="h-4 w-4 accent-primary" />
-                        {item.name}
-                      </label>
-                    ))}
-                  </div>
-                </div>
-                <div className="space-y-2">
-                  <p className="text-xs font-semibold">SHS classes (optional)</p>
-                  <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-                    {educationOptions.classes.filter(item => Number(item.is_active) === 1 && audience.institutionIds.includes(item.institution_id)).map(item => (
-                      <label key={item.id} className="flex items-center gap-2 rounded-lg border border-border p-2 text-xs">
-                        <input type="checkbox" checked={audience.classIds.includes(item.id)} onChange={event => setAudience(prev => ({ ...prev, classIds: event.target.checked ? [...prev.classIds, item.id] : prev.classIds.filter(id => id !== item.id) }))} className="h-4 w-4 accent-primary" />
-                        {item.name}
-                      </label>
-                    ))}
-                  </div>
-                </div>
-                {!audience.institutionIds.length && <p className="text-xs text-destructive">Select at least one institution to restrict this course.</p>}
+                <SearchableMultiSelect
+                  label="Select institution(s)"
+                  placeholder="Choose institution(s)"
+                  searchPlaceholder="Search institutions..."
+                  emptyMessage="No active institutions found."
+                  options={educationOptions.institutions.filter(item => Number(item.is_active) === 1).map(item => ({
+                    value: String(item.id),
+                    label: item.name,
+                    description: item.institution_type === 'shs' ? 'Senior High School' : 'University / Tertiary',
+                  }))}
+                  value={audience.institutionIds}
+                  onChange={nextIds => setAudience(prev => ({
+                    ...prev,
+                    institutionIds: nextIds,
+                    formIds: prev.formIds.filter(id => educationOptions.forms.some(form => String(form.id) === id && nextIds.includes(String(form.institution_id)))),
+                    classIds: prev.classIds.filter(id => educationOptions.classes.some(cls => String(cls.id) === id && nextIds.includes(String(cls.institution_id)))),
+                    programmeIds: prev.programmeIds.filter(id => educationOptions.programmes.some(programme => String(programme.id) === id && nextIds.includes(String(programme.institution_id)))),
+                    levelIds: prev.levelIds.filter(id => educationOptions.levels.some(level => String(level.id) === id && (!level.institution_id || nextIds.includes(String(level.institution_id))))),
+                  }))}
+                />
+                {audience.institutionIds.length > 0 && (
+                  <>
+                    <SearchableMultiSelect
+                      label="Limit to specific programmes (optional)"
+                      placeholder="Choose programme(s)"
+                      searchPlaceholder="Search programmes..."
+                      options={educationOptions.programmes.filter(item => Number(item.is_active) === 1 && audience.institutionIds.includes(String(item.institution_id))).map(item => ({
+                        value: String(item.id),
+                        label: item.name,
+                        description: educationOptions.institutions.find(inst => String(inst.id) === String(item.institution_id))?.name || 'Institution',
+                      }))}
+                      value={audience.programmeIds}
+                      onChange={programmeIds => setAudience(prev => ({ ...prev, programmeIds }))}
+                    />
+                    <SearchableMultiSelect
+                      label="Limit to specific academic levels (optional)"
+                      placeholder="Choose academic level(s)"
+                      searchPlaceholder="Search academic levels..."
+                      options={educationOptions.levels.filter(item => Number(item.is_active) === 1 && (!item.institution_id || audience.institutionIds.includes(String(item.institution_id)))).map(item => ({
+                        value: String(item.id),
+                        label: item.name,
+                        description: item.institution_id ? educationOptions.institutions.find(inst => String(inst.id) === String(item.institution_id))?.name || '' : 'Available across institutions',
+                      }))}
+                      value={audience.levelIds}
+                      onChange={levelIds => setAudience(prev => ({ ...prev, levelIds }))}
+                    />
+                    <SearchableMultiSelect
+                      label="Limit to specific SHS forms (optional)"
+                      placeholder="Choose form(s)"
+                      searchPlaceholder="Search forms..."
+                      options={educationOptions.forms.filter(item => Number(item.is_active) === 1 && audience.institutionIds.includes(String(item.institution_id))).map(item => ({
+                        value: String(item.id),
+                        label: item.name,
+                        description: educationOptions.institutions.find(inst => String(inst.id) === String(item.institution_id))?.name || 'Institution',
+                      }))}
+                      value={audience.formIds}
+                      onChange={formIds => setAudience(prev => ({
+                        ...prev,
+                        formIds,
+                        classIds: prev.classIds.filter(id => educationOptions.classes.some(cls => String(cls.id) === id && (!formIds.length || formIds.includes(String(cls.form_id))))),
+                      }))}
+                    />
+                    <SearchableMultiSelect
+                      label="Limit to specific SHS classes (optional)"
+                      placeholder="Choose class(es)"
+                      searchPlaceholder="Search classes..."
+                      options={educationOptions.classes.filter(item => Number(item.is_active) === 1 && audience.institutionIds.includes(String(item.institution_id)) && (!audience.formIds.length || audience.formIds.includes(String(item.form_id)))).map(item => ({
+                        value: String(item.id),
+                        label: item.name,
+                        description: educationOptions.forms.find(form => String(form.id) === String(item.form_id))?.name || 'SHS form',
+                      }))}
+                      value={audience.classIds}
+                      onChange={classIds => setAudience(prev => ({ ...prev, classIds }))}
+                    />
+                  </>
+                )}
+                {!audience.institutionIds.length && <p className="text-xs text-warning">Select at least one institution to restrict this course.</p>}
+                <p className="text-[11px] text-muted-foreground">Students must match every selected restriction. Existing enrolments remain accessible even if a student's academic group changes later.</p>
               </div>
             )}
           </section>
