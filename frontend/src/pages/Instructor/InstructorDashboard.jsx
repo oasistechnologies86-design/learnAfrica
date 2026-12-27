@@ -479,11 +479,14 @@ export function InstructorDashboard() {
   const [studentProgress, setStudentProgress] = useState('all');
   const [studentPayment, setStudentPayment] = useState('all');
   const [studentEnrollment, setStudentEnrollment] = useState('all');
-  const [educationOptions, setEducationOptions] = useState({ institutions: [], forms: [], classes: [] });
+  const [educationOptions, setEducationOptions] = useState({ institutions: [], forms: [], classes: [], programmes: [], levels: [] });
   const [studentEducationType, setStudentEducationType] = useState('all');
   const [studentInstitutionId, setStudentInstitutionId] = useState('all');
   const [studentFormId, setStudentFormId] = useState('all');
   const [studentClassId, setStudentClassId] = useState('all');
+  const [studentProgrammeId, setStudentProgrammeId] = useState('all');
+  const [studentLevelId, setStudentLevelId] = useState('all');
+  const [studentCohortYear, setStudentCohortYear] = useState('all');
   const [studentIndexDigit, setStudentIndexDigit] = useState('all');
   const [studentIndexSort, setStudentIndexSort] = useState('name');
   const [studentPage, setStudentPage] = useState(1);
@@ -518,6 +521,8 @@ export function InstructorDashboard() {
         institutions: Array.isArray(data.institutions) ? data.institutions : [],
         forms: Array.isArray(data.forms) ? data.forms : [],
         classes: Array.isArray(data.classes) ? data.classes : [],
+        programmes: Array.isArray(data.programmes) ? data.programmes : [],
+        levels: Array.isArray(data.levels) ? data.levels : [],
       }))
       .catch(() => {});
     api('/api/instructor/students')
@@ -590,9 +595,12 @@ export function InstructorDashboard() {
     const matchesInstitution = studentInstitutionId === 'all' || student.institution_id === studentInstitutionId;
     const matchesForm = studentFormId === 'all' || student.current_form_id === studentFormId;
     const matchesClass = studentClassId === 'all' || student.current_class_id === studentClassId;
+    const matchesProgramme = studentProgrammeId === 'all' || student.current_programme_id === studentProgrammeId;
+    const matchesLevel = studentLevelId === 'all' || student.current_level_id === studentLevelId;
+    const matchesCohortYear = studentCohortYear === 'all' || String(student.cohort_year || '') === studentCohortYear;
     const matchesIndexDigit = studentIndexDigit === 'all' || String(student.index_number || '').trim().toUpperCase().endsWith(studentIndexDigit);
     return matchesSearch && matchesCourse && matchesProgress && matchesPayment && matchesEnrollment &&
-      matchesEducation && matchesInstitution && matchesForm && matchesClass && matchesIndexDigit;
+      matchesEducation && matchesInstitution && matchesForm && matchesClass && matchesProgramme && matchesLevel && matchesCohortYear && matchesIndexDigit;
   }).sort((a, b) => studentIndexSort === 'index_asc'
     ? String(a.index_number || '').localeCompare(String(b.index_number || ''), undefined, { numeric: true })
     : studentIndexSort === 'index_desc'
@@ -949,6 +957,21 @@ export function InstructorDashboard() {
               <option value="all">All SHS classes</option>
               {educationOptions.classes.filter(item => Number(item.is_active) === 1 && (studentFormId === 'all' || item.form_id === studentFormId)).map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
             </BrandedSelect>
+            <BrandedSelect value={studentProgrammeId} onChange={e => { setStudentProgrammeId(e.target.value); setStudentPage(1); }}
+              className="h-10 rounded-lg border border-border bg-background px-3 text-sm">
+              <option value="all">All programmes</option>
+              {educationOptions.programmes.filter(item => Number(item.is_active) === 1 && (studentInstitutionId === 'all' || item.institution_id === studentInstitutionId)).map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
+            </BrandedSelect>
+            <BrandedSelect value={studentLevelId} onChange={e => { setStudentLevelId(e.target.value); setStudentPage(1); }}
+              className="h-10 rounded-lg border border-border bg-background px-3 text-sm">
+              <option value="all">All academic levels</option>
+              {educationOptions.levels.filter(item => Number(item.is_active) === 1 && (!item.institution_id || studentInstitutionId === 'all' || item.institution_id === studentInstitutionId)).map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
+            </BrandedSelect>
+            <BrandedSelect value={studentCohortYear} onChange={e => { setStudentCohortYear(e.target.value); setStudentPage(1); }}
+              className="h-10 rounded-lg border border-border bg-background px-3 text-sm">
+              <option value="all">All course-taking years</option>
+              {Array.from(new Set(myStudents.map(item => item.cohort_year).filter(Boolean))).sort((a,b) => b-a).map(year => <option key={year} value={String(year)}>{year}</option>)}
+            </BrandedSelect>
             <BrandedSelect value={studentIndexDigit} onChange={e => { setStudentIndexDigit(e.target.value); setStudentPage(1); }}
               className="h-10 rounded-lg border border-border bg-background px-3 text-sm">
               <option value="all">All index-number endings</option>
@@ -967,7 +990,7 @@ export function InstructorDashboard() {
             <div className="overflow-x-auto">
               <table className="w-full text-sm">
                 <thead><tr className="border-b border-border text-left text-xs text-muted-foreground">
-                  <th className="py-2 pr-3">Student</th><th className="py-2 pr-3">Institution / Group</th><th className="py-2 pr-3">Index number</th><th className="py-2 pr-3">Course</th>
+                  <th className="py-2 pr-3">Student</th><th className="py-2 pr-3">Institution / Group</th><th className="py-2 pr-3">Programme / Level</th><th className="py-2 pr-3">Course year</th><th className="py-2 pr-3">Index number</th><th className="py-2 pr-3">Course</th>
                   <th className="py-2 pr-3">Certificate</th><th className="py-2 pr-3">Enrolled</th><th className="py-2 pr-3 text-right">Progress</th>
                   <th className="py-2 pr-3 text-right">Payment</th><th className="py-2 text-right">Status</th>
                 </tr></thead>
@@ -982,6 +1005,8 @@ export function InstructorDashboard() {
                         <p>{student.institution_name || '—'}</p>
                         <p className="text-xs text-muted-foreground">{[student.current_form_name, student.current_class_name].filter(Boolean).join(' · ') || '—'}</p>
                       </td>
+                      <td className="py-3 pr-3">{[student.current_programme_name, student.current_level_name].filter(Boolean).join(' · ') || '—'}</td>
+                      <td className="py-3 pr-3 tabular-nums">{student.cohort_year || '—'}</td>
                       <td className="py-3 pr-3 font-mono text-xs">{student.index_number || '—'}</td>
                       <td className="py-3 pr-3">{student.course_title}</td>
                       <td className="py-3 pr-3">
