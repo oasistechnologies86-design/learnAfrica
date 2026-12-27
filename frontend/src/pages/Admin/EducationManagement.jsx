@@ -170,10 +170,12 @@ export default function EducationManagement() {
                   <div className="space-y-3 p-3 sm:p-4">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <h3 className="text-sm font-bold">Forms and classes</h3>
-                      <form onSubmit={event => addForm(institution.id, event)} className="flex min-w-0 flex-1 gap-2 sm:max-w-sm">
-                        <input value={formNames[institution.id] || ''} onChange={event => setFormNames(prev => ({ ...prev, [institution.id]: event.target.value }))} className={inputClass} placeholder="Add form (e.g. Form 1)" aria-label={`New form for ${institution.name}`} />
-                        <button type="submit" disabled={!(formNames[institution.id] || '').trim() || !!saving} className="inline-flex h-10 shrink-0 items-center gap-1 rounded-lg bg-primary px-3 text-xs font-semibold text-primary-foreground disabled:opacity-50"><Plus className="h-3.5 w-3.5" /> Add form</button>
-                      </form>
+                      {Number(institution.is_active) === 1 && (
+                        <form onSubmit={event => addForm(institution.id, event)} className="flex min-w-0 flex-1 gap-2 sm:max-w-sm">
+                          <input value={formNames[institution.id] || ''} onChange={event => setFormNames(prev => ({ ...prev, [institution.id]: event.target.value }))} className={inputClass} placeholder="Add form (e.g. Form 1)" aria-label={`New form for ${institution.name}`} />
+                          <button type="submit" disabled={!(formNames[institution.id] || '').trim() || !!saving} className="inline-flex h-10 shrink-0 items-center gap-1 rounded-lg bg-primary px-3 text-xs font-semibold text-primary-foreground disabled:opacity-50"><Plus className="h-3.5 w-3.5" /> Add form</button>
+                        </form>
+                      )}
                     </div>
                     {forms.length === 0 && <p className="text-xs text-muted-foreground">No forms configured for this school yet.</p>}
                     {forms.map(form => {
@@ -192,10 +194,12 @@ export default function EducationManagement() {
                             </div>
                           </div>
                           <div className="mt-3 space-y-2 pl-0 sm:pl-3">
-                            <form onSubmit={event => addClass(form.id, event)} className="flex gap-2">
-                              <input value={classNames[form.id] || ''} onChange={event => setClassNames(prev => ({ ...prev, [form.id]: event.target.value }))} className={inputClass} placeholder="Add class (e.g. 1A)" aria-label={`New class for ${form.name}`} />
-                              <button type="submit" disabled={!(classNames[form.id] || '').trim() || !!saving} className="inline-flex h-10 shrink-0 items-center gap-1 rounded-lg border border-primary/30 px-3 text-xs font-semibold text-primary hover:bg-primary/5 disabled:opacity-50"><Plus className="h-3.5 w-3.5" /> Add</button>
-                            </form>
+                            {Number(institution.is_active) === 1 && Number(form.is_active) === 1 && (
+                              <form onSubmit={event => addClass(form.id, event)} className="flex gap-2">
+                                <input value={classNames[form.id] || ''} onChange={event => setClassNames(prev => ({ ...prev, [form.id]: event.target.value }))} className={inputClass} placeholder="Add class (e.g. 1A)" aria-label={`New class for ${form.name}`} />
+                                <button type="submit" disabled={!(classNames[form.id] || '').trim() || !!saving} className="inline-flex h-10 shrink-0 items-center gap-1 rounded-lg border border-primary/30 px-3 text-xs font-semibold text-primary hover:bg-primary/5 disabled:opacity-50"><Plus className="h-3.5 w-3.5" /> Add</button>
+                              </form>
+                            )}
                             <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                               {classes.map(classItem => (
                                 <div key={classItem.id} className="flex min-w-0 gap-2">
