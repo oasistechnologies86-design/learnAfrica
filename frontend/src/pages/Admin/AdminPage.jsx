@@ -24,6 +24,7 @@ import { mergeFooterConfig, SOCIAL_NAMES, AUDIENCES } from '@/lib/footerConfig';
 import StudentsListModal from '@/components/admin/StudentsListModal';
 import CourseTransfersPage from '@/pages/Instructor/CourseTransfersPage';
 import AdminStatementRequestsTab from './AdminStatementRequestsTab';
+import EducationManagement from './EducationManagement';
 import {
   Users, BookOpen, TrendingUp, Shield, CheckCircle2, XCircle, Loader2, Bell,
   Clock, AlertTriangle, UserCheck, UserX, BarChart2, Send, Eye, Trash2,
@@ -109,7 +110,7 @@ const ROLE_BADGE = ({ role }) => (
   </span>
 );
 
-const TABS = ['Overview', 'Students', 'Leaderboard', 'Instructors', 'Courses', 'Course Transfers', 'Applications', 'Deleted Accounts', 'Broadcast', 'Blog', 'Earnings', 'Payouts', 'All Receipts', 'Statement Requests', 'Coupons', 'Credentials', 'Certificate Signature', 'Settings', 'Forgot Password Requests', 'Footer', 'Guide', 'Audit Log'];
+const TABS = ['Overview', 'Students', 'Education', 'Leaderboard', 'Instructors', 'Courses', 'Course Transfers', 'Applications', 'Deleted Accounts', 'Broadcast', 'Blog', 'Earnings', 'Payouts', 'All Receipts', 'Statement Requests', 'Coupons', 'Credentials', 'Certificate Signature', 'Settings', 'Forgot Password Requests', 'Footer', 'Guide', 'Audit Log'];
 
 export default function AdminPage() {
   const { user } = useAuth();
@@ -136,6 +137,13 @@ export default function AdminPage() {
   const [deletedHistory, setDeletedHistory] = useState({});
   const [users, setUsers] = useState([]);
   const [students, setStudents] = useState([]);
+  const [educationOptions, setEducationOptions] = useState({ institutions: [], forms: [], classes: [] });
+  const [studentEducationFilter, setStudentEducationFilter] = useState('all');
+  const [studentInstitutionFilter, setStudentInstitutionFilter] = useState('all');
+  const [studentFormFilter, setStudentFormFilter] = useState('all');
+  const [studentClassFilter, setStudentClassFilter] = useState('all');
+  const [studentIndexDigitFilter, setStudentIndexDigitFilter] = useState('all');
+  const [studentIndexSort, setStudentIndexSort] = useState('name');
   const [adminLeaderboard, setAdminLeaderboard] = useState([]);
   const [instructors, setInstructors] = useState([]);
   const [courses, setCourses] = useState([]);
@@ -185,6 +193,20 @@ export default function AdminPage() {
   const [earningsInstructorSearch, setEarningsInstructorSearch] = useState('');
   const [earningsInstructorCourseFilter, setEarningsInstructorCourseFilter] = useState('all');
   const [savingFeeOverride, setSavingFeeOverride] = useState('');
+
+  useEffect(() => {
+    let active = true;
+    API('/api/admin/education').then(data => {
+      if (active) setEducationOptions({
+        institutions: Array.isArray(data.institutions) ? data.institutions : [],
+        forms: Array.isArray(data.forms) ? data.forms : [],
+        classes: Array.isArray(data.classes) ? data.classes : [],
+      });
+    }).catch(error => {
+      if (active) showStatus('error', 'Could not load education filters: ' + error.message);
+    });
+    return () => { active = false; };
+  }, []);
 
   const showStatus = (type, msg) => {
     setGlobalStatus({ type, msg });
@@ -259,6 +281,19 @@ export default function AdminPage() {
       (earningsInstructorCourseFilter === 'has_courses' ? courseCount > 0 : courseCount === 0);
     return matchesSearch && matchesCourses;
   });
+
+  const filteredStudents = filterList(students, ['name', 'email'])
+    .filter(student => studentEducationFilter === 'all' || student.education_type === studentEducationFilter)
+    .filter(student => studentInstitutionFilter === 'all' || student.institution_id === studentInstitutionFilter)
+    .filter(student => studentFormFilter === 'all' || student.current_form_id === studentFormFilter)
+    .filter(student => studentClassFilter === 'all' || student.current_class_id === studentClassFilter)
+    .filter(student => studentIndexDigitFilter === 'all' ||
+      String(student.index_number || '').trim().toUpperCase().endsWith(studentIndexDigitFilter))
+    .sort((a, b) => studentIndexSort === 'index_asc'
+      ? String(a.index_number || '').localeCompare(String(b.index_number || ''), undefined, { numeric: true })
+      : studentIndexSort === 'index_desc'
+        ? String(b.index_number || '').localeCompare(String(a.index_number || ''), undefined, { numeric: true })
+        : String(a.name || '').localeCompare(String(b.name || '')));
 
   const filteredInstructors = instructors.filter(inst => {
     // Defensive UI guard: deleted accounts belong only in the Deleted Accounts area.
@@ -597,6 +632,12 @@ export default function AdminPage() {
           <div>
             <p className="font-medium text-sm">{u.name}</p>
             <p className="text-xs text-muted-foreground">{u.email}</p>
+            {(u.institution_name || u.index_number || u.current_form_name || u.current_class_name) && (
+              <p className="mt-0.5 max-w-[260px] text-[11px] text-muted-foreground">
+                {[u.institution_name, u.current_form_name, u.current_class_name].filter(Boolean).join(' · ')}
+                {u.index_number ? ` · Index: ${u.index_number}` : ''}
+              </p>
+            )}
           </div>
         </div>
       </td>
@@ -683,6 +724,7 @@ export default function AdminPage() {
               tab === t ? 'bg-primary text-primary-foreground shadow-sm' : 'text-muted-foreground hover:bg-muted hover:text-foreground')}>
             {t === 'Overview' && <BarChart2 className="h-3.5 w-3.5" />}
             {t === 'Students' && <Users className="h-3.5 w-3.5" />}
+            {t === 'Education' && <GraduationCap className="h-3.5 w-3.5" />}
             {t === 'Leaderboard' && <Award className="h-3.5 w-3.5" />}
             {t === 'Instructors' && <GraduationCap className="h-3.5 w-3.5" />}
             {t === 'Courses' && <BookOpen className="h-3.5 w-3.5" />}
@@ -809,8 +851,42 @@ export default function AdminPage() {
                   <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                   <Input placeholder="Search students…" value={search} onChange={e => setSearch(e.target.value)} className="pl-9" />
                 </div>
-                <p className="text-sm text-muted-foreground">{filterList(students, ['name','email']).length} students</p>
+                <p className="text-sm text-muted-foreground">{filteredStudents.length} students</p>
               </div>
+              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
+                <select value={studentEducationFilter} onChange={e => { setStudentEducationFilter(e.target.value); setStudentInstitutionFilter('all'); setStudentFormFilter('all'); setStudentClassFilter('all'); }} className="h-10 rounded-lg border border-border bg-background px-3 text-sm">
+                  <option value="all">All student categories</option>
+                  <option value="tertiary">University / Tertiary</option>
+                  <option value="shs">Senior High School</option>
+                  <option value="independent">Other / Independent</option>
+                </select>
+                <select value={studentInstitutionFilter} onChange={e => { setStudentInstitutionFilter(e.target.value); setStudentFormFilter('all'); setStudentClassFilter('all'); }} className="h-10 rounded-lg border border-border bg-background px-3 text-sm">
+                  <option value="all">All institutions</option>
+                  {educationOptions.institutions.filter(item => Number(item.is_active) === 1 && (studentEducationFilter === 'all' || item.institution_type === studentEducationFilter)).map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
+                </select>
+                <select value={studentFormFilter} onChange={e => { setStudentFormFilter(e.target.value); setStudentClassFilter('all'); }} className="h-10 rounded-lg border border-border bg-background px-3 text-sm">
+                  <option value="all">All forms</option>
+                  {educationOptions.forms.filter(item => Number(item.is_active) === 1 && (studentInstitutionFilter === 'all' || item.institution_id === studentInstitutionFilter)).map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
+                </select>
+                <select value={studentClassFilter} onChange={e => setStudentClassFilter(e.target.value)} className="h-10 rounded-lg border border-border bg-background px-3 text-sm">
+                  <option value="all">All classes</option>
+                  {educationOptions.classes.filter(item => Number(item.is_active) === 1 && (studentFormFilter === 'all' || item.form_id === studentFormFilter)).map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
+                </select>
+                <select value={studentIndexDigitFilter} onChange={e => setStudentIndexDigitFilter(e.target.value)} className="h-10 rounded-lg border border-border bg-background px-3 text-sm">
+                  <option value="all">All index-number endings</option>
+                  {Array.from({ length: 10 }, (_, digit) => <option key={digit} value={String(digit)}>Index number ends in {digit}</option>)}
+                </select>
+                <select value={studentIndexSort} onChange={e => setStudentIndexSort(e.target.value)} className="h-10 rounded-lg border border-border bg-background px-3 text-sm">
+                  <option value="name">Sort by student name</option>
+                  <option value="index_asc">Index number: ascending</option>
+                  <option value="index_desc">Index number: descending</option>
+                </select>
+              </div>
+              {(studentEducationFilter !== 'all' || studentInstitutionFilter !== 'all' || studentFormFilter !== 'all' || studentClassFilter !== 'all' || studentIndexDigitFilter !== 'all' || studentIndexSort !== 'name') && (
+                <div className="flex justify-end">
+                  <Button size="sm" variant="outline" onClick={() => { setStudentEducationFilter('all'); setStudentInstitutionFilter('all'); setStudentFormFilter('all'); setStudentClassFilter('all'); setStudentIndexDigitFilter('all'); setStudentIndexSort('name'); }}>Clear education filters</Button>
+                </div>
+              )}
               <div className="overflow-x-auto rounded-xl border border-border -mx-0">
                 <table className="w-full text-sm">
                   <thead className="bg-muted/30 border-b border-border">
@@ -826,7 +902,7 @@ export default function AdminPage() {
                     </tr>
                   </thead>
                   <tbody>
-                    {filterList(students, ['name','email']).map(u => (
+                    {filteredStudents.map(u => (
                       <UserRow key={u.id} u={u} showEnrolled showStats />
                     ))}
                   </tbody>
@@ -834,6 +910,8 @@ export default function AdminPage() {
               </div>
             </div>
           )}
+
+          {tab === 'Education' && <EducationManagement />}
 
           {/* ── INSTRUCTORS ── */}
           {tab === 'Instructors' && (
