@@ -284,7 +284,7 @@ export default function AdminPage() {
   });
 
   const filteredStudents = filterList(students, ['name', 'email', 'index_number'])
-    .filter(student => studentEducationFilter === 'all' || student.education_type === studentEducationFilter)
+    .filter(student => studentEducationFilter === 'all' || (studentEducationFilter === 'not_set' ? !student.education_type : student.education_type === studentEducationFilter))
     .filter(student => studentInstitutionFilter === 'all' || student.institution_id === studentInstitutionFilter)
     .filter(student => studentFormFilter === 'all' || student.current_form_id === studentFormFilter)
     .filter(student => studentClassFilter === 'all' || student.current_class_id === studentClassFilter)
@@ -860,6 +860,7 @@ export default function AdminPage() {
                   <option value="tertiary">University / Tertiary</option>
                   <option value="shs">Senior High School</option>
                   <option value="independent">Other / Independent</option>
+                  <option value="not_set">Not yet selected (existing account)</option>
                 </select>
                 <select value={studentInstitutionFilter} onChange={e => { setStudentInstitutionFilter(e.target.value); setStudentFormFilter('all'); setStudentClassFilter('all'); }} className="h-10 rounded-lg border border-border bg-background px-3 text-sm">
                   <option value="all">All institutions</option>
