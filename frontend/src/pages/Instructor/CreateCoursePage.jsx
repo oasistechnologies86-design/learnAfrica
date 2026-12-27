@@ -379,6 +379,8 @@ export function CreateCoursePage() {
                           institutionIds: event.target.checked ? [...prev.institutionIds, item.id] : prev.institutionIds.filter(id => id !== item.id),
                           formIds: prev.formIds.filter(id => educationOptions.forms.some(form => form.id === id && (event.target.checked ? true : form.institution_id !== item.id))),
                           classIds: prev.classIds.filter(id => educationOptions.classes.some(cls => cls.id === id && (event.target.checked ? true : cls.institution_id !== item.id))),
+                          programmeIds: prev.programmeIds.filter(id => educationOptions.programmes.some(programme => programme.id === id && (event.target.checked ? true : programme.institution_id !== item.id))),
+                          levelIds: prev.levelIds.filter(id => educationOptions.levels.some(level => level.id === id && (event.target.checked ? true : !level.institution_id || level.institution_id !== item.id))),
                         }))}
                         className="mt-0.5 h-4 w-4 shrink-0 accent-primary" />
                       <span className="min-w-0"><span className="block font-semibold">{item.name}</span><span className="text-muted-foreground">{item.institution_type === 'shs' ? 'Senior High School' : 'University / Tertiary'}</span></span>
