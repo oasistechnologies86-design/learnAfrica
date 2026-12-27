@@ -36,11 +36,14 @@ export default function StudentsListModal({ endpoint, title = 'Students', subtit
   const [progress, setProgress] = useState('all');
   const [payment, setPayment] = useState('all');
   const [enrollment, setEnrollment] = useState('all');
-  const [educationOptions, setEducationOptions] = useState({ institutions: [], forms: [], classes: [] });
+  const [educationOptions, setEducationOptions] = useState({ institutions: [], forms: [], classes: [], programmes: [], levels: [] });
   const [educationType, setEducationType] = useState('all');
   const [institutionId, setInstitutionId] = useState('all');
   const [formId, setFormId] = useState('all');
   const [classId, setClassId] = useState('all');
+  const [programmeId, setProgrammeId] = useState('all');
+  const [levelId, setLevelId] = useState('all');
+  const [cohortYear, setCohortYear] = useState('all');
   const [indexLastDigit, setIndexLastDigit] = useState('all');
   const [indexSort, setIndexSort] = useState('recent');
   const [loading, setLoading] = useState(true);
@@ -55,6 +58,8 @@ export default function StudentsListModal({ endpoint, title = 'Students', subtit
           institutions: Array.isArray(data.institutions) ? data.institutions : [],
           forms: Array.isArray(data.forms) ? data.forms : [],
           classes: Array.isArray(data.classes) ? data.classes : [],
+          programmes: Array.isArray(data.programmes) ? data.programmes : [],
+          levels: Array.isArray(data.levels) ? data.levels : [],
         });
       })
       .catch(() => {});
@@ -78,6 +83,9 @@ export default function StudentsListModal({ endpoint, title = 'Students', subtit
           institution_id: institutionId === 'all' ? '' : institutionId,
           form_id: formId === 'all' ? '' : formId,
           class_id: classId === 'all' ? '' : classId,
+          programme_id: programmeId === 'all' ? '' : programmeId,
+          level_id: levelId === 'all' ? '' : levelId,
+          cohort_year: cohortYear === 'all' ? '' : cohortYear,
           index_last_digit: indexLastDigit === 'all' ? '' : indexLastDigit,
           index_sort: indexSort,
         });
@@ -99,7 +107,7 @@ export default function StudentsListModal({ endpoint, title = 'Students', subtit
     };
     load();
     return () => { active = false; };
-  }, [endpoint, page, appliedSearch, progress, payment, enrollment, educationType, institutionId, formId, classId, indexLastDigit, indexSort]);
+  }, [endpoint, page, appliedSearch, progress, payment, enrollment, educationType, institutionId, formId, classId, programmeId, levelId, cohortYear, indexLastDigit, indexSort]);
 
   const updateFilter = (setter, value) => {
     setter(value);
@@ -208,6 +216,21 @@ export default function StudentsListModal({ endpoint, title = 'Students', subtit
               <option value="all">All SHS classes</option>
               {educationOptions.classes.filter(item => Number(item.is_active) === 1 && (formId === 'all' || item.form_id === formId)).map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
             </BrandedSelect>
+            <BrandedSelect value={programmeId} onChange={event => updateFilter(setProgrammeId, event.target.value)}
+              className="h-10 rounded-lg border border-border bg-background px-3 text-sm">
+              <option value="all">All programmes</option>
+              {educationOptions.programmes.filter(item => Number(item.is_active) === 1 && (institutionId === 'all' || item.institution_id === institutionId)).map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
+            </BrandedSelect>
+            <BrandedSelect value={levelId} onChange={event => updateFilter(setLevelId, event.target.value)}
+              className="h-10 rounded-lg border border-border bg-background px-3 text-sm">
+              <option value="all">All academic levels</option>
+              {educationOptions.levels.filter(item => Number(item.is_active) === 1 && (!item.institution_id || institutionId === 'all' || item.institution_id === institutionId)).map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
+            </BrandedSelect>
+            <BrandedSelect value={cohortYear} onChange={event => updateFilter(setCohortYear, event.target.value)}
+              className="h-10 rounded-lg border border-border bg-background px-3 text-sm">
+              <option value="all">All course-taking years</option>
+              {Array.from({ length: 8 }, (_, index) => new Date().getFullYear() - index).map(year => <option key={year} value={String(year)}>{year}</option>)}
+            </BrandedSelect>
             <BrandedSelect value={indexLastDigit} onChange={event => updateFilter(setIndexLastDigit, event.target.value)}
               className="h-10 rounded-lg border border-border bg-background px-3 text-sm">
               <option value="all">All index-number endings</option>
@@ -240,6 +263,8 @@ export default function StudentsListModal({ endpoint, title = 'Students', subtit
                   <tr>
                     <th className="p-3 font-semibold">Student</th>
                     <th className="p-3 font-semibold">Institution / Group</th>
+                    <th className="p-3 font-semibold">Programme / Level</th>
+                    <th className="p-3 font-semibold">Course year</th>
                     <th className="p-3 font-semibold">Index number</th>
                     <th className="p-3 font-semibold">Course</th>
                     <th className="p-3 font-semibold">Enrolled</th>
@@ -259,6 +284,8 @@ export default function StudentsListModal({ endpoint, title = 'Students', subtit
                         <p>{student.institution_name || '—'}</p>
                         <p className="text-xs text-muted-foreground">{[student.current_form_name, student.current_class_name].filter(Boolean).join(' · ') || '—'}</p>
                       </td>
+                      <td className="p-3">{[student.current_programme_name, student.current_level_name].filter(Boolean).join(' · ') || '—'}</td>
+                      <td className="p-3 tabular-nums">{student.cohort_year || '—'}</td>
                       <td className="p-3 font-mono text-xs">{student.index_number || '—'}</td>
                       <td className="max-w-[220px] p-3">{student.course_title || '—'}</td>
                       <td className="whitespace-nowrap p-3 text-xs text-muted-foreground">{student.enrolled_at ? String(student.enrolled_at).slice(0, 10) : '—'}</td>
