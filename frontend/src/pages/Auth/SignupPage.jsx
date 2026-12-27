@@ -302,6 +302,8 @@ export function SignupPage() {
         education_type: education.education_type,
         institution_id: education.institution_id || null,
         index_number: education.education_type === 'tertiary' ? education.index_number.toUpperCase() : null,
+        current_programme_id: education.education_type === 'tertiary' ? education.current_programme_id : null,
+        current_level_id: education.education_type === 'tertiary' ? education.current_level_id : null,
         current_form_id: education.education_type === 'shs' ? education.current_form_id : null,
         current_class_id: education.education_type === 'shs' ? education.current_class_id : null,
         accept_terms: true,
