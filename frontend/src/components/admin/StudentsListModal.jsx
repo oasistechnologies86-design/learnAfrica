@@ -191,6 +191,7 @@ export default function StudentsListModal({ endpoint, title = 'Students', subtit
               <option value="tertiary">University / Tertiary</option>
               <option value="shs">Senior High School</option>
               <option value="independent">Other / Independent</option>
+              <option value="not_set">Not yet selected (existing account)</option>
             </BrandedSelect>
             <BrandedSelect value={institutionId} onChange={event => { updateFilter(setInstitutionId, event.target.value); setFormId('all'); setClassId('all'); }}
               className="h-10 rounded-lg border border-border bg-background px-3 text-sm">
