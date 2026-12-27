@@ -32,8 +32,8 @@ export function CreateCoursePage() {
   const navigate = useNavigate();
   const { refreshCourses } = useAuth();
   const [tab, setTab] = useState('basics');
-  const [educationOptions, setEducationOptions] = useState({ institutions: [], forms: [], classes: [] });
-  const [audience, setAudience] = useState({ mode: 'all', institutionIds: [], formIds: [], classIds: [] });
+  const [educationOptions, setEducationOptions] = useState({ institutions: [], forms: [], classes: [], programmes: [], levels: [] });
+  const [audience, setAudience] = useState({ mode: 'all', institutionIds: [], formIds: [], classIds: [], programmeIds: [], levelIds: [] });
 
   useEffect(() => {
     let active = true;
@@ -46,6 +46,8 @@ export function CreateCoursePage() {
           institutions: Array.isArray(data.institutions) ? data.institutions : [],
           forms: Array.isArray(data.forms) ? data.forms : [],
           classes: Array.isArray(data.classes) ? data.classes : [],
+          programmes: Array.isArray(data.programmes) ? data.programmes : [],
+          levels: Array.isArray(data.levels) ? data.levels : [],
         });
       })
       .catch(error => { if (active) setSubmitError(error.message || 'Could not load institution options.'); });
@@ -139,6 +141,8 @@ export function CreateCoursePage() {
         target_institution_ids: audience.mode === 'all' ? [] : audience.institutionIds,
         target_form_ids: audience.mode === 'all' ? [] : audience.formIds,
         target_class_ids: audience.mode === 'all' ? [] : audience.classIds,
+        target_programme_ids: audience.mode === 'all' ? [] : audience.programmeIds,
+        target_level_ids: audience.mode === 'all' ? [] : audience.levelIds,
         price,
         is_free:        price === 0,
         thumbnail:      form.thumbnail || '/placeholder.jpg',
@@ -355,7 +359,7 @@ export function CreateCoursePage() {
               <p className="mt-1 text-xs text-muted-foreground">Choose who can discover this course. By default, every student can see it.</p>
             </div>
             <div className="flex flex-wrap gap-2">
-              <button type="button" onClick={() => setAudience({ mode: 'all', institutionIds: [], formIds: [], classIds: [] })}
+              <button type="button" onClick={() => setAudience({ mode: 'all', institutionIds: [], formIds: [], classIds: [], programmeIds: [], levelIds: [] })}
                 className={cn('rounded-lg border px-3 py-2 text-xs font-semibold transition-colors', audience.mode === 'all' ? 'border-primary bg-primary/10 text-primary' : 'border-border hover:bg-muted')}>
                 Everyone (default)
               </button>
@@ -386,6 +390,32 @@ export function CreateCoursePage() {
                 )}
                 {audience.institutionIds.length > 0 && (
                   <>
+                    <div className="space-y-2">
+                      <p className="text-xs font-semibold">Limit to specific programmes (optional)</p>
+                      <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                        {educationOptions.programmes.filter(item => Number(item.is_active) === 1 && audience.institutionIds.includes(item.institution_id)).map(item => (
+                          <label key={item.id} className="flex items-center gap-2 rounded-lg border border-border bg-background p-2 text-xs">
+                            <input type="checkbox" checked={audience.programmeIds.includes(item.id)}
+                              onChange={event => setAudience(prev => ({ ...prev, programmeIds: event.target.checked ? [...prev.programmeIds, item.id] : prev.programmeIds.filter(id => id !== item.id) }))}
+                              className="h-4 w-4 accent-primary" />
+                            {educationOptions.institutions.find(inst => inst.id === item.institution_id)?.name} · {item.name}
+                          </label>
+                        ))}
+                      </div>
+                    </div>
+                    <div className="space-y-2">
+                      <p className="text-xs font-semibold">Limit to specific academic levels (optional)</p>
+                      <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                        {educationOptions.levels.filter(item => Number(item.is_active) === 1 && (!item.institution_id || audience.institutionIds.includes(item.institution_id))).map(item => (
+                          <label key={item.id} className="flex items-center gap-2 rounded-lg border border-border bg-background p-2 text-xs">
+                            <input type="checkbox" checked={audience.levelIds.includes(item.id)}
+                              onChange={event => setAudience(prev => ({ ...prev, levelIds: event.target.checked ? [...prev.levelIds, item.id] : prev.levelIds.filter(id => id !== item.id) }))}
+                              className="h-4 w-4 accent-primary" />
+                            {item.name}
+                          </label>
+                        ))}
+                      </div>
+                    </div>
                     <div className="space-y-2">
                       <p className="text-xs font-semibold">Limit to specific SHS forms (optional)</p>
                       <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
