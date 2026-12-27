@@ -586,7 +586,7 @@ export function InstructorDashboard() {
     const matchesProgress = studentProgress === 'all' || student.progress_status === studentProgress;
     const matchesPayment = studentPayment === 'all' || student.payment_status === studentPayment;
     const matchesEnrollment = studentEnrollment === 'all' || student.enrollment_status === studentEnrollment;
-    const matchesEducation = studentEducationType === 'all' || student.education_type === studentEducationType;
+    const matchesEducation = studentEducationType === 'all' || (studentEducationType === 'not_set' ? !student.education_type : student.education_type === studentEducationType);
     const matchesInstitution = studentInstitutionId === 'all' || student.institution_id === studentInstitutionId;
     const matchesForm = studentFormId === 'all' || student.current_form_id === studentFormId;
     const matchesClass = studentClassId === 'all' || student.current_class_id === studentClassId;
@@ -932,7 +932,7 @@ export function InstructorDashboard() {
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-3">
             <BrandedSelect value={studentEducationType} onChange={e => { setStudentEducationType(e.target.value); setStudentInstitutionId('all'); setStudentFormId('all'); setStudentClassId('all'); setStudentPage(1); }}
               className="h-10 rounded-lg border border-border bg-background px-3 text-sm">
-              <option value="all">All student categories</option><option value="tertiary">University / Tertiary</option><option value="shs">Senior High School</option><option value="independent">Other / Independent</option>
+              <option value="all">All student categories</option><option value="tertiary">University / Tertiary</option><option value="shs">Senior High School</option><option value="independent">Other / Independent</option><option value="not_set">Not yet selected (existing account)</option>
             </BrandedSelect>
             <BrandedSelect value={studentInstitutionId} onChange={e => { setStudentInstitutionId(e.target.value); setStudentFormId('all'); setStudentClassId('all'); setStudentPage(1); }}
               className="h-10 rounded-lg border border-border bg-background px-3 text-sm">
