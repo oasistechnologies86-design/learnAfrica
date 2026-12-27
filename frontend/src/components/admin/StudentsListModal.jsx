@@ -36,8 +36,30 @@ export default function StudentsListModal({ endpoint, title = 'Students', subtit
   const [progress, setProgress] = useState('all');
   const [payment, setPayment] = useState('all');
   const [enrollment, setEnrollment] = useState('all');
+  const [educationOptions, setEducationOptions] = useState({ institutions: [], forms: [], classes: [] });
+  const [educationType, setEducationType] = useState('all');
+  const [institutionId, setInstitutionId] = useState('all');
+  const [formId, setFormId] = useState('all');
+  const [classId, setClassId] = useState('all');
+  const [indexLastDigit, setIndexLastDigit] = useState('all');
+  const [indexSort, setIndexSort] = useState('recent');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+
+  useEffect(() => {
+    let active = true;
+    fetch(`${API_BASE}/api/education/options`)
+      .then(response => response.json())
+      .then(data => {
+        if (active) setEducationOptions({
+          institutions: Array.isArray(data.institutions) ? data.institutions : [],
+          forms: Array.isArray(data.forms) ? data.forms : [],
+          classes: Array.isArray(data.classes) ? data.classes : [],
+        });
+      })
+      .catch(() => {});
+    return () => { active = false; };
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -52,6 +74,12 @@ export default function StudentsListModal({ endpoint, title = 'Students', subtit
           progress,
           payment,
           enrollment,
+          education_type: educationType,
+          institution_id: institutionId === 'all' ? '' : institutionId,
+          form_id: formId === 'all' ? '' : formId,
+          class_id: classId === 'all' ? '' : classId,
+          index_last_digit: indexLastDigit === 'all' ? '' : indexLastDigit,
+          index_sort: indexSort,
         });
         const token = sessionStorage.getItem('auth_token');
         const response = await fetch(`${API_BASE}${endpoint}?${params.toString()}`, {
@@ -71,7 +99,7 @@ export default function StudentsListModal({ endpoint, title = 'Students', subtit
     };
     load();
     return () => { active = false; };
-  }, [endpoint, page, appliedSearch, progress, payment, enrollment]);
+  }, [endpoint, page, appliedSearch, progress, payment, enrollment, educationType, institutionId, formId, classId, indexLastDigit, indexSort]);
 
   const updateFilter = (setter, value) => {
     setter(value);
@@ -128,7 +156,7 @@ export default function StudentsListModal({ endpoint, title = 'Students', subtit
               <div className="relative min-w-0 flex-1">
                 <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
                 <input value={search} onChange={event => setSearch(event.target.value)}
-                  placeholder="Search student or course"
+                  placeholder="Search student, index number or course"
                   className="h-10 w-full rounded-lg border border-border bg-background pl-9 pr-3 text-sm outline-none focus:border-primary" />
               </div>
               <button type="submit" className="rounded-lg bg-primary px-3 text-sm font-semibold text-primary-foreground">Search</button>
@@ -156,6 +184,41 @@ export default function StudentsListModal({ endpoint, title = 'Students', subtit
               <option value="expired">Expired</option>
             </BrandedSelect>
           </div>
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
+            <BrandedSelect value={educationType} onChange={event => { updateFilter(setEducationType, event.target.value); setInstitutionId('all'); setFormId('all'); setClassId('all'); }}
+              className="h-10 rounded-lg border border-border bg-background px-3 text-sm">
+              <option value="all">All student categories</option>
+              <option value="tertiary">University / Tertiary</option>
+              <option value="shs">Senior High School</option>
+              <option value="independent">Other / Independent</option>
+            </BrandedSelect>
+            <BrandedSelect value={institutionId} onChange={event => { updateFilter(setInstitutionId, event.target.value); setFormId('all'); setClassId('all'); }}
+              className="h-10 rounded-lg border border-border bg-background px-3 text-sm">
+              <option value="all">All institutions</option>
+              {educationOptions.institutions.filter(item => Number(item.is_active) === 1 && (educationType === 'all' || item.institution_type === educationType)).map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
+            </BrandedSelect>
+            <BrandedSelect value={formId} onChange={event => { updateFilter(setFormId, event.target.value); setClassId('all'); }}
+              className="h-10 rounded-lg border border-border bg-background px-3 text-sm">
+              <option value="all">All SHS forms</option>
+              {educationOptions.forms.filter(item => Number(item.is_active) === 1 && (institutionId === 'all' || item.institution_id === institutionId)).map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
+            </BrandedSelect>
+            <BrandedSelect value={classId} onChange={event => updateFilter(setClassId, event.target.value)}
+              className="h-10 rounded-lg border border-border bg-background px-3 text-sm">
+              <option value="all">All SHS classes</option>
+              {educationOptions.classes.filter(item => Number(item.is_active) === 1 && (formId === 'all' || item.form_id === formId)).map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
+            </BrandedSelect>
+            <BrandedSelect value={indexLastDigit} onChange={event => updateFilter(setIndexLastDigit, event.target.value)}
+              className="h-10 rounded-lg border border-border bg-background px-3 text-sm">
+              <option value="all">All index-number endings</option>
+              {Array.from({ length: 10 }, (_, digit) => <option key={digit} value={String(digit)}>Index number ends in {digit}</option>)}
+            </BrandedSelect>
+            <BrandedSelect value={indexSort} onChange={event => updateFilter(setIndexSort, event.target.value)}
+              className="h-10 rounded-lg border border-border bg-background px-3 text-sm">
+              <option value="recent">Recently enrolled</option>
+              <option value="index_asc">Index number: ascending</option>
+              <option value="index_desc">Index number: descending</option>
+            </BrandedSelect>
+          </div>
 
           {loading ? (
             <div className="flex min-h-44 items-center justify-center gap-2 text-sm text-muted-foreground">
@@ -171,10 +234,12 @@ export default function StudentsListModal({ endpoint, title = 'Students', subtit
             </div>
           ) : (
             <div className="overflow-x-auto rounded-xl border border-border">
-              <table className="w-full min-w-[850px] text-sm">
+              <table className="w-full min-w-[1080px] text-sm">
                 <thead className="bg-muted/40 text-left text-xs text-muted-foreground">
                   <tr>
                     <th className="p-3 font-semibold">Student</th>
+                    <th className="p-3 font-semibold">Institution / Group</th>
+                    <th className="p-3 font-semibold">Index number</th>
                     <th className="p-3 font-semibold">Course</th>
                     <th className="p-3 font-semibold">Enrolled</th>
                     <th className="p-3 font-semibold">Progress</th>
@@ -189,6 +254,11 @@ export default function StudentsListModal({ endpoint, title = 'Students', subtit
                         <p className="font-semibold">{student.name || 'Student'}</p>
                         <p className="text-xs text-muted-foreground">{student.email || '—'}{student.phone ? ` · ${student.phone}` : ''}</p>
                       </td>
+                      <td className="max-w-[220px] p-3">
+                        <p>{student.institution_name || '—'}</p>
+                        <p className="text-xs text-muted-foreground">{[student.current_form_name, student.current_class_name].filter(Boolean).join(' · ') || '—'}</p>
+                      </td>
+                      <td className="p-3 font-mono text-xs">{student.index_number || '—'}</td>
                       <td className="max-w-[220px] p-3">{student.course_title || '—'}</td>
                       <td className="whitespace-nowrap p-3 text-xs text-muted-foreground">{student.enrolled_at ? String(student.enrolled_at).slice(0, 10) : '—'}</td>
                       <td className="p-3">
