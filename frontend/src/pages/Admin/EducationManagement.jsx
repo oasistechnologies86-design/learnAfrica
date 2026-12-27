@@ -17,11 +17,13 @@ async function request(path, method = 'GET', body) {
 }
 
 export default function EducationManagement() {
-  const [data, setData] = useState({ institutions: [], forms: [], classes: [] })
+  const [data, setData] = useState({ institutions: [], forms: [], classes: [], programmes: [], levels: [] })
   const [name, setName] = useState('')
   const [type, setType] = useState('tertiary')
   const [formNames, setFormNames] = useState({})
   const [classNames, setClassNames] = useState({})
+  const [programmeNames, setProgrammeNames] = useState({})
+  const [levelNames, setLevelNames] = useState({})
   const [message, setMessage] = useState('')
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(true)
@@ -37,6 +39,8 @@ export default function EducationManagement() {
         institutions: Array.isArray(result.institutions) ? result.institutions : [],
         forms: Array.isArray(result.forms) ? result.forms : [],
         classes: Array.isArray(result.classes) ? result.classes : [],
+        programmes: Array.isArray(result.programmes) ? result.programmes : [],
+        levels: Array.isArray(result.levels) ? result.levels : [],
       })
     } catch (err) {
       setError(err.message || 'Could not load education settings.')
@@ -108,12 +112,40 @@ export default function EducationManagement() {
   const deactivateClass = item => run(item.id, () =>
     request(`/api/admin/education/classes/${item.id}`, 'DELETE'), 'Class deactivated.')
 
+  const addProgramme = (institutionId, event) => {
+    event.preventDefault()
+    const value = String(programmeNames[institutionId] || '').trim()
+    if (!value) return
+    run(`programme-new-${institutionId}`, () => request(`/api/admin/education/institutions/${institutionId}/programmes`, 'POST', { name: value }), 'Programme added.')
+      .then(() => setProgrammeNames(prev => ({ ...prev, [institutionId]: '' })))
+  }
+
+  const saveProgramme = item => run(item.id, () =>
+    request(`/api/admin/education/programmes/${item.id}`, 'PUT', { name: item.name, is_active: item.is_active }), 'Programme updated.')
+
+  const deactivateProgramme = item => run(item.id, () =>
+    request(`/api/admin/education/programmes/${item.id}`, 'DELETE'), 'Programme deactivated.')
+
+  const addLevel = (institutionId, event) => {
+    event.preventDefault()
+    const value = String(levelNames[institutionId] || '').trim()
+    if (!value) return
+    run(`level-new-${institutionId}`, () => request('/api/admin/education/levels', 'POST', { name: value, institution_id: institutionId }), 'Academic level added.')
+      .then(() => setLevelNames(prev => ({ ...prev, [institutionId]: '' })))
+  }
+
+  const saveLevel = item => run(item.id, () =>
+    request(`/api/admin/education/levels/${item.id}`, 'PUT', { name: item.name, is_active: item.is_active }), 'Academic level updated.')
+
+  const deactivateLevel = item => run(item.id, () =>
+    request(`/api/admin/education/levels/${item.id}`, 'DELETE'), 'Academic level deactivated.')
+
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h2 className="text-lg font-bold">Institutions, forms and classes</h2>
-          <p className="mt-1 max-w-2xl text-sm text-muted-foreground">Create the options students see during registration and instructors use when targeting courses. Nothing is preloaded; you manage every institution and SHS group here.</p>
+          <h2 className="text-lg font-bold">Institutions and academic options</h2>
+          <p className="mt-1 max-w-2xl text-sm text-muted-foreground">Manage tertiary programmes and levels, plus SHS forms and classes. These options appear during registration and in instructor course targeting.</p>
         </div>
         <div className="flex flex-wrap items-center gap-3">
           <label className="inline-flex items-center gap-2 text-xs font-medium text-muted-foreground">
@@ -165,6 +197,49 @@ export default function EducationManagement() {
                     )}
                   </div>
                 </div>
+
+                {institution.institution_type === 'tertiary' && (
+                  <div className="space-y-3 p-3 sm:p-4">
+                    <div className="space-y-2">
+                      <h3 className="text-sm font-bold">Programmes offered</h3>
+                      {Number(institution.is_active) === 1 && (
+                        <form onSubmit={event => addProgramme(institution.id, event)} className="flex gap-2">
+                          <input value={programmeNames[institution.id] || ''} onChange={event => setProgrammeNames(prev => ({ ...prev, [institution.id]: event.target.value }))} className={inputClass} placeholder="Add programme (e.g. BSc Information Technology)" aria-label={`New programme for ${institution.name}`} />
+                          <button type="submit" disabled={!(programmeNames[institution.id] || '').trim() || !!saving} className="inline-flex h-10 shrink-0 items-center gap-1 rounded-lg bg-primary px-3 text-xs font-semibold text-primary-foreground disabled:opacity-50"><Plus className="h-3.5 w-3.5" /> Add</button>
+                        </form>
+                      )}
+                      <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                        {data.programmes.filter(item => item.institution_id === institution.id && (showInactive || Number(item.is_active) === 1)).map(item => (
+                          <div key={item.id} className="flex min-w-0 gap-2">
+                            <input value={item.name} onChange={event => setData(prev => ({ ...prev, programmes: prev.programmes.map(value => value.id === item.id ? { ...value, name: event.target.value } : value) }))} className={inputClass} aria-label="Programme name" />
+                            <button type="button" onClick={() => saveProgramme(item)} disabled={!!saving} title="Save programme" className="rounded-lg border border-border px-2 hover:bg-muted"><Save className="h-4 w-4" /></button>
+                            {Number(item.is_active) === 1 ? <button type="button" onClick={() => deactivateProgramme(item)} disabled={!!saving} title="Deactivate programme" className="rounded-lg border border-destructive/30 px-2 text-destructive"><Trash2 className="h-4 w-4" /></button> : <button type="button" onClick={() => run(item.id, () => request(`/api/admin/education/programmes/${item.id}`, 'PUT', { name: item.name, is_active: true }), 'Programme reactivated.')} disabled={!!saving} title="Reactivate programme" className="rounded-lg border border-primary/30 px-2 text-primary"><RefreshCw className="h-4 w-4" /></button>}
+                          </div>
+                        ))}
+                      </div>
+                      {data.programmes.filter(item => item.institution_id === institution.id && (showInactive || Number(item.is_active) === 1)).length === 0 && <p className="text-xs text-muted-foreground">No programmes configured yet.</p>}
+                    </div>
+                    <div className="space-y-2">
+                      <h3 className="text-sm font-bold">Academic levels</h3>
+                      {Number(institution.is_active) === 1 && (
+                        <form onSubmit={event => addLevel(institution.id, event)} className="flex gap-2">
+                          <input value={levelNames[institution.id] || ''} onChange={event => setLevelNames(prev => ({ ...prev, [institution.id]: event.target.value }))} className={inputClass} placeholder="Add level (e.g. Level 400)" aria-label={`New academic level for ${institution.name}`} />
+                          <button type="submit" disabled={!(levelNames[institution.id] || '').trim() || !!saving} className="inline-flex h-10 shrink-0 items-center gap-1 rounded-lg bg-primary px-3 text-xs font-semibold text-primary-foreground disabled:opacity-50"><Plus className="h-3.5 w-3.5" /> Add</button>
+                        </form>
+                      )}
+                      <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                        {data.levels.filter(item => item.institution_id === institution.id && (showInactive || Number(item.is_active) === 1)).map(item => (
+                          <div key={item.id} className="flex min-w-0 gap-2">
+                            <input value={item.name} onChange={event => setData(prev => ({ ...prev, levels: prev.levels.map(value => value.id === item.id ? { ...value, name: event.target.value } : value) }))} className={inputClass} aria-label="Academic level name" />
+                            <button type="button" onClick={() => saveLevel(item)} disabled={!!saving} title="Save level" className="rounded-lg border border-border px-2 hover:bg-muted"><Save className="h-4 w-4" /></button>
+                            {Number(item.is_active) === 1 ? <button type="button" onClick={() => deactivateLevel(item)} disabled={!!saving} title="Deactivate level" className="rounded-lg border border-destructive/30 px-2 text-destructive"><Trash2 className="h-4 w-4" /></button> : <button type="button" onClick={() => run(item.id, () => request(`/api/admin/education/levels/${item.id}`, 'PUT', { name: item.name, is_active: true }), 'Academic level reactivated.')} disabled={!!saving} title="Reactivate level" className="rounded-lg border border-primary/30 px-2 text-primary"><RefreshCw className="h-4 w-4" /></button>}
+                          </div>
+                        ))}
+                      </div>
+                      {data.levels.filter(item => item.institution_id === institution.id && (showInactive || Number(item.is_active) === 1)).length === 0 && <p className="text-xs text-muted-foreground">No academic levels configured yet.</p>}
+                    </div>
+                  </div>
+                )}
 
                 {institution.institution_type === 'shs' && (
                   <div className="space-y-3 p-3 sm:p-4">
