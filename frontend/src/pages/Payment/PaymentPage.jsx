@@ -58,6 +58,7 @@ function PaymentVerificationFeedback({ feedback, onDismiss }) {
 
 export default function PaymentPage() {
   const { courseId } = useParams();
+  const requestedCohortYear = Number(new URLSearchParams(window.location.search).get('cohort_year')) || new Date().getFullYear();
   const navigate = useNavigate();
   const { user, refreshCourses, refreshProfile } = useAuth();
 
@@ -305,7 +306,7 @@ export default function PaymentPage() {
           Authorization: token ? `Bearer ${token}` : '',
           'Idempotency-Key': savedRequest.key,
         },
-        body: JSON.stringify(savedRequest.payload),
+        body: JSON.stringify({ ...savedRequest.payload, cohort_year: requestedCohortYear }),
       });
       const data = await res.json();
       const returnedReference = data.transaction_id || data.reference || data.receipt_id || '';
@@ -479,6 +480,7 @@ export default function PaymentPage() {
         payment_method: 'any',
         learner_payment_method: learnerPaymentMethod,
         payment_details,
+        cohort_year: requestedCohortYear,
         ...(appliedCoupon ? { coupon_code: appliedCoupon.code } : {}),
       };
       // Reuse the same idempotency key when a response is lost or the learner
@@ -490,6 +492,7 @@ export default function PaymentPage() {
         learner_payment_method: checkoutPayload.learner_payment_method,
         payment_details: checkoutPayload.payment_details,
         coupon_code: checkoutPayload.coupon_code || '',
+        cohort_year: checkoutPayload.cohort_year,
       });
       const checkoutStorageKey = `learnafrica:checkout:${courseId}`;
       let checkoutRequestKey = '';

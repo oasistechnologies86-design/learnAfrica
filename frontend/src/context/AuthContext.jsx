@@ -443,8 +443,11 @@ export function AuthProvider({ children }) {
     return data;
   }, [loadProfile]);
 
-  const enrollInCourse = useCallback(async (courseId) => {
-    await api(`/api/courses/${courseId}/enroll`, { method: 'POST' });
+  const enrollInCourse = useCallback(async (courseId, cohortYear = new Date().getFullYear()) => {
+    await api(`/api/courses/${courseId}/enroll`, {
+      method: 'POST',
+      body: JSON.stringify({ cohort_year: Number(cohortYear) }),
+    });
     await loadProfile();
     await loadCourses();
   }, [loadProfile, loadCourses]);
