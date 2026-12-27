@@ -26,6 +26,7 @@ export default function EducationManagement() {
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState('')
+  const [showInactive, setShowInactive] = useState(false)
 
   const load = useCallback(async () => {
     setLoading(true)
@@ -46,7 +47,7 @@ export default function EducationManagement() {
 
   useEffect(() => { load() }, [load])
 
-  const activeInstitutions = useMemo(() => data.institutions.filter(item => Number(item.is_active) === 1), [data.institutions])
+  const activeInstitutions = useMemo(() => data.institutions.filter(item => showInactive || Number(item.is_active) === 1), [data.institutions, showInactive])
 
   const run = async (key, action, successText) => {
     setSaving(key)
@@ -72,7 +73,7 @@ export default function EducationManagement() {
   }
 
   const saveInstitution = item => run(item.id, () =>
-    request(`/api/admin/education/institutions/${item.id}`, 'PUT', { name: item.name }), 'Institution updated.')
+    request(`/api/admin/education/institutions/${item.id}`, 'PUT', { name: item.name, is_active: item.is_active }), 'Institution updated.')
 
   const deactivateInstitution = item => run(item.id, () =>
     request(`/api/admin/education/institutions/${item.id}`, 'DELETE'), 'Institution deactivated. Existing student and course records remain intact.')
@@ -87,7 +88,7 @@ export default function EducationManagement() {
   }
 
   const saveForm = item => run(item.id, () =>
-    request(`/api/admin/education/forms/${item.id}`, 'PUT', { name: item.name, sort_order: item.sort_order }), 'Form updated.')
+    request(`/api/admin/education/forms/${item.id}`, 'PUT', { name: item.name, sort_order: item.sort_order, is_active: item.is_active }), 'Form updated.')
 
   const deactivateForm = item => run(item.id, () =>
     request(`/api/admin/education/forms/${item.id}`, 'DELETE'), 'Form deactivated.')
@@ -102,7 +103,7 @@ export default function EducationManagement() {
   }
 
   const saveClass = item => run(item.id, () =>
-    request(`/api/admin/education/classes/${item.id}`, 'PUT', { name: item.name, sort_order: item.sort_order }), 'Class updated.')
+    request(`/api/admin/education/classes/${item.id}`, 'PUT', { name: item.name, sort_order: item.sort_order, is_active: item.is_active }), 'Class updated.')
 
   const deactivateClass = item => run(item.id, () =>
     request(`/api/admin/education/classes/${item.id}`, 'DELETE'), 'Class deactivated.')
@@ -114,9 +115,15 @@ export default function EducationManagement() {
           <h2 className="text-lg font-bold">Institutions, forms and classes</h2>
           <p className="mt-1 max-w-2xl text-sm text-muted-foreground">Create the options students see during registration and instructors use when targeting courses. Nothing is preloaded; you manage every institution and SHS group here.</p>
         </div>
-        <button type="button" onClick={load} disabled={loading} className="inline-flex h-9 items-center gap-2 rounded-lg border border-border px-3 text-sm font-semibold hover:bg-muted disabled:opacity-50">
-          <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} /> Refresh
-        </button>
+        <div className="flex flex-wrap items-center gap-3">
+          <label className="inline-flex items-center gap-2 text-xs font-medium text-muted-foreground">
+            <input type="checkbox" checked={showInactive} onChange={event => setShowInactive(event.target.checked)} className="h-4 w-4 accent-primary" />
+            Show inactive
+          </label>
+          <button type="button" onClick={load} disabled={loading} className="inline-flex h-9 items-center gap-2 rounded-lg border border-border px-3 text-sm font-semibold hover:bg-muted disabled:opacity-50">
+            <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} /> Refresh
+          </button>
+        </div>
       </div>
 
       {message && <div role="status" className="rounded-lg border border-success/20 bg-success/5 px-3 py-2 text-sm text-success">{message}</div>}
@@ -140,7 +147,7 @@ export default function EducationManagement() {
       ) : (
         <div className="space-y-3">
           {activeInstitutions.map(institution => {
-            const forms = data.forms.filter(item => item.institution_id === institution.id && Number(item.is_active) === 1)
+            const forms = data.forms.filter(item => item.institution_id === institution.id && (showInactive || Number(item.is_active) === 1))
             return (
               <section key={institution.id} className="overflow-hidden rounded-xl border border-border bg-card">
                 <div className="flex flex-col gap-2 border-b border-border p-3 sm:flex-row sm:items-center">
@@ -151,7 +158,11 @@ export default function EducationManagement() {
                   </div>
                   <div className="flex gap-2">
                     <button type="button" onClick={() => saveInstitution(institution)} disabled={!!saving} className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-border px-3 text-xs font-semibold hover:bg-muted disabled:opacity-50"><Save className="h-3.5 w-3.5" /> Save</button>
-                    <button type="button" onClick={() => deactivateInstitution(institution)} disabled={!!saving} className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-destructive/30 px-3 text-xs font-semibold text-destructive hover:bg-destructive/5 disabled:opacity-50"><Trash2 className="h-3.5 w-3.5" /> Deactivate</button>
+                    {Number(institution.is_active) === 1 ? (
+                      <button type="button" onClick={() => deactivateInstitution(institution)} disabled={!!saving} className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-destructive/30 px-3 text-xs font-semibold text-destructive hover:bg-destructive/5 disabled:opacity-50"><Trash2 className="h-3.5 w-3.5" /> Deactivate</button>
+                    ) : (
+                      <button type="button" onClick={() => run(institution.id, () => request(`/api/admin/education/institutions/${institution.id}`, 'PUT', { name: institution.name, is_active: true }), 'Institution reactivated. Reactivate its forms and classes separately as needed.')} disabled={!!saving} className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-primary/30 px-3 text-xs font-semibold text-primary hover:bg-primary/5 disabled:opacity-50"><RefreshCw className="h-3.5 w-3.5" /> Reactivate</button>
+                    )}
                   </div>
                 </div>
 
@@ -166,14 +177,18 @@ export default function EducationManagement() {
                     </div>
                     {forms.length === 0 && <p className="text-xs text-muted-foreground">No forms configured for this school yet.</p>}
                     {forms.map(form => {
-                      const classes = data.classes.filter(item => item.form_id === form.id && Number(item.is_active) === 1)
+                      const classes = data.classes.filter(item => item.form_id === form.id && (showInactive || Number(item.is_active) === 1))
                       return (
                         <div key={form.id} className="rounded-lg border border-border/70 p-3">
                           <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
                             <input value={form.name} onChange={event => setData(prev => ({ ...prev, forms: prev.forms.map(item => item.id === form.id ? { ...item, name: event.target.value } : item) }))} className={`${inputClass} min-w-0 flex-1`} aria-label="Form name" />
                             <div className="flex gap-2">
                               <button type="button" onClick={() => saveForm(form)} disabled={!!saving} className="inline-flex h-9 items-center gap-1 rounded-lg border border-border px-3 text-xs font-semibold hover:bg-muted"><Save className="h-3.5 w-3.5" /> Save</button>
-                              <button type="button" onClick={() => deactivateForm(form)} disabled={!!saving} className="inline-flex h-9 items-center gap-1 rounded-lg border border-destructive/30 px-3 text-xs font-semibold text-destructive hover:bg-destructive/5"><Trash2 className="h-3.5 w-3.5" /> Deactivate</button>
+                              {Number(form.is_active) === 1 ? (
+                                <button type="button" onClick={() => deactivateForm(form)} disabled={!!saving} className="inline-flex h-9 items-center gap-1 rounded-lg border border-destructive/30 px-3 text-xs font-semibold text-destructive hover:bg-destructive/5"><Trash2 className="h-3.5 w-3.5" /> Deactivate</button>
+                              ) : (
+                                <button type="button" onClick={() => run(form.id, () => request(`/api/admin/education/forms/${form.id}`, 'PUT', { name: form.name, sort_order: form.sort_order, is_active: true }), 'Form reactivated. Reactivate its classes separately as needed.')} disabled={!!saving} className="inline-flex h-9 items-center gap-1 rounded-lg border border-primary/30 px-3 text-xs font-semibold text-primary hover:bg-primary/5"><RefreshCw className="h-3.5 w-3.5" /> Reactivate</button>
+                              )}
                             </div>
                           </div>
                           <div className="mt-3 space-y-2 pl-0 sm:pl-3">
@@ -186,7 +201,11 @@ export default function EducationManagement() {
                                 <div key={classItem.id} className="flex min-w-0 gap-2">
                                   <input value={classItem.name} onChange={event => setData(prev => ({ ...prev, classes: prev.classes.map(item => item.id === classItem.id ? { ...item, name: event.target.value } : item) }))} className={inputClass} aria-label="Class name" />
                                   <button type="button" onClick={() => saveClass(classItem)} disabled={!!saving} title="Save class" className="rounded-lg border border-border px-2 hover:bg-muted"><Save className="h-4 w-4" /></button>
-                                  <button type="button" onClick={() => deactivateClass(classItem)} disabled={!!saving} title="Deactivate class" className="rounded-lg border border-destructive/30 px-2 text-destructive hover:bg-destructive/5"><Trash2 className="h-4 w-4" /></button>
+                                  {Number(classItem.is_active) === 1 ? (
+                                    <button type="button" onClick={() => deactivateClass(classItem)} disabled={!!saving} title="Deactivate class" className="rounded-lg border border-destructive/30 px-2 text-destructive hover:bg-destructive/5"><Trash2 className="h-4 w-4" /></button>
+                                  ) : (
+                                    <button type="button" onClick={() => run(classItem.id, () => request(`/api/admin/education/classes/${classItem.id}`, 'PUT', { name: classItem.name, sort_order: classItem.sort_order, is_active: true }), 'Class reactivated.')} disabled={!!saving} title="Reactivate class" className="rounded-lg border border-primary/30 px-2 text-primary hover:bg-primary/5"><RefreshCw className="h-4 w-4" /></button>
+                                  )}
                                 </div>
                               ))}
                             </div>
