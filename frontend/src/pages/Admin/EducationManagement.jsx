@@ -1,0 +1,206 @@
+import { useCallback, useEffect, useMemo, useState } from 'react'
+import { API_BASE } from '@/lib/api'
+import { Building2, Plus, RefreshCw, Save, School, Trash2, Loader2 } from 'lucide-react'
+
+const inputClass = 'h-10 w-full rounded-lg border border-border bg-background px-3 text-sm outline-none focus:border-primary focus:ring-2 focus:ring-primary/15'
+
+async function request(path, method = 'GET', body) {
+  const token = sessionStorage.getItem('auth_token')
+  const response = await fetch(`${API_BASE}${path}`, {
+    method,
+    headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+    ...(body ? { body: JSON.stringify(body) } : {}),
+  })
+  const data = await response.json().catch(() => ({}))
+  if (!response.ok) throw new Error(data.error || 'The request could not be completed.')
+  return data
+}
+
+export default function EducationManagement() {
+  const [data, setData] = useState({ institutions: [], forms: [], classes: [] })
+  const [name, setName] = useState('')
+  const [type, setType] = useState('tertiary')
+  const [formNames, setFormNames] = useState({})
+  const [classNames, setClassNames] = useState({})
+  const [message, setMessage] = useState('')
+  const [error, setError] = useState('')
+  const [loading, setLoading] = useState(true)
+  const [saving, setSaving] = useState('')
+
+  const load = useCallback(async () => {
+    setLoading(true)
+    setError('')
+    try {
+      const result = await request('/api/admin/education')
+      setData({
+        institutions: Array.isArray(result.institutions) ? result.institutions : [],
+        forms: Array.isArray(result.forms) ? result.forms : [],
+        classes: Array.isArray(result.classes) ? result.classes : [],
+      })
+    } catch (err) {
+      setError(err.message || 'Could not load education settings.')
+    } finally {
+      setLoading(false)
+    }
+  }, [])
+
+  useEffect(() => { load() }, [load])
+
+  const activeInstitutions = useMemo(() => data.institutions.filter(item => Number(item.is_active) === 1), [data.institutions])
+
+  const run = async (key, action, successText) => {
+    setSaving(key)
+    setError('')
+    setMessage('')
+    try {
+      await action()
+      setMessage(successText)
+      await load()
+    } catch (err) {
+      setError(err.message || 'The change could not be saved.')
+    } finally {
+      setSaving('')
+    }
+  }
+
+  const addInstitution = event => {
+    event.preventDefault()
+    const clean = name.trim()
+    if (!clean) return
+    run('institution-new', () => request('/api/admin/education/institutions', 'POST', { name: clean, institution_type: type }), 'Institution added.')
+      .then(() => setName(''))
+  }
+
+  const saveInstitution = item => run(item.id, () =>
+    request(`/api/admin/education/institutions/${item.id}`, 'PUT', { name: item.name }), 'Institution updated.')
+
+  const deactivateInstitution = item => run(item.id, () =>
+    request(`/api/admin/education/institutions/${item.id}`, 'DELETE'), 'Institution deactivated. Existing student and course records remain intact.')
+
+  const addForm = (institutionId, event) => {
+    event.preventDefault()
+    const formName = String(formNames[institutionId] || '').trim()
+    if (!formName) return
+    run(`form-new-${institutionId}`, () =>
+      request(`/api/admin/education/institutions/${institutionId}/forms`, 'POST', { name: formName }), 'Form added.')
+      .then(() => setFormNames(prev => ({ ...prev, [institutionId]: '' })))
+  }
+
+  const saveForm = item => run(item.id, () =>
+    request(`/api/admin/education/forms/${item.id}`, 'PUT', { name: item.name, sort_order: item.sort_order }), 'Form updated.')
+
+  const deactivateForm = item => run(item.id, () =>
+    request(`/api/admin/education/forms/${item.id}`, 'DELETE'), 'Form deactivated.')
+
+  const addClass = (formId, event) => {
+    event.preventDefault()
+    const className = String(classNames[formId] || '').trim()
+    if (!className) return
+    run(`class-new-${formId}`, () =>
+      request(`/api/admin/education/forms/${formId}/classes`, 'POST', { name: className }), 'Class added.')
+      .then(() => setClassNames(prev => ({ ...prev, [formId]: '' })))
+  }
+
+  const saveClass = item => run(item.id, () =>
+    request(`/api/admin/education/classes/${item.id}`, 'PUT', { name: item.name, sort_order: item.sort_order }), 'Class updated.')
+
+  const deactivateClass = item => run(item.id, () =>
+    request(`/api/admin/education/classes/${item.id}`, 'DELETE'), 'Class deactivated.')
+
+  return (
+    <div className="space-y-5">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h2 className="text-lg font-bold">Institutions, forms and classes</h2>
+          <p className="mt-1 max-w-2xl text-sm text-muted-foreground">Create the options students see during registration and instructors use when targeting courses. Nothing is preloaded; you manage every institution and SHS group here.</p>
+        </div>
+        <button type="button" onClick={load} disabled={loading} className="inline-flex h-9 items-center gap-2 rounded-lg border border-border px-3 text-sm font-semibold hover:bg-muted disabled:opacity-50">
+          <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} /> Refresh
+        </button>
+      </div>
+
+      {message && <div role="status" className="rounded-lg border border-success/20 bg-success/5 px-3 py-2 text-sm text-success">{message}</div>}
+      {error && <div role="alert" className="rounded-lg border border-destructive/20 bg-destructive/5 px-3 py-2 text-sm text-destructive">{error}</div>}
+
+      <form onSubmit={addInstitution} className="grid grid-cols-1 gap-2 rounded-xl border border-border bg-card p-3 sm:grid-cols-[minmax(0,1fr)_190px_auto] sm:p-4">
+        <input value={name} onChange={event => setName(event.target.value)} className={inputClass} placeholder="Institution name" aria-label="Institution name" />
+        <select value={type} onChange={event => setType(event.target.value)} className={inputClass} aria-label="Institution category">
+          <option value="tertiary">University / Tertiary</option>
+          <option value="shs">Senior High School</option>
+        </select>
+        <button type="submit" disabled={!name.trim() || !!saving} className="inline-flex h-10 items-center justify-center gap-2 rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground disabled:opacity-50">
+          {saving === 'institution-new' ? <Loader2 className="h-4 w-4 animate-spin" /> : <Plus className="h-4 w-4" />} Add institution
+        </button>
+      </form>
+
+      {loading ? (
+        <div className="flex min-h-32 items-center justify-center gap-2 text-sm text-muted-foreground"><Loader2 className="h-5 w-5 animate-spin" /> Loading education settings</div>
+      ) : activeInstitutions.length === 0 ? (
+        <div className="rounded-xl border border-dashed border-border p-8 text-center text-sm text-muted-foreground">No active institutions yet. Add your first institution above.</div>
+      ) : (
+        <div className="space-y-3">
+          {activeInstitutions.map(institution => {
+            const forms = data.forms.filter(item => item.institution_id === institution.id && Number(item.is_active) === 1)
+            return (
+              <section key={institution.id} className="overflow-hidden rounded-xl border border-border bg-card">
+                <div className="flex flex-col gap-2 border-b border-border p-3 sm:flex-row sm:items-center">
+                  <div className="flex min-w-0 flex-1 items-center gap-2">
+                    {institution.institution_type === 'shs' ? <School className="h-4 w-4 shrink-0 text-primary" /> : <Building2 className="h-4 w-4 shrink-0 text-primary" />}
+                    <input value={institution.name} onChange={event => setData(prev => ({ ...prev, institutions: prev.institutions.map(item => item.id === institution.id ? { ...item, name: event.target.value } : item) }))} className={`${inputClass} min-w-0 font-semibold`} aria-label="Institution name" />
+                    <span className="shrink-0 rounded-full bg-muted px-2 py-1 text-[10px] font-bold uppercase text-muted-foreground">{institution.institution_type === 'shs' ? 'SHS' : 'Tertiary'}</span>
+                  </div>
+                  <div className="flex gap-2">
+                    <button type="button" onClick={() => saveInstitution(institution)} disabled={!!saving} className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-border px-3 text-xs font-semibold hover:bg-muted disabled:opacity-50"><Save className="h-3.5 w-3.5" /> Save</button>
+                    <button type="button" onClick={() => deactivateInstitution(institution)} disabled={!!saving} className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-destructive/30 px-3 text-xs font-semibold text-destructive hover:bg-destructive/5 disabled:opacity-50"><Trash2 className="h-3.5 w-3.5" /> Deactivate</button>
+                  </div>
+                </div>
+
+                {institution.institution_type === 'shs' && (
+                  <div className="space-y-3 p-3 sm:p-4">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <h3 className="text-sm font-bold">Forms and classes</h3>
+                      <form onSubmit={event => addForm(institution.id, event)} className="flex min-w-0 flex-1 gap-2 sm:max-w-sm">
+                        <input value={formNames[institution.id] || ''} onChange={event => setFormNames(prev => ({ ...prev, [institution.id]: event.target.value }))} className={inputClass} placeholder="Add form (e.g. Form 1)" aria-label={`New form for ${institution.name}`} />
+                        <button type="submit" disabled={!(formNames[institution.id] || '').trim() || !!saving} className="inline-flex h-10 shrink-0 items-center gap-1 rounded-lg bg-primary px-3 text-xs font-semibold text-primary-foreground disabled:opacity-50"><Plus className="h-3.5 w-3.5" /> Add form</button>
+                      </form>
+                    </div>
+                    {forms.length === 0 && <p className="text-xs text-muted-foreground">No forms configured for this school yet.</p>}
+                    {forms.map(form => {
+                      const classes = data.classes.filter(item => item.form_id === form.id && Number(item.is_active) === 1)
+                      return (
+                        <div key={form.id} className="rounded-lg border border-border/70 p-3">
+                          <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+                            <input value={form.name} onChange={event => setData(prev => ({ ...prev, forms: prev.forms.map(item => item.id === form.id ? { ...item, name: event.target.value } : item) }))} className={`${inputClass} min-w-0 flex-1`} aria-label="Form name" />
+                            <div className="flex gap-2">
+                              <button type="button" onClick={() => saveForm(form)} disabled={!!saving} className="inline-flex h-9 items-center gap-1 rounded-lg border border-border px-3 text-xs font-semibold hover:bg-muted"><Save className="h-3.5 w-3.5" /> Save</button>
+                              <button type="button" onClick={() => deactivateForm(form)} disabled={!!saving} className="inline-flex h-9 items-center gap-1 rounded-lg border border-destructive/30 px-3 text-xs font-semibold text-destructive hover:bg-destructive/5"><Trash2 className="h-3.5 w-3.5" /> Deactivate</button>
+                            </div>
+                          </div>
+                          <div className="mt-3 space-y-2 pl-0 sm:pl-3">
+                            <form onSubmit={event => addClass(form.id, event)} className="flex gap-2">
+                              <input value={classNames[form.id] || ''} onChange={event => setClassNames(prev => ({ ...prev, [form.id]: event.target.value }))} className={inputClass} placeholder="Add class (e.g. 1A)" aria-label={`New class for ${form.name}`} />
+                              <button type="submit" disabled={!(classNames[form.id] || '').trim() || !!saving} className="inline-flex h-10 shrink-0 items-center gap-1 rounded-lg border border-primary/30 px-3 text-xs font-semibold text-primary hover:bg-primary/5 disabled:opacity-50"><Plus className="h-3.5 w-3.5" /> Add</button>
+                            </form>
+                            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                              {classes.map(classItem => (
+                                <div key={classItem.id} className="flex min-w-0 gap-2">
+                                  <input value={classItem.name} onChange={event => setData(prev => ({ ...prev, classes: prev.classes.map(item => item.id === classItem.id ? { ...item, name: event.target.value } : item) }))} className={inputClass} aria-label="Class name" />
+                                  <button type="button" onClick={() => saveClass(classItem)} disabled={!!saving} title="Save class" className="rounded-lg border border-border px-2 hover:bg-muted"><Save className="h-4 w-4" /></button>
+                                  <button type="button" onClick={() => deactivateClass(classItem)} disabled={!!saving} title="Deactivate class" className="rounded-lg border border-destructive/30 px-2 text-destructive hover:bg-destructive/5"><Trash2 className="h-4 w-4" /></button>
+                                </div>
+                              ))}
+                            </div>
+                          </div>
+                        </div>
+                      )
+                    })}
+                  </div>
+                )}
+              </section>
+            )
+          })}
+        </div>
+      )}
+    </div>
+  )
+}
