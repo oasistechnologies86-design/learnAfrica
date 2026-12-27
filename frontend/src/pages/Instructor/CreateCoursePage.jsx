@@ -366,7 +366,7 @@ export function CreateCoursePage() {
               </button>
               <button type="button" onClick={() => setAudience(prev => ({ ...prev, mode: 'selected' }))}
                 className={cn('rounded-lg border px-3 py-2 text-xs font-semibold transition-colors', audience.mode === 'selected' ? 'border-primary bg-primary/10 text-primary' : 'border-border hover:bg-muted')}>
-                Specific institution(s)
+                Specific academic groups
               </button>
             </div>
             {audience.mode === 'selected' && (
