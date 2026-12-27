@@ -195,6 +195,7 @@ export default function AdminPage() {
   const [savingFeeOverride, setSavingFeeOverride] = useState('');
 
   useEffect(() => {
+    if (tab !== 'Students' && tab !== 'Education') return undefined;
     let active = true;
     API('/api/admin/education').then(data => {
       if (active) setEducationOptions({
@@ -206,7 +207,7 @@ export default function AdminPage() {
       if (active) showStatus('error', 'Could not load education filters: ' + error.message);
     });
     return () => { active = false; };
-  }, []);
+  }, [tab]);
 
   const showStatus = (type, msg) => {
     setGlobalStatus({ type, msg });
