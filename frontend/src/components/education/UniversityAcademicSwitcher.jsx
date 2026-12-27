@@ -45,7 +45,7 @@ export default function UniversityAcademicSwitcher() {
     if (!levelId) { setError('Select your current academic level.'); return; }
     setSaving(true);
     try {
-      await updateUser({ current_level_id: levelId, index_number: normalizedIndex });
+      await updateUser({ current_level_id: levelId, ...(normalizedIndex ? { index_number: normalizedIndex } : {}) });
       await refreshCourses();
       setMessage('Your academic details have been updated.');
     } catch (err) { setError(err.message || 'Could not update your academic details.'); }
