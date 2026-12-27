@@ -193,7 +193,7 @@ export default function StudentsListModal({ endpoint, title = 'Students', subtit
             </BrandedSelect>
           </div>
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
-            <BrandedSelect value={educationType} onChange={event => { updateFilter(setEducationType, event.target.value); setInstitutionId('all'); setFormId('all'); setClassId('all'); }}
+            <BrandedSelect value={educationType} onChange={event => { updateFilter(setEducationType, event.target.value); setInstitutionId('all'); setFormId('all'); setClassId('all'); setProgrammeId('all'); setLevelId('all'); }}
               className="h-10 rounded-lg border border-border bg-background px-3 text-sm">
               <option value="all">All student categories</option>
               <option value="tertiary">University / Tertiary</option>
