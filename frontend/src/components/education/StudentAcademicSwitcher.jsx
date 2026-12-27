@@ -73,15 +73,15 @@ export default function StudentAcademicSwitcher() {
         <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary"><GraduationCap className="h-5 w-5" /></span>
         <div className="min-w-0 flex-1">
           <p className="text-[11px] font-bold uppercase tracking-wide text-muted-foreground">Your school</p>
-          <p className="break-words text-sm font-bold">{institution?.name || 'Your registered school'}</p>
+          <p className="break-words text-sm font-bold">{institution?.name || user?.institution_name || 'Your registered school'}</p>
           <div className="mt-2 grid grid-cols-2 gap-2">
             <div className="min-w-0 rounded-lg bg-muted/40 p-2">
               <p className="text-[10px] font-semibold text-muted-foreground">Current form</p>
-              <p className="truncate text-sm font-bold">{currentForm?.name || 'Not set'}</p>
+              <p className="truncate text-sm font-bold">{currentForm?.name || user?.current_form_name || 'Not set'}</p>
             </div>
             <div className="min-w-0 rounded-lg bg-muted/40 p-2">
               <p className="text-[10px] font-semibold text-muted-foreground">Current class</p>
-              <p className="truncate text-sm font-bold">{currentClass?.name || 'Not set'}</p>
+              <p className="truncate text-sm font-bold">{currentClass?.name || user?.current_class_name || 'Not set'}</p>
             </div>
           </div>
         </div>
