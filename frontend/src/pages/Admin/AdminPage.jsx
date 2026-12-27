@@ -864,14 +864,14 @@ export default function AdminPage() {
                 <p className="text-sm text-muted-foreground">{filteredStudents.length} students</p>
               </div>
               <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
-                <select value={studentEducationFilter} onChange={e => { setStudentEducationFilter(e.target.value); setStudentInstitutionFilter('all'); setStudentFormFilter('all'); setStudentClassFilter('all'); }} className="h-10 rounded-lg border border-border bg-background px-3 text-sm">
+                <select value={studentEducationFilter} onChange={e => { setStudentEducationFilter(e.target.value); setStudentInstitutionFilter('all'); setStudentFormFilter('all'); setStudentClassFilter('all'); setStudentProgrammeFilter('all'); setStudentLevelFilter('all'); }} className="h-10 rounded-lg border border-border bg-background px-3 text-sm">
                   <option value="all">All student categories</option>
                   <option value="tertiary">University / Tertiary</option>
                   <option value="shs">Senior High School</option>
                   <option value="independent">Other / Independent</option>
                   <option value="not_set">Not yet selected (existing account)</option>
                 </select>
-                <select value={studentInstitutionFilter} onChange={e => { setStudentInstitutionFilter(e.target.value); setStudentFormFilter('all'); setStudentClassFilter('all'); }} className="h-10 rounded-lg border border-border bg-background px-3 text-sm">
+                <select value={studentInstitutionFilter} onChange={e => { setStudentInstitutionFilter(e.target.value); setStudentFormFilter('all'); setStudentClassFilter('all'); setStudentProgrammeFilter('all'); setStudentLevelFilter('all'); }} className="h-10 rounded-lg border border-border bg-background px-3 text-sm">
                   <option value="all">All institutions</option>
                   {educationOptions.institutions.filter(item => Number(item.is_active) === 1 && (studentEducationFilter === 'all' || item.institution_type === studentEducationFilter)).map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
                 </select>
