@@ -191,7 +191,7 @@ export default function ProfilePage() {
   const [previewImage, setPreviewImage] = useState(null);
   const [selectedAvatarFile, setSelectedAvatarFile] = useState(null);
   const [formData,     setFormData]     = useState({
-    name: '', email: '', phone: '', bio: '', location: '', website: '', specialisation: '',
+    name: '', email: '', phone: '', bio: '', location: '', website: '', specialisation: '', index_number: '',
   });
   // Payment method state (instructors + admins receive payouts here)
   const [paymentMethod, setPaymentMethod] = useState(null);
@@ -298,6 +298,7 @@ export default function ProfilePage() {
         name:     user.name     || '',
         email:    user.email    || '',
         phone:    user.phone    || '',
+        index_number: user.index_number || '',
         bio:      user.bio      || user.profile?.bio      || '',
         // Single source of truth: instructor_field (fallback to instructor_title for legacy data)
         specialisation: user.instructor_field || user.instructor_title || '',
@@ -358,6 +359,9 @@ export default function ProfilePage() {
         instructor_title: formData.specialisation,
         instructor_field: formData.specialisation,
       };
+      if (role === 'student' && user?.education_type === 'tertiary' && String(formData.index_number || '').trim()) {
+        profileUpdate.index_number = String(formData.index_number).trim().toUpperCase();
+      }
       if (selectedAvatarFile) profileUpdate.avatar = avatarUrl;
       await updateUser(profileUpdate);
       setPreviewImage(null);
@@ -512,6 +516,17 @@ export default function ProfilePage() {
                     />
                     <p className="text-2xs text-muted-foreground/70 ml-1">Your required contact number. Only visible to you.</p>
                   </div>
+                  {role === 'student' && user?.education_type === 'tertiary' && (
+                    <div className="space-y-2">
+                      <label htmlFor="profile-index-number" className="text-3xs font-bold text-muted-foreground uppercase tracking-widest ml-1">University index number</label>
+                      <Input id="profile-index-number" name="index_number" value={formData.index_number}
+                        onChange={event => setFormData(prev => ({ ...prev, index_number: event.target.value.toUpperCase() }))}
+                        disabled={!isEditing} autoCapitalize="characters" spellCheck={false}
+                        placeholder="Add your index number"
+                        className={cn('h-11 rounded-xl uppercase', isEditing ? 'bg-background border-primary/40' : 'bg-muted/40 border-transparent text-muted-foreground')} />
+                      <p className="text-2xs text-muted-foreground/70 ml-1">You can add your index number now or return later. Your registered institution cannot be changed here.</p>
+                    </div>
+                  )}
                   <div className="space-y-2">
                     <label className="text-3xs font-bold text-muted-foreground uppercase tracking-widest ml-1">Location</label>
                     <div className="relative group">

@@ -45,6 +45,8 @@ export function EditCoursePage() {
     courseCode: '',
   });
   const [perks,    setPerks]    = useState({ hasCertificate: true, lifetimeAccess: true, hasResources: false });
+  const [educationOptions, setEducationOptions] = useState({ institutions: [], forms: [], classes: [], programmes: [], levels: [] });
+  const [audience, setAudience] = useState({ mode: 'all', institutionIds: [], formIds: [], classIds: [], programmeIds: [], levelIds: [] });
   const [minTimeSeconds, setMinTimeSeconds] = useState(0);
   const [enforceMinTime, setEnforceMinTime] = useState(false);
   const [weeksRequired, setWeeksRequired] = useState(0);
@@ -112,11 +114,42 @@ export function EditCoursePage() {
       ? { ...s, lessons: s.lessons.map(l => l.id === lId ? { ...l, ...upd } : l) }
       : s));
 
+  // Load education targeting options for the course audience editor.
+  useEffect(() => {
+    let active = true;
+    apiFetch('/api/education/options')
+      .then(data => {
+        if (!active) return;
+        setEducationOptions({
+          institutions: Array.isArray(data.institutions) ? data.institutions : [],
+          forms: Array.isArray(data.forms) ? data.forms : [],
+          classes: Array.isArray(data.classes) ? data.classes : [],
+          programmes: Array.isArray(data.programmes) ? data.programmes : [],
+          levels: Array.isArray(data.levels) ? data.levels : [],
+        });
+      })
+      .catch(() => {});
+    return () => { active = false; };
+  }, []);
+
   // Load existing course
   useEffect(() => {
     apiFetch(`/api/instructor/courses/${courseId}`)
       .then(data => {
         const c = data.course;
+        const parseIds = value => {
+          if (Array.isArray(value)) return value.map(String);
+          try { const parsed = JSON.parse(value || '[]'); return Array.isArray(parsed) ? parsed.map(String) : []; }
+          catch { return []; }
+        };
+        setAudience({
+          mode: c.audience_type && c.audience_type !== 'all' ? 'selected' : 'all',
+          institutionIds: parseIds(c.target_institution_ids),
+          formIds: parseIds(c.target_form_ids),
+          classIds: parseIds(c.target_class_ids),
+          programmeIds: parseIds(c.target_programme_ids),
+          levelIds: parseIds(c.target_level_ids),
+        });
         setForm({
           title: c.title || '',
           description: c.description || '',
@@ -276,6 +309,12 @@ export function EditCoursePage() {
         min_time_seconds: minTimeSeconds,
         enforce_min_time: enforceMinTime,
         weeks_required: weeksRequired,
+        audience_type: audience.mode === 'all' ? 'all' : audience.classIds.length ? 'class' : audience.formIds.length ? 'form' : 'institution',
+        target_institution_ids: audience.mode === 'all' ? [] : audience.institutionIds,
+        target_form_ids: audience.mode === 'all' ? [] : audience.formIds,
+        target_class_ids: audience.mode === 'all' ? [] : audience.classIds,
+        target_programme_ids: audience.mode === 'all' ? [] : audience.programmeIds,
+        target_level_ids: audience.mode === 'all' ? [] : audience.levelIds,
       };
       await apiFetch(`/api/instructor/courses/${courseId}`, { method: 'PUT', body: safeStringify(payload) });
       setSuccess(true);
@@ -342,6 +381,85 @@ export function EditCoursePage() {
                 : <input className={inputCls} value={form[k]} onChange={e => setField(k, e.target.value)} />}
             </div>
           ))}
+          <section className="space-y-3 rounded-xl border border-border p-4">
+            <div>
+              <h3 className="text-sm font-bold">Course audience</h3>
+              <p className="mt-1 text-xs text-muted-foreground">Existing courses remain open to everyone unless you change this setting.</p>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              <button type="button" onClick={() => setAudience({ mode: 'all', institutionIds: [], formIds: [], classIds: [], programmeIds: [], levelIds: [] })}
+                className={cn('rounded-lg border px-3 py-2 text-xs font-semibold', audience.mode === 'all' ? 'border-primary bg-primary/10 text-primary' : 'border-border')}>Everyone</button>
+              <button type="button" onClick={() => setAudience(prev => ({ ...prev, mode: 'selected' }))}
+                className={cn('rounded-lg border px-3 py-2 text-xs font-semibold', audience.mode === 'selected' ? 'border-primary bg-primary/10 text-primary' : 'border-border')}>Specific academic groups</button>
+            </div>
+            {audience.mode === 'selected' && (
+              <div className="space-y-4">
+                <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                  {educationOptions.institutions.filter(item => Number(item.is_active) === 1).map(item => (
+                    <label key={item.id} className="flex items-center gap-2 rounded-lg border border-border p-2 text-xs">
+                      <input type="checkbox" checked={audience.institutionIds.includes(item.id)}
+                        onChange={event => setAudience(prev => {
+                          const institutionIds = event.target.checked ? [...prev.institutionIds, item.id] : prev.institutionIds.filter(id => id !== item.id);
+                          return {
+                            ...prev, institutionIds,
+                            formIds: prev.formIds.filter(id => educationOptions.forms.some(form => form.id === id && institutionIds.includes(form.institution_id))),
+                            classIds: prev.classIds.filter(id => educationOptions.classes.some(cls => cls.id === id && institutionIds.includes(cls.institution_id))),
+                            programmeIds: prev.programmeIds.filter(id => educationOptions.programmes.some(programme => programme.id === id && institutionIds.includes(programme.institution_id))),
+                            levelIds: prev.levelIds.filter(id => educationOptions.levels.some(level => level.id === id && (!level.institution_id || institutionIds.includes(level.institution_id)))),
+                          };
+                        })} className="h-4 w-4 accent-primary" />
+                      {item.name}
+                    </label>
+                  ))}
+                </div>
+                <div className="space-y-2">
+                  <p className="text-xs font-semibold">Programmes (optional)</p>
+                  <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                    {educationOptions.programmes.filter(item => Number(item.is_active) === 1 && audience.institutionIds.includes(item.institution_id)).map(item => (
+                      <label key={item.id} className="flex items-center gap-2 rounded-lg border border-border p-2 text-xs">
+                        <input type="checkbox" checked={audience.programmeIds.includes(item.id)} onChange={event => setAudience(prev => ({ ...prev, programmeIds: event.target.checked ? [...prev.programmeIds, item.id] : prev.programmeIds.filter(id => id !== item.id) }))} className="h-4 w-4 accent-primary" />
+                        {item.name}
+                      </label>
+                    ))}
+                  </div>
+                </div>
+                <div className="space-y-2">
+                  <p className="text-xs font-semibold">Academic levels (optional)</p>
+                  <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                    {educationOptions.levels.filter(item => Number(item.is_active) === 1 && (!item.institution_id || audience.institutionIds.includes(item.institution_id))).map(item => (
+                      <label key={item.id} className="flex items-center gap-2 rounded-lg border border-border p-2 text-xs">
+                        <input type="checkbox" checked={audience.levelIds.includes(item.id)} onChange={event => setAudience(prev => ({ ...prev, levelIds: event.target.checked ? [...prev.levelIds, item.id] : prev.levelIds.filter(id => id !== item.id) }))} className="h-4 w-4 accent-primary" />
+                        {item.name}
+                      </label>
+                    ))}
+                  </div>
+                </div>
+                <div className="space-y-2">
+                  <p className="text-xs font-semibold">SHS forms (optional)</p>
+                  <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                    {educationOptions.forms.filter(item => Number(item.is_active) === 1 && audience.institutionIds.includes(item.institution_id)).map(item => (
+                      <label key={item.id} className="flex items-center gap-2 rounded-lg border border-border p-2 text-xs">
+                        <input type="checkbox" checked={audience.formIds.includes(item.id)} onChange={event => setAudience(prev => ({ ...prev, formIds: event.target.checked ? [...prev.formIds, item.id] : prev.formIds.filter(id => id !== item.id) }))} className="h-4 w-4 accent-primary" />
+                        {item.name}
+                      </label>
+                    ))}
+                  </div>
+                </div>
+                <div className="space-y-2">
+                  <p className="text-xs font-semibold">SHS classes (optional)</p>
+                  <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                    {educationOptions.classes.filter(item => Number(item.is_active) === 1 && audience.institutionIds.includes(item.institution_id)).map(item => (
+                      <label key={item.id} className="flex items-center gap-2 rounded-lg border border-border p-2 text-xs">
+                        <input type="checkbox" checked={audience.classIds.includes(item.id)} onChange={event => setAudience(prev => ({ ...prev, classIds: event.target.checked ? [...prev.classIds, item.id] : prev.classIds.filter(id => id !== item.id) }))} className="h-4 w-4 accent-primary" />
+                        {item.name}
+                      </label>
+                    ))}
+                  </div>
+                </div>
+                {!audience.institutionIds.length && <p className="text-xs text-destructive">Select at least one institution to restrict this course.</p>}
+              </div>
+            )}
+          </section>
           <div className="grid grid-cols-2 gap-4">
             {/* Category with custom-category support */}
             <div className="space-y-1.5">

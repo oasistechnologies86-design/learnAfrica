@@ -161,6 +161,13 @@ function StudentOnlyRoute({ children }) {
   return children;
 }
 
+function StudentHomeRoute({ children }) {
+  const { isLoading, user } = useAuth();
+  if (isLoading) return <RouteLoadingScreen />;
+  if (user?.education_type === 'shs') return <Navigate to="/dashboard" replace />;
+  return children;
+}
+
 // ── App Gate ──────────────────────────────────────────────────────────────
 // Intentionally a pass-through. It used to render its own full-screen spinner
 // on top of the per-route loading screen, so every refresh briefly showed two
@@ -197,7 +204,7 @@ function AppRoutes() {
     <Routes>
       {/* ── Public ── */}
       <Route path="/" element={<MainLayout />}>
-        <Route index element={<LandingPage />} />
+        <Route index element={<StudentHomeRoute><LandingPage /></StudentHomeRoute>} />
         <Route path="about" element={<AboutPage />} />
         <Route path="courses" element={<CatalogRoute><CoursesPage /></CatalogRoute>} />
         <Route path="courses/:courseId" element={<CourseDetailPage />} />

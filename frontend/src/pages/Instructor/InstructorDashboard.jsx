@@ -479,6 +479,16 @@ export function InstructorDashboard() {
   const [studentProgress, setStudentProgress] = useState('all');
   const [studentPayment, setStudentPayment] = useState('all');
   const [studentEnrollment, setStudentEnrollment] = useState('all');
+  const [educationOptions, setEducationOptions] = useState({ institutions: [], forms: [], classes: [], programmes: [], levels: [] });
+  const [studentEducationType, setStudentEducationType] = useState('all');
+  const [studentInstitutionId, setStudentInstitutionId] = useState('all');
+  const [studentFormId, setStudentFormId] = useState('all');
+  const [studentClassId, setStudentClassId] = useState('all');
+  const [studentProgrammeId, setStudentProgrammeId] = useState('all');
+  const [studentLevelId, setStudentLevelId] = useState('all');
+  const [studentCohortYear, setStudentCohortYear] = useState('all');
+  const [studentIndexDigit, setStudentIndexDigit] = useState('all');
+  const [studentIndexSort, setStudentIndexSort] = useState('name');
   const [studentPage, setStudentPage] = useState(1);
   const [saleTransactions, setSaleTransactions] = useState([]);
   const [transactionsLoading, setTransactionsLoading] = useState(true);
@@ -506,6 +516,15 @@ export function InstructorDashboard() {
       setLoading(false);
     };
     fetchStats();
+    api('/api/education/options')
+      .then(data => setEducationOptions({
+        institutions: Array.isArray(data.institutions) ? data.institutions : [],
+        forms: Array.isArray(data.forms) ? data.forms : [],
+        classes: Array.isArray(data.classes) ? data.classes : [],
+        programmes: Array.isArray(data.programmes) ? data.programmes : [],
+        levels: Array.isArray(data.levels) ? data.levels : [],
+      }))
+      .catch(() => {});
     api('/api/instructor/students')
       .then(data => { setMyStudents(data.students || []); setStudentsError(''); })
       .catch(error => { setMyStudents([]); setStudentsError(error.message || 'Could not load your students.'); })
@@ -566,14 +585,27 @@ export function InstructorDashboard() {
   const filteredMyStudents = myStudents.filter(student => {
     const query = studentSearch.trim().toLowerCase();
     const matchesSearch = !query || [
-      student.name, student.email, student.phone, student.course_title,
+      student.name, student.email, student.phone, student.course_title, student.index_number,
     ].some(value => String(value || '').toLowerCase().includes(query));
     const matchesCourse = studentCourse === 'all' || student.course_id === studentCourse;
     const matchesProgress = studentProgress === 'all' || student.progress_status === studentProgress;
     const matchesPayment = studentPayment === 'all' || student.payment_status === studentPayment;
     const matchesEnrollment = studentEnrollment === 'all' || student.enrollment_status === studentEnrollment;
-    return matchesSearch && matchesCourse && matchesProgress && matchesPayment && matchesEnrollment;
-  });
+    const matchesEducation = studentEducationType === 'all' || (studentEducationType === 'not_set' ? !student.education_type : student.education_type === studentEducationType);
+    const matchesInstitution = studentInstitutionId === 'all' || student.institution_id === studentInstitutionId;
+    const matchesForm = studentFormId === 'all' || student.current_form_id === studentFormId;
+    const matchesClass = studentClassId === 'all' || student.current_class_id === studentClassId;
+    const matchesProgramme = studentProgrammeId === 'all' || student.current_programme_id === studentProgrammeId;
+    const matchesLevel = studentLevelId === 'all' || student.current_level_id === studentLevelId;
+    const matchesCohortYear = studentCohortYear === 'all' || String(student.cohort_year || '') === studentCohortYear;
+    const matchesIndexDigit = studentIndexDigit === 'all' || String(student.index_number || '').trim().toUpperCase().endsWith(studentIndexDigit);
+    return matchesSearch && matchesCourse && matchesProgress && matchesPayment && matchesEnrollment &&
+      matchesEducation && matchesInstitution && matchesForm && matchesClass && matchesProgramme && matchesLevel && matchesCohortYear && matchesIndexDigit;
+  }).sort((a, b) => studentIndexSort === 'index_asc'
+    ? String(a.index_number || '').localeCompare(String(b.index_number || ''), undefined, { numeric: true })
+    : studentIndexSort === 'index_desc'
+      ? String(b.index_number || '').localeCompare(String(a.index_number || ''), undefined, { numeric: true })
+      : String(a.name || '').localeCompare(String(b.name || '')));
   const studentTotalPages = Math.max(1, Math.ceil(filteredMyStudents.length / ITEMS_PER_PAGE));
   const paginatedMyStudents = filteredMyStudents.slice(
     (studentPage - 1) * ITEMS_PER_PAGE, studentPage * ITEMS_PER_PAGE
@@ -874,7 +906,7 @@ export function InstructorDashboard() {
             <div className="relative">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
               <input value={studentSearch} onChange={e => { setStudentSearch(e.target.value); setStudentPage(1); }}
-                placeholder="Search name, email, phone or course"
+                placeholder="Search name, email, index number or course"
                 className="h-10 w-full rounded-lg border border-border bg-background pl-9 pr-3 text-sm" />
             </div>
             <BrandedSelect value={studentCourse} onChange={e => { setStudentCourse(e.target.value); setStudentPage(1); }}
@@ -905,6 +937,51 @@ export function InstructorDashboard() {
               <option value="expired">Expired</option>
             </BrandedSelect>
           </div>
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-3">
+            <BrandedSelect value={studentEducationType} onChange={e => { setStudentEducationType(e.target.value); setStudentInstitutionId('all'); setStudentFormId('all'); setStudentClassId('all'); setStudentProgrammeId('all'); setStudentLevelId('all'); setStudentPage(1); }}
+              className="h-10 rounded-lg border border-border bg-background px-3 text-sm">
+              <option value="all">All student categories</option><option value="tertiary">University / Tertiary</option><option value="shs">Senior High School</option><option value="independent">Other / Independent</option><option value="not_set">Not yet selected (existing account)</option>
+            </BrandedSelect>
+            <BrandedSelect value={studentInstitutionId} onChange={e => { setStudentInstitutionId(e.target.value); setStudentFormId('all'); setStudentClassId('all'); setStudentProgrammeId('all'); setStudentLevelId('all'); setStudentPage(1); }}
+              className="h-10 rounded-lg border border-border bg-background px-3 text-sm">
+              <option value="all">All institutions</option>
+              {educationOptions.institutions.filter(item => Number(item.is_active) === 1 && (studentEducationType === 'all' || item.institution_type === studentEducationType)).map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
+            </BrandedSelect>
+            <BrandedSelect value={studentFormId} onChange={e => { setStudentFormId(e.target.value); setStudentClassId('all'); setStudentPage(1); }}
+              className="h-10 rounded-lg border border-border bg-background px-3 text-sm">
+              <option value="all">All SHS forms</option>
+              {educationOptions.forms.filter(item => Number(item.is_active) === 1 && (studentInstitutionId === 'all' || item.institution_id === studentInstitutionId)).map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
+            </BrandedSelect>
+            <BrandedSelect value={studentClassId} onChange={e => { setStudentClassId(e.target.value); setStudentPage(1); }}
+              className="h-10 rounded-lg border border-border bg-background px-3 text-sm">
+              <option value="all">All SHS classes</option>
+              {educationOptions.classes.filter(item => Number(item.is_active) === 1 && (studentFormId === 'all' || item.form_id === studentFormId)).map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
+            </BrandedSelect>
+            <BrandedSelect value={studentProgrammeId} onChange={e => { setStudentProgrammeId(e.target.value); setStudentPage(1); }}
+              className="h-10 rounded-lg border border-border bg-background px-3 text-sm">
+              <option value="all">All programmes</option>
+              {educationOptions.programmes.filter(item => Number(item.is_active) === 1 && (studentInstitutionId === 'all' || item.institution_id === studentInstitutionId)).map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
+            </BrandedSelect>
+            <BrandedSelect value={studentLevelId} onChange={e => { setStudentLevelId(e.target.value); setStudentPage(1); }}
+              className="h-10 rounded-lg border border-border bg-background px-3 text-sm">
+              <option value="all">All academic levels</option>
+              {educationOptions.levels.filter(item => Number(item.is_active) === 1 && (!item.institution_id || studentInstitutionId === 'all' || item.institution_id === studentInstitutionId)).map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
+            </BrandedSelect>
+            <BrandedSelect value={studentCohortYear} onChange={e => { setStudentCohortYear(e.target.value); setStudentPage(1); }}
+              className="h-10 rounded-lg border border-border bg-background px-3 text-sm">
+              <option value="all">All course-taking years</option>
+              {Array.from(new Set(myStudents.map(item => item.cohort_year).filter(Boolean))).sort((a,b) => b-a).map(year => <option key={year} value={String(year)}>{year}</option>)}
+            </BrandedSelect>
+            <BrandedSelect value={studentIndexDigit} onChange={e => { setStudentIndexDigit(e.target.value); setStudentPage(1); }}
+              className="h-10 rounded-lg border border-border bg-background px-3 text-sm">
+              <option value="all">All index-number endings</option>
+              {Array.from({ length: 10 }, (_, digit) => <option key={digit} value={String(digit)}>Index number ends in {digit}</option>)}
+            </BrandedSelect>
+            <BrandedSelect value={studentIndexSort} onChange={e => { setStudentIndexSort(e.target.value); setStudentPage(1); }}
+              className="h-10 rounded-lg border border-border bg-background px-3 text-sm">
+              <option value="name">Sort by student name</option><option value="index_asc">Index number: ascending</option><option value="index_desc">Index number: descending</option>
+            </BrandedSelect>
+          </div>
           {studentsLoading ? (
             <div className="flex justify-center py-6"><Loader2 className="h-5 w-5 animate-spin text-primary/50" /></div>
           ) : studentsError ? (
@@ -913,7 +990,7 @@ export function InstructorDashboard() {
             <div className="overflow-x-auto">
               <table className="w-full text-sm">
                 <thead><tr className="border-b border-border text-left text-xs text-muted-foreground">
-                  <th className="py-2 pr-3">Student</th><th className="py-2 pr-3">Course</th>
+                  <th className="py-2 pr-3">Student</th><th className="py-2 pr-3">Institution / Group</th><th className="py-2 pr-3">Programme / Level</th><th className="py-2 pr-3">Course year</th><th className="py-2 pr-3">Index number</th><th className="py-2 pr-3">Course</th>
                   <th className="py-2 pr-3">Certificate</th><th className="py-2 pr-3">Enrolled</th><th className="py-2 pr-3 text-right">Progress</th>
                   <th className="py-2 pr-3 text-right">Payment</th><th className="py-2 text-right">Status</th>
                 </tr></thead>
@@ -924,6 +1001,13 @@ export function InstructorDashboard() {
                         <p className="font-medium">{student.name || 'Student'}</p>
                         <p className="text-xs text-muted-foreground">{student.email || '—'}{student.phone ? ' · ' + student.phone : ''}</p>
                       </td>
+                      <td className="py-3 pr-3">
+                        <p>{student.institution_name || '—'}</p>
+                        <p className="text-xs text-muted-foreground">{[student.current_form_name, student.current_class_name].filter(Boolean).join(' · ') || '—'}</p>
+                      </td>
+                      <td className="py-3 pr-3">{[student.current_programme_name, student.current_level_name].filter(Boolean).join(' · ') || '—'}</td>
+                      <td className="py-3 pr-3 tabular-nums">{student.cohort_year || '—'}</td>
+                      <td className="py-3 pr-3 font-mono text-xs">{student.index_number || '—'}</td>
                       <td className="py-3 pr-3">{student.course_title}</td>
                       <td className="py-3 pr-3">
                         {student.certificate_id ? (
