@@ -938,11 +938,11 @@ export function InstructorDashboard() {
             </BrandedSelect>
           </div>
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-3">
-            <BrandedSelect value={studentEducationType} onChange={e => { setStudentEducationType(e.target.value); setStudentInstitutionId('all'); setStudentFormId('all'); setStudentClassId('all'); setStudentPage(1); }}
+            <BrandedSelect value={studentEducationType} onChange={e => { setStudentEducationType(e.target.value); setStudentInstitutionId('all'); setStudentFormId('all'); setStudentClassId('all'); setStudentProgrammeId('all'); setStudentLevelId('all'); setStudentPage(1); }}
               className="h-10 rounded-lg border border-border bg-background px-3 text-sm">
               <option value="all">All student categories</option><option value="tertiary">University / Tertiary</option><option value="shs">Senior High School</option><option value="independent">Other / Independent</option><option value="not_set">Not yet selected (existing account)</option>
             </BrandedSelect>
-            <BrandedSelect value={studentInstitutionId} onChange={e => { setStudentInstitutionId(e.target.value); setStudentFormId('all'); setStudentClassId('all'); setStudentPage(1); }}
+            <BrandedSelect value={studentInstitutionId} onChange={e => { setStudentInstitutionId(e.target.value); setStudentFormId('all'); setStudentClassId('all'); setStudentProgrammeId('all'); setStudentLevelId('all'); setStudentPage(1); }}
               className="h-10 rounded-lg border border-border bg-background px-3 text-sm">
               <option value="all">All institutions</option>
               {educationOptions.institutions.filter(item => Number(item.is_active) === 1 && (studentEducationType === 'all' || item.institution_type === studentEducationType)).map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
