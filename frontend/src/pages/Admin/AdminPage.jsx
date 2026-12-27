@@ -137,11 +137,13 @@ export default function AdminPage() {
   const [deletedHistory, setDeletedHistory] = useState({});
   const [users, setUsers] = useState([]);
   const [students, setStudents] = useState([]);
-  const [educationOptions, setEducationOptions] = useState({ institutions: [], forms: [], classes: [] });
+  const [educationOptions, setEducationOptions] = useState({ institutions: [], forms: [], classes: [], programmes: [], levels: [] });
   const [studentEducationFilter, setStudentEducationFilter] = useState('all');
   const [studentInstitutionFilter, setStudentInstitutionFilter] = useState('all');
   const [studentFormFilter, setStudentFormFilter] = useState('all');
   const [studentClassFilter, setStudentClassFilter] = useState('all');
+  const [studentProgrammeFilter, setStudentProgrammeFilter] = useState('all');
+  const [studentLevelFilter, setStudentLevelFilter] = useState('all');
   const [studentIndexDigitFilter, setStudentIndexDigitFilter] = useState('all');
   const [studentIndexSort, setStudentIndexSort] = useState('name');
   const [adminLeaderboard, setAdminLeaderboard] = useState([]);
@@ -202,6 +204,8 @@ export default function AdminPage() {
         institutions: Array.isArray(data.institutions) ? data.institutions : [],
         forms: Array.isArray(data.forms) ? data.forms : [],
         classes: Array.isArray(data.classes) ? data.classes : [],
+        programmes: Array.isArray(data.programmes) ? data.programmes : [],
+        levels: Array.isArray(data.levels) ? data.levels : [],
       });
     }).catch(error => {
       if (active) showStatus('error', 'Could not load education filters: ' + error.message);
@@ -288,6 +292,8 @@ export default function AdminPage() {
     .filter(student => studentInstitutionFilter === 'all' || student.institution_id === studentInstitutionFilter)
     .filter(student => studentFormFilter === 'all' || student.current_form_id === studentFormFilter)
     .filter(student => studentClassFilter === 'all' || student.current_class_id === studentClassFilter)
+    .filter(student => studentProgrammeFilter === 'all' || student.current_programme_id === studentProgrammeFilter)
+    .filter(student => studentLevelFilter === 'all' || student.current_level_id === studentLevelFilter)
     .filter(student => studentIndexDigitFilter === 'all' ||
       String(student.index_number || '').trim().toUpperCase().endsWith(studentIndexDigitFilter))
     .sort((a, b) => studentIndexSort === 'index_asc'
@@ -874,6 +880,14 @@ export default function AdminPage() {
                   <option value="all">All classes</option>
                   {educationOptions.classes.filter(item => Number(item.is_active) === 1 && (studentFormFilter === 'all' || item.form_id === studentFormFilter)).map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
                 </select>
+                <select value={studentProgrammeFilter} onChange={e => setStudentProgrammeFilter(e.target.value)} className="h-10 rounded-lg border border-border bg-background px-3 text-sm">
+                  <option value="all">All programmes</option>
+                  {educationOptions.programmes.filter(item => Number(item.is_active) === 1 && (studentInstitutionFilter === 'all' || item.institution_id === studentInstitutionFilter)).map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
+                </select>
+                <select value={studentLevelFilter} onChange={e => setStudentLevelFilter(e.target.value)} className="h-10 rounded-lg border border-border bg-background px-3 text-sm">
+                  <option value="all">All academic levels</option>
+                  {educationOptions.levels.filter(item => Number(item.is_active) === 1 && (!item.institution_id || studentInstitutionFilter === 'all' || item.institution_id === studentInstitutionFilter)).map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
+                </select>
                 <select value={studentIndexDigitFilter} onChange={e => setStudentIndexDigitFilter(e.target.value)} className="h-10 rounded-lg border border-border bg-background px-3 text-sm">
                   <option value="all">All index-number endings</option>
                   {Array.from({ length: 10 }, (_, digit) => <option key={digit} value={String(digit)}>Index number ends in {digit}</option>)}
@@ -884,9 +898,9 @@ export default function AdminPage() {
                   <option value="index_desc">Index number: descending</option>
                 </select>
               </div>
-              {(studentEducationFilter !== 'all' || studentInstitutionFilter !== 'all' || studentFormFilter !== 'all' || studentClassFilter !== 'all' || studentIndexDigitFilter !== 'all' || studentIndexSort !== 'name') && (
+              {(studentEducationFilter !== 'all' || studentInstitutionFilter !== 'all' || studentFormFilter !== 'all' || studentClassFilter !== 'all' || studentProgrammeFilter !== 'all' || studentLevelFilter !== 'all' || studentIndexDigitFilter !== 'all' || studentIndexSort !== 'name') && (
                 <div className="flex justify-end">
-                  <Button size="sm" variant="outline" onClick={() => { setStudentEducationFilter('all'); setStudentInstitutionFilter('all'); setStudentFormFilter('all'); setStudentClassFilter('all'); setStudentIndexDigitFilter('all'); setStudentIndexSort('name'); }}>Clear education filters</Button>
+                  <Button size="sm" variant="outline" onClick={() => { setStudentEducationFilter('all'); setStudentInstitutionFilter('all'); setStudentFormFilter('all'); setStudentClassFilter('all'); setStudentProgrammeFilter('all'); setStudentLevelFilter('all'); setStudentIndexDigitFilter('all'); setStudentIndexSort('name'); }}>Clear education filters</Button>
                 </div>
               )}
               <div className="overflow-x-auto rounded-xl border border-border -mx-0">
