@@ -43,6 +43,7 @@ export default function UniversityAcademicSwitcher() {
     setError(''); setMessage('');
     const normalizedIndex = indexNumber.trim().toUpperCase();
     if (!levelId) { setError('Select your current academic level.'); return; }
+    if (user?.index_number && !normalizedIndex) { setError('Your saved index number cannot be cleared. Enter your official index number.'); return; }
     setSaving(true);
     try {
       await updateUser({ current_level_id: levelId, ...(normalizedIndex ? { index_number: normalizedIndex } : {}) });
