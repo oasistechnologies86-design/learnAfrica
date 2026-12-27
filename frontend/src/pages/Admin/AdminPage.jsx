@@ -639,10 +639,11 @@ export default function AdminPage() {
           <div>
             <p className="font-medium text-sm">{u.name}</p>
             <p className="text-xs text-muted-foreground">{u.email}</p>
-            {(u.institution_name || u.index_number || u.current_form_name || u.current_class_name) && (
-              <p className="mt-0.5 max-w-[260px] text-[11px] text-muted-foreground">
-                {[u.institution_name, u.current_form_name, u.current_class_name].filter(Boolean).join(' · ')}
+            {(u.institution_name || u.index_number || u.current_form_name || u.current_class_name || u.current_programme_name || u.current_level_name) && (
+              <p className="mt-0.5 max-w-[300px] text-[11px] text-muted-foreground">
+                {[u.institution_name, u.current_programme_name, u.current_level_name, u.current_form_name, u.current_class_name].filter(Boolean).join(' · ')}
                 {u.index_number ? ` · Index: ${u.index_number}` : ''}
+                {u.latest_course_year ? ` · Course year: ${u.latest_course_year}` : ''}
               </p>
             )}
           </div>
