@@ -38,9 +38,9 @@ const isPasswordStrong = (p) => PASSWORD_RULES.every(r => r.test(p))
 export function SignupPage() {
   const [education, setEducation] = useState({
     education_type: '', institution_id: '', index_number: '',
-    current_form_id: '', current_class_id: '',
+    current_form_id: '', current_class_id: '', current_programme_id: '', current_level_id: '',
   })
-  const [educationOptions, setEducationOptions] = useState({ institutions: [], forms: [], classes: [] })
+  const [educationOptions, setEducationOptions] = useState({ institutions: [], forms: [], classes: [], programmes: [], levels: [] })
   const [educationOptionsError, setEducationOptionsError] = useState('')
   const [formData, setFormData] = useState({
     name: '',
@@ -112,6 +112,8 @@ export function SignupPage() {
             institutions: Array.isArray(data.institutions) ? data.institutions : [],
             forms: Array.isArray(data.forms) ? data.forms : [],
             classes: Array.isArray(data.classes) ? data.classes : [],
+            programmes: Array.isArray(data.programmes) ? data.programmes : [],
+            levels: Array.isArray(data.levels) ? data.levels : [],
           })
           setEducationOptionsError('')
         }
@@ -212,6 +214,8 @@ export function SignupPage() {
       if (education.education_type === 'tertiary') {
         if (!education.institution_id) newErrors.institution_id = 'Please select your university or tertiary institution.'
         if (!education.index_number.trim()) newErrors.index_number = 'Your index number is required.'
+        if (!education.current_programme_id) newErrors.current_programme_id = 'Please select your programme.'
+        if (!education.current_level_id) newErrors.current_level_id = 'Please select your current academic level.'
       }
       if (education.education_type === 'shs') {
         if (!education.institution_id) newErrors.institution_id = 'Please select your senior high school.'
@@ -675,7 +679,7 @@ export function SignupPage() {
             <div className="space-y-1.5">
               <label htmlFor="education-type" className="block text-[13px] font-semibold text-foreground">Student category <span className="text-destructive">*</span></label>
               <select id="education-type" value={education.education_type}
-                onChange={event => setEducation({ education_type: event.target.value, institution_id: '', index_number: '', current_form_id: '', current_class_id: '' })}
+                onChange={event => setEducation({ education_type: event.target.value, institution_id: '', index_number: '', current_form_id: '', current_class_id: '', current_programme_id: '', current_level_id: '' })}
                 aria-invalid={!!errors.education_type}
                 className="h-11 w-full rounded-lg border border-input bg-background px-3 text-sm outline-none focus:ring-2 focus:ring-primary">
                 <option value="">Select category</option>
@@ -689,7 +693,7 @@ export function SignupPage() {
               <div className="space-y-1.5">
                 <label htmlFor="education-institution" className="block text-[13px] font-semibold text-foreground">Institution <span className="text-destructive">*</span></label>
                 <select id="education-institution" value={education.institution_id}
-                  onChange={event => setEducation(prev => ({ ...prev, institution_id: event.target.value, current_form_id: '', current_class_id: '' }))}
+                  onChange={event => setEducation(prev => ({ ...prev, institution_id: event.target.value, current_form_id: '', current_class_id: '', current_programme_id: '', current_level_id: '' }))}
                   aria-invalid={!!errors.institution_id}
                   className="h-11 w-full rounded-lg border border-input bg-background px-3 text-sm outline-none focus:ring-2 focus:ring-primary">
                   <option value="">Select your institution</option>
@@ -705,7 +709,36 @@ export function SignupPage() {
               </div>
             )}
             {education.education_type === 'tertiary' && (
-              <div className="space-y-1.5">
+              <>
+                <div className="space-y-1.5">
+                  <label htmlFor="tertiary-programme" className="block text-[13px] font-semibold text-foreground">Programme of study <span className="text-destructive">*</span></label>
+                  <select id="tertiary-programme" value={education.current_programme_id}
+                    onChange={event => setEducation(prev => ({ ...prev, current_programme_id: event.target.value }))}
+                    aria-invalid={!!errors.current_programme_id}
+                    disabled={!education.institution_id}
+                    className="h-11 w-full rounded-lg border border-input bg-background px-3 text-sm outline-none focus:ring-2 focus:ring-primary disabled:opacity-50">
+                    <option value="">Select your programme</option>
+                    {educationOptions.programmes.filter(item => item.institution_id === education.institution_id).map(item => (
+                      <option key={item.id} value={item.id}>{item.name}</option>
+                    ))}
+                  </select>
+                  {errors.current_programme_id && <p className="text-xs text-destructive">{errors.current_programme_id}</p>}
+                </div>
+                <div className="space-y-1.5">
+                  <label htmlFor="tertiary-level" className="block text-[13px] font-semibold text-foreground">Current academic level <span className="text-destructive">*</span></label>
+                  <select id="tertiary-level" value={education.current_level_id}
+                    onChange={event => setEducation(prev => ({ ...prev, current_level_id: event.target.value }))}
+                    aria-invalid={!!errors.current_level_id}
+                    disabled={!education.institution_id}
+                    className="h-11 w-full rounded-lg border border-input bg-background px-3 text-sm outline-none focus:ring-2 focus:ring-primary disabled:opacity-50">
+                    <option value="">Select your current level</option>
+                    {educationOptions.levels.filter(item => !item.institution_id || item.institution_id === education.institution_id).map(item => (
+                      <option key={item.id} value={item.id}>{item.name}</option>
+                    ))}
+                  </select>
+                  {errors.current_level_id && <p className="text-xs text-destructive">{errors.current_level_id}</p>}
+                </div>
+                <div className="space-y-1.5">
                 <label htmlFor="tertiary-index-number" className="block text-[13px] font-semibold text-foreground">Index number <span className="text-destructive">*</span></label>
                 <input id="tertiary-index-number" type="text" autoCapitalize="characters" spellCheck={false}
                   value={education.index_number}
@@ -715,7 +748,8 @@ export function SignupPage() {
                   className="h-11 w-full rounded-lg border border-input bg-background px-3 text-sm uppercase outline-none focus:ring-2 focus:ring-primary" />
                 <p className="text-xs text-muted-foreground">Enter your index number exactly as issued by your institution. Use CAPITAL LETTERS. Lowercase letters are automatically converted to uppercase.</p>
                 {errors.index_number && <p className="text-xs text-destructive">{errors.index_number}</p>}
-              </div>
+                </div>
+              </>
             )}
             {education.education_type === 'shs' && (
               <>
