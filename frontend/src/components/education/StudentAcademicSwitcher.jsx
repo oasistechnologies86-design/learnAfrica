@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useAuth } from '@/context/AuthContext'
 import { API_BASE } from '@/lib/api'
-import { GraduationCap, RefreshCw, Save, Loader2 } from 'lucide-react'
+import { GraduationCap, RefreshCw, Save, Loader2, CircleHelp } from 'lucide-react'
 
 export default function StudentAcademicSwitcher() {
   const { user, updateUser, refreshCourses } = useAuth()
@@ -14,6 +14,13 @@ export default function StudentAcademicSwitcher() {
   const [message, setMessage] = useState('')
 
   useEffect(() => {
+    // This panel is only relevant to SHS learners. Avoid loading the full
+    // education-options catalogue for tertiary and independent students.
+    if (user?.education_type !== 'shs') {
+      setLoading(false)
+      return undefined
+    }
+
     let active = true
     const token = sessionStorage.getItem('auth_token')
     fetch(`${API_BASE}/api/education/options`, { headers: token ? { Authorization: `Bearer ${token}` } : {} })
@@ -29,7 +36,7 @@ export default function StudentAcademicSwitcher() {
       .catch(err => { if (active) setError(err.message || 'Could not load school settings.') })
       .finally(() => { if (active) setLoading(false) })
     return () => { active = false }
-  }, [])
+  }, [user?.education_type])
 
   useEffect(() => {
     setFormId(user?.current_form_id || '')
@@ -68,14 +75,14 @@ export default function StudentAcademicSwitcher() {
   }
 
   return (
-    <section className="rounded-xl border border-primary/20 bg-card p-3 shadow-sm sm:p-4" aria-label="Current school and learning group">
+    <section className="rounded-lg border border-primary/20 bg-card p-2.5 shadow-sm sm:p-3" aria-label="Current school and learning group">
       <div className="flex items-start gap-3">
-        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary"><GraduationCap className="h-5 w-5" /></span>
+        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary"><GraduationCap className="h-4 w-4" /></span>
         <div className="min-w-0 flex-1">
           <p className="text-[11px] font-bold uppercase tracking-wide text-muted-foreground">Your school</p>
           <p className="break-words text-sm font-bold">{institution?.name || user?.institution_name || 'Your registered school'}</p>
-          <div className="mt-2 grid grid-cols-2 gap-2">
-            <div className="min-w-0 rounded-lg bg-muted/40 p-2">
+          <div className="mt-1.5 grid grid-cols-2 gap-1.5">
+            <div className="min-w-0 rounded-md bg-muted/40 px-2 py-1.5">
               <p className="text-[10px] font-semibold text-muted-foreground">Current form</p>
               <p className="truncate text-sm font-bold">{currentForm?.name || user?.current_form_name || 'Not set'}</p>
             </div>
@@ -87,11 +94,11 @@ export default function StudentAcademicSwitcher() {
         </div>
       </div>
 
-      <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-[1fr_1fr_auto]">
+      <div className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-[1fr_1fr_auto]">
         <label className="space-y-1 text-xs font-semibold text-foreground">
           Switch form
           <select value={formId} onChange={event => { setFormId(event.target.value); setClassId(''); setMessage('') }} disabled={loading || saving || forms.length === 0}
-            className="h-10 w-full rounded-lg border border-border bg-background px-3 text-sm font-normal outline-none focus:border-primary disabled:opacity-50">
+            className="h-9 w-full rounded-md border border-border bg-background px-2.5 text-xs font-normal outline-none focus:border-primary disabled:opacity-50">
             <option value="">Select form</option>
             {forms.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
           </select>
@@ -99,13 +106,13 @@ export default function StudentAcademicSwitcher() {
         <label className="space-y-1 text-xs font-semibold text-foreground">
           Switch class
           <select value={classId} onChange={event => { setClassId(event.target.value); setMessage('') }} disabled={!formId || loading || saving || classes.length === 0}
-            className="h-10 w-full rounded-lg border border-border bg-background px-3 text-sm font-normal outline-none focus:border-primary disabled:opacity-50">
+            className="h-9 w-full rounded-md border border-border bg-background px-2.5 text-xs font-normal outline-none focus:border-primary disabled:opacity-50">
             <option value="">Select class</option>
             {classes.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
           </select>
         </label>
         <button type="button" onClick={save} disabled={saving || loading || !formId || !classId || (formId === user?.current_form_id && classId === user?.current_class_id)}
-          className="inline-flex h-10 items-center justify-center gap-2 self-end rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground disabled:opacity-50">
+          className="inline-flex h-9 items-center justify-center gap-2 self-end rounded-md bg-primary px-3 text-xs font-semibold text-primary-foreground disabled:opacity-50">
           {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />} Update
         </button>
       </div>
@@ -113,7 +120,7 @@ export default function StudentAcademicSwitcher() {
       {!loading && forms.length === 0 && <p className="mt-2 text-xs text-muted-foreground">Your school has no active forms configured yet. Please contact LearnAfrica support.</p>}
       {error && <p role="alert" className="mt-2 text-xs text-destructive">{error}</p>}
       {message && <p role="status" className="mt-2 text-xs text-success">{message}</p>}
-      <p className="mt-2 text-[11px] text-muted-foreground">Your registered school stays the same. Changing your form or class updates the courses shown for your learning group. Existing paid enrolments remain available.</p>
+      <details className="mt-2 text-[11px] text-muted-foreground"><summary className="inline-flex cursor-pointer list-none items-center gap-1 font-semibold text-primary"><CircleHelp className="h-3.5 w-3.5" /> Need help choosing your form?</summary><p className="mt-1 pl-4">Choose the form and class you are currently in. If you cannot find the correct option, contact LearnAfrica support so your school options can be checked.</p></details><p className="mt-1 text-[10px] text-muted-foreground">Your school stays the same. This changes courses available for new enrolments, not your existing learning records.</p>
     </section>
   )
 }
