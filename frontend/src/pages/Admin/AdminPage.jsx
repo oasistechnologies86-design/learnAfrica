@@ -283,7 +283,7 @@ export default function AdminPage() {
     return matchesSearch && matchesCourses;
   });
 
-  const filteredStudents = filterList(students, ['name', 'email'])
+  const filteredStudents = filterList(students, ['name', 'email', 'index_number'])
     .filter(student => studentEducationFilter === 'all' || student.education_type === studentEducationFilter)
     .filter(student => studentInstitutionFilter === 'all' || student.institution_id === studentInstitutionFilter)
     .filter(student => studentFormFilter === 'all' || student.current_form_id === studentFormFilter)
@@ -850,7 +850,7 @@ export default function AdminPage() {
               <div className="flex items-center gap-3">
                 <div className="relative flex-1 max-w-sm">
                   <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                  <Input placeholder="Search students…" value={search} onChange={e => setSearch(e.target.value)} className="pl-9" />
+                  <Input placeholder="Search name, email or index number…" value={search} onChange={e => setSearch(e.target.value)} className="pl-9" />
                 </div>
                 <p className="text-sm text-muted-foreground">{filteredStudents.length} students</p>
               </div>
