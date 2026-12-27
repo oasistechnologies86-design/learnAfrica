@@ -197,7 +197,6 @@ export default function ProfilePage() {
   const [academicLoading, setAcademicLoading] = useState(false);
   const [academicError, setAcademicError] = useState('');
   const [academicLevelId, setAcademicLevelId] = useState(user?.current_level_id || '');
-  const academicDefaultsAppliedRef = useRef('');
   // Payment method state (instructors + admins receive payouts here)
   const [paymentMethod, setPaymentMethod] = useState(null);
   // Read-only identity & verification details (instructors + admins).
@@ -340,46 +339,6 @@ export default function ProfilePage() {
       .finally(() => { if (active) setAcademicLoading(false); });
     return () => { active = false; };
   }, [role, user?.education_type]);
-
-  // Older LearnAfrica student records predate the complete tertiary profile.
-  // Fill only missing values for the existing UCC partner cohort; never replace
-  // a university, programme, or level already chosen by a student.
-  useEffect(() => {
-    if (role !== 'student' || user?.education_type !== 'tertiary' || academicLoading ||
-        academicOptions.institutions.length === 0 || !user?.id ||
-        academicDefaultsAppliedRef.current === user.id) return;
-    const ucc = academicOptions.institutions.find(item =>
-      String(item.name || '').trim().toLowerCase() === 'university of cape coast' &&
-      String(item.institution_type || 'tertiary').toLowerCase() === 'tertiary'
-    );
-    const institution = user.institution_id
-      ? academicOptions.institutions.find(item => String(item.id) === String(user.institution_id))
-      : ucc;
-    const isUcc = String(institution?.name || '').trim().toLowerCase() === 'university of cape coast';
-    if (!isUcc) {
-      academicDefaultsAppliedRef.current = user.id;
-      return;
-    }
-    const institutionId = user.institution_id || ucc?.id || '';
-    const programme = academicOptions.programmes.find(item =>
-      String(item.institution_id) === String(institutionId) &&
-      String(item.name || '').trim().toLowerCase() === 'bsc information technology'
-    );
-    const level400 = academicOptions.levels.find(item =>
-      (!item.institution_id || String(item.institution_id) === String(institutionId)) &&
-      String(item.name || '').trim().toLowerCase() === 'level 400'
-    );
-    const defaults = {};
-    if (!user.institution_id && institutionId) defaults.institution_id = institutionId;
-    if (!user.current_programme_id && programme?.id) defaults.current_programme_id = programme.id;
-    if (!user.current_level_id && level400?.id) defaults.current_level_id = level400.id;
-    academicDefaultsAppliedRef.current = user.id;
-    if (Object.keys(defaults).length) {
-      updateUser(defaults).catch(error => {
-        setAcademicError(error.message || 'Your university details could not be saved. Please contact support.');
-      });
-    }
-  }, [role, user, academicLoading, academicOptions, updateUser]);
 
   const handleChange   = useCallback(e => setFormData(prev => ({ ...prev, [e.target.name]: e.target.value })), []);
   const handleFileChange = (e) => {
@@ -549,11 +508,11 @@ export default function ProfilePage() {
                     <div className="grid gap-4 sm:grid-cols-2">
                       <div className="space-y-1.5">
                         <label htmlFor="profile-university" className="text-3xs font-bold uppercase tracking-widest text-muted-foreground">University</label>
-                        <Input id="profile-university" value={user.institution_name || (academicOptions.institutions.find(item => String(item.id) === String(user.institution_id))?.name) || (!user.institution_id ? 'University of Cape Coast' : 'Loading university…')} readOnly disabled className="h-11 rounded-xl bg-muted/40 border-transparent text-muted-foreground" />
+                        <Input id="profile-university" value={user.institution_name || (academicOptions.institutions.find(item => String(item.id) === String(user.institution_id))?.name) || 'Not available'} readOnly disabled className="h-11 rounded-xl bg-muted/40 border-transparent text-muted-foreground" />
                       </div>
                       <div className="space-y-1.5">
                         <label htmlFor="profile-programme" className="text-3xs font-bold uppercase tracking-widest text-muted-foreground">Programme</label>
-                        <Input id="profile-programme" value={user.current_programme_name || (academicOptions.programmes.find(item => String(item.id) === String(user.current_programme_id))?.name) || (!user.current_programme_id && !user.institution_id ? 'BSc Information Technology' : 'Not available')} readOnly disabled className="h-11 rounded-xl bg-muted/40 border-transparent text-muted-foreground" />
+                        <Input id="profile-programme" value={user.current_programme_name || (academicOptions.programmes.find(item => String(item.id) === String(user.current_programme_id))?.name) || 'Not available'} readOnly disabled className="h-11 rounded-xl bg-muted/40 border-transparent text-muted-foreground" />
                       </div>
                       <div className="space-y-1.5">
                         <label htmlFor="profile-academic-level" className="text-3xs font-bold uppercase tracking-widest text-muted-foreground">Current academic level</label>
