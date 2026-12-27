@@ -14,6 +14,13 @@ export default function StudentAcademicSwitcher() {
   const [message, setMessage] = useState('')
 
   useEffect(() => {
+    // This panel is only relevant to SHS learners. Avoid loading the full
+    // education-options catalogue for tertiary and independent students.
+    if (user?.education_type !== 'shs') {
+      setLoading(false)
+      return undefined
+    }
+
     let active = true
     const token = sessionStorage.getItem('auth_token')
     fetch(`${API_BASE}/api/education/options`, { headers: token ? { Authorization: `Bearer ${token}` } : {} })
@@ -29,7 +36,7 @@ export default function StudentAcademicSwitcher() {
       .catch(err => { if (active) setError(err.message || 'Could not load school settings.') })
       .finally(() => { if (active) setLoading(false) })
     return () => { active = false }
-  }, [])
+  }, [user?.education_type])
 
   useEffect(() => {
     setFormId(user?.current_form_id || '')
