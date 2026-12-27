@@ -113,6 +113,11 @@ export function CreateCoursePage() {
 
   const handleSubmit = async () => {
     if (!validateBasics()) { setTab('basics'); return; }
+    if (audience.mode === 'selected' && audience.institutionIds.length === 0) {
+      setSubmitError('Select at least one institution or choose Everyone.');
+      setTab('basics');
+      return;
+    }
     const invalidMultiAnswer = sections.flatMap(s => s.lessons || []).flatMap(l => l.questions || []).find(q => q.question_type === 'mcq_multi' && (!Array.isArray(q.correctAnswer) || new Set(q.correctAnswer).size < 2));
     if (invalidMultiAnswer) { setSubmitError('Each multiple-answer question must have at least two correct options.'); setTab('curriculum'); return; }
     const invalidAttemptQuiz = sections.flatMap(s => s.lessons || []).find(l => l.type === 'quiz' && l.attempts_enabled && (!(Number(l.max_attempts) >= 1 && Number(l.max_attempts) <= 50) || !(Number(l.extra_attempt_price) > 0)));
