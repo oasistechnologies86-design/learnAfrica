@@ -106,7 +106,7 @@ export default function StudentAcademicSwitcher() {
         <label className="space-y-1 text-xs font-semibold text-foreground">
           Switch class
           <select value={classId} onChange={event => { setClassId(event.target.value); setMessage('') }} disabled={!formId || loading || saving || classes.length === 0}
-            className="h-10 w-full rounded-lg border border-border bg-background px-3 text-sm font-normal outline-none focus:border-primary disabled:opacity-50">
+            className="h-9 w-full rounded-md border border-border bg-background px-2.5 text-xs font-normal outline-none focus:border-primary disabled:opacity-50">
             <option value="">Select class</option>
             {classes.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
           </select>
