@@ -278,6 +278,16 @@ export default function AdminPage() {
   useEffect(() => { if (tab === 'Deleted Accounts') load('Deleted Accounts'); }, [deletedSearch, deletedRole, deletedView, deletedReason, deletedDateFrom, deletedDateTo, deletedSort, deletedPage, tab, load]);
   useEffect(() => { if (tab === 'Guide') load('Guide'); }, [tab === 'Guide']);
 
+  // Keep this helper above the derived lists that call it. A const function
+  // expression is not initialized until execution reaches its declaration.
+  const filterList = (list, keys) => {
+    if (!search) return list;
+    const q = String(search).toLowerCase();
+    return (Array.isArray(list) ? list : []).filter(item =>
+      keys.some(key => String(item?.[key] ?? '').toLowerCase().includes(q))
+    );
+  };
+
   const filteredEarningsInstructors = (earnings?.instructors || []).filter(inst => {
     const query = earningsInstructorSearch.trim().toLowerCase();
     const matchesSearch = !query || [inst.name, inst.email]
@@ -622,12 +632,6 @@ export default function AdminPage() {
     } finally {
       setSavingInstructorSplit('');
     }
-  };
-
-  const filterList = (list, keys) => {
-    if (!search) return list;
-    const q = search.toLowerCase();
-    return list.filter(item => keys.some(k => (item[k] || '').toLowerCase().includes(q)));
   };
 
   // ── Reusable user table row ───────────────────────────────────────────────
