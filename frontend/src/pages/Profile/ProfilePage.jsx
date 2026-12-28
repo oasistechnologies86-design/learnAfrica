@@ -1,4 +1,5 @@
 import { BrandedSelect } from '@/components/common/BrandedSelect';
+import StudentAcademicSwitcher from '@/components/education/StudentAcademicSwitcher';
 import { useState, useEffect, useCallback, useRef } from 'react';
 import {
   Camera, Book, Globe, MapPin,
@@ -500,20 +501,7 @@ export default function ProfilePage() {
             </CardHeader>
             <CardContent className="p-5 md:p-6 lg:p-7">
               <form onSubmit={handleSubmit} className="space-y-6">
-                {role === 'student' && user?.education_type === 'shs' && (
-                  <section className="space-y-3 rounded-xl border border-border bg-muted/10 p-4 md:p-5" aria-labelledby="shs-academic-heading">
-                    <div>
-                      <h3 id="shs-academic-heading" className="text-sm font-bold text-foreground">Senior High School Information</h3>
-                      <p className="mt-1 text-xs text-muted-foreground">Your registered school and current learning group.</p>
-                    </div>
-                    <div className="grid gap-3 sm:grid-cols-3">
-                      <div className="min-w-0 space-y-1"><p className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">School</p><p className="break-words text-sm font-semibold text-foreground">{user.institution_name || 'Not available'}</p></div>
-                      <div className="min-w-0 space-y-1"><p className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Current form</p><p className="break-words text-sm font-semibold text-foreground">{user.current_form_name || 'Not set'}</p></div>
-                      <div className="min-w-0 space-y-1"><p className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Current class</p><p className="break-words text-sm font-semibold text-foreground">{user.current_class_name || 'Not set'}</p></div>
-                    </div>
-                    <p className="text-xs font-medium text-red-600 dark:text-red-400">Keep your form and class accurate so you receive courses intended for your current SHS learning group. Update these details from your dashboard.</p>
-                  </section>
-                )}
+                <StudentAcademicSwitcher />
 
                 {role === 'student' && user?.education_type === 'tertiary' && (
                   <section className="space-y-4 rounded-xl border border-border bg-muted/10 p-4 md:p-5" aria-labelledby="university-academic-heading">
