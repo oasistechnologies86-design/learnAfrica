@@ -1,3 +1,4 @@
+import { BrandedSelect } from '@/components/common/BrandedSelect';
 import { useState, useMemo, useEffect, useRef } from 'react'
 import { createPortal } from 'react-dom'
 import { Link, useNavigate, useSearchParams, useLocation } from 'react-router-dom'
@@ -680,7 +681,7 @@ export function SignupPage() {
             </div>
             <div className="space-y-1.5">
               <label htmlFor="education-type" className="block text-[13px] font-semibold text-foreground">Student category <span className="text-destructive">*</span></label>
-              <select id="education-type" value={education.education_type}
+              <BrandedSelect id="education-type" value={education.education_type}
                 onChange={event => setEducation({ education_type: event.target.value, institution_id: '', index_number: '', current_form_id: '', current_class_id: '', current_programme_id: '', current_level_id: '' })}
                 aria-invalid={!!errors.education_type}
                 className="h-11 w-full rounded-lg border border-input bg-background px-3 text-sm outline-none focus:ring-2 focus:ring-primary">
@@ -688,13 +689,13 @@ export function SignupPage() {
                 <option value="tertiary">University / Tertiary Institution</option>
                 <option value="shs">Senior High School (SHS)</option>
                 <option value="independent">Other / Independent Learner</option>
-              </select>
+              </BrandedSelect>
               {errors.education_type && <p className="text-xs text-destructive">{errors.education_type}</p>}
             </div>
             {education.education_type && education.education_type !== 'independent' && (
               <div className="space-y-1.5">
                 <label htmlFor="education-institution" className="block text-[13px] font-semibold text-foreground">Institution <span className="text-destructive">*</span></label>
-                <select id="education-institution" value={education.institution_id}
+                <BrandedSelect id="education-institution" value={education.institution_id}
                   onChange={event => setEducation(prev => ({ ...prev, institution_id: event.target.value, current_form_id: '', current_class_id: '', current_programme_id: '', current_level_id: '' }))}
                   aria-invalid={!!errors.institution_id}
                   className="h-11 w-full rounded-lg border border-input bg-background px-3 text-sm outline-none focus:ring-2 focus:ring-primary">
@@ -702,7 +703,7 @@ export function SignupPage() {
                   {educationOptions.institutions.filter(item => item.institution_type === education.education_type).map(item => (
                     <option key={item.id} value={item.id}>{item.name}</option>
                   ))}
-                </select>
+                </BrandedSelect>
                 {errors.institution_id && <p className="text-xs text-destructive">{errors.institution_id}</p>}
                 {educationOptionsError && <p className="text-xs text-destructive">{educationOptionsError}</p>}
                 {!educationOptionsError && educationOptions.institutions.filter(item => item.institution_type === education.education_type).length === 0 && (
@@ -714,7 +715,7 @@ export function SignupPage() {
               <>
                 <div className="space-y-1.5">
                   <label htmlFor="tertiary-programme" className="block text-[13px] font-semibold text-foreground">Programme of study <span className="text-destructive">*</span></label>
-                  <select id="tertiary-programme" value={education.current_programme_id}
+                  <BrandedSelect id="tertiary-programme" value={education.current_programme_id}
                     onChange={event => setEducation(prev => ({ ...prev, current_programme_id: event.target.value }))}
                     aria-invalid={!!errors.current_programme_id}
                     disabled={!education.institution_id}
@@ -723,12 +724,12 @@ export function SignupPage() {
                     {educationOptions.programmes.filter(item => item.institution_id === education.institution_id).map(item => (
                       <option key={item.id} value={item.id}>{item.name}</option>
                     ))}
-                  </select>
+                  </BrandedSelect>
                   {errors.current_programme_id && <p className="text-xs text-destructive">{errors.current_programme_id}</p>}
                 </div>
                 <div className="space-y-1.5">
                   <label htmlFor="tertiary-level" className="block text-[13px] font-semibold text-foreground">Current academic level <span className="text-destructive">*</span></label>
-                  <select id="tertiary-level" value={education.current_level_id}
+                  <BrandedSelect id="tertiary-level" value={education.current_level_id}
                     onChange={event => setEducation(prev => ({ ...prev, current_level_id: event.target.value }))}
                     aria-invalid={!!errors.current_level_id}
                     disabled={!education.institution_id}
@@ -737,7 +738,7 @@ export function SignupPage() {
                     {educationOptions.levels.filter(item => !item.institution_id || item.institution_id === education.institution_id).map(item => (
                       <option key={item.id} value={item.id}>{item.name}</option>
                     ))}
-                  </select>
+                  </BrandedSelect>
                   {errors.current_level_id && <p className="text-xs text-destructive">{errors.current_level_id}</p>}
                 </div>
                 <div className="space-y-1.5">
@@ -757,7 +758,7 @@ export function SignupPage() {
               <>
                 <div className="space-y-1.5">
                   <label htmlFor="shs-form" className="block text-[13px] font-semibold text-foreground">Form <span className="text-destructive">*</span></label>
-                  <select id="shs-form" value={education.current_form_id}
+                  <BrandedSelect id="shs-form" value={education.current_form_id}
                     onChange={event => setEducation(prev => ({ ...prev, current_form_id: event.target.value, current_class_id: '' }))}
                     aria-invalid={!!errors.current_form_id}
                     className="h-11 w-full rounded-lg border border-input bg-background px-3 text-sm outline-none focus:ring-2 focus:ring-primary">
@@ -765,12 +766,12 @@ export function SignupPage() {
                     {educationOptions.forms.filter(item => item.institution_id === education.institution_id).map(item => (
                       <option key={item.id} value={item.id}>{item.name}</option>
                     ))}
-                  </select>
+                  </BrandedSelect>
                   {errors.current_form_id && <p className="text-xs text-destructive">{errors.current_form_id}</p>}
                 </div>
                 <div className="space-y-1.5">
                   <label htmlFor="shs-class" className="block text-[13px] font-semibold text-foreground">Class <span className="text-destructive">*</span></label>
-                  <select id="shs-class" value={education.current_class_id}
+                  <BrandedSelect id="shs-class" value={education.current_class_id}
                     onChange={event => setEducation(prev => ({ ...prev, current_class_id: event.target.value }))}
                     aria-invalid={!!errors.current_class_id}
                     disabled={!education.current_form_id}
@@ -779,7 +780,7 @@ export function SignupPage() {
                     {educationOptions.classes.filter(item => item.form_id === education.current_form_id).map(item => (
                       <option key={item.id} value={item.id}>{item.name}</option>
                     ))}
-                  </select>
+                  </BrandedSelect>
                   {errors.current_class_id && <p className="text-xs text-destructive">{errors.current_class_id}</p>}
                 </div>
               </>

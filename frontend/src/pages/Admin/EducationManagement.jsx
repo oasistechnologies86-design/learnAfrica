@@ -1,3 +1,4 @@
+import { BrandedSelect } from '@/components/common/BrandedSelect';
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { API_BASE } from '@/lib/api'
 import { Building2, Plus, RefreshCw, Save, School, Trash2, Loader2 } from 'lucide-react'
@@ -163,10 +164,10 @@ export default function EducationManagement() {
 
       <form onSubmit={addInstitution} className="grid grid-cols-1 gap-2 rounded-xl border border-border bg-card p-3 sm:grid-cols-[minmax(0,1fr)_190px_auto] sm:p-4">
         <input value={name} onChange={event => setName(event.target.value)} className={inputClass} placeholder="Institution name" aria-label="Institution name" />
-        <select value={type} onChange={event => setType(event.target.value)} className={inputClass} aria-label="Institution category">
+        <BrandedSelect value={type} onChange={event => setType(event.target.value)} className={inputClass} aria-label="Institution category">
           <option value="tertiary">University / Tertiary</option>
           <option value="shs">Senior High School</option>
-        </select>
+        </BrandedSelect>
         <button type="submit" disabled={!name.trim() || !!saving} className="inline-flex h-10 items-center justify-center gap-2 rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground disabled:opacity-50">
           {saving === 'institution-new' ? <Loader2 className="h-4 w-4 animate-spin" /> : <Plus className="h-4 w-4" />} Add institution
         </button>

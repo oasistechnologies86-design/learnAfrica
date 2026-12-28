@@ -1,3 +1,4 @@
+import { BrandedSelect } from '@/components/common/BrandedSelect';
 import { useEffect, useMemo, useState } from 'react';
 import { drawOfficialStatementPdf, downloadPdf } from '@/lib/pdf';
 import { formatMoney } from '@/lib/money';
@@ -52,7 +53,7 @@ export default function AdminStatementRequestsTab(){
     </Card>
     <div className="flex flex-col sm:flex-row gap-2">
       <div className="relative flex-1"><Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground"/><Input className="pl-9" placeholder="Search student, email or request ID" value={search} onChange={e=>setSearch(e.target.value)}/></div>
-      <select aria-label="Filter statement requests" className="h-10 rounded-md border border-border bg-background px-3 text-sm" value={filter} onChange={e=>setFilter(e.target.value)}><option value="pending">Pending review</option><option value="awaiting_payment">Awaiting payment</option><option value="payment_failed">Payment failed</option><option value="approved">Approved</option><option value="rejected">Rejected</option><option value="all">All requests</option></select>
+      <BrandedSelect aria-label="Filter statement requests" className="h-10 rounded-md border border-border bg-background px-3 text-sm" value={filter} onChange={e=>setFilter(e.target.value)}><option value="pending">Pending review</option><option value="awaiting_payment">Awaiting payment</option><option value="payment_failed">Payment failed</option><option value="approved">Approved</option><option value="rejected">Rejected</option><option value="all">All requests</option></BrandedSelect>
       <Button variant="outline" onClick={load} disabled={loading}><RefreshCw className={`h-4 w-4 mr-1 ${loading?'animate-spin':''}`}/>Refresh</Button>
     </div>
     {error&&<p role="alert" className="text-sm text-destructive">{error}</p>}

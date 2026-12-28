@@ -1,3 +1,4 @@
+import { BrandedSelect } from '@/components/common/BrandedSelect';
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { API_BASE } from '@/lib/api';
@@ -246,10 +247,10 @@ export default function PaymentRecoveryPage({ admin = false }) {
           </label>
           <label className={labelClass}>
             <span className="font-medium">Course</span>
-            <select required value={courseId} onChange={e => setCourseId(e.target.value)} disabled={!!busy} className={inputClass}>
+            <BrandedSelect required value={courseId} onChange={e => setCourseId(e.target.value)} disabled={!!busy} className={inputClass}>
               <option value="">Select course</option>
               {courses.map(course => <option key={course.id} value={course.id}>{course.title}</option>)}
-            </select>
+            </BrandedSelect>
             {!admin && <span className="text-xs text-muted-foreground">Only courses assigned to you are listed.</span>}
           </label>
         </div>

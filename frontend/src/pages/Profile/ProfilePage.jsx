@@ -1,3 +1,4 @@
+import { BrandedSelect } from '@/components/common/BrandedSelect';
 import { useState, useEffect, useCallback, useRef } from 'react';
 import {
   Camera, Book, Globe, MapPin,
@@ -503,7 +504,8 @@ export default function ProfilePage() {
                   <section className="space-y-4 rounded-xl border border-border bg-muted/10 p-4 md:p-5" aria-labelledby="university-academic-heading">
                     <div>
                       <h3 id="university-academic-heading" className="text-sm font-bold text-foreground">University Academic Information</h3>
-                      <p className="mt-1 text-xs text-muted-foreground">Your university and programme come from your registration. You can update your current academic level and add your index number.</p>
+                      <p className="mt-1 text-xs text-muted-foreground">Your university and programme come from registration. Keep your current academic level and index number accurate and up to date.</p>
+                      <p className="mt-2 text-xs font-medium text-red-600 dark:text-red-400">Accurate academic details help LearnAfrica identify your student group and apply the correct course access and eligible benefits.</p>
                     </div>
                     <div className="grid gap-4 sm:grid-cols-2">
                       <div className="space-y-1.5">
@@ -516,7 +518,7 @@ export default function ProfilePage() {
                       </div>
                       <div className="space-y-1.5">
                         <label htmlFor="profile-academic-level" className="text-3xs font-bold uppercase tracking-widest text-muted-foreground">Current academic level</label>
-                        <select id="profile-academic-level" value={academicLevelId} onChange={event => setAcademicLevelId(event.target.value)} disabled={!isEditing || academicLoading || academicOptions.levels.length === 0}
+                        <BrandedSelect id="profile-academic-level" value={academicLevelId} onChange={event => setAcademicLevelId(event.target.value)} disabled={!isEditing || academicLoading || academicOptions.levels.length === 0}
                           className={cn('h-11 w-full rounded-xl border px-3 text-sm outline-none transition', isEditing ? 'border-primary/40 bg-background focus:ring-2 focus:ring-primary/20' : 'border-transparent bg-muted/40 text-muted-foreground')}>
                           <option value="">Select academic level</option>
                           {user.current_level_id && !academicOptions.levels.some(item => String(item.id) === String(user.current_level_id)) && (
@@ -525,7 +527,7 @@ export default function ProfilePage() {
                           {academicOptions.levels.filter(item => !item.institution_id || String(item.institution_id) === String(user.institution_id || academicOptions.institutions.find(value => String(value.name || '').toLowerCase() === 'university of cape coast')?.id)).map(item => (
                             <option key={item.id} value={item.id}>{item.name}</option>
                           ))}
-                        </select>
+                        </BrandedSelect>
                       </div>
                       <div className="space-y-1.5">
                         <label htmlFor="profile-index-number" className="text-3xs font-bold uppercase tracking-widest text-muted-foreground">University index number</label>

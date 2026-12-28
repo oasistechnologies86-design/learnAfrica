@@ -1,3 +1,4 @@
+import { BrandedSelect } from '@/components/common/BrandedSelect';
 import { useState, useEffect, useMemo } from 'react';
 import { useParams, Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom';
 import {
@@ -478,7 +479,7 @@ export function CourseDetailPage() {
                       {canEnroll ? (
                         <div className="space-y-3">
                           <label htmlFor="course-enrollment-year" className="block text-sm font-medium text-foreground">Enrollment Year</label>
-                          <select
+                          <BrandedSelect
                             id="course-enrollment-year"
                             value={cohortYear}
                             onChange={event => setCohortYear(event.target.value)}
@@ -487,7 +488,7 @@ export function CourseDetailPage() {
                             {Array.from({ length: 36 }, (_, index) => currentEnrollmentYear + 5 - index).map(year => (
                               <option key={year} value={String(year)}>{year}</option>
                             ))}
-                          </select>
+                          </BrandedSelect>
                           <Button className="w-full" size="lg" onClick={handleEnroll}>
                           {!user ? 'Sign in to Enroll' : isFree ? 'Enroll for Free' : 'Buy Now'}
                           </Button>

@@ -2,6 +2,8 @@ import { useEffect, useMemo, useState } from 'react'
 import { useAuth } from '@/context/AuthContext'
 import { API_BASE } from '@/lib/api'
 import { GraduationCap, RefreshCw, Save, Loader2, CircleHelp } from 'lucide-react'
+import { BrandedSelect } from '@/components/common/BrandedSelect'
+import AcademicHelpModal from './AcademicHelpModal'
 
 export default function StudentAcademicSwitcher() {
   const { user, updateUser, refreshCourses } = useAuth()
@@ -12,6 +14,7 @@ export default function StudentAcademicSwitcher() {
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
   const [message, setMessage] = useState('')
+  const [helpOpen, setHelpOpen] = useState(false)
 
   useEffect(() => {
     // This panel is only relevant to SHS learners. Avoid loading the full
@@ -43,15 +46,15 @@ export default function StudentAcademicSwitcher() {
     setClassId(user?.current_class_id || '')
   }, [user?.current_form_id, user?.current_class_id])
 
-  const institution = options.institutions.find(item => item.id === user?.institution_id)
+  const institution = options.institutions.find(item => String(item.id) === String(user?.institution_id))
   const forms = useMemo(() => options.forms.filter(item =>
-    item.institution_id === user?.institution_id && Number(item.is_active) === 1
+    String(item.institution_id) === String(user?.institution_id) && Number(item.is_active) === 1
   ), [options.forms, user?.institution_id])
   const classes = useMemo(() => options.classes.filter(item =>
-    item.form_id === formId && item.institution_id === user?.institution_id && Number(item.is_active) === 1
+    String(item.form_id) === String(formId) && String(item.institution_id) === String(user?.institution_id) && Number(item.is_active) === 1
   ), [options.classes, formId, user?.institution_id])
-  const currentForm = options.forms.find(item => item.id === user?.current_form_id)
-  const currentClass = options.classes.find(item => item.id === user?.current_class_id)
+  const currentForm = options.forms.find(item => String(item.id) === String(user?.current_form_id))
+  const currentClass = options.classes.find(item => String(item.id) === String(user?.current_class_id))
 
   if (user?.education_type !== 'shs') return null
 
@@ -97,21 +100,21 @@ export default function StudentAcademicSwitcher() {
       <div className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-[1fr_1fr_auto]">
         <label className="space-y-1 text-xs font-semibold text-foreground">
           Switch form
-          <select value={formId} onChange={event => { setFormId(event.target.value); setClassId(''); setMessage('') }} disabled={loading || saving || forms.length === 0}
-            className="h-9 w-full rounded-md border border-border bg-background px-2.5 text-xs font-normal outline-none focus:border-primary disabled:opacity-50">
+          <BrandedSelect value={formId} onChange={event => { setFormId(event.target.value); setClassId(''); setMessage('') }} disabled={loading || saving || forms.length === 0}
+            className="h-9 rounded-md border border-border bg-background px-2.5 text-xs font-normal outline-none focus-visible:ring-2 focus-visible:ring-primary/20">
             <option value="">Select form</option>
             {forms.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
-          </select>
+          </BrandedSelect>
         </label>
         <label className="space-y-1 text-xs font-semibold text-foreground">
           Switch class
-          <select value={classId} onChange={event => { setClassId(event.target.value); setMessage('') }} disabled={!formId || loading || saving || classes.length === 0}
-            className="h-9 w-full rounded-md border border-border bg-background px-2.5 text-xs font-normal outline-none focus:border-primary disabled:opacity-50">
+          <BrandedSelect value={classId} onChange={event => { setClassId(event.target.value); setMessage('') }} disabled={!formId || loading || saving || classes.length === 0}
+            className="h-9 rounded-md border border-border bg-background px-2.5 text-xs font-normal outline-none focus-visible:ring-2 focus-visible:ring-primary/20">
             <option value="">Select class</option>
             {classes.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
-          </select>
+          </BrandedSelect>
         </label>
-        <button type="button" onClick={save} disabled={saving || loading || !formId || !classId || (formId === user?.current_form_id && classId === user?.current_class_id)}
+        <button type="button" onClick={save} disabled={saving || loading || !formId || !classId || (String(formId) === String(user?.current_form_id) && String(classId) === String(user?.current_class_id))}
           className="inline-flex h-9 items-center justify-center gap-2 self-end rounded-md bg-primary px-3 text-xs font-semibold text-primary-foreground disabled:opacity-50">
           {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />} Update
         </button>
@@ -120,7 +123,11 @@ export default function StudentAcademicSwitcher() {
       {!loading && forms.length === 0 && <p className="mt-2 text-xs text-muted-foreground">Your school has no active forms configured yet. Please contact LearnAfrica support.</p>}
       {error && <p role="alert" className="mt-2 text-xs text-destructive">{error}</p>}
       {message && <p role="status" className="mt-2 text-xs text-success">{message}</p>}
-      <details className="mt-2 text-[11px] text-muted-foreground"><summary className="inline-flex cursor-pointer list-none items-center gap-1 font-semibold text-primary"><CircleHelp className="h-3.5 w-3.5" /> Need help choosing your form?</summary><p className="mt-1 pl-4">Choose the form and class you are currently in. If you cannot find the correct option, contact LearnAfrica support so your school options can be checked.</p></details><p className="mt-1 text-[10px] text-muted-foreground">Your school stays the same. This changes courses available for new enrolments, not your existing learning records.</p>
+      <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
+        <p className="text-[11px] font-medium leading-relaxed text-red-600 dark:text-red-400">Keep your form and class up to date so you see courses intended for your current SHS learning group.</p>
+        <button type="button" onClick={() => setHelpOpen(true)} className="inline-flex shrink-0 items-center gap-1 rounded-md px-2 py-1 text-xs font-semibold text-primary transition hover:bg-primary/10"><CircleHelp className="h-3.5 w-3.5" /> Help</button>
+      </div>
+      <AcademicHelpModal type="shs" open={helpOpen} onClose={() => setHelpOpen(false)} />
     </section>
   )
 }

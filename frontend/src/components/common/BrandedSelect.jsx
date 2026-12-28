@@ -37,7 +37,7 @@ function flattenOptions(children) {
  */
 export function BrandedSelect({
   children, value, defaultValue, onChange, className = '', containerClassName = '', disabled = false,
-  id, name, required = false, placeholder, triggerStyle, 'aria-label': ariaLabel,
+  id, name, required = false, placeholder, triggerStyle, onMouseDown, 'aria-label': ariaLabel,
   'aria-invalid': ariaInvalid, title, menuZIndex = 10050,
 }) {
   const rootRef = useRef(null);
@@ -193,6 +193,7 @@ export function BrandedSelect({
         aria-invalid={ariaInvalid || undefined}
         disabled={disabled}
         title={title}
+        onMouseDown={onMouseDown}
         onClick={() => { setOpen(currentOpen => !currentOpen); setQuery(''); setActiveIndex(Math.max(0, options.findIndex(option => option.value === String(current ?? '')))); }}
         onKeyDown={event => {
           if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
@@ -207,7 +208,7 @@ export function BrandedSelect({
           }
         }}
         style={triggerStyle}
-        className={`relative flex w-full min-w-0 items-center justify-between gap-2 pr-9 text-left ${className} ${disabled ? 'cursor-not-allowed opacity-60' : 'cursor-pointer'}`}
+        className={`relative flex w-full min-w-0 items-center justify-between gap-2 text-left ${className} pr-9 outline-none focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-primary/25 ${disabled ? 'cursor-not-allowed opacity-60' : 'cursor-pointer'}`}
       >
         <span className={`min-w-0 truncate ${selected ? '' : 'text-muted-foreground'}`}>
           {selected?.label ?? placeholder ?? options.find(option => option.value === '')?.label ?? 'Select an option'}
@@ -215,7 +216,23 @@ export function BrandedSelect({
         <ChevronDown className={`pointer-events-none absolute right-3 h-4 w-4 shrink-0 text-muted-foreground transition-transform ${open ? 'rotate-180' : ''}`} />
       </button>
       {menu}
-      {name && <input type="hidden" name={name} value={current ?? ''} />}
+      {!disabled && (name || required) && (
+        <input
+          type={required ? 'text' : 'hidden'}
+          name={name}
+          value={current ?? ''}
+          onChange={() => {}}
+          required={required}
+          tabIndex={required ? -1 : undefined}
+          aria-hidden={required ? 'true' : undefined}
+          onInvalid={required ? event => {
+            event.preventDefault();
+            triggerRef.current?.focus();
+            setOpen(true);
+          } : undefined}
+          className={required ? 'pointer-events-none absolute h-px w-px opacity-0' : undefined}
+        />
+      )}
     </div>
   );
 }

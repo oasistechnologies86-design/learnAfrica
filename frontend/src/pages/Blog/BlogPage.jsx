@@ -1,3 +1,4 @@
+import { BrandedSelect } from '@/components/common/BrandedSelect';
 import { useState, useEffect, useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import { Loader2, Newspaper, Search, ArrowRight } from 'lucide-react';
@@ -67,7 +68,7 @@ export default function BlogPage() {
       <header className="mb-8 sm:mb-10"><p className="mb-2 text-sm font-semibold uppercase tracking-[0.16em] text-primary">LearnAfrica Journal</p><h1 className="flex items-center gap-3 text-3xl font-bold tracking-tight sm:text-4xl"><Newspaper className="h-8 w-8 text-primary" /> Blog and insights</h1><p className="mt-3 max-w-2xl text-base leading-7 text-muted-foreground">Practical guides, learning resources and ideas to help you keep growing.</p></header>
       <div className="mb-7 grid grid-cols-1 gap-3 sm:grid-cols-[minmax(0,1fr)_auto]">
         <label className="relative block"><Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" /><input value={search} onChange={event => { setSearch(event.target.value); setPage(1); }} placeholder="Search articles, topics or tags…" className="h-11 w-full rounded-xl border border-input bg-background pl-10 pr-3 text-sm outline-none focus:ring-2 focus:ring-primary" /></label>
-        <select value={category} onChange={event => { setCategory(event.target.value); setPage(1); }} aria-label="Filter by category" className="h-11 rounded-xl border border-input bg-background px-3 text-sm">{categories.map(item => <option key={item} value={item}>{item === 'All' ? 'All categories' : item}</option>)}</select>
+        <BrandedSelect value={category} onChange={event => { setCategory(event.target.value); setPage(1); }} aria-label="Filter by category" className="h-11 rounded-xl border border-input bg-background px-3 text-sm">{categories.map(item => <option key={item} value={item}>{item === 'All' ? 'All categories' : item}</option>)}</BrandedSelect>
       </div>
       {isLoading ? <div className="flex items-center justify-center py-20 text-muted-foreground"><Loader2 className="mr-2 h-6 w-6 animate-spin" /> Loading posts…</div> : error ? <div role="alert" className="rounded-xl border border-border p-6 text-sm">{error} Please refresh the page to try again.</div> : filtered.length === 0 ? <div className="rounded-xl border border-dashed border-border px-5 py-16 text-center"><p className="font-semibold">No articles found</p><p className="mt-1 text-sm text-muted-foreground">Try another search or category.</p></div> : (
         <>
