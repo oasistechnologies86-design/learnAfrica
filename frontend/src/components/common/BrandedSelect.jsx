@@ -208,7 +208,7 @@ export function BrandedSelect({
           }
         }}
         style={triggerStyle}
-        className={`relative flex w-full min-w-0 items-center justify-between gap-2 pr-9 text-left ${className} ${disabled ? 'cursor-not-allowed opacity-60' : 'cursor-pointer'}`}
+        className={`relative flex w-full min-w-0 items-center justify-between gap-2 text-left ${className} pr-9 outline-none focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-primary/25 ${disabled ? 'cursor-not-allowed opacity-60' : 'cursor-pointer'}`}
       >
         <span className={`min-w-0 truncate ${selected ? '' : 'text-muted-foreground'}`}>
           {selected?.label ?? placeholder ?? options.find(option => option.value === '')?.label ?? 'Select an option'}
