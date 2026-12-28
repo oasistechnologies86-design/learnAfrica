@@ -37,7 +37,7 @@ function flattenOptions(children) {
  */
 export function BrandedSelect({
   children, value, defaultValue, onChange, className = '', containerClassName = '', disabled = false,
-  id, name, required = false, placeholder, triggerStyle, 'aria-label': ariaLabel,
+  id, name, required = false, placeholder, triggerStyle, onMouseDown, 'aria-label': ariaLabel,
   'aria-invalid': ariaInvalid, title, menuZIndex = 10050,
 }) {
   const rootRef = useRef(null);
@@ -193,6 +193,7 @@ export function BrandedSelect({
         aria-invalid={ariaInvalid || undefined}
         disabled={disabled}
         title={title}
+        onMouseDown={onMouseDown}
         onClick={() => { setOpen(currentOpen => !currentOpen); setQuery(''); setActiveIndex(Math.max(0, options.findIndex(option => option.value === String(current ?? '')))); }}
         onKeyDown={event => {
           if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
