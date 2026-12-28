@@ -4,7 +4,7 @@ import { AlignCenter, AlignLeft, AlignRight, AlignJustify, Bold, Italic, Underli
 import { sanitizeHtml } from '@/lib/sanitizeHtml';
 
 const buttonClass = 'inline-flex h-9 min-w-9 items-center justify-center gap-1.5 rounded-md border border-transparent px-2 text-xs font-medium text-slate-700 transition hover:border-slate-200 hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500';
-const selectClass = 'h-9 rounded-md border border-slate-200 bg-white px-2 text-xs text-slate-700 focus:border-emerald-500 focus:outline-none';
+const selectClass = 'h-9 rounded-md border border-border bg-background px-2 text-xs text-foreground focus:border-primary focus:outline-none';
 const FONT_SIZES = ['10pt','11pt','12pt','14pt','16pt','18pt','20pt','24pt','28pt','36pt'];
 
 function ToolButton({ label, children, onClick, active = false }) {
