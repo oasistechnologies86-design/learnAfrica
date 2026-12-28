@@ -868,46 +868,46 @@ export default function AdminPage() {
                 <p className="text-sm text-muted-foreground">{filteredStudents.length} students</p>
               </div>
               <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
-                <select value={studentEducationFilter} onChange={e => { setStudentEducationFilter(e.target.value); setStudentInstitutionFilter('all'); setStudentFormFilter('all'); setStudentClassFilter('all'); setStudentProgrammeFilter('all'); setStudentLevelFilter('all'); }} className="h-10 rounded-lg border border-border bg-background px-3 text-sm">
+                <BrandedSelect value={studentEducationFilter} onChange={e => { setStudentEducationFilter(e.target.value); setStudentInstitutionFilter('all'); setStudentFormFilter('all'); setStudentClassFilter('all'); setStudentProgrammeFilter('all'); setStudentLevelFilter('all'); }} className="h-10 rounded-lg border border-border bg-background px-3 text-sm">
                   <option value="all">All student categories</option>
                   <option value="tertiary">University / Tertiary</option>
                   <option value="shs">Senior High School</option>
                   <option value="independent">Other / Independent</option>
                   <option value="not_set">Not yet selected (existing account)</option>
-                </select>
-                <select value={studentInstitutionFilter} onChange={e => { setStudentInstitutionFilter(e.target.value); setStudentFormFilter('all'); setStudentClassFilter('all'); setStudentProgrammeFilter('all'); setStudentLevelFilter('all'); }} className="h-10 rounded-lg border border-border bg-background px-3 text-sm">
+                </BrandedSelect>
+                <BrandedSelect value={studentInstitutionFilter} onChange={e => { setStudentInstitutionFilter(e.target.value); setStudentFormFilter('all'); setStudentClassFilter('all'); setStudentProgrammeFilter('all'); setStudentLevelFilter('all'); }} className="h-10 rounded-lg border border-border bg-background px-3 text-sm">
                   <option value="all">All institutions</option>
                   {educationOptions.institutions.filter(item => Number(item.is_active) === 1 && (studentEducationFilter === 'all' || item.institution_type === studentEducationFilter)).map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
-                </select>
-                <select value={studentFormFilter} onChange={e => { setStudentFormFilter(e.target.value); setStudentClassFilter('all'); }} className="h-10 rounded-lg border border-border bg-background px-3 text-sm">
+                </BrandedSelect>
+                <BrandedSelect value={studentFormFilter} onChange={e => { setStudentFormFilter(e.target.value); setStudentClassFilter('all'); }} className="h-10 rounded-lg border border-border bg-background px-3 text-sm">
                   <option value="all">All forms</option>
                   {educationOptions.forms.filter(item => Number(item.is_active) === 1 && (studentInstitutionFilter === 'all' || item.institution_id === studentInstitutionFilter)).map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
-                </select>
-                <select value={studentClassFilter} onChange={e => setStudentClassFilter(e.target.value)} className="h-10 rounded-lg border border-border bg-background px-3 text-sm">
+                </BrandedSelect>
+                <BrandedSelect value={studentClassFilter} onChange={e => setStudentClassFilter(e.target.value)} className="h-10 rounded-lg border border-border bg-background px-3 text-sm">
                   <option value="all">All classes</option>
                   {educationOptions.classes.filter(item => Number(item.is_active) === 1 && (studentFormFilter === 'all' || item.form_id === studentFormFilter)).map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
-                </select>
-                <select value={studentProgrammeFilter} onChange={e => setStudentProgrammeFilter(e.target.value)} className="h-10 rounded-lg border border-border bg-background px-3 text-sm">
+                </BrandedSelect>
+                <BrandedSelect value={studentProgrammeFilter} onChange={e => setStudentProgrammeFilter(e.target.value)} className="h-10 rounded-lg border border-border bg-background px-3 text-sm">
                   <option value="all">All programmes</option>
                   {educationOptions.programmes.filter(item => Number(item.is_active) === 1 && (studentInstitutionFilter === 'all' || item.institution_id === studentInstitutionFilter)).map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
-                </select>
-                <select value={studentLevelFilter} onChange={e => setStudentLevelFilter(e.target.value)} className="h-10 rounded-lg border border-border bg-background px-3 text-sm">
+                </BrandedSelect>
+                <BrandedSelect value={studentLevelFilter} onChange={e => setStudentLevelFilter(e.target.value)} className="h-10 rounded-lg border border-border bg-background px-3 text-sm">
                   <option value="all">All academic levels</option>
                   {educationOptions.levels.filter(item => Number(item.is_active) === 1 && (!item.institution_id || studentInstitutionFilter === 'all' || item.institution_id === studentInstitutionFilter)).map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
-                </select>
-                <select value={studentCohortYearFilter} onChange={e => setStudentCohortYearFilter(e.target.value)} className="h-10 rounded-lg border border-border bg-background px-3 text-sm">
+                </BrandedSelect>
+                <BrandedSelect value={studentCohortYearFilter} onChange={e => setStudentCohortYearFilter(e.target.value)} className="h-10 rounded-lg border border-border bg-background px-3 text-sm">
                   <option value="all">All course-taking years</option>
                   {[...new Set(students.map(item => item.latest_course_year).filter(Boolean))].sort((a, b) => b - a).map(year => <option key={year} value={String(year)}>{year}</option>)}
-                </select>
-                <select value={studentIndexDigitFilter} onChange={e => setStudentIndexDigitFilter(e.target.value)} className="h-10 rounded-lg border border-border bg-background px-3 text-sm">
+                </BrandedSelect>
+                <BrandedSelect value={studentIndexDigitFilter} onChange={e => setStudentIndexDigitFilter(e.target.value)} className="h-10 rounded-lg border border-border bg-background px-3 text-sm">
                   <option value="all">All index-number endings</option>
                   {Array.from({ length: 10 }, (_, digit) => <option key={digit} value={String(digit)}>Index number ends in {digit}</option>)}
-                </select>
-                <select value={studentIndexSort} onChange={e => setStudentIndexSort(e.target.value)} className="h-10 rounded-lg border border-border bg-background px-3 text-sm">
+                </BrandedSelect>
+                <BrandedSelect value={studentIndexSort} onChange={e => setStudentIndexSort(e.target.value)} className="h-10 rounded-lg border border-border bg-background px-3 text-sm">
                   <option value="name">Sort by student name</option>
                   <option value="index_asc">Index number: ascending</option>
                   <option value="index_desc">Index number: descending</option>
-                </select>
+                </BrandedSelect>
               </div>
               {(studentEducationFilter !== 'all' || studentInstitutionFilter !== 'all' || studentFormFilter !== 'all' || studentClassFilter !== 'all' || studentProgrammeFilter !== 'all' || studentLevelFilter !== 'all' || studentCohortYearFilter !== 'all' || studentIndexDigitFilter !== 'all' || studentIndexSort !== 'name') && (
                 <div className="flex justify-end">
@@ -952,15 +952,15 @@ export default function AdminPage() {
                   <p className="text-sm text-muted-foreground whitespace-nowrap">{filteredInstructors.length} of {instructors.length} instructors</p>
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-                  <select aria-label="Filter by account status" value={instructorAccountFilter} onChange={e => setInstructorAccountFilter(e.target.value)} className="h-10 rounded-lg border border-border bg-background px-3 text-sm">
+                  <BrandedSelect aria-label="Filter by account status" value={instructorAccountFilter} onChange={e => setInstructorAccountFilter(e.target.value)} className="h-10 rounded-lg border border-border bg-background px-3 text-sm">
                     <option value="all">All account statuses</option><option value="active">Active accounts</option><option value="suspended">Suspended accounts</option>
-                  </select>
-                  <select aria-label="Filter by instructor review status" value={instructorReviewFilter} onChange={e => setInstructorReviewFilter(e.target.value)} className="h-10 rounded-lg border border-border bg-background px-3 text-sm">
+                  </BrandedSelect>
+                  <BrandedSelect aria-label="Filter by instructor review status" value={instructorReviewFilter} onChange={e => setInstructorReviewFilter(e.target.value)} className="h-10 rounded-lg border border-border bg-background px-3 text-sm">
                     <option value="all">All application statuses</option><option value="approved">Approved</option><option value="pending">Pending</option><option value="rejected">Rejected</option>
-                  </select>
-                  <select aria-label="Filter by course presence" value={instructorCourseFilter} onChange={e => setInstructorCourseFilter(e.target.value)} className="h-10 rounded-lg border border-border bg-background px-3 text-sm">
+                  </BrandedSelect>
+                  <BrandedSelect aria-label="Filter by course presence" value={instructorCourseFilter} onChange={e => setInstructorCourseFilter(e.target.value)} className="h-10 rounded-lg border border-border bg-background px-3 text-sm">
                     <option value="all">All course activity</option><option value="has_courses">Has courses</option><option value="no_courses">No courses</option>
-                  </select>
+                  </BrandedSelect>
                 </div>
                 {(search || instructorAccountFilter !== 'all' || instructorReviewFilter !== 'all' || instructorCourseFilter !== 'all') && (
                   <div className="flex justify-end"><Button size="sm" variant="outline" onClick={() => { setSearch(''); setInstructorAccountFilter('all'); setInstructorReviewFilter('all'); setInstructorCourseFilter('all'); }}>Clear filters</Button></div>
@@ -1551,11 +1551,11 @@ export default function AdminPage() {
                             <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                             <Input aria-label="Search earnings instructors by name or email" placeholder="Search instructor name or email…" value={earningsInstructorSearch} onChange={e => setEarningsInstructorSearch(e.target.value)} className="pl-9" />
                           </div>
-                          <select aria-label="Filter earnings instructors by course activity" value={earningsInstructorCourseFilter} onChange={e => setEarningsInstructorCourseFilter(e.target.value)} className="h-10 rounded-lg border border-border bg-background px-3 text-sm">
+                          <BrandedSelect aria-label="Filter earnings instructors by course activity" value={earningsInstructorCourseFilter} onChange={e => setEarningsInstructorCourseFilter(e.target.value)} className="h-10 rounded-lg border border-border bg-background px-3 text-sm">
                             <option value="all">All course activity</option>
                             <option value="has_courses">Has courses</option>
                             <option value="no_courses">No courses</option>
-                          </select>
+                          </BrandedSelect>
                           <Button size="sm" variant="outline" disabled={!earningsInstructorSearch && earningsInstructorCourseFilter === 'all'} onClick={() => { setEarningsInstructorSearch(''); setEarningsInstructorCourseFilter('all'); }}>Clear</Button>
                         </div>
                         <p className="text-xs text-muted-foreground">{filteredEarningsInstructors.length} of {(earnings.instructors || []).length} instructors shown</p>
@@ -1712,11 +1712,11 @@ export default function AdminPage() {
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-2">
                 <div className="relative sm:col-span-2 xl:col-span-1"><Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground"/><Input className="pl-9" placeholder="Search name, email or account ID…" value={deletedSearch} onChange={e => { setDeletedPage(1); setDeletedSearch(e.target.value); }} /></div>
-                <select aria-label="Filter by role" className="h-10 rounded-md border border-border bg-background px-3 text-sm" value={deletedRole} onChange={e => { setDeletedPage(1); setDeletedRole(e.target.value); }}><option value="all">All roles</option><option value="student">Students</option><option value="instructor">Instructors</option><option value="admin">Admins</option></select>
-                <select aria-label="Filter by deletion reason" className="h-10 rounded-md border border-border bg-background px-3 text-sm" value={deletedReason} onChange={e => { setDeletedPage(1); setDeletedReason(e.target.value); }}><option value="all">All deletion reasons</option><option value="self_service">User requested deletion</option><option value="admin_action">Admin initiated deletion</option></select>
+                <BrandedSelect aria-label="Filter by role" className="h-10 rounded-md border border-border bg-background px-3 text-sm" value={deletedRole} onChange={e => { setDeletedPage(1); setDeletedRole(e.target.value); }}><option value="all">All roles</option><option value="student">Students</option><option value="instructor">Instructors</option><option value="admin">Admins</option></BrandedSelect>
+                <BrandedSelect aria-label="Filter by deletion reason" className="h-10 rounded-md border border-border bg-background px-3 text-sm" value={deletedReason} onChange={e => { setDeletedPage(1); setDeletedReason(e.target.value); }}><option value="all">All deletion reasons</option><option value="self_service">User requested deletion</option><option value="admin_action">Admin initiated deletion</option></BrandedSelect>
                 <label className="flex flex-col gap-1 text-xs text-muted-foreground">Deleted from<Input aria-label="Deleted from date" type="date" value={deletedDateFrom} onChange={e => { setDeletedPage(1); setDeletedDateFrom(e.target.value); }} /></label>
                 <label className="flex flex-col gap-1 text-xs text-muted-foreground">Deleted to<Input aria-label="Deleted to date" type="date" value={deletedDateTo} onChange={e => { setDeletedPage(1); setDeletedDateTo(e.target.value); }} /></label>
-                <select aria-label="Sort account history" className="h-10 rounded-md border border-border bg-background px-3 text-sm" value={deletedSort} onChange={e => { setDeletedPage(1); setDeletedSort(e.target.value); }}><option value="newest">Newest first</option><option value="oldest">Oldest first</option></select>
+                <BrandedSelect aria-label="Sort account history" className="h-10 rounded-md border border-border bg-background px-3 text-sm" value={deletedSort} onChange={e => { setDeletedPage(1); setDeletedSort(e.target.value); }}><option value="newest">Newest first</option><option value="oldest">Oldest first</option></BrandedSelect>
                 <Button size="sm" variant="outline" onClick={() => { setDeletedSearch(''); setDeletedRole('all'); setDeletedReason('all'); setDeletedDateFrom(''); setDeletedDateTo(''); setDeletedSort('newest'); setDeletedPage(1); }}><RefreshCw className="h-4 w-4 mr-1"/>Reset filters</Button>
                 <Button size="sm" variant="outline" onClick={() => load('Deleted Accounts')}><RefreshCw className="h-4 w-4 mr-1"/>Refresh</Button>
               </div>
@@ -2726,7 +2726,7 @@ function AdminReceiptsTab() {
         <CardContent>
           <div className="mb-3 grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-2">
             <Input aria-label="Search receipts" placeholder="Search receipt, reference, student or course" value={receiptSearch} onChange={e=>setReceiptSearch(e.target.value)} />
-            <select aria-label="Filter receipt status" className="h-10 rounded-md border border-border bg-background px-3 text-sm" value={receiptStatus} onChange={e=>setReceiptStatus(e.target.value)}><option value="">All statuses</option><option value="success">Successful</option><option value="pending">Pending</option><option value="failed">Failed</option><option value="refunded">Refunded</option></select>
+            <BrandedSelect aria-label="Filter receipt status" className="h-10 rounded-md border border-border bg-background px-3 text-sm" value={receiptStatus} onChange={e=>setReceiptStatus(e.target.value)}><option value="">All statuses</option><option value="success">Successful</option><option value="pending">Pending</option><option value="failed">Failed</option><option value="refunded">Refunded</option></BrandedSelect>
             <Input aria-label="Receipts from date" type="date" value={receiptFrom} onChange={e=>setReceiptFrom(e.target.value)} />
             <Input aria-label="Receipts to date" type="date" value={receiptTo} onChange={e=>setReceiptTo(e.target.value)} min={receiptFrom || undefined} />
           </div>
