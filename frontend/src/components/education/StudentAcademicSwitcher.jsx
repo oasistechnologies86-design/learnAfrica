@@ -48,10 +48,10 @@ export default function StudentAcademicSwitcher() {
 
   const institution = options.institutions.find(item => item.id === user?.institution_id)
   const forms = useMemo(() => options.forms.filter(item =>
-    item.institution_id === user?.institution_id && Number(item.is_active) === 1
+    String(item.institution_id) === String(user?.institution_id) && Number(item.is_active) === 1
   ), [options.forms, user?.institution_id])
   const classes = useMemo(() => options.classes.filter(item =>
-    item.form_id === formId && item.institution_id === user?.institution_id && Number(item.is_active) === 1
+    String(item.form_id) === String(formId) && String(item.institution_id) === String(user?.institution_id) && Number(item.is_active) === 1
   ), [options.classes, formId, user?.institution_id])
   const currentForm = options.forms.find(item => item.id === user?.current_form_id)
   const currentClass = options.classes.find(item => item.id === user?.current_class_id)
