@@ -21,8 +21,6 @@ import { siteHost, verifyUrl } from '@/lib/siteUrl';
 import { drawCapturedDocument, downloadPdf, printPdf } from '@/lib/pdf';
 import { QRCodeSVG } from 'qrcode.react';
 import { CertificateSeal } from '@/components/certificate/CertificateSeal';
-import StudentAcademicSwitcher from '@/components/education/StudentAcademicSwitcher';
-import UniversityAcademicSwitcher from '@/components/education/UniversityAcademicSwitcher';
 
 const ProgressCard = lazy(() => import('@/components/dashboard/ProgressCard'));
 
@@ -786,9 +784,6 @@ export default function StudentDashboard() {
 
   return (
     <div className="w-full max-w-7xl mx-auto space-y-4 pb-10 px-1 sm:px-0">
-
-      <StudentAcademicSwitcher />
-      <UniversityAcademicSwitcher />
 
       {/* ── Header ── */}
       <div className="flex items-center justify-end gap-3">
