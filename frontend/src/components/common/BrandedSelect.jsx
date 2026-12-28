@@ -216,7 +216,23 @@ export function BrandedSelect({
         <ChevronDown className={`pointer-events-none absolute right-3 h-4 w-4 shrink-0 text-muted-foreground transition-transform ${open ? 'rotate-180' : ''}`} />
       </button>
       {menu}
-      {name && <input type="hidden" name={name} value={current ?? ''} />}
+      {name && (
+        <input
+          type={required ? 'text' : 'hidden'}
+          name={name}
+          value={current ?? ''}
+          onChange={() => {}}
+          required={required}
+          tabIndex={required ? -1 : undefined}
+          aria-hidden={required ? 'true' : undefined}
+          onInvalid={required ? event => {
+            event.preventDefault();
+            triggerRef.current?.focus();
+            setOpen(true);
+          } : undefined}
+          className={required ? 'pointer-events-none absolute h-px w-px opacity-0' : undefined}
+        />
+      )}
     </div>
   );
 }
