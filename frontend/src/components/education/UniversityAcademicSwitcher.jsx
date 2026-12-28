@@ -67,7 +67,10 @@ export default function UniversityAcademicSwitcher() {
         <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary"><GraduationCap className="h-4 w-4" /></span>
         <div className="min-w-0 flex-1">
           <p className="text-[11px] font-bold uppercase tracking-wide text-muted-foreground">Academic information</p>
-          <p className="truncate text-xs font-semibold text-foreground">{university} <span className="font-normal text-muted-foreground">· {programme}</span></p>
+          <div className="mt-1 grid min-w-0 grid-cols-1 gap-1 sm:grid-cols-2">
+            <div className="min-w-0"><p className="text-[10px] font-semibold text-muted-foreground">University</p><p className="break-words text-xs font-semibold text-foreground">{university}</p></div>
+            <div className="min-w-0"><p className="text-[10px] font-semibold text-muted-foreground">Programme</p><p className="break-words text-xs font-semibold text-foreground">{programme}</p></div>
+          </div>
         </div>
       </div>
       <div className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-[1fr_1fr_auto]">
