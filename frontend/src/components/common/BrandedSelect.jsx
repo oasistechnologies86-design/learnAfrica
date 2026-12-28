@@ -216,7 +216,7 @@ export function BrandedSelect({
         <ChevronDown className={`pointer-events-none absolute right-3 h-4 w-4 shrink-0 text-muted-foreground transition-transform ${open ? 'rotate-180' : ''}`} />
       </button>
       {menu}
-      {name && (
+      {(name || required) && (
         <input
           type={required ? 'text' : 'hidden'}
           name={name}
