@@ -46,15 +46,15 @@ export default function StudentAcademicSwitcher() {
     setClassId(user?.current_class_id || '')
   }, [user?.current_form_id, user?.current_class_id])
 
-  const institution = options.institutions.find(item => item.id === user?.institution_id)
+  const institution = options.institutions.find(item => String(item.id) === String(user?.institution_id))
   const forms = useMemo(() => options.forms.filter(item =>
     String(item.institution_id) === String(user?.institution_id) && Number(item.is_active) === 1
   ), [options.forms, user?.institution_id])
   const classes = useMemo(() => options.classes.filter(item =>
     String(item.form_id) === String(formId) && String(item.institution_id) === String(user?.institution_id) && Number(item.is_active) === 1
   ), [options.classes, formId, user?.institution_id])
-  const currentForm = options.forms.find(item => item.id === user?.current_form_id)
-  const currentClass = options.classes.find(item => item.id === user?.current_class_id)
+  const currentForm = options.forms.find(item => String(item.id) === String(user?.current_form_id))
+  const currentClass = options.classes.find(item => String(item.id) === String(user?.current_class_id))
 
   if (user?.education_type !== 'shs') return null
 
@@ -114,7 +114,7 @@ export default function StudentAcademicSwitcher() {
             {classes.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
           </BrandedSelect>
         </label>
-        <button type="button" onClick={save} disabled={saving || loading || !formId || !classId || (formId === user?.current_form_id && classId === user?.current_class_id)}
+        <button type="button" onClick={save} disabled={saving || loading || !formId || !classId || (String(formId) === String(user?.current_form_id) && String(classId) === String(user?.current_class_id))}
           className="inline-flex h-9 items-center justify-center gap-2 self-end rounded-md bg-primary px-3 text-xs font-semibold text-primary-foreground disabled:opacity-50">
           {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />} Update
         </button>
