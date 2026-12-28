@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { CircleHelp, GraduationCap, Loader2, Save } from 'lucide-react';
+import { BrandedSelect } from '@/components/common/BrandedSelect';
+import AcademicHelpModal from './AcademicHelpModal';
 import { useAuth } from '@/context/AuthContext';
 import { API_BASE } from '@/lib/api';
 
@@ -12,6 +14,7 @@ export default function UniversityAcademicSwitcher() {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
   const [message, setMessage] = useState('');
+  const [helpOpen, setHelpOpen] = useState(false);
 
   useEffect(() => {
     if (user?.education_type !== 'tertiary' || user?.role !== 'student') { setLoading(false); return undefined; }
@@ -69,11 +72,11 @@ export default function UniversityAcademicSwitcher() {
       </div>
       <div className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-[1fr_1fr_auto]">
         <label className="min-w-0 space-y-1 text-[11px] font-semibold text-foreground">Academic level
-          <select value={levelId} onChange={event => { setLevelId(event.target.value); setMessage(''); }} disabled={loading || saving || availableLevels.length === 0} className="h-9 w-full rounded-md border border-border bg-background px-2.5 text-xs font-normal outline-none focus:border-primary disabled:opacity-50">
+          <BrandedSelect value={levelId} onChange={event => { setLevelId(event.target.value); setMessage(''); }} disabled={loading || saving || availableLevels.length === 0} className="h-9 rounded-md border border-border bg-background px-2.5 text-xs font-normal outline-none focus-visible:ring-2 focus-visible:ring-primary/20">
             <option value="">Select level</option>
             {user?.current_level_id && !availableLevels.some(item => String(item.id) === String(user.current_level_id)) && <option value={user.current_level_id}>{user.current_level_name || 'Current saved level'}</option>}
             {availableLevels.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
-          </select>
+          </BrandedSelect>
         </label>
         <label className="min-w-0 space-y-1 text-[11px] font-semibold text-foreground">Index number
           <input value={indexNumber} onChange={event => { setIndexNumber(event.target.value.toUpperCase()); setMessage(''); }} disabled={saving} placeholder="Enter index number" autoCapitalize="characters" spellCheck={false} className="h-9 w-full rounded-md border border-border bg-background px-2.5 text-xs font-normal uppercase outline-none focus:border-primary disabled:opacity-50" />
@@ -85,11 +88,11 @@ export default function UniversityAcademicSwitcher() {
       {loading && <p className="mt-1.5 text-[10px] text-muted-foreground">Loading academic levels…</p>}
       {error && <p role="alert" className="mt-1.5 text-[11px] text-destructive">{error}</p>}
       {message && <p role="status" className="mt-1.5 text-[11px] text-success">{message}</p>}
-      <details className="mt-1.5 text-[11px] text-muted-foreground">
-        <summary className="inline-flex cursor-pointer list-none items-center gap-1 font-semibold text-primary"><CircleHelp className="h-3.5 w-3.5" /> Need help identifying your level?</summary>
-        <p className="mt-1 pl-4">Select the academic level you are currently enrolled in. If unsure, check your student portal or contact your department. Enter your official index number exactly as issued.</p>
-      </details>
-      <p className="mt-1 text-[10px] text-muted-foreground">University and programme are fixed from your registration. Changes here are for new course enrolments only.</p>
+      <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
+        <p className="text-[11px] font-medium leading-relaxed text-red-600 dark:text-red-400">Keep your academic level and index number accurate so LearnAfrica can identify your student group and apply the correct course access and eligible benefits.</p>
+        <button type="button" onClick={() => setHelpOpen(true)} className="inline-flex shrink-0 items-center gap-1 rounded-md px-2 py-1 text-xs font-semibold text-primary transition hover:bg-primary/10"><CircleHelp className="h-3.5 w-3.5" /> Help</button>
+      </div>
+      <AcademicHelpModal type="university" open={helpOpen} onClose={() => setHelpOpen(false)} />
     </section>
   );
 }
