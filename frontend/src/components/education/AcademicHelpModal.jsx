@@ -20,7 +20,7 @@ const CONTENT = {
       ['University and programme', 'These details come from your registration. If either is incorrect, contact LearnAfrica support to have your registration checked.'],
       ['Academic level', 'Update this whenever your current level changes. Choose the level you are presently studying.'],
       ['Index number', 'Enter your official university index number exactly as issued. Check it carefully before saving.'],
-      ['Why accuracy matters', 'LearnAfrica uses your academic information to identify your student group and determine relevant course access and any benefits for which you are eligible. Keeping it current helps avoid incorrect or missed eligibility.'],
+      ['Why accuracy matters', 'LearnAfrica uses your academic information to identify your student group and determine relevant course access and any discounts or other benefits for which you are eligible. Keeping it current helps avoid incorrect or missed eligibility.'],
     ],
   },
 };
