@@ -1,4 +1,5 @@
 import { BrandedSelect } from '@/components/common/BrandedSelect';
+import StudentAcademicSwitcher from '@/components/education/StudentAcademicSwitcher';
 import { useState, useEffect, useCallback, useRef } from 'react';
 import {
   Camera, Book, Globe, MapPin,
@@ -500,6 +501,8 @@ export default function ProfilePage() {
             </CardHeader>
             <CardContent className="p-5 md:p-6 lg:p-7">
               <form onSubmit={handleSubmit} className="space-y-6">
+                <StudentAcademicSwitcher />
+
                 {role === 'student' && user?.education_type === 'tertiary' && (
                   <section className="space-y-4 rounded-xl border border-border bg-muted/10 p-4 md:p-5" aria-labelledby="university-academic-heading">
                     <div>

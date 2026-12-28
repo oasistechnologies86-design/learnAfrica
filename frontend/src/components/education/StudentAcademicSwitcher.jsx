@@ -15,6 +15,7 @@ export default function StudentAcademicSwitcher() {
   const [error, setError] = useState('')
   const [message, setMessage] = useState('')
   const [helpOpen, setHelpOpen] = useState(false)
+  const [editing, setEditing] = useState(false)
 
   useEffect(() => {
     // This panel is only relevant to SHS learners. Avoid loading the full
@@ -70,6 +71,7 @@ export default function StudentAcademicSwitcher() {
       await updateUser({ current_form_id: formId, current_class_id: classId })
       await refreshCourses()
       setMessage('Your learning group has been updated. Your available courses have refreshed.')
+      setEditing(false)
     } catch (err) {
       setError(err.message || 'Could not update your learning group.')
     } finally {
@@ -82,7 +84,7 @@ export default function StudentAcademicSwitcher() {
       <div className="flex items-start gap-3">
         <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary"><GraduationCap className="h-4 w-4" /></span>
         <div className="min-w-0 flex-1">
-          <p className="text-[11px] font-bold uppercase tracking-wide text-muted-foreground">Your school</p>
+          <div className="flex items-center justify-between gap-2"><p className="text-[11px] font-bold uppercase tracking-wide text-muted-foreground">Your school</p><button type="button" onClick={() => setEditing(value => !value)} className="shrink-0 rounded-md px-2 py-1 text-[11px] font-semibold text-primary hover:bg-primary/10">{editing ? 'Close' : 'Update details'}</button></div>
           <p className="break-words text-sm font-bold">{institution?.name || user?.institution_name || 'Your registered school'}</p>
           <div className="mt-1.5 grid grid-cols-2 gap-1.5">
             <div className="min-w-0 rounded-md bg-muted/40 px-2 py-1.5">
@@ -97,7 +99,7 @@ export default function StudentAcademicSwitcher() {
         </div>
       </div>
 
-      <div className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-[1fr_1fr_auto]">
+      {editing && <div className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-[1fr_1fr_auto]">
         <label className="space-y-1 text-xs font-semibold text-foreground">
           Switch form
           <BrandedSelect value={formId} onChange={event => { setFormId(event.target.value); setClassId(''); setMessage('') }} disabled={loading || saving || forms.length === 0}
@@ -118,7 +120,7 @@ export default function StudentAcademicSwitcher() {
           className="inline-flex h-9 items-center justify-center gap-2 self-end rounded-md bg-primary px-3 text-xs font-semibold text-primary-foreground disabled:opacity-50">
           {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />} Update
         </button>
-      </div>
+      </div>}
       {loading && <p className="mt-2 inline-flex items-center gap-2 text-xs text-muted-foreground"><RefreshCw className="h-3 w-3 animate-spin" /> Loading available forms and classes</p>}
       {!loading && forms.length === 0 && <p className="mt-2 text-xs text-muted-foreground">Your school has no active forms configured yet. Please contact LearnAfrica support.</p>}
       {error && <p role="alert" className="mt-2 text-xs text-destructive">{error}</p>}
