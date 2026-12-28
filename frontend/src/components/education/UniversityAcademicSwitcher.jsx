@@ -89,7 +89,7 @@ export default function UniversityAcademicSwitcher() {
       {error && <p role="alert" className="mt-1.5 text-[11px] text-destructive">{error}</p>}
       {message && <p role="status" className="mt-1.5 text-[11px] text-success">{message}</p>}
       <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
-        <p className="text-[11px] font-medium leading-relaxed text-red-600 dark:text-red-400">Keep your academic level and index number accurate so LearnAfrica can identify your student group and apply the correct course access and eligible benefits.</p>
+        <p className="text-[11px] font-medium leading-relaxed text-red-600 dark:text-red-400">Keep your academic level and index number accurate so LearnAfrica can identify your student group and apply the correct course access and any discounts or other benefits for which they are eligible.</p>
         <button type="button" onClick={() => setHelpOpen(true)} className="inline-flex shrink-0 items-center gap-1 rounded-md px-2 py-1 text-xs font-semibold text-primary transition hover:bg-primary/10"><CircleHelp className="h-3.5 w-3.5" /> Help</button>
       </div>
       <AcademicHelpModal type="university" open={helpOpen} onClose={() => setHelpOpen(false)} />
