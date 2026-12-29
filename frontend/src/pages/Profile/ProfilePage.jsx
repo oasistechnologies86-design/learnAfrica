@@ -183,6 +183,10 @@ export default function ProfilePage() {
   const { user, updateUser, refreshProfile } = useAuth();
   const fileInputRef = useRef(null);
   const role = user?.role || 'student';
+  const [indexNumber, setIndexNumber] = useState(user?.index_number || '');
+  const [indexNumberSaving, setIndexNumberSaving] = useState(false);
+  const [indexNumberError, setIndexNumberError] = useState('');
+  const [indexNumberSuccess, setIndexNumberSuccess] = useState('');
 
   const { stats, loading: statsLoading } = useRoleStats(role, user?.stats);
 
@@ -205,6 +209,46 @@ export default function ProfilePage() {
   const [identityForm, setIdentityForm] = useState({
     region: '', district: '', city: '', street_address: '', postal_code: '', digital_address: '', phone: '',
   });
+
+  useEffect(() => {
+    setIndexNumber(user?.index_number || '');
+  }, [user?.index_number]);
+
+  const saveIndexNumber = async () => {
+    const normalized = String(indexNumber || '').trim().toUpperCase();
+    if (!normalized || normalized.length > 64) {
+      setIndexNumberError('Enter an index number of 1 to 64 characters.');
+      setIndexNumberSuccess('');
+      return;
+    }
+    if (normalized === String(user?.index_number || '').trim().toUpperCase()) {
+      setIndexNumberError('');
+      setIndexNumberSuccess('Your index number is already up to date.');
+      return;
+    }
+    setIndexNumberSaving(true);
+    setIndexNumberError('');
+    setIndexNumberSuccess('');
+    try {
+      const response = await fetch(`${API_BASE}/api/student/index-number`, {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${sessionStorage.getItem('auth_token')}`,
+        },
+        body: JSON.stringify({ index_number: normalized }),
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || 'Could not update your index number.');
+      setIndexNumber(data.index_number || normalized);
+      await refreshProfile().catch(() => {});
+      setIndexNumberSuccess('Your index number has been updated.');
+    } catch (error) {
+      setIndexNumberError(error.message || 'Could not update your index number. Please try again.');
+    } finally {
+      setIndexNumberSaving(false);
+    }
+  };
 
   const loadIdentity = useCallback(async () => {
     if (!(role === 'instructor' || role === 'admin' || role === 'superadmin')) return;
@@ -465,7 +509,7 @@ export default function ProfilePage() {
                   <section className="space-y-4 rounded-xl border border-border bg-muted/10 p-4 md:p-5" aria-labelledby="shs-academic-heading">
                     <div>
                       <h3 id="shs-academic-heading" className="text-sm font-bold text-foreground">SHS Academic Information</h3>
-                      <p className="mt-1 text-xs text-muted-foreground">Your school, form and class are managed by LearnAfrica Administration. Contact Admin if any detail needs correction.</p>
+                      <p className="mt-1 text-xs text-muted-foreground">Your school, form and class are managed by LearnAfrica. Contact LearnAfrica Support if a correction is needed.</p>
                     </div>
                     <div className="grid gap-4 sm:grid-cols-2">
                       <div className="space-y-1.5">
@@ -492,7 +536,7 @@ export default function ProfilePage() {
                   <section className="space-y-4 rounded-xl border border-border bg-muted/10 p-4 md:p-5" aria-labelledby="university-academic-heading">
                     <div>
                       <h3 id="university-academic-heading" className="text-sm font-bold text-foreground">University Academic Information</h3>
-                      <p className="mt-1 text-xs text-muted-foreground">Your institution, programme, academic level and index number are managed by LearnAfrica Administration. Contact Admin if a correction is needed.</p>
+                      <p className="mt-1 text-xs text-muted-foreground">Your university, programme and academic level are managed by LearnAfrica. You can update your index number below. Contact LearnAfrica Support if another academic detail needs correction.</p>
                     </div>
                     <div className="grid gap-4 sm:grid-cols-2">
                       <div className="space-y-1.5">
@@ -509,7 +553,13 @@ export default function ProfilePage() {
                       </div>
                       <div className="space-y-1.5">
                         <label className="text-3xs font-bold uppercase tracking-widest text-muted-foreground">University index number</label>
-                        <Input value={user.index_number || 'Not available'} readOnly disabled className="h-11 rounded-xl bg-muted/40 border-transparent text-muted-foreground" />
+                        <Input value={indexNumber} onChange={(event) => { setIndexNumber(event.target.value); setIndexNumberError(''); setIndexNumberSuccess(''); }} placeholder="Enter your university index number" maxLength={64} className="h-11 rounded-xl bg-background border-primary/30" />
+                        <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+                          <p className="text-2xs text-muted-foreground">You can correct this number whenever necessary.</p>
+                          <Button type="button" onClick={saveIndexNumber} isLoading={indexNumberSaving} disabled={indexNumberSaving || !String(indexNumber || '').trim() || String(indexNumber || '').trim().toUpperCase() === String(user.index_number || '').trim().toUpperCase()} className="h-9 px-3 text-xs">Save index number</Button>
+                        </div>
+                        {indexNumberError && <p role="alert" className="text-xs text-destructive">{indexNumberError}</p>}
+                        {indexNumberSuccess && <p role="status" className="text-xs text-primary">{indexNumberSuccess}</p>}
                       </div>
                       <div className="space-y-1.5">
                         <label className="text-3xs font-bold uppercase tracking-widest text-muted-foreground">Academic year</label>
