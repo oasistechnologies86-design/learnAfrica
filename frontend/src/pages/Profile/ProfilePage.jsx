@@ -1,5 +1,3 @@
-import { BrandedSelect } from '@/components/common/BrandedSelect';
-import StudentAcademicSwitcher from '@/components/education/StudentAcademicSwitcher';
 import { useState, useEffect, useCallback, useRef } from 'react';
 import {
   Camera, Book, Globe, MapPin,
@@ -193,12 +191,8 @@ export default function ProfilePage() {
   const [previewImage, setPreviewImage] = useState(null);
   const [selectedAvatarFile, setSelectedAvatarFile] = useState(null);
   const [formData,     setFormData]     = useState({
-    name: '', email: '', phone: '', bio: '', location: '', website: '', specialisation: '', index_number: '',
+    name: '', email: '', phone: '', bio: '', location: '', website: '', specialisation: '',
   });
-  const [academicOptions, setAcademicOptions] = useState({ institutions: [], programmes: [], levels: [] });
-  const [academicLoading, setAcademicLoading] = useState(false);
-  const [academicError, setAcademicError] = useState('');
-  const [academicLevelId, setAcademicLevelId] = useState(user?.current_level_id || '');
   // Payment method state (instructors + admins receive payouts here)
   const [paymentMethod, setPaymentMethod] = useState(null);
   // Read-only identity & verification details (instructors + admins).
@@ -304,7 +298,6 @@ export default function ProfilePage() {
         name:     user.name     || '',
         email:    user.email    || '',
         phone:    user.phone    || '',
-        index_number: user.index_number || '',
         bio:      user.bio      || user.profile?.bio      || '',
         // Single source of truth: instructor_field (fallback to instructor_title for legacy data)
         specialisation: user.instructor_field || user.instructor_title || '',
@@ -314,33 +307,7 @@ export default function ProfilePage() {
     }
   }, [user]);
 
-  useEffect(() => {
-    setAcademicLevelId(user?.current_level_id || '');
-  }, [user?.id, user?.current_level_id]);
 
-  useEffect(() => {
-    if (role !== 'student' || user?.education_type !== 'tertiary') return undefined;
-    let active = true;
-    setAcademicLoading(true);
-    setAcademicError('');
-    fetch(`${API_BASE}/api/education/options`)
-      .then(async response => {
-        const data = await response.json().catch(() => ({}));
-        if (!response.ok) throw new Error(data.error || 'Could not load university academic options.');
-        if (active) {
-          setAcademicOptions({
-            institutions: Array.isArray(data.institutions) ? data.institutions : [],
-            programmes: Array.isArray(data.programmes) ? data.programmes : [],
-            levels: Array.isArray(data.levels) ? data.levels : [],
-          });
-        }
-      })
-      .catch(error => {
-        if (active) setAcademicError(error.message || 'Could not load university academic options.');
-      })
-      .finally(() => { if (active) setAcademicLoading(false); });
-    return () => { active = false; };
-  }, [role, user?.education_type]);
 
   const handleChange   = useCallback(e => setFormData(prev => ({ ...prev, [e.target.name]: e.target.value })), []);
   const handleFileChange = (e) => {
@@ -393,13 +360,6 @@ export default function ProfilePage() {
         instructor_title: formData.specialisation,
         instructor_field: formData.specialisation,
       };
-      if (role === 'student' && user?.education_type === 'tertiary' && String(formData.index_number || '').trim()) {
-        profileUpdate.index_number = String(formData.index_number).trim().toUpperCase();
-      }
-      if (role === 'student' && user?.education_type === 'tertiary' &&
-          academicLevelId && String(academicLevelId) !== String(user?.current_level_id || '')) {
-        profileUpdate.current_level_id = academicLevelId;
-      }
       if (selectedAvatarFile) profileUpdate.avatar = avatarUrl;
       await updateUser(profileUpdate);
       setPreviewImage(null);
@@ -501,50 +461,64 @@ export default function ProfilePage() {
             </CardHeader>
             <CardContent className="p-5 md:p-6 lg:p-7">
               <form onSubmit={handleSubmit} className="space-y-6">
-                <StudentAcademicSwitcher />
+                {role === 'student' && user?.education_type === 'shs' && (
+                  <section className="space-y-4 rounded-xl border border-border bg-muted/10 p-4 md:p-5" aria-labelledby="shs-academic-heading">
+                    <div>
+                      <h3 id="shs-academic-heading" className="text-sm font-bold text-foreground">SHS Academic Information</h3>
+                      <p className="mt-1 text-xs text-muted-foreground">Your school, form and class are managed by LearnAfrica Administration. Contact Admin if any detail needs correction.</p>
+                    </div>
+                    <div className="grid gap-4 sm:grid-cols-2">
+                      <div className="space-y-1.5">
+                        <label className="text-3xs font-bold uppercase tracking-widest text-muted-foreground">School</label>
+                        <Input value={user.institution_name || 'Not available'} readOnly disabled className="h-11 rounded-xl bg-muted/40 border-transparent text-muted-foreground" />
+                      </div>
+                      <div className="space-y-1.5">
+                        <label className="text-3xs font-bold uppercase tracking-widest text-muted-foreground">Current form</label>
+                        <Input value={user.current_form_name || 'Not available'} readOnly disabled className="h-11 rounded-xl bg-muted/40 border-transparent text-muted-foreground" />
+                      </div>
+                      <div className="space-y-1.5">
+                        <label className="text-3xs font-bold uppercase tracking-widest text-muted-foreground">Current class</label>
+                        <Input value={user.current_class_name || 'Not available'} readOnly disabled className="h-11 rounded-xl bg-muted/40 border-transparent text-muted-foreground" />
+                      </div>
+                      <div className="space-y-1.5">
+                        <label className="text-3xs font-bold uppercase tracking-widest text-muted-foreground">Academic year</label>
+                        <Input value={user.current_academic_year_name || 'Not assigned'} readOnly disabled className="h-11 rounded-xl bg-muted/40 border-transparent text-muted-foreground" />
+                      </div>
+                    </div>
+                  </section>
+                )}
 
                 {role === 'student' && user?.education_type === 'tertiary' && (
                   <section className="space-y-4 rounded-xl border border-border bg-muted/10 p-4 md:p-5" aria-labelledby="university-academic-heading">
                     <div>
                       <h3 id="university-academic-heading" className="text-sm font-bold text-foreground">University Academic Information</h3>
-                      <p className="mt-1 text-xs text-muted-foreground">Your university and programme come from registration. Keep your current academic level and index number accurate and up to date.</p>
-                      <p className="mt-2 text-xs font-medium text-red-600 dark:text-red-400">Accurate academic details help LearnAfrica identify your student group and apply the correct course access and eligible benefits.</p>
+                      <p className="mt-1 text-xs text-muted-foreground">Your institution, programme, academic level and index number are managed by LearnAfrica Administration. Contact Admin if a correction is needed.</p>
                     </div>
                     <div className="grid gap-4 sm:grid-cols-2">
                       <div className="space-y-1.5">
-                        <label htmlFor="profile-university" className="text-3xs font-bold uppercase tracking-widest text-muted-foreground">University</label>
-                        <Input id="profile-university" value={user.institution_name || (academicOptions.institutions.find(item => String(item.id) === String(user.institution_id))?.name) || 'Not available'} readOnly disabled className="h-11 rounded-xl bg-muted/40 border-transparent text-muted-foreground" />
+                        <label className="text-3xs font-bold uppercase tracking-widest text-muted-foreground">University</label>
+                        <Input value={user.institution_name || 'Not available'} readOnly disabled className="h-11 rounded-xl bg-muted/40 border-transparent text-muted-foreground" />
                       </div>
                       <div className="space-y-1.5">
-                        <label htmlFor="profile-programme" className="text-3xs font-bold uppercase tracking-widest text-muted-foreground">Programme</label>
-                        <Input id="profile-programme" value={user.current_programme_name || (academicOptions.programmes.find(item => String(item.id) === String(user.current_programme_id))?.name) || 'Not available'} readOnly disabled className="h-11 rounded-xl bg-muted/40 border-transparent text-muted-foreground" />
+                        <label className="text-3xs font-bold uppercase tracking-widest text-muted-foreground">Programme</label>
+                        <Input value={user.current_programme_name || 'Not available'} readOnly disabled className="h-11 rounded-xl bg-muted/40 border-transparent text-muted-foreground" />
                       </div>
                       <div className="space-y-1.5">
-                        <label htmlFor="profile-academic-level" className="text-3xs font-bold uppercase tracking-widest text-muted-foreground">Current academic level</label>
-                        <BrandedSelect id="profile-academic-level" value={academicLevelId} onChange={event => setAcademicLevelId(event.target.value)} disabled={!isEditing || academicLoading || academicOptions.levels.length === 0}
-                          className={cn('h-11 w-full rounded-xl border px-3 text-sm outline-none transition', isEditing ? 'border-primary/40 bg-background focus:ring-2 focus:ring-primary/20' : 'border-transparent bg-muted/40 text-muted-foreground')}>
-                          <option value="">Select academic level</option>
-                          {user.current_level_id && !academicOptions.levels.some(item => String(item.id) === String(user.current_level_id)) && (
-                            <option value={user.current_level_id}>{user.current_level_name || 'Current saved level'}</option>
-                          )}
-                          {academicOptions.levels.filter(item => !item.institution_id || String(item.institution_id) === String(user.institution_id || academicOptions.institutions.find(value => String(value.name || '').toLowerCase() === 'university of cape coast')?.id)).map(item => (
-                            <option key={item.id} value={item.id}>{item.name}</option>
-                          ))}
-                        </BrandedSelect>
+                        <label className="text-3xs font-bold uppercase tracking-widest text-muted-foreground">Current academic level</label>
+                        <Input value={user.current_level_name || 'Not available'} readOnly disabled className="h-11 rounded-xl bg-muted/40 border-transparent text-muted-foreground" />
                       </div>
                       <div className="space-y-1.5">
-                        <label htmlFor="profile-index-number" className="text-3xs font-bold uppercase tracking-widest text-muted-foreground">University index number</label>
-                        <Input id="profile-index-number" name="index_number" value={formData.index_number}
-                          onChange={event => setFormData(prev => ({ ...prev, index_number: event.target.value.toUpperCase() }))}
-                          disabled={!isEditing} autoCapitalize="characters" spellCheck={false}
-                          placeholder="Add your index number"
-                          className={cn('h-11 rounded-xl uppercase', isEditing ? 'bg-background border-primary/40' : 'bg-muted/40 border-transparent text-muted-foreground')} />
+                        <label className="text-3xs font-bold uppercase tracking-widest text-muted-foreground">University index number</label>
+                        <Input value={user.index_number || 'Not available'} readOnly disabled className="h-11 rounded-xl bg-muted/40 border-transparent text-muted-foreground" />
+                      </div>
+                      <div className="space-y-1.5">
+                        <label className="text-3xs font-bold uppercase tracking-widest text-muted-foreground">Academic year</label>
+                        <Input value={user.current_academic_year_name || 'Not assigned'} readOnly disabled className="h-11 rounded-xl bg-muted/40 border-transparent text-muted-foreground" />
                       </div>
                     </div>
-                    {academicLoading && <p className="text-xs text-muted-foreground">Loading your university options…</p>}
-                    {academicError && <p role="alert" className="text-xs text-destructive">{academicError}</p>}
                   </section>
                 )}
+
 
                 <div className="grid md:grid-cols-2 gap-5 md:gap-6">
                   <div className="space-y-2">
@@ -630,7 +604,7 @@ export default function ProfilePage() {
                       className="w-full sm:flex-1 bg-primary text-primary-foreground h-11 rounded-xl text-xs font-bold uppercase tracking-widest shadow-lg shadow-primary/20">
                       <CheckCircle2 className="w-4 h-4 mr-2" /> Save Changes
                     </Button>
-                    <Button type="button" variant="outline" onClick={() => { setIsEditing(false); setAcademicLevelId(user?.current_level_id || ''); }}
+                    <Button type="button" variant="outline" onClick={() => setIsEditing(false)}
                       className="w-full sm:flex-1 h-11 rounded-xl text-xs font-bold uppercase tracking-widest">
                       Discard
                     </Button>
