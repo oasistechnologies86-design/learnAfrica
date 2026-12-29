@@ -41,10 +41,12 @@ export default function AcademicProgression() {
   const [editStudent, setEditStudent] = useState(null);
   const [editForm, setEditForm] = useState({});
   const [editSaving, setEditSaving] = useState(false);
+  const [refreshNonce, setRefreshNonce] = useState(0);
 
   const institution = options.institutions.find(item => String(item.id) === String(institutionId));
   const currentYear = years.find(item => Number(item.is_current) === 1);
-  const targetYear = years.find(item => String(item.id) === String(targetYearId));
+  const upcomingYears = years.filter(item => Number(item.is_current) !== 1 && (!currentYear || (item.created_at && currentYear.created_at && Date.parse(item.created_at) > Date.parse(currentYear.created_at))));
+  const targetYear = upcomingYears.find(item => String(item.id) === String(targetYearId));
   const selectedCount = Math.max(0, Number(preview?.total_eligible || 0) - excludedIds.size);
   const visibleStudents = preview?.students || [];
   const forms = useMemo(() => options.forms.filter(item =>
@@ -60,11 +62,11 @@ export default function AcademicProgression() {
   const loadYears = async (id) => {
     if (!id) { setYears([]); return; }
     const data = await request(`/api/admin/academic/years?institution_id=${encodeURIComponent(id)}`);
-    setYears(Array.isArray(data.years) ? data.years : []);
-    setTargetYearId(current => {
-      if (current && data.years?.some(item => String(item.id) === String(current) && Number(item.is_current) !== 1)) return current;
-      return data.years?.find(item => Number(item.is_current) !== 1)?.id || '';
-    });
+    const list = Array.isArray(data.years) ? data.years : [];
+    setYears(list);
+    const activeYear = list.find(item => Number(item.is_current) === 1);
+    const upcoming = list.filter(item => Number(item.is_current) !== 1 && (!activeYear || (item.created_at && activeYear.created_at && Date.parse(item.created_at) > Date.parse(activeYear.created_at))));
+    setTargetYearId(current => upcoming.some(item => String(item.id) === String(current)) ? current : (upcoming[0]?.id || ''));
   };
 
   useEffect(() => {
@@ -99,8 +101,10 @@ export default function AcademicProgression() {
         if (!active) return;
         const list = Array.isArray(data.years) ? data.years : [];
         setYears(list);
-        setTargetYearId(list.find(item => Number(item.is_current) !== 1)?.id || '');
-        setMakeCurrent(!list.some(item => Number(item.is_current) === 1));
+        const activeYear = list.find(item => Number(item.is_current) === 1);
+        const upcoming = list.filter(item => Number(item.is_current) !== 1 && (!activeYear || (item.created_at && activeYear.created_at && Date.parse(item.created_at) > Date.parse(activeYear.created_at))));
+        setTargetYearId(upcoming[0]?.id || '');
+        setMakeCurrent(!activeYear);
       })
       .catch(err => { if (active) setError(err.message || 'Could not load academic years.'); });
     request(`/api/admin/academic/progression/history?institution_id=${encodeURIComponent(institutionId)}`)
@@ -129,7 +133,7 @@ export default function AcademicProgression() {
       .catch(err => { if (active) { setPreview(null); setError(err.message || 'Could not prepare the progression preview.'); } })
       .finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
-  }, [institutionId, targetYearId, currentYear?.id, page, appliedSearch]);
+  }, [institutionId, targetYearId, currentYear?.id, page, appliedSearch, refreshNonce]);
 
   const createYear = async (event) => {
     event.preventDefault();
@@ -224,10 +228,11 @@ export default function AcademicProgression() {
       await request(`/api/admin/academic/students/${editStudent.id}`, 'PUT', payload);
       setMessage('Student academic record corrected.');
       setEditStudent(null);
-      setExcludedIds(previous => new Set(previous));
+      setExcludedIds(previous => { const next = new Set(previous); next.delete(String(editStudent.id)); return next; });
       setPage(1);
       setAppliedSearch('');
       setSearch('');
+      setRefreshNonce(value => value + 1);
       const data = await request(`/api/admin/academic/progression/history?institution_id=${encodeURIComponent(institutionId)}`);
       setHistory(data.history || []);
     } catch (err) {
@@ -273,7 +278,7 @@ export default function AcademicProgression() {
           <label className="text-xs font-semibold">Add academic year</label>
           <input value={yearName} onChange={event => setYearName(event.target.value)} className={inputClass} maxLength={40} placeholder="e.g. 2027/2028 or 2027" />
           <label className="flex items-center gap-2 pt-1 text-xs font-normal text-muted-foreground">
-            <input type="checkbox" checked={makeCurrent} onChange={event => setMakeCurrent(event.target.checked)} className="h-4 w-4 accent-primary" />
+            <input type="checkbox" checked={makeCurrent} onChange={event => setMakeCurrent(event.target.checked)} disabled={!!currentYear} className="h-4 w-4 accent-primary disabled:opacity-50" />
             Set as current year (only when setting up the first/current year)
           </label>
         </div>
@@ -287,7 +292,7 @@ export default function AcademicProgression() {
           Progress students into
           <BrandedSelect value={targetYearId} onChange={event => { setTargetYearId(event.target.value); setPage(1); setExcludedIds(new Set()); }} disabled={!currentYear} className={inputClass}>
             <option value="">Choose next academic year</option>
-            {years.filter(item => Number(item.is_current) !== 1).map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
+            {upcomingYears.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
           </BrandedSelect>
         </label>
         <div className="flex items-end">
