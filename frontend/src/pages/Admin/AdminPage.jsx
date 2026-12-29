@@ -25,6 +25,7 @@ import StudentsListModal from '@/components/admin/StudentsListModal';
 import CourseTransfersPage from '@/pages/Instructor/CourseTransfersPage';
 import AdminStatementRequestsTab from './AdminStatementRequestsTab';
 import EducationManagement from './EducationManagement';
+import AcademicProgression from './AcademicProgression';
 import {
   Users, BookOpen, TrendingUp, Shield, CheckCircle2, XCircle, Loader2, Bell,
   Clock, AlertTriangle, UserCheck, UserX, BarChart2, Send, Eye, Trash2,
@@ -145,6 +146,8 @@ export default function AdminPage() {
   const [studentProgrammeFilter, setStudentProgrammeFilter] = useState('all');
   const [studentLevelFilter, setStudentLevelFilter] = useState('all');
   const [studentCohortYearFilter, setStudentCohortYearFilter] = useState('all');
+  const [studentAcademicYearFilter, setStudentAcademicYearFilter] = useState('all');
+  const [studentRegistrationYearFilter, setStudentRegistrationYearFilter] = useState('all');
   const [studentIndexDigitFilter, setStudentIndexDigitFilter] = useState('all');
   const [studentIndexSort, setStudentIndexSort] = useState('name');
   const [adminLeaderboard, setAdminLeaderboard] = useState([]);
@@ -305,6 +308,8 @@ export default function AdminPage() {
     .filter(student => studentClassFilter === 'all' || student.current_class_id === studentClassFilter)
     .filter(student => studentProgrammeFilter === 'all' || student.current_programme_id === studentProgrammeFilter)
     .filter(student => studentLevelFilter === 'all' || student.current_level_id === studentLevelFilter)
+    .filter(student => studentAcademicYearFilter === 'all' || String(student.current_academic_year_id || '') === studentAcademicYearFilter)
+    .filter(student => studentRegistrationYearFilter === 'all' || String(student.registration_year || '') === studentRegistrationYearFilter)
     .filter(student => studentCohortYearFilter === 'all' || String(student.latest_course_year || '') === studentCohortYearFilter)
     .filter(student => studentIndexDigitFilter === 'all' ||
       String(student.index_number || '').trim().toUpperCase().endsWith(studentIndexDigitFilter))
@@ -649,7 +654,7 @@ export default function AdminPage() {
               <p className="mt-0.5 max-w-[300px] text-[11px] text-muted-foreground">
                 {[u.institution_name, u.current_programme_name, u.current_level_name, u.current_form_name, u.current_class_name].filter(Boolean).join(' · ')}
                 {u.index_number ? ` · Index: ${u.index_number}` : ''}
-                {u.latest_course_year ? ` · Course year: ${u.latest_course_year}` : ''}
+                {u.current_academic_year_name ? ` · Academic year: ${u.current_academic_year_name}` : ''}{u.registration_year ? ` · Registered: ${u.registration_year}` : ''}{u.latest_course_year ? ` · Course enrolment year: ${u.latest_course_year}` : ''}
               </p>
             )}
           </div>
@@ -895,8 +900,16 @@ export default function AdminPage() {
                   <option value="all">All academic levels</option>
                   {educationOptions.levels.filter(item => Number(item.is_active) === 1 && (!item.institution_id || studentInstitutionFilter === 'all' || item.institution_id === studentInstitutionFilter)).map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
                 </BrandedSelect>
+                <BrandedSelect value={studentAcademicYearFilter} onChange={e => setStudentAcademicYearFilter(e.target.value)} className="h-10 rounded-lg border border-border bg-background px-3 text-sm">
+                  <option value="all">All current academic years</option>
+                  {[...new Map(students.filter(item => item.current_academic_year_id).map(item => [String(item.current_academic_year_id), item.current_academic_year_name || 'Academic year not named']))].map(([id, name]) => <option key={id} value={id}>{name}</option>)}
+                </BrandedSelect>
+                <BrandedSelect value={studentRegistrationYearFilter} onChange={e => setStudentRegistrationYearFilter(e.target.value)} className="h-10 rounded-lg border border-border bg-background px-3 text-sm">
+                  <option value="all">All registration years</option>
+                  {[...new Set(students.map(item => item.registration_year).filter(Boolean))].sort((a, b) => b - a).map(year => <option key={year} value={String(year)}>{year}</option>)}
+                </BrandedSelect>
                 <BrandedSelect value={studentCohortYearFilter} onChange={e => setStudentCohortYearFilter(e.target.value)} className="h-10 rounded-lg border border-border bg-background px-3 text-sm">
-                  <option value="all">All course-taking years</option>
+                  <option value="all">All course enrolment years</option>
                   {[...new Set(students.map(item => item.latest_course_year).filter(Boolean))].sort((a, b) => b - a).map(year => <option key={year} value={String(year)}>{year}</option>)}
                 </BrandedSelect>
                 <BrandedSelect value={studentIndexDigitFilter} onChange={e => setStudentIndexDigitFilter(e.target.value)} className="h-10 rounded-lg border border-border bg-background px-3 text-sm">
@@ -909,9 +922,9 @@ export default function AdminPage() {
                   <option value="index_desc">Index number: descending</option>
                 </BrandedSelect>
               </div>
-              {(studentEducationFilter !== 'all' || studentInstitutionFilter !== 'all' || studentFormFilter !== 'all' || studentClassFilter !== 'all' || studentProgrammeFilter !== 'all' || studentLevelFilter !== 'all' || studentCohortYearFilter !== 'all' || studentIndexDigitFilter !== 'all' || studentIndexSort !== 'name') && (
+              {(studentEducationFilter !== 'all' || studentInstitutionFilter !== 'all' || studentFormFilter !== 'all' || studentClassFilter !== 'all' || studentProgrammeFilter !== 'all' || studentLevelFilter !== 'all' || studentAcademicYearFilter !== 'all' || studentRegistrationYearFilter !== 'all' || studentCohortYearFilter !== 'all' || studentIndexDigitFilter !== 'all' || studentIndexSort !== 'name') && (
                 <div className="flex justify-end">
-                  <Button size="sm" variant="outline" onClick={() => { setStudentEducationFilter('all'); setStudentInstitutionFilter('all'); setStudentFormFilter('all'); setStudentClassFilter('all'); setStudentProgrammeFilter('all'); setStudentLevelFilter('all'); setStudentCohortYearFilter('all'); setStudentIndexDigitFilter('all'); setStudentIndexSort('name'); }}>Clear education filters</Button>
+                  <Button size="sm" variant="outline" onClick={() => { setStudentEducationFilter('all'); setStudentInstitutionFilter('all'); setStudentFormFilter('all'); setStudentClassFilter('all'); setStudentProgrammeFilter('all'); setStudentLevelFilter('all'); setStudentAcademicYearFilter('all'); setStudentRegistrationYearFilter('all'); setStudentCohortYearFilter('all'); setStudentIndexDigitFilter('all'); setStudentIndexSort('name'); }}>Clear education filters</Button>
                 </div>
               )}
               <div className="overflow-x-auto rounded-xl border border-border -mx-0">
@@ -938,7 +951,7 @@ export default function AdminPage() {
             </div>
           )}
 
-          {tab === 'Education' && <EducationManagement />}
+          {tab === 'Education' && <div className="space-y-6"><EducationManagement /><AcademicProgression /></div>}
 
           {/* ── INSTRUCTORS ── */}
           {tab === 'Instructors' && (
