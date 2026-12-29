@@ -1,8 +1,6 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import {
-  Camera, Book, Globe, MapPin,
-  CheckCircle2, Mail, Users, BarChart2, DollarSign,
-  Star, ShieldCheck, TrendingUp, UserCheck, GraduationCap
+  Camera, Globe, MapPin, CheckCircle2, Mail, UserCheck
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { Button } from '../../components/common/Button';
@@ -80,104 +78,6 @@ const IDENTITY_EDIT_FIELDS = [
   { key: 'phone', label: 'Phone' },
 ];
 
-// ── Role-aware stat tiles ─────────────────────────────────────────────────────
-function useRoleStats(role, sharedUserStats) {
-  const [stats,   setStats]   = useState(null);
-  const [loading, setLoading] = useState(true);
-
-  useEffect(() => {
-    if (!role) return;
-
-    // FIX: students used to trigger their own separate fetch to
-    // /api/auth/verify here, a second, independent code path from the one
-    // the Dashboard uses (the shared user.stats from AuthContext). Two
-    // different fetches for "the same" data is exactly how they end up
-    // disagreeing. Students now just read the same shared stats everywhere
-    // else in the app already relies on, so Profile and Dashboard can never
-    // show different numbers again, and both update the instant something
-    // is actually completed (see updateProgress in AuthContext).
-    if (role === 'student') {
-      setStats(sharedUserStats || {});
-      setLoading(false);
-      return;
-    }
-
-    setLoading(true);
-    const urls = [];
-    if (['instructor'].includes(role)) urls.push('/api/instructor/stats');
-    if (['admin', 'superadmin'].includes(role)) {
-      urls.push('/api/admin/stats');
-      urls.push('/api/instructor/stats'); // admins may also be instructors
-    }
-
-    Promise.all(urls.map(u => authedFetch(u).then(r => r.ok ? r.json() : {})))
-      .then(results => {
-        const merged = Object.assign({}, ...results.map(r => {
-          if (r.user?.stats) return r.user.stats;
-          return r;
-        }));
-        setStats(merged);
-      })
-      .catch(() => setStats({}))
-      .finally(() => setLoading(false));
-  }, [role, sharedUserStats]);
-
-  return { stats, loading };
-}
-
-function StatTile({ icon: Icon, value, label, theme }) {
-  return (
-    <div className="flex min-w-0 items-center gap-2 rounded-xl border border-border bg-card p-2.5 shadow-sm sm:gap-3 sm:p-4">
-      <div className={cn('shrink-0 rounded-lg p-1.5 sm:p-2', theme)}>
-        <Icon className="h-3.5 w-3.5 sm:h-[18px] sm:w-[18px]" />
-      </div>
-      <div className="min-w-0 flex-1">
-        <p className="truncate text-sm font-bold tracking-tight text-foreground sm:text-lg">{value}</p>
-        <p className="whitespace-nowrap text-[9px] font-semibold normal-case leading-tight tracking-normal text-muted-foreground sm:text-[10px] md:text-xs">{label}</p>
-      </div>
-    </div>
-  );
-}
-
-function InstructorStats({ stats }) {
-  const avgRating = stats?.average_rating ? Number(stats.average_rating).toFixed(1) : '—';
-  const earnings  = stats?.total_earnings  ? formatPrice(stats.total_earnings, true) : formatPrice(0, true);
-  const tiles = [
-    { icon: Users,     value: stats?.total_students  || 0,  label: 'Total Students',  theme: 'text-primary bg-primary/10' },
-    { icon: Book,      value: stats?.total_courses   || 0,  label: 'Courses Created', theme: 'text-foreground bg-muted' },
-    { icon: Star,      value: avgRating,                    label: 'Avg Rating',      theme: 'text-warning bg-warning/10' },
-    { icon: DollarSign,value: earnings,                     label: 'Your Earnings',   theme: 'text-emerald-500 bg-emerald-500/10' },
-  ];
-  return tiles.map((t, i) => <StatTile key={i} {...t} />);
-}
-
-function AdminStats({ stats }) {
-  const gross    = stats?.gross_revenue     ? formatPrice(stats.gross_revenue, true)     : formatPrice(0, true);
-  const platform = stats?.platform_earnings ? formatPrice(stats.platform_earnings, true) : formatPrice(0, true);
-  const tiles = [
-    { icon: Users,      value: stats?.total_users        || 0, label: 'Total Users',        theme: 'text-primary bg-primary/10' },
-    { icon: GraduationCap, value: stats?.total_students  || 0, label: 'Students',           theme: 'text-foreground bg-muted' },
-    { icon: Book,       value: stats?.total_courses       || 0, label: 'Total Courses',     theme: 'text-accent bg-accent/10' },
-    { icon: DollarSign, value: platform,                        label: 'Platform Revenue',  theme: 'text-emerald-500 bg-emerald-500/10' },
-  ];
-  return tiles.map((t, i) => <StatTile key={i} {...t} />);
-}
-
-function SuperAdminStats({ stats }) {
-  // superadmin sees admin stats + instructor stats if they have courses
-  const hasCourses    = (stats?.total_courses || 0) > 0 && stats?.total_students !== undefined;
-  const enrollments   = stats?.total_enrollments ? stats.total_enrollments.toLocaleString() : '0';
-  const platform      = stats?.platform_earnings ? formatPrice(stats.platform_earnings, true) : formatPrice(0, true);
-  const pending       = stats?.pending_instructors || 0;
-  const tiles = [
-    { icon: Users,      value: stats?.total_users     || 0, label: 'Total Users',         theme: 'text-primary bg-primary/10' },
-    { icon: TrendingUp, value: enrollments,                  label: 'Enrollments',         theme: 'text-foreground bg-muted' },
-    { icon: ShieldCheck,value: pending,                      label: 'Pending Approvals',   theme: pending > 0 ? 'text-warning bg-warning/10' : 'text-muted-foreground bg-muted' },
-    { icon: DollarSign, value: platform,                     label: 'Platform Revenue',    theme: 'text-emerald-500 bg-emerald-500/10' },
-  ];
-  return tiles.map((t, i) => <StatTile key={i} {...t} />);
-}
-
 // ── Main Page ─────────────────────────────────────────────────────────────────
 export default function ProfilePage() {
   const { user, updateUser, refreshProfile } = useAuth();
@@ -187,8 +87,6 @@ export default function ProfilePage() {
   const [indexNumberSaving, setIndexNumberSaving] = useState(false);
   const [indexNumberError, setIndexNumberError] = useState('');
   const [indexNumberSuccess, setIndexNumberSuccess] = useState('');
-
-  const { stats, loading: statsLoading } = useRoleStats(role, user?.stats);
 
   const [isEditing,    setIsEditing]    = useState(false);
   const [isSaving,     setIsSaving]     = useState(false);
@@ -430,23 +328,6 @@ export default function ProfilePage() {
 
   return (
     <div className="max-w-6xl mx-auto p-4 md:p-10 space-y-6 md:space-y-8 animate-in fade-in duration-500">
-
-      {/* Student progress statistics belong on the dashboard, not the profile page. */}
-      {role !== 'student' && (
-        <section className="grid grid-cols-2 lg:grid-cols-4 gap-3 md:gap-5">
-          {statsLoading ? (
-            Array.from({ length: 4 }).map((_, i) => (
-              <div key={i} className="h-20 rounded-2xl bg-muted/40 animate-pulse" />
-            ))
-          ) : (
-            <>
-              {role === 'instructor' && <InstructorStats stats={stats} />}
-              {role === 'admin' && <AdminStats stats={stats} />}
-              {role === 'superadmin' && <SuperAdminStats stats={stats} />}
-            </>
-          )}
-        </section>
-      )}
 
       <div className="flex flex-col lg:flex-row gap-6 items-start">
 
