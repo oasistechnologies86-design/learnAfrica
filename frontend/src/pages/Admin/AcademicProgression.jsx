@@ -45,7 +45,7 @@ export default function AcademicProgression() {
 
   const institution = options.institutions.find(item => String(item.id) === String(institutionId));
   const currentYear = years.find(item => Number(item.is_current) === 1);
-  const upcomingYears = years.filter(item => Number(item.is_current) !== 1 && (!currentYear || (item.created_at && currentYear.created_at && Date.parse(item.created_at) > Date.parse(currentYear.created_at))));
+  const upcomingYears = years.filter(item => Number(item.is_current) !== 1 && (!currentYear || Number(item.sort_order || 0) > Number(currentYear.sort_order || 0)));
   const targetYear = upcomingYears.find(item => String(item.id) === String(targetYearId));
   const selectedCount = Math.max(0, Number(preview?.total_eligible || 0) - excludedIds.size);
   const visibleStudents = preview?.students || [];
@@ -65,7 +65,7 @@ export default function AcademicProgression() {
     const list = Array.isArray(data.years) ? data.years : [];
     setYears(list);
     const activeYear = list.find(item => Number(item.is_current) === 1);
-    const upcoming = list.filter(item => Number(item.is_current) !== 1 && (!activeYear || (item.created_at && activeYear.created_at && Date.parse(item.created_at) > Date.parse(activeYear.created_at))));
+    const upcoming = list.filter(item => Number(item.is_current) !== 1 && (!activeYear || Number(item.sort_order || 0) > Number(activeYear.sort_order || 0)));
     setTargetYearId(current => upcoming.some(item => String(item.id) === String(current)) ? current : (upcoming[0]?.id || ''));
   };
 
