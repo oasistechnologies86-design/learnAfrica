@@ -518,24 +518,7 @@ export default function ProfilePage() {
                     </div>
                   </section>
                 )}
-                          {academicOptions.levels.filter(item => !item.institution_id || String(item.institution_id) === String(user.institution_id || academicOptions.institutions.find(value => String(value.name || '').toLowerCase() === 'university of cape coast')?.id)).map(item => (
-                            <option key={item.id} value={item.id}>{item.name}</option>
-                          ))}
-                        </BrandedSelect>
-                      </div>
-                      <div className="space-y-1.5">
-                        <label htmlFor="profile-index-number" className="text-3xs font-bold uppercase tracking-widest text-muted-foreground">University index number</label>
-                        <Input id="profile-index-number" name="index_number" value={formData.index_number}
-                          onChange={event => setFormData(prev => ({ ...prev, index_number: event.target.value.toUpperCase() }))}
-                          disabled={!isEditing} autoCapitalize="characters" spellCheck={false}
-                          placeholder="Add your index number"
-                          className={cn('h-11 rounded-xl uppercase', isEditing ? 'bg-background border-primary/40' : 'bg-muted/40 border-transparent text-muted-foreground')} />
-                      </div>
-                    </div>
-                    {academicLoading && <p className="text-xs text-muted-foreground">Loading your university options…</p>}
-                    {academicError && <p role="alert" className="text-xs text-destructive">{academicError}</p>}
-                  </section>
-                )}
+
 
                 <div className="grid md:grid-cols-2 gap-5 md:gap-6">
                   <div className="space-y-2">
@@ -621,7 +604,7 @@ export default function ProfilePage() {
                       className="w-full sm:flex-1 bg-primary text-primary-foreground h-11 rounded-xl text-xs font-bold uppercase tracking-widest shadow-lg shadow-primary/20">
                       <CheckCircle2 className="w-4 h-4 mr-2" /> Save Changes
                     </Button>
-                    <Button type="button" variant="outline" onClick={() => { setIsEditing(false); setAcademicLevelId(user?.current_level_id || ''); }}
+                    <Button type="button" variant="outline" onClick={() => setIsEditing(false)}
                       className="w-full sm:flex-1 h-11 rounded-xl text-xs font-bold uppercase tracking-widest">
                       Discard
                     </Button>
