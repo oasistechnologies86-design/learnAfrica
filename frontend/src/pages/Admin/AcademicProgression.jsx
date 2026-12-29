@@ -35,6 +35,9 @@ export default function AcademicProgression() {
   const [history, setHistory] = useState([]);
   const [recordSearch, setRecordSearch] = useState('');
   const [recordAppliedSearch, setRecordAppliedSearch] = useState('');
+  const [recordEducationType, setRecordEducationType] = useState('');
+  const [recordAcademicYearId, setRecordAcademicYearId] = useState('');
+  const [recordAcademicGroupId, setRecordAcademicGroupId] = useState('');
   const [recordPage, setRecordPage] = useState(1);
   const [records, setRecords] = useState([]);
   const [recordsTotal, setRecordsTotal] = useState(0);
@@ -153,6 +156,9 @@ export default function AcademicProgression() {
       search: recordAppliedSearch,
       page: String(recordPage),
       page_size: '25',
+      ...(recordEducationType ? { education_type: recordEducationType } : {}),
+      ...(recordAcademicYearId ? { academic_year_id: recordAcademicYearId } : {}),
+      ...(recordAcademicGroupId ? { academic_group_id: recordAcademicGroupId } : {}),
     });
     request(`/api/admin/academic/students?${params.toString()}`)
       .then(data => {
@@ -164,7 +170,7 @@ export default function AcademicProgression() {
       .catch(err => { if (active) setError(err.message || 'Could not load student academic records.'); })
       .finally(() => { if (active) setRecordsLoading(false); });
     return () => { active = false; };
-  }, [institutionId, recordAppliedSearch, recordPage, recordsRefresh]);
+  }, [institutionId, recordAppliedSearch, recordPage, recordsRefresh, recordEducationType, recordAcademicYearId, recordAcademicGroupId]);
 
   const createYear = async (event) => {
     event.preventDefault();
@@ -444,7 +450,7 @@ export default function AcademicProgression() {
                     </td>
                   </tr>
                 ))}
-                {visibleStudents.length === 0 && <tr><td colSpan={5} className="p-6 text-center text-sm text-muted-foreground">No students match this search.</td></tr>}
+                {visibleStudents.length === 0 && <tr><td colSpan={6} className="p-6 text-center text-sm text-muted-foreground">No students match this search.</td></tr>}
               </tbody>
             </table>
           </div>
@@ -481,6 +487,18 @@ export default function AcademicProgression() {
           </div>
           <span className="text-xs tabular-nums text-muted-foreground">{recordsTotal} students</span>
         </div>
+        <div className="grid gap-2 sm:grid-cols-3">
+          <select value={recordEducationType} onChange={event => { setRecordEducationType(event.target.value); setRecordPage(1); }} className={inputClass}>
+            <option value="">All education types</option><option value="tertiary">University</option><option value="shs">SHS</option>
+          </select>
+          <select value={recordAcademicYearId} onChange={event => { setRecordAcademicYearId(event.target.value); setRecordPage(1); }} className={inputClass}>
+            <option value="">All academic years</option>{years.map(year => <option key={year.id} value={year.id}>{year.name}</option>)}
+          </select>
+          <select value={recordAcademicGroupId} onChange={event => { setRecordAcademicGroupId(event.target.value); setRecordPage(1); }} className={inputClass}>
+            <option value="">All levels / forms</option>
+            {(institution?.institution_type === 'shs' ? forms : levels).map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
+          </select>
+        </div>
         <div className="flex gap-2">
           <input value={recordSearch} onChange={event => setRecordSearch(event.target.value)} onKeyDown={event => { if (event.key === 'Enter') { event.preventDefault(); setRecordPage(1); setRecordAppliedSearch(recordSearch.trim()); } }} className={inputClass} placeholder="Find student by name, email or index number" />
           <button type="button" onClick={() => { setRecordPage(1); setRecordAppliedSearch(recordSearch.trim()); }} className="h-10 shrink-0 rounded-lg border border-border px-3 text-sm font-semibold hover:bg-muted">Search</button>
@@ -488,12 +506,13 @@ export default function AcademicProgression() {
         <div className="overflow-x-auto rounded-lg border border-border">
           <table className="w-full min-w-[680px] text-sm">
             <thead className="bg-muted/40 text-left text-xs text-muted-foreground">
-              <tr><th className="p-3">Student</th><th className="p-3">Academic year</th><th className="p-3">Current group</th><th className="p-3">Status</th><th className="p-3">Action</th></tr>
+              <tr><th className="p-3">Student</th><th className="p-3">Registration year</th><th className="p-3">Academic year</th><th className="p-3">Current group</th><th className="p-3">Status</th><th className="p-3">Action</th></tr>
             </thead>
             <tbody>
               {records.map(student => (
                 <tr key={student.id} className="border-t border-border">
                   <td className="p-3"><p className="font-semibold">{student.name || 'Student'}</p><p className="text-xs text-muted-foreground">{student.email} {student.index_number ? `· ${student.index_number}` : ''}</p></td>
+                  <td className="p-3">{student.registration_year || 'Unknown'}</td>
                   <td className="p-3">{student.current_academic_year_name || 'Not assigned'}</td>
                   <td className="p-3">{student.current_level_name || student.current_form_name || 'Not set'}{student.current_class_name ? ` · ${student.current_class_name}` : ''}</td>
                   <td className="p-3 capitalize">{String(student.academic_status || 'active').replace(/_/g, ' ')}</td>
