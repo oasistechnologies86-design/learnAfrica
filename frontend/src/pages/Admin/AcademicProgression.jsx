@@ -48,6 +48,7 @@ export default function AcademicProgression() {
   const [message, setMessage] = useState('');
   const [editStudent, setEditStudent] = useState(null);
   const [editForm, setEditForm] = useState({});
+  const [studentHistory, setStudentHistory] = useState([]);
   const [editSaving, setEditSaving] = useState(false);
   const [refreshNonce, setRefreshNonce] = useState(0);
 
@@ -122,7 +123,7 @@ export default function AcademicProgression() {
   }, [institutionId]);
 
   useEffect(() => {
-    if (!institutionId || !targetYearId || !currentYear) { setPreview(null); return; }
+    if (!institutionId || !targetYearId || !currentYear) { setPreview(null); setLoading(false); return; }
     let active = true;
     setLoading(true);
     const params = new URLSearchParams({
@@ -220,6 +221,7 @@ export default function AcademicProgression() {
       const data = await request(`/api/admin/academic/progression/history?institution_id=${encodeURIComponent(institutionId)}`);
       setHistory(data.history || []);
       setPreview(null);
+      setRefreshNonce(value => value + 1);
     } catch (err) {
       setError(err.message || 'Progression could not be completed.');
     } finally { setSaving(false); }
@@ -227,6 +229,7 @@ export default function AcademicProgression() {
 
   const openCorrection = (student) => {
     setEditStudent(student);
+    setStudentHistory([]);
     setEditForm({
       current_academic_year_id: student.current_academic_year_id || preview?.from_academic_year?.id || currentYear?.id || '',
       current_level_id: student.current_level_id || '',
@@ -236,6 +239,9 @@ export default function AcademicProgression() {
       academic_status: student.academic_status || 'active',
       reason: '',
     });
+    request(`/api/admin/academic/students/${student.id}/history`)
+      .then(data => setStudentHistory(Array.isArray(data.history) ? data.history : []))
+      .catch(() => setStudentHistory([]));
   };
 
   const saveCorrection = async (event) => {
@@ -291,7 +297,7 @@ export default function AcademicProgression() {
       <div className="grid gap-3 sm:grid-cols-2">
         <label className="space-y-1 text-xs font-semibold">
           Institution
-          <BrandedSelect value={institutionId} onChange={event => { setInstitutionId(event.target.value); setPage(1); setAppliedSearch(''); setSearch(''); }} className={inputClass}>
+          <BrandedSelect value={institutionId} onChange={event => { setInstitutionId(event.target.value); setPage(1); setAppliedSearch(''); setSearch(''); setRecordPage(1); setRecordAppliedSearch(''); setRecordSearch(''); }} className={inputClass}>
             <option value="">Choose institution</option>
             {options.institutions.filter(item => Number(item.is_active) === 1).map(item => <option key={item.id} value={item.id}>{item.name} · {item.institution_type === 'shs' ? 'SHS' : 'University'}</option>)}
           </BrandedSelect>
@@ -585,6 +591,16 @@ export default function AcademicProgression() {
             <label className="block space-y-1 text-xs font-semibold">Reason for correction (optional)
               <input value={editForm.reason || ''} onChange={event => setEditForm(value => ({ ...value, reason: event.target.value }))} className={inputClass} maxLength={500} />
             </label>
+            <div className="space-y-2 rounded-lg border border-border bg-muted/10 p-3">
+              <p className="text-xs font-bold">Academic change history</p>
+              {studentHistory.length ? studentHistory.slice(0, 5).map(item => (
+                <div key={item.id} className="border-t border-border pt-2 first:border-0 first:pt-0">
+                  <p className="text-xs font-semibold">{item.change_type === 'progression' ? 'Academic progression' : 'Admin correction'}</p>
+                  <p className="text-[11px] text-muted-foreground">{item.from_year_name || 'Unassigned'} <ArrowRight className="mx-1 inline h-3 w-3" /> {item.to_year_name || 'Unassigned'} · {String(item.created_at || '').slice(0, 10)}</p>
+                  {item.reason && <p className="text-[11px] text-muted-foreground">{item.reason}</p>}
+                </div>
+              )) : <p className="text-[11px] text-muted-foreground">No previous academic changes recorded.</p>}
+            </div>
             <div className="flex justify-end gap-2 pt-2">
               <button type="button" onClick={() => setEditStudent(null)} className="h-9 rounded-lg border border-border px-3 text-sm font-semibold">Cancel</button>
               <button type="submit" disabled={editSaving} className="inline-flex h-9 items-center gap-2 rounded-lg bg-primary px-3 text-sm font-semibold text-primary-foreground disabled:opacity-50">
