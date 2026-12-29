@@ -301,6 +301,8 @@ export default function AcademicProgression() {
               levels: Array.isArray(data.levels) ? data.levels : [],
             });
             if (institutionId) await loadYears(institutionId);
+            setRefreshNonce(value => value + 1);
+            setRecordsRefresh(value => value + 1);
           } catch (err) { setError(err.message || 'Could not refresh education options.'); }
           finally { setLoading(false); }
         }} className="inline-flex h-9 shrink-0 items-center gap-2 rounded-lg border border-border px-3 text-xs font-semibold hover:bg-muted">
