@@ -487,6 +487,8 @@ export function InstructorDashboard() {
   const [studentProgrammeId, setStudentProgrammeId] = useState('all');
   const [studentLevelId, setStudentLevelId] = useState('all');
   const [studentCohortYear, setStudentCohortYear] = useState('all');
+  const [studentAcademicYearId, setStudentAcademicYearId] = useState('all');
+  const [studentRegistrationYear, setStudentRegistrationYear] = useState('all');
   const [studentIndexDigit, setStudentIndexDigit] = useState('all');
   const [studentIndexSort, setStudentIndexSort] = useState('name');
   const [studentPage, setStudentPage] = useState(1);
@@ -597,10 +599,12 @@ export function InstructorDashboard() {
     const matchesClass = studentClassId === 'all' || student.current_class_id === studentClassId;
     const matchesProgramme = studentProgrammeId === 'all' || student.current_programme_id === studentProgrammeId;
     const matchesLevel = studentLevelId === 'all' || student.current_level_id === studentLevelId;
+    const matchesAcademicYear = studentAcademicYearId === 'all' || String(student.current_academic_year_id || '') === studentAcademicYearId;
+    const matchesRegistrationYear = studentRegistrationYear === 'all' || String(student.registration_year || '') === studentRegistrationYear;
     const matchesCohortYear = studentCohortYear === 'all' || String(student.cohort_year || '') === studentCohortYear;
     const matchesIndexDigit = studentIndexDigit === 'all' || String(student.index_number || '').trim().toUpperCase().endsWith(studentIndexDigit);
     return matchesSearch && matchesCourse && matchesProgress && matchesPayment && matchesEnrollment &&
-      matchesEducation && matchesInstitution && matchesForm && matchesClass && matchesProgramme && matchesLevel && matchesCohortYear && matchesIndexDigit;
+      matchesEducation && matchesInstitution && matchesForm && matchesClass && matchesProgramme && matchesLevel && matchesAcademicYear && matchesRegistrationYear && matchesCohortYear && matchesIndexDigit;
   }).sort((a, b) => studentIndexSort === 'index_asc'
     ? String(a.index_number || '').localeCompare(String(b.index_number || ''), undefined, { numeric: true })
     : studentIndexSort === 'index_desc'
@@ -967,9 +971,19 @@ export function InstructorDashboard() {
               <option value="all">All academic levels</option>
               {educationOptions.levels.filter(item => Number(item.is_active) === 1 && (!item.institution_id || studentInstitutionId === 'all' || item.institution_id === studentInstitutionId)).map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
             </BrandedSelect>
+            <BrandedSelect value={studentAcademicYearId} onChange={e => { setStudentAcademicYearId(e.target.value); setStudentPage(1); }}
+              className="h-10 rounded-lg border border-border bg-background px-3 text-sm">
+              <option value="all">All current academic years</option>
+              {[...new Map(myStudents.filter(item => item.current_academic_year_id).map(item => [String(item.current_academic_year_id), item.current_academic_year_name || 'Academic year not named']))].map(([id, name]) => <option key={id} value={id}>{name}</option>)}
+            </BrandedSelect>
+            <BrandedSelect value={studentRegistrationYear} onChange={e => { setStudentRegistrationYear(e.target.value); setStudentPage(1); }}
+              className="h-10 rounded-lg border border-border bg-background px-3 text-sm">
+              <option value="all">All registration years</option>
+              {Array.from(new Set(myStudents.map(item => item.registration_year).filter(Boolean))).sort((a,b) => b-a).map(year => <option key={year} value={String(year)}>{year}</option>)}
+            </BrandedSelect>
             <BrandedSelect value={studentCohortYear} onChange={e => { setStudentCohortYear(e.target.value); setStudentPage(1); }}
               className="h-10 rounded-lg border border-border bg-background px-3 text-sm">
-              <option value="all">All course-taking years</option>
+              <option value="all">All course enrolment years</option>
               {Array.from(new Set(myStudents.map(item => item.cohort_year).filter(Boolean))).sort((a,b) => b-a).map(year => <option key={year} value={String(year)}>{year}</option>)}
             </BrandedSelect>
             <BrandedSelect value={studentIndexDigit} onChange={e => { setStudentIndexDigit(e.target.value); setStudentPage(1); }}
@@ -990,7 +1004,7 @@ export function InstructorDashboard() {
             <div className="overflow-x-auto">
               <table className="w-full text-sm">
                 <thead><tr className="border-b border-border text-left text-xs text-muted-foreground">
-                  <th className="py-2 pr-3">Student</th><th className="py-2 pr-3">Institution / Group</th><th className="py-2 pr-3">Programme / Level</th><th className="py-2 pr-3">Course year</th><th className="py-2 pr-3">Index number</th><th className="py-2 pr-3">Course</th>
+                  <th className="py-2 pr-3">Student</th><th className="py-2 pr-3">Institution / Group</th><th className="py-2 pr-3">Programme / Level</th><th className="py-2 pr-3">Academic year</th><th className="py-2 pr-3">Registration year</th><th className="py-2 pr-3">Course enrolment year</th><th className="py-2 pr-3">Index number</th><th className="py-2 pr-3">Course</th>
                   <th className="py-2 pr-3">Certificate</th><th className="py-2 pr-3">Enrolled</th><th className="py-2 pr-3 text-right">Progress</th>
                   <th className="py-2 pr-3 text-right">Payment</th><th className="py-2 text-right">Status</th>
                 </tr></thead>
@@ -1006,6 +1020,8 @@ export function InstructorDashboard() {
                         <p className="text-xs text-muted-foreground">{[student.current_form_name, student.current_class_name].filter(Boolean).join(' · ') || '—'}</p>
                       </td>
                       <td className="py-3 pr-3">{[student.current_programme_name, student.current_level_name].filter(Boolean).join(' · ') || '—'}</td>
+                      <td className="py-3 pr-3">{student.current_academic_year_name || '—'}</td>
+                      <td className="py-3 pr-3 tabular-nums">{student.registration_year || '—'}</td>
                       <td className="py-3 pr-3 tabular-nums">{student.cohort_year || '—'}</td>
                       <td className="py-3 pr-3 font-mono text-xs">{student.index_number || '—'}</td>
                       <td className="py-3 pr-3">{student.course_title}</td>
