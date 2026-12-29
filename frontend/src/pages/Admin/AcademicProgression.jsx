@@ -249,7 +249,7 @@ export default function AcademicProgression() {
     };
     if (editStudent.education_type === 'tertiary') {
       payload.current_level_id = editForm.current_level_id;
-      payload.index_number = editForm.index_number;
+      if (String(editForm.index_number || '').trim()) payload.index_number = editForm.index_number;
     } else if (editStudent.education_type === 'shs') {
       payload.current_form_id = editForm.current_form_id;
       payload.current_class_id = editForm.current_class_id;
