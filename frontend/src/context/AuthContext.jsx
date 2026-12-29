@@ -86,6 +86,8 @@ function parseUser(raw) {
     current_class_name: u.current_class_name || '',
     current_programme_name: u.current_programme_name || '',
     current_level_name: u.current_level_name || '',
+    current_academic_year_name: u.current_academic_year_name || '',
+    academic_status: u.academic_status || 'active',
     bio: u.bio || '', location: u.location || '', website: u.website || '',
     instructor_field: u.instructor_field || u.instructor_title || '',
     instructor_status: u.instructor_status || 'none',

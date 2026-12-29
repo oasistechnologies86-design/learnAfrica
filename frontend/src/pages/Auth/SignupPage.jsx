@@ -38,7 +38,7 @@ const isPasswordStrong = (p) => PASSWORD_RULES.every(r => r.test(p))
 
 export function SignupPage() {
   const [education, setEducation] = useState({
-    education_type: '', institution_id: '', index_number: '',
+    education_type: '', institution_id: '', index_number: '', current_academic_year_id: '',
     current_form_id: '', current_class_id: '', current_programme_id: '', current_level_id: '',
   })
   const [educationOptions, setEducationOptions] = useState({ institutions: [], forms: [], classes: [], programmes: [], levels: [] })
@@ -111,6 +111,7 @@ export function SignupPage() {
         if (active) {
           setEducationOptions({
             institutions: Array.isArray(data.institutions) ? data.institutions : [],
+            academic_years: [],
             forms: Array.isArray(data.forms) ? data.forms : [],
             classes: Array.isArray(data.classes) ? data.classes : [],
             programmes: Array.isArray(data.programmes) ? data.programmes : [],
@@ -122,6 +123,36 @@ export function SignupPage() {
       .catch(error => { if (active) setEducationOptionsError(error.message || 'Could not load education options.') })
     return () => { active = false }
   }, [formData.isInstructor])
+
+  // Load institution-specific academic years only after an SHS or university is selected.
+  useEffect(() => {
+    if (formData.isInstructor || !education.institution_id || !['tertiary', 'shs'].includes(education.education_type)) {
+      setEducationOptions(prev => ({ ...prev, academic_years: [] }));
+      return;
+    }
+    let active = true;
+    fetch(`${API_BASE}/api/education/academic-years?institution_id=${encodeURIComponent(education.institution_id)}`)
+      .then(async response => {
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.error || 'Could not load academic years.');
+        if (active) {
+          const years = Array.isArray(data.years) ? data.years : [];
+          setEducationOptions(prev => ({ ...prev, academic_years: years }));
+          setEducation(prev => ({
+            ...prev,
+            current_academic_year_id: years.some(year => String(year.id) === String(prev.current_academic_year_id))
+              ? prev.current_academic_year_id : ''
+          }));
+        }
+      })
+      .catch(error => {
+        if (active) {
+          setEducationOptions(prev => ({ ...prev, academic_years: [] }));
+          setEducationOptionsError(error.message || 'Could not load academic years.');
+        }
+      });
+    return () => { active = false; };
+  }, [education.institution_id, education.education_type, formData.isInstructor]);
 
   // Country reference data — loaded once the instructor form is shown.
   useEffect(() => {
@@ -214,12 +245,14 @@ export function SignupPage() {
       if (!education.education_type) newErrors.education_type = 'Please select your educational category.'
       if (education.education_type === 'tertiary') {
         if (!education.institution_id) newErrors.institution_id = 'Please select your university or tertiary institution.'
+        if (!education.current_academic_year_id) newErrors.current_academic_year_id = 'Please select your academic year.'
         if (!education.index_number.trim()) newErrors.index_number = 'Your index number is required.'
         if (!education.current_programme_id) newErrors.current_programme_id = 'Please select your programme.'
         if (!education.current_level_id) newErrors.current_level_id = 'Please select your current academic level.'
       }
       if (education.education_type === 'shs') {
         if (!education.institution_id) newErrors.institution_id = 'Please select your senior high school.'
+        if (!education.current_academic_year_id) newErrors.current_academic_year_id = 'Please select your academic year.'
         if (!education.current_form_id) newErrors.current_form_id = 'Please select your form.'
         if (!education.current_class_id) newErrors.current_class_id = 'Please select your class.'
       }
@@ -302,6 +335,7 @@ export function SignupPage() {
         role:     'student',
         education_type: education.education_type,
         institution_id: education.institution_id || null,
+        current_academic_year_id: education.current_academic_year_id,
         index_number: education.education_type === 'tertiary' ? education.index_number.toUpperCase() : null,
         current_programme_id: education.education_type === 'tertiary' ? education.current_programme_id : null,
         current_level_id: education.education_type === 'tertiary' ? education.current_level_id : null,
@@ -696,7 +730,7 @@ export function SignupPage() {
               <div className="space-y-1.5">
                 <label htmlFor="education-institution" className="block text-[13px] font-semibold text-foreground">Institution <span className="text-destructive">*</span></label>
                 <BrandedSelect id="education-institution" value={education.institution_id}
-                  onChange={event => setEducation(prev => ({ ...prev, institution_id: event.target.value, current_form_id: '', current_class_id: '', current_programme_id: '', current_level_id: '' }))}
+                  onChange={event => setEducation(prev => ({ ...prev, institution_id: event.target.value, current_academic_year_id: '', current_form_id: '', current_class_id: '', current_programme_id: '', current_level_id: '' }))}
                   aria-invalid={!!errors.institution_id}
                   className="h-11 w-full rounded-lg border border-input bg-background px-3 text-sm outline-none focus:ring-2 focus:ring-primary">
                   <option value="">Select your institution</option>
@@ -709,6 +743,22 @@ export function SignupPage() {
                 {!educationOptionsError && educationOptions.institutions.filter(item => item.institution_type === education.education_type).length === 0 && (
                   <p className="text-xs text-muted-foreground">No institutions are available yet. Please contact LearnAfrica support.</p>
                 )}
+              </div>
+            )}
+            {education.education_type && education.education_type !== 'independent' && education.institution_id && (
+              <div className="space-y-1.5">
+                <label htmlFor="signup-academic-year" className="block text-[13px] font-semibold text-foreground">Academic Year <span className="text-destructive">*</span></label>
+                <BrandedSelect id="signup-academic-year" value={education.current_academic_year_id}
+                  onChange={event => setEducation(prev => ({ ...prev, current_academic_year_id: event.target.value }))}
+                  aria-invalid={!!errors.current_academic_year_id}
+                  className="h-11 w-full rounded-lg border border-input bg-background px-3 text-sm outline-none focus:ring-2 focus:ring-primary">
+                  <option value="">Select your academic year</option>
+                  {(educationOptions.academic_years || []).map(item => (
+                    <option key={item.id} value={item.id}>{item.name}</option>
+                  ))}
+                </BrandedSelect>
+                {errors.current_academic_year_id && <p className="text-xs text-destructive">{errors.current_academic_year_id}</p>}
+                {!(educationOptions.academic_years || []).length && <p className="text-xs text-muted-foreground">No academic years are configured for this institution yet. Please contact LearnAfrica Support.</p>}
               </div>
             )}
             {education.education_type === 'tertiary' && (
