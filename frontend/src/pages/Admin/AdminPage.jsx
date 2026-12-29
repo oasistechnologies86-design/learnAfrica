@@ -880,7 +880,7 @@ export default function AdminPage() {
                   <option value="independent">Other / Independent</option>
                   <option value="not_set">Not yet selected (existing account)</option>
                 </BrandedSelect>
-                <BrandedSelect value={studentInstitutionFilter} onChange={e => { setStudentInstitutionFilter(e.target.value); setStudentFormFilter('all'); setStudentClassFilter('all'); setStudentProgrammeFilter('all'); setStudentLevelFilter('all'); }} className="h-10 rounded-lg border border-border bg-background px-3 text-sm">
+                <BrandedSelect value={studentInstitutionFilter} onChange={e => { setStudentInstitutionFilter(e.target.value); setStudentFormFilter('all'); setStudentClassFilter('all'); setStudentProgrammeFilter('all'); setStudentLevelFilter('all'); setStudentAcademicYearFilter('all'); }} className="h-10 rounded-lg border border-border bg-background px-3 text-sm">
                   <option value="all">All institutions</option>
                   {educationOptions.institutions.filter(item => Number(item.is_active) === 1 && (studentEducationFilter === 'all' || item.institution_type === studentEducationFilter)).map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
                 </BrandedSelect>
