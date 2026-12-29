@@ -253,6 +253,10 @@ export default function AcademicProgression() {
   const saveCorrection = async (event) => {
     event.preventDefault();
     if (!editStudent) return;
+    if (!String(editForm.current_academic_year_id || '').trim()) {
+      setError('Academic Year is required. Select an academic year before saving this student assignment.');
+      return;
+    }
     setEditSaving(true); setError('');
     const payload = {
       current_academic_year_id: editForm.current_academic_year_id,
@@ -584,8 +588,8 @@ export default function AcademicProgression() {
               </div>
               <button type="button" onClick={() => setEditStudent(null)} className="rounded-md p-1 hover:bg-muted" aria-label="Close"><X className="h-4 w-4" /></button>
             </div>
-            <label className="block space-y-1 text-xs font-semibold">Academic year
-              <BrandedSelect value={editForm.current_academic_year_id || ''} onChange={event => setEditForm(value => ({ ...value, current_academic_year_id: event.target.value }))} className={inputClass}>
+            <label className="block space-y-1 text-xs font-semibold">Academic year <span className="text-destructive">*</span>
+              <BrandedSelect required value={editForm.current_academic_year_id || ''} onChange={event => setEditForm(value => ({ ...value, current_academic_year_id: event.target.value }))} className={inputClass}>
                 {years.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
               </BrandedSelect>
             </label>
