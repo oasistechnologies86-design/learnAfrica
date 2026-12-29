@@ -654,7 +654,7 @@ export default function AdminPage() {
               <p className="mt-0.5 max-w-[300px] text-[11px] text-muted-foreground">
                 {[u.institution_name, u.current_programme_name, u.current_level_name, u.current_form_name, u.current_class_name].filter(Boolean).join(' · ')}
                 {u.index_number ? ` · Index: ${u.index_number}` : ''}
-                {u.current_academic_year_name ? ` · Academic year: ${u.current_academic_year_name}` : ''}{u.registration_year ? ` · Registered: ${u.registration_year}` : ''}{u.latest_course_year ? ` · Course enrolment year: ${u.latest_course_year}` : ''}
+                {u.current_academic_year_name ? ` · Academic year: ${u.current_academic_year_name}` : ''}{u.registration_year ? ` · Registered: ${u.registration_year}` : ''}{u.latest_course_year ? ` · Latest course enrolment year: ${u.latest_course_year}` : ''}
               </p>
             )}
           </div>
@@ -909,7 +909,7 @@ export default function AdminPage() {
                   {[...new Set(students.map(item => item.registration_year).filter(Boolean))].sort((a, b) => b - a).map(year => <option key={year} value={String(year)}>{year}</option>)}
                 </BrandedSelect>
                 <BrandedSelect value={studentCohortYearFilter} onChange={e => setStudentCohortYearFilter(e.target.value)} className="h-10 rounded-lg border border-border bg-background px-3 text-sm">
-                  <option value="all">All course enrolment years</option>
+                  <option value="all">All latest course enrolment years</option>
                   {[...new Set(students.map(item => item.latest_course_year).filter(Boolean))].sort((a, b) => b - a).map(year => <option key={year} value={String(year)}>{year}</option>)}
                 </BrandedSelect>
                 <BrandedSelect value={studentIndexDigitFilter} onChange={e => setStudentIndexDigitFilter(e.target.value)} className="h-10 rounded-lg border border-border bg-background px-3 text-sm">
