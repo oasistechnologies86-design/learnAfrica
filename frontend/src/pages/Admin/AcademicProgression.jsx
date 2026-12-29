@@ -614,7 +614,7 @@ export default function AcademicProgression() {
               <p className="text-xs font-bold">Academic change history</p>
               {studentHistory.length ? studentHistory.slice(0, 5).map(item => (
                 <div key={item.id} className="border-t border-border pt-2 first:border-0 first:pt-0">
-                  <p className="text-xs font-semibold">{item.change_type === 'progression' ? 'Academic progression' : item.change_type === 'excluded' ? 'Excluded from progression' : 'Admin correction'}</p>
+                  <p className="text-xs font-semibold">{item.change_type === 'progression' ? 'Academic progression' : item.change_type === 'excluded' ? 'Excluded from progression' : item.change_type === 'student_index_number' ? 'Student index number update' : 'Admin correction'}</p>
                   <p className="text-[11px] text-muted-foreground">{item.from_year_name || 'Unassigned'} <ArrowRight className="mx-1 inline h-3 w-3" /> {item.to_year_name || 'Unassigned'} · {String(item.created_at || '').slice(0, 10)}</p>
                   {item.reason && <p className="text-[11px] text-muted-foreground">{item.reason}</p>}
                 </div>
