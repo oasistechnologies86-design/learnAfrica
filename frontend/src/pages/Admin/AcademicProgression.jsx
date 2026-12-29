@@ -54,7 +54,7 @@ export default function AcademicProgression() {
 
   const institution = options.institutions.find(item => String(item.id) === String(institutionId));
   const currentYear = years.find(item => Number(item.is_current) === 1);
-  const upcomingYears = years.filter(item => Number(item.is_current) !== 1 && (!currentYear || Number(item.sort_order || 0) > Number(currentYear.sort_order || 0)));
+  const upcomingYears = years.filter(item => Number(item.is_current) !== 1 && (!currentYear || Number(item.sort_order || 0) > Number(currentYear.sort_order || 0))).sort((a, b) => Number(a.sort_order || 0) - Number(b.sort_order || 0));
   const targetYear = upcomingYears.find(item => String(item.id) === String(targetYearId));
   const selectedCount = Math.max(0, Number(preview?.total_eligible || 0) - excludedIds.size);
   const visibleStudents = preview?.students || [];
@@ -74,7 +74,7 @@ export default function AcademicProgression() {
     const list = Array.isArray(data.years) ? data.years : [];
     setYears(list);
     const activeYear = list.find(item => Number(item.is_current) === 1);
-    const upcoming = list.filter(item => Number(item.is_current) !== 1 && (!activeYear || Number(item.sort_order || 0) > Number(activeYear.sort_order || 0)));
+    const upcoming = list.filter(item => Number(item.is_current) !== 1 && (!activeYear || Number(item.sort_order || 0) > Number(activeYear.sort_order || 0))).sort((a, b) => Number(a.sort_order || 0) - Number(b.sort_order || 0));
     setTargetYearId(current => upcoming.some(item => String(item.id) === String(current)) ? current : (upcoming[0]?.id || ''));
   };
 
@@ -289,6 +289,23 @@ export default function AcademicProgression() {
           <h3 className="text-base font-bold">Academic years and student progression</h3>
           <p className="mt-1 text-xs text-muted-foreground">Set each institution's academic year, review every affected student, exclude exceptions, then progress SHS and university groups together for that institution.</p>
         </div>
+        <button type="button" onClick={async () => {
+          setLoading(true); setError('');
+          try {
+            const data = await request('/api/admin/education');
+            setOptions({
+              institutions: Array.isArray(data.institutions) ? data.institutions : [],
+              forms: Array.isArray(data.forms) ? data.forms : [],
+              classes: Array.isArray(data.classes) ? data.classes : [],
+              programmes: Array.isArray(data.programmes) ? data.programmes : [],
+              levels: Array.isArray(data.levels) ? data.levels : [],
+            });
+            if (institutionId) await loadYears(institutionId);
+          } catch (err) { setError(err.message || 'Could not refresh education options.'); }
+          finally { setLoading(false); }
+        }} className="inline-flex h-9 shrink-0 items-center gap-2 rounded-lg border border-border px-3 text-xs font-semibold hover:bg-muted">
+          <RefreshCw className="h-3.5 w-3.5" /> Refresh options
+        </button>
       </div>
 
       {message && <div role="status" className="rounded-lg border border-success/20 bg-success/5 px-3 py-2 text-sm text-success">{message}</div>}
