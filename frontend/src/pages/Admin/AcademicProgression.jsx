@@ -111,7 +111,7 @@ export default function AcademicProgression() {
         const list = Array.isArray(data.years) ? data.years : [];
         setYears(list);
         const activeYear = list.find(item => Number(item.is_current) === 1);
-        const upcoming = list.filter(item => Number(item.is_current) !== 1 && (!activeYear || (item.created_at && activeYear.created_at && Date.parse(item.created_at) > Date.parse(activeYear.created_at))));
+        const upcoming = list.filter(item => Number(item.is_current) !== 1 && (!activeYear || Number(item.sort_order || 0) > Number(activeYear.sort_order || 0))).sort((a, b) => Number(a.sort_order || 0) - Number(b.sort_order || 0));
         setTargetYearId(upcoming[0]?.id || '');
         setMakeCurrent(!activeYear);
       })
