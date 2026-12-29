@@ -33,6 +33,14 @@ export default function AcademicProgression() {
   const [appliedSearch, setAppliedSearch] = useState('');
   const [excludedIds, setExcludedIds] = useState(() => new Set());
   const [history, setHistory] = useState([]);
+  const [recordSearch, setRecordSearch] = useState('');
+  const [recordAppliedSearch, setRecordAppliedSearch] = useState('');
+  const [recordPage, setRecordPage] = useState(1);
+  const [records, setRecords] = useState([]);
+  const [recordsTotal, setRecordsTotal] = useState(0);
+  const [recordsPages, setRecordsPages] = useState(1);
+  const [recordsLoading, setRecordsLoading] = useState(false);
+  const [recordsRefresh, setRecordsRefresh] = useState(0);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [confirmOpen, setConfirmOpen] = useState(false);
@@ -135,6 +143,28 @@ export default function AcademicProgression() {
     return () => { active = false; };
   }, [institutionId, targetYearId, currentYear?.id, page, appliedSearch, refreshNonce]);
 
+  useEffect(() => {
+    if (!institutionId) { setRecords([]); setRecordsTotal(0); return; }
+    let active = true;
+    setRecordsLoading(true);
+    const params = new URLSearchParams({
+      institution_id: institutionId,
+      search: recordAppliedSearch,
+      page: String(recordPage),
+      page_size: '25',
+    });
+    request(`/api/admin/academic/students?${params.toString()}`)
+      .then(data => {
+        if (!active) return;
+        setRecords(Array.isArray(data.students) ? data.students : []);
+        setRecordsTotal(Number(data.total || 0));
+        setRecordsPages(Number(data.total_pages || 1));
+      })
+      .catch(err => { if (active) setError(err.message || 'Could not load student academic records.'); })
+      .finally(() => { if (active) setRecordsLoading(false); });
+    return () => { active = false; };
+  }, [institutionId, recordAppliedSearch, recordPage, recordsRefresh]);
+
   const createYear = async (event) => {
     event.preventDefault();
     if (!institutionId || !yearName.trim()) return;
@@ -198,7 +228,7 @@ export default function AcademicProgression() {
   const openCorrection = (student) => {
     setEditStudent(student);
     setEditForm({
-      current_academic_year_id: preview?.from_academic_year?.id || currentYear?.id || '',
+      current_academic_year_id: student.current_academic_year_id || preview?.from_academic_year?.id || currentYear?.id || '',
       current_level_id: student.current_level_id || '',
       current_form_id: student.current_form_id || '',
       current_class_id: student.current_class_id || '',
@@ -233,6 +263,7 @@ export default function AcademicProgression() {
       setAppliedSearch('');
       setSearch('');
       setRefreshNonce(value => value + 1);
+      setRecordsRefresh(value => value + 1);
       const data = await request(`/api/admin/academic/progression/history?institution_id=${encodeURIComponent(institutionId)}`);
       setHistory(data.history || []);
     } catch (err) {
@@ -416,6 +447,47 @@ export default function AcademicProgression() {
       {!currentYear && institutionId && (
         <p className="rounded-lg border border-dashed border-border p-4 text-sm text-muted-foreground">No current academic year is set for this institution. Create its current year above first.</p>
       )}
+
+      <div className="space-y-3 border-t border-border pt-4">
+        <div className="flex flex-wrap items-start justify-between gap-2">
+          <div>
+            <h4 className="text-sm font-bold">Student academic records</h4>
+            <p className="text-xs text-muted-foreground">Find and correct any student's academic year, level/form, class or index number, including students who are repeating, deferred or completed.</p>
+          </div>
+          <span className="text-xs tabular-nums text-muted-foreground">{recordsTotal} students</span>
+        </div>
+        <div className="flex gap-2">
+          <input value={recordSearch} onChange={event => setRecordSearch(event.target.value)} onKeyDown={event => { if (event.key === 'Enter') { event.preventDefault(); setRecordPage(1); setRecordAppliedSearch(recordSearch.trim()); } }} className={inputClass} placeholder="Find student by name, email or index number" />
+          <button type="button" onClick={() => { setRecordPage(1); setRecordAppliedSearch(recordSearch.trim()); }} className="h-10 shrink-0 rounded-lg border border-border px-3 text-sm font-semibold hover:bg-muted">Search</button>
+        </div>
+        <div className="overflow-x-auto rounded-lg border border-border">
+          <table className="w-full min-w-[680px] text-sm">
+            <thead className="bg-muted/40 text-left text-xs text-muted-foreground">
+              <tr><th className="p-3">Student</th><th className="p-3">Academic year</th><th className="p-3">Current group</th><th className="p-3">Status</th><th className="p-3">Action</th></tr>
+            </thead>
+            <tbody>
+              {records.map(student => (
+                <tr key={student.id} className="border-t border-border">
+                  <td className="p-3"><p className="font-semibold">{student.name || 'Student'}</p><p className="text-xs text-muted-foreground">{student.email} {student.index_number ? `· ${student.index_number}` : ''}</p></td>
+                  <td className="p-3">{student.current_academic_year_name || 'Not assigned'}</td>
+                  <td className="p-3">{student.current_level_name || student.current_form_name || 'Not set'}{student.current_class_name ? ` · ${student.current_class_name}` : ''}</td>
+                  <td className="p-3 capitalize">{String(student.academic_status || 'active').replace(/_/g, ' ')}</td>
+                  <td className="p-3"><button type="button" onClick={() => openCorrection(student)} className="inline-flex items-center gap-1 rounded-md border border-border px-2 py-1.5 text-xs font-semibold hover:bg-muted"><Edit2 className="h-3 w-3" /> Correct</button></td>
+                </tr>
+              ))}
+              {!recordsLoading && records.length === 0 && <tr><td colSpan={5} className="p-6 text-center text-sm text-muted-foreground">No student records found.</td></tr>}
+              {recordsLoading && <tr><td colSpan={5} className="p-6 text-center text-sm text-muted-foreground"><Loader2 className="mr-2 inline h-4 w-4 animate-spin" /> Loading records</td></tr>}
+            </tbody>
+          </table>
+        </div>
+        <div className="flex items-center justify-between gap-2">
+          <p className="text-xs text-muted-foreground">Page {recordPage} of {recordsPages}</p>
+          <div className="flex gap-2">
+            <button type="button" disabled={recordPage <= 1 || recordsLoading} onClick={() => setRecordPage(value => Math.max(1, value - 1))} className="inline-flex h-9 items-center gap-1 rounded-lg border border-border px-3 text-xs font-semibold disabled:opacity-40"><ChevronLeft className="h-4 w-4" /> Previous</button>
+            <button type="button" disabled={recordPage >= recordsPages || recordsLoading} onClick={() => setRecordPage(value => value + 1)} className="inline-flex h-9 items-center gap-1 rounded-lg border border-border px-3 text-xs font-semibold disabled:opacity-40">Next <ChevronRight className="h-4 w-4" /></button>
+          </div>
+        </div>
+      </div>
 
       {history.length > 0 && (
         <div className="space-y-2 border-t border-border pt-4">
