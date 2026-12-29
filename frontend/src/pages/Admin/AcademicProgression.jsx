@@ -287,7 +287,7 @@ export default function AcademicProgression() {
         <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary"><CalendarDays className="h-5 w-5" /></span>
         <div className="min-w-0">
           <h3 className="text-base font-bold">Academic years and student progression</h3>
-          <p className="mt-1 text-xs text-muted-foreground">Set each institution's academic year, review every affected student, exclude exceptions, then progress SHS and university groups together for that institution.</p>
+          <p className="mt-1 text-xs text-muted-foreground">Set each institution's academic year, review every affected student, exclude exceptions, then progress all of that institution's level or form groups together.</p>
         </div>
         <button type="button" onClick={async () => {
           setLoading(true); setError('');
@@ -535,7 +535,7 @@ export default function AcademicProgression() {
             <div className="flex items-start justify-between gap-3">
               <div>
                 <h4 id="academic-progression-confirm-title" className="font-bold">Confirm academic progression</h4>
-                <p className="mt-1 text-xs text-muted-foreground">This will update selected SHS and university students for {institution?.name}.</p>
+                <p className="mt-1 text-xs text-muted-foreground">This will update the selected students for {institution?.name}.</p>
               </div>
               <button type="button" onClick={() => setConfirmOpen(false)} className="rounded-md p-1 hover:bg-muted" aria-label="Close"><X className="h-4 w-4" /></button>
             </div>
