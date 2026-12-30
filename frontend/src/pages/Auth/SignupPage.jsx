@@ -397,6 +397,7 @@ export function SignupPage() {
         current_level_id: education.education_type === 'tertiary' ? education.current_level_id : null,
         current_form_id: education.education_type === 'shs' ? education.current_form_id : null,
         current_class_id: education.education_type === 'shs' ? education.current_class_id : null,
+        education_information_confirmed: ['tertiary', 'shs'].includes(education.education_type) && educationVerified && educationConfirmation,
         accept_terms: true,
         agreement_version: '2026-11',
       })
