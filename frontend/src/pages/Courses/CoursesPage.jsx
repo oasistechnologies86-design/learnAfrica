@@ -34,6 +34,7 @@ export function CoursesPage() {
   const [searchQuery,        setSearchQuery]        = useState('');
   const [selectedCategory,   setSelectedCategory]   = useState('All Categories');
   const [selectedDifficulty, setSelectedDifficulty] = useState('All Levels');
+  const [selectedPrice, setSelectedPrice] = useState('all');
   const [sortBy,             setSortBy]             = useState('popular');
   const [viewMode,           setViewMode]           = useState('grid');
   const [showFilters,        setShowFilters]        = useState(false);
@@ -60,7 +61,7 @@ export function CoursesPage() {
   }, [courses, searchQuery]);
 
   // Reset page on filter/search change
-  useEffect(() => { setCurrentPage(1); }, [searchQuery, selectedCategory, selectedDifficulty, sortBy]);
+  useEffect(() => { setCurrentPage(1); }, [searchQuery, selectedCategory, selectedDifficulty, selectedPrice, sortBy]);
 
   const filteredCourses = useMemo(() => {
     let result = [...courses];
@@ -88,11 +89,17 @@ export function CoursesPage() {
     }
 
     if (selectedCategory !== 'All Categories') {
-      result = result.filter(c => c.category === selectedCategory);
+      result = result.filter(c => String(c.category || '').toLowerCase() === selectedCategory.toLowerCase());
     }
 
     if (selectedDifficulty !== 'All Levels') {
-      result = result.filter(c => c.difficulty === selectedDifficulty);
+      result = result.filter(c => String(c.difficulty || '').toLowerCase() === selectedDifficulty.toLowerCase());
+    }
+
+    if (selectedPrice === 'free') {
+      result = result.filter(c => c.is_free === true || Number(c.is_free) === 1 || Number(c.price || 0) <= 0);
+    } else if (selectedPrice === 'paid') {
+      result = result.filter(c => !(c.is_free === true || Number(c.is_free) === 1) && Number(c.price || 0) > 0);
     }
 
     switch (sortBy) {
@@ -103,7 +110,7 @@ export function CoursesPage() {
       case 'price-high': result.sort((a, b) => (b.price||0) - (a.price||0)); break;
     }
     return result;
-  }, [courses, searchQuery, selectedCategory, selectedDifficulty, sortBy]);
+  }, [courses, searchQuery, selectedCategory, selectedDifficulty, selectedPrice, sortBy]);
 
   const totalPages = Math.max(1, Math.ceil(filteredCourses.length / itemsPerPage));
 
@@ -125,7 +132,7 @@ export function CoursesPage() {
     return Object.entries(counts).sort((a,b)=>b[1]-a[1]).slice(0,6).map(([t])=>t);
   }, [courses, searchQuery]);
 
-  const clearFilters = () => { setSelectedCategory('All Categories'); setSelectedDifficulty('All Levels'); setSearchQuery(''); };
+  const clearFilters = () => { setSelectedCategory('All Categories'); setSelectedDifficulty('All Levels'); setSelectedPrice('all'); setSearchQuery(''); setSortBy('popular'); };
 
   const renderSkeletons = () => (
     <div className={cn('gap-4 sm:gap-5 xl:gap-5', viewMode === 'grid' ? 'grid grid-cols-2 md:grid-cols-2 xl:grid-cols-3' : 'flex flex-col')}>
@@ -159,7 +166,7 @@ export function CoursesPage() {
       {/* Header */}
       <div className="mb-8">
         <h1 className="text-3xl font-bold mb-2">Explore Courses</h1>
-        <p className="text-muted-foreground">Discover {courses.length}+ courses to boost your skills</p>
+        <p className="text-muted-foreground">Discover {courses.length} courses to boost your skills</p>
       </div>
 
       {/* Search + Controls */}
@@ -188,7 +195,7 @@ export function CoursesPage() {
               <List className="h-4 w-4" />
             </button>
           </div>
-          <Button variant="outline" onClick={() => setShowFilters(!showFilters)} className="lg:hidden gap-2">
+          <Button variant="outline" onClick={() => setShowFilters(!showFilters)} aria-expanded={showFilters} className="lg:hidden gap-2">
             <SlidersHorizontal className="h-4 w-4" /> Filters
           </Button>
         </div>
@@ -203,8 +210,10 @@ export function CoursesPage() {
               difficulties={DIFFICULTIES}
               selectedCategory={selectedCategory}
               selectedDifficulty={selectedDifficulty}
+              selectedPrice={selectedPrice}
               onCategoryChange={setSelectedCategory}
               onDifficultyChange={setSelectedDifficulty}
+              onPriceChange={setSelectedPrice}
               onClear={clearFilters}
             />
           </Suspense>
