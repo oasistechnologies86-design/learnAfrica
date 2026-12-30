@@ -118,6 +118,7 @@ when you already know the app runs on your own machine.
 13. [Turning features on in the admin panel](#turning-features-on-in-the-admin-panel)
 13.1 [Forgot password & password reset links](#forgot-password--password-reset-links)
 13.2 [Email verification codes (OTP)](#email-verification-codes-otp)
+13.3 [Education institutions, student records and course access](#education-institutions-student-records-and-course-access)
 14. [Database backup & restore](#database-backup--restore)
 15. [Security notes](#security-notes)
 16. [Tests](#tests)
