@@ -1,4 +1,3 @@
-import { BrandedSelect } from '@/components/common/BrandedSelect';
 import { useState, useEffect, useMemo } from 'react';
 import { useParams, Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom';
 import {
@@ -143,8 +142,6 @@ export function CourseDetailPage() {
   const [reviewDone,      setReviewDone]      = useState(false);
   const [visibleReviews,  setVisibleReviews]  = useState(3);
   const [enrolling,       setEnrolling]       = useState(false);
-  const currentEnrollmentYear = new Date().getFullYear();
-  const [cohortYear, setCohortYear] = useState(String(currentEnrollmentYear));
 
   // Scroll to top on course change
   useEffect(() => { window.scrollTo({ top: 0, behavior: 'smooth' }); }, [courseId]);
@@ -228,12 +225,12 @@ export function CourseDetailPage() {
     }
     if (!canEnroll) return;
     if (!isFree && course.price > 0) {
-      navigate(`/payment/${courseId}?cohort_year=${encodeURIComponent(cohortYear)}`);
+      navigate(`/payment/${courseId}`);
       return;
     }
     setEnrolling(true);
     try {
-      await enrollInCourse(courseId, Number(cohortYear));
+      await enrollInCourse(courseId);
       setIsEnrolled(true);
       // Reload course data so sections/lessons show and "Start Learning" works
       const token = sessionStorage.getItem('auth_token');
@@ -478,17 +475,7 @@ export function CourseDetailPage() {
                       </div>
                       {canEnroll ? (
                         <div className="space-y-3">
-                          <label htmlFor="course-enrollment-year" className="block text-sm font-medium text-foreground">Enrollment Year</label>
-                          <BrandedSelect
-                            id="course-enrollment-year"
-                            value={cohortYear}
-                            onChange={event => setCohortYear(event.target.value)}
-                            className="h-11 w-full rounded-md border border-input bg-background px-3 text-sm text-foreground shadow-sm focus:outline-none focus:ring-2 focus:ring-primary"
-                          >
-                            {Array.from({ length: 36 }, (_, index) => currentEnrollmentYear + 5 - index).map(year => (
-                              <option key={year} value={String(year)}>{year}</option>
-                            ))}
-                          </BrandedSelect>
+
                           <Button className="w-full" size="lg" onClick={handleEnroll}>
                           {!user ? 'Sign in to Enroll' : isFree ? 'Enroll for Free' : 'Buy Now'}
                           </Button>

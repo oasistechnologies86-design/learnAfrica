@@ -6,11 +6,13 @@ export default function FilterPanel({
   difficulties,
   selectedCategory,
   selectedDifficulty,
+  selectedPrice = 'all',
   onCategoryChange,
   onDifficultyChange,
+  onPriceChange,
   onClear
 }) {
-  const hasFilters = selectedCategory !== 'All Categories' || selectedDifficulty !== 'All Levels'
+  const hasFilters = selectedCategory !== 'All Categories' || selectedDifficulty !== 'All Levels' || selectedPrice !== 'all'
 
   return (
     <div className="flex flex-col gap-8 py-2">
@@ -40,6 +42,8 @@ export default function FilterPanel({
           {categories.map((category) => (
             <button
               key={category}
+              type="button"
+              aria-pressed={selectedCategory === category}
               onClick={() => onCategoryChange(category)}
               className={cn(
                 'group flex items-center justify-between rounded-lg px-3 py-2 text-sm font-medium transition-all',
@@ -57,6 +61,21 @@ export default function FilterPanel({
         </div>
       </div>
 
+      {/* Price filter */}
+      <div className="space-y-3">
+        <label className="text-xs font-bold uppercase text-muted-foreground/70">Price</label>
+        <div className="flex flex-wrap gap-2">
+          {[{ value: 'all', label: 'All courses' }, { value: 'free', label: 'Free' }, { value: 'paid', label: 'Paid' }].map(option => (
+            <button key={option.value} type="button" onClick={() => onPriceChange(option.value)}
+              aria-pressed={selectedPrice === option.value}
+              className={cn('rounded-full px-4 py-1.5 text-xs font-semibold border transition-all',
+                selectedPrice === option.value ? 'bg-primary text-primary-foreground border-primary' : 'border-input hover:border-accent/50 hover:bg-accent')}>
+              {option.label}
+            </button>
+          ))}
+        </div>
+      </div>
+
       {/* Difficulty Filter - Pills */}
       <div className="space-y-3">
         <label className="text-xs font-bold uppercase text-muted-foreground/70">
@@ -66,6 +85,8 @@ export default function FilterPanel({
           {difficulties.map((difficulty) => (
             <button
               key={difficulty}
+              type="button"
+              aria-pressed={selectedDifficulty === difficulty}
               onClick={() => onDifficultyChange(difficulty)}
               className={cn(
                 'rounded-full px-4 py-1.5 text-xs font-semibold border transition-all active:scale-95',
