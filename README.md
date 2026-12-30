@@ -118,6 +118,7 @@ when you already know the app runs on your own machine.
 13. [Turning features on in the admin panel](#turning-features-on-in-the-admin-panel)
 13.1 [Forgot password & password reset links](#forgot-password--password-reset-links)
 13.2 [Email verification codes (OTP)](#email-verification-codes-otp)
+13.3 [Education institutions, student records and course access](#education-institutions-student-records-and-course-access)
 14. [Database backup & restore](#database-backup--restore)
 15. [Security notes](#security-notes)
 16. [Tests](#tests)
@@ -179,6 +180,7 @@ when you already know the app runs on your own machine.
 ```
 learnAfrica/
 ├── backend/                          # Flask API (deploys to Render)
+│   ├── README.md                     # Backend API, education, transfers and backup notes
 │   ├── app/
 │   │   ├── __init__.py               # Exports create_app
 │   │   ├── main.py                   # All routes + business logic (large)
@@ -1332,22 +1334,102 @@ new signup must confirm a 6-digit code before the account is active.
 
 ---
 
+## Education institutions, student records and course access
+
+LearnAfrica supports institution-aware education records for university/tertiary and
+SHS learners. Admins configure institutions and their academic structures in
+**Admin Panel → Education**. The frontend signup form reads the active institution
+configuration; university students select their programme and level, while SHS
+students select their form and class.
+
+### Keep the three year fields separate
+
+| Field | Meaning | Where it is used |
+|---|---|---|
+| Registration Year | Year the learner created their LearnAfrica account, derived from `users.created_at` | Admin/instructor records; not a student-editable academic field |
+| Academic Year | Current institution-specific academic period | Required for university and SHS signup and shown in the student academic profile |
+| Course Cohort Year | Year the learner enrolled in an individual course, stored as `user_enrollments.cohort_year` | Course enrolment reporting; separate from the student's current academic year |
+
+Do not rename or substitute one of these values for another. In particular,
+progression changes the student's academic year and academic group, not their
+original LearnAfrica registration year or historical course cohort year.
+
+### Admin-managed academic structure and progression
+
+Admins manage institutions, tertiary programmes/levels, SHS forms/classes and
+institution-specific academic years. Progression is configured and reviewed by
+the admin. The preview shows eligible students and lets the admin select or
+exclude individual records before the operation is applied. Each run and
+student-level change is retained in progression batch/history records.
+
+Students cannot freely change their institution, programme, level, form, class or
+academic year after signup. The university index-number update is a separate
+permitted flow. Signup confirmation is a learner acknowledgement that the
+entered details are accurate; it is **not** an external verification against a
+school or university database. Independent learners do not need this academic
+confirmation.
+
+### Course audience restrictions
+
+Courses remain visible to everyone by default. An instructor may optionally
+restrict a course to selected institutions and, where configured, selected
+academic forms, classes, programmes or levels. These restrictions are stored on
+the course and checked by the backend, not just hidden by the frontend. Existing
+enrolments keep their earned access when a student's academic record progresses.
+
+When a course changes owner through **Instructor → Course Transfers**, ownership
+and management access move to the approved recipient. Course identity, original
+creator history, audience restrictions, existing student enrolments/progress and
+historical payment attribution are preserved. Transfer requests and completed
+transfers are auditable.
+
+### Related implementation
+
+- Frontend: `frontend/src/pages/Auth/SignupPage.jsx`,
+  `frontend/src/pages/Admin/EducationManagement.jsx`,
+  `frontend/src/pages/Admin/AcademicProgression.jsx`,
+  `frontend/src/pages/Instructor/CreateCoursePage.jsx`,
+  `frontend/src/pages/Instructor/EditCoursePage.jsx`,
+  `frontend/src/pages/Instructor/CourseTransfersPage.jsx`.
+- Backend: `backend/app/academic_progression.py`,
+  `backend/app/database.py`, and the course audience/transfer routes in
+  `backend/app/main.py`.
+- Database details and focused API notes: [Backend README](backend/README.md).
+
+---
+
 ## Database backup & restore
 
 Both live in **Admin Panel → Settings → Database Backup**.
 
 ### What gets backed up
 
-A single JSON file with every row of every table: users, stats, courses, sections,
-lessons, resources, quizzes + questions, enrolments, progress, time tracking,
-transactions, payments, coupons, live sessions, reviews, discussions, notifications,
-certificates, badges, platform settings, and more.
+A versioned JSON snapshot of every discovered application table. This includes
+users and academic profiles; institutions, programmes, levels, forms, classes and
+academic years; progression batches/history; courses and their audience targeting;
+course transfer requests/history; sections, lessons, quizzes, enrolments, progress,
+payments, coupons, live sessions, reviews, discussions, notifications, certificates,
+badges, platform settings and other application records.
+
+The backend orders known tables using its explicit `BACKUP_TABLES` manifest and
+then appends any other tables discovered in the active database. Keep that manifest
+updated when adding tables so restore dependency order remains intentional. The
+backend regression suite checks that the education, progression and course-transfer
+tables are present in a successful export and are not reported as missing.
 
 ### What does NOT get backed up
 
 **The uploaded files themselves.** The database stores their URLs; the files live
-in Supabase Storage. To back up files, export them from Supabase → Storage. As long
-as the bucket still holds them, restoring the DB keeps every link working.
+in Supabase Storage. A JSON database backup does not copy avatars, thumbnails,
+course resources or videos. Back up the relevant Supabase Storage buckets separately
+using the Supabase dashboard or an approved storage export process. A database
+restore cannot recover a file that has been deleted from Storage.
+
+There is no scheduled off-site backup job configured by this repository. The admin
+export is manual. The pre-restore snapshot is written to the Render container's
+temporary `/tmp` directory; it is a rollback aid, not a durable second backup.
+Download backups regularly, verify that exports complete without failed tables,
+and keep encrypted copies in at least two separate secure locations.
 
 ### Export
 
