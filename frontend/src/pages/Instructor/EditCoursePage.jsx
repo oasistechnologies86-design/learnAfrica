@@ -485,7 +485,7 @@ export function EditCoursePage() {
               </div>
             )}
           </section>
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             {/* Category with custom-category support */}
             <div className="space-y-1.5">
               <label className="text-sm font-semibold">Category</label>
@@ -534,7 +534,7 @@ export function EditCoursePage() {
             <label className="text-sm font-semibold">Course Thumbnail</label>
             <ImageUpload value={form.thumbnail} onChange={val => setField('thumbnail', val)} />
           </div>
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div className="space-y-1.5">
               <label className="text-xs font-bold uppercase text-muted-foreground">Rating (0-5 ★)</label>
               <div className="relative">
