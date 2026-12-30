@@ -62,6 +62,10 @@ export function SignupPage() {
   const [success, setSuccess] = useState(false)
   const [acceptTerms, setAcceptTerms] = useState(false)
   const [acceptVerification, setAcceptVerification] = useState(false)
+  const [educationVerified, setEducationVerified] = useState(false)
+  const [educationConfirmation, setEducationConfirmation] = useState(false)
+  const [educationVerifying, setEducationVerifying] = useState(false)
+  const educationVerifyTimer = useRef(null)
   // Country-aware instructor identity. Kept in a single object so the shared
   // InstructorProfileFields component can own the whole block.
   const [instructor, setInstructor] = useState({
@@ -172,6 +176,54 @@ export function SignupPage() {
     return () => { alive = false }
   }, [instructor.country])
 
+  useEffect(() => {
+    // Any change to the selected academic information invalidates its previous confirmation.
+    setEducationVerified(false)
+    setEducationConfirmation(false)
+    setEducationVerifying(false)
+    if (educationVerifyTimer.current) window.clearTimeout(educationVerifyTimer.current)
+    educationVerifyTimer.current = null
+    return () => {
+      if (educationVerifyTimer.current) window.clearTimeout(educationVerifyTimer.current)
+    }
+  }, [education])
+
+  const verifyEducationInformation = () => {
+    const requiredFields = education.education_type === 'tertiary'
+      ? ['institution_id', 'current_academic_year_id', 'current_programme_id', 'current_level_id', 'index_number']
+      : ['institution_id', 'current_academic_year_id', 'current_form_id', 'current_class_id']
+    const messages = {
+      institution_id: 'Please select your institution.',
+      current_academic_year_id: 'Please select your academic year.',
+      current_programme_id: 'Please select your programme.',
+      current_level_id: 'Please select your current academic level.',
+      index_number: 'Your index number is required.',
+      current_form_id: 'Please select your form.',
+      current_class_id: 'Please select your class.',
+    }
+    const missing = requiredFields.filter(field => !String(education[field] || '').trim())
+    if (!['tertiary', 'shs'].includes(education.education_type) || missing.length) {
+      setErrors(prev => ({ ...prev, ...Object.fromEntries(missing.map(field => [field, messages[field]])) }))
+      return
+    }
+    setErrors(prev => {
+      const next = { ...prev }
+      requiredFields.forEach(field => delete next[field])
+      delete next.educationConfirmation
+      return next
+    })
+    setEducationVerified(false)
+    setEducationConfirmation(false)
+    setEducationVerifying(true)
+    const snapshot = JSON.stringify(education)
+    if (educationVerifyTimer.current) window.clearTimeout(educationVerifyTimer.current)
+    educationVerifyTimer.current = window.setTimeout(() => {
+      setEducationVerifying(false)
+      if (snapshot === JSON.stringify(education)) setEducationVerified(true)
+      educationVerifyTimer.current = null
+    }, 850)
+  }
+
   const handleInstructorChange = (patch) => {
     setInstructor(prev => ({ ...prev, ...patch }))
     setErrors(er => {
@@ -255,6 +307,10 @@ export function SignupPage() {
         if (!education.current_academic_year_id) newErrors.current_academic_year_id = 'Please select your academic year.'
         if (!education.current_form_id) newErrors.current_form_id = 'Please select your form.'
         if (!education.current_class_id) newErrors.current_class_id = 'Please select your class.'
+      }
+      if (['tertiary', 'shs'].includes(education.education_type)) {
+        if (!educationVerified) newErrors.educationConfirmation = 'Please verify your educational information before signing up.'
+        else if (!educationConfirmation) newErrors.educationConfirmation = 'Please confirm that your educational information is accurate.'
       }
       if (educationOptionsError && education.education_type !== 'independent') {
         newErrors.education_type = 'Education options could not be loaded. Please retry before registering.'
@@ -341,6 +397,7 @@ export function SignupPage() {
         current_level_id: education.education_type === 'tertiary' ? education.current_level_id : null,
         current_form_id: education.education_type === 'shs' ? education.current_form_id : null,
         current_class_id: education.education_type === 'shs' ? education.current_class_id : null,
+        education_information_confirmed: ['tertiary', 'shs'].includes(education.education_type) && educationVerified && educationConfirmation,
         accept_terms: true,
         agreement_version: '2026-11',
       })
@@ -711,7 +768,7 @@ export function SignupPage() {
           <section className="space-y-3 rounded-xl border border-border bg-card p-3 sm:p-4">
             <div>
               <h3 className="text-sm font-bold">Your educational information</h3>
-              <p className="mt-1 text-xs text-muted-foreground">Select the category that applies to you.</p>
+              <p className="mt-1 text-xs text-muted-foreground">Choose the category that accurately describes your current learning situation.</p>
             </div>
             <div className="space-y-1.5">
               <label htmlFor="education-type" className="block text-[13px] font-semibold text-foreground">Student category <span className="text-destructive">*</span></label>
@@ -725,6 +782,17 @@ export function SignupPage() {
                 <option value="independent">Other / Independent Learner</option>
               </BrandedSelect>
               {errors.education_type && <p className="text-xs text-destructive">{errors.education_type}</p>}
+              {education.education_type === 'tertiary' || education.education_type === 'shs' ? (
+                <div className="rounded-lg border border-success/30 bg-success/5 p-3 text-xs leading-relaxed text-foreground">
+                  <p className="font-bold text-success">Student discount applied</p>
+                  <p className="mt-1 text-muted-foreground">Select the university or SHS you genuinely attend and provide your correct academic details so your student category is recorded accurately.</p>
+                </div>
+              ) : education.education_type === 'independent' ? (
+                <div className="rounded-lg border border-primary/30 bg-primary/5 p-3 text-xs leading-relaxed text-foreground">
+                  <p className="font-bold text-primary">Independent learner discount applied</p>
+                  <p className="mt-1 text-muted-foreground">Choose this category if you are learning independently and are not currently registering as a university or SHS student.</p>
+                </div>
+              ) : null}
             </div>
             {education.education_type && education.education_type !== 'independent' && (
               <div className="space-y-1.5">
@@ -835,6 +903,32 @@ export function SignupPage() {
                 </div>
               </>
             )}
+            {['tertiary', 'shs'].includes(education.education_type) && education.institution_id && (
+              <div className="space-y-3 border-t border-border pt-3">
+                <div className="rounded-lg border border-border bg-muted/20 p-3">
+                  <p className="text-sm font-bold">Confirm your educational information</p>
+                  <p className="mt-1 text-xs leading-relaxed text-muted-foreground">Review your institution and every academic detail above. Press the button below to confirm that the information belongs to you and is accurate. This is your personal confirmation, not an external institutional database check.</p>
+                </div>
+                <button type="button" onClick={verifyEducationInformation}
+                  disabled={educationVerifying}
+                  className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-lg border border-primary bg-primary/10 px-4 text-sm font-bold text-primary transition hover:bg-primary/15 disabled:cursor-wait disabled:opacity-70">
+                  {educationVerifying ? <><span className="h-4 w-4 animate-spin rounded-full border-2 border-primary/30 border-t-primary" /> Checking your information…</> :
+                    educationVerified ? <><Check className="h-4 w-4" /> Information checked</> : <><IdCard className="h-4 w-4" /> Verify My Information</>}
+                </button>
+                {educationVerified && (
+                  <label className="flex cursor-pointer items-start gap-2 rounded-lg border border-success/30 bg-success/5 p-3 text-xs leading-relaxed">
+                    <input type="checkbox" checked={educationConfirmation}
+                      onChange={event => { setEducationConfirmation(event.target.checked); setErrors(prev => ({ ...prev, educationConfirmation: '' })); }}
+                      className="mt-0.5 h-4 w-4 shrink-0 accent-primary" />
+                    <span>I confirm that the institution, academic year and all the academic information I entered are correct and genuinely represent my current studies.</span>
+                  </label>
+                )}
+                {educationVerified && educationConfirmation && (
+                  <p className="flex items-center gap-2 text-xs font-semibold text-success"><Check className="h-4 w-4" /> Your educational information has been confirmed for this signup.</p>
+                )}
+                {errors.educationConfirmation && <p className="text-xs text-destructive">{errors.educationConfirmation}</p>}
+              </div>
+            )}
           </section>
         )}
 
@@ -925,7 +1019,7 @@ export function SignupPage() {
 
         <button
           type="submit"
-          disabled={isLoading || (isInstructorFlow && (regInfo === null || !!regInfo.error))}
+          disabled={isLoading || (isInstructorFlow && (regInfo === null || !!regInfo.error)) || (!isInstructorFlow && ['tertiary', 'shs'].includes(education.education_type) && (!educationVerified || !educationConfirmation))}
           className={cn(
             'inline-flex h-12 w-full items-center justify-center gap-2 rounded-[10px] bg-primary text-sm font-bold text-primary-foreground',
             'shadow-[0_10px_24px_-10px_var(--primary)] transition-all duration-200',

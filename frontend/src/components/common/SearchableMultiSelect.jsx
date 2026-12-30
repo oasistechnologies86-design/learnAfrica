@@ -58,7 +58,7 @@ export function SearchableMultiSelect({
       const above = Math.max(0, rect.top - viewportTop - edge - gap);
       const openAbove = below < 260 && above > below;
       const width = Math.min(rect.width, viewportWidth - edge * 2);
-      const maxHeight = Math.max(80, Math.min(340, openAbove ? above : below));
+      const maxHeight = Math.max(1, Math.min(340, openAbove ? above : below));
       setMenuPosition({
         left: Math.max(edge, Math.min(rect.left, viewportWidth - width - edge)),
         top: openAbove ? Math.max(viewportTop + edge, rect.top - gap - maxHeight) : Math.min(viewportBottom - edge - maxHeight, rect.bottom + gap),
