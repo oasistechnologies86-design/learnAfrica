@@ -109,8 +109,8 @@ export function SearchableMultiSelect({
           </span>
           <ChevronDown className={cn('h-4 w-4 shrink-0 text-muted-foreground transition-transform', open && 'rotate-180')} />
         </button>
-        {open && (
-          <div className="absolute left-0 right-0 z-30 mt-1 overflow-hidden rounded-xl border border-border bg-popover text-popover-foreground shadow-xl">
+        {open && menuPosition && typeof document !== 'undefined' && createPortal(
+          <div ref={menuRef} className="fixed z-[10060] flex flex-col overflow-hidden rounded-xl border border-border bg-popover text-popover-foreground shadow-xl" style={{ left: menuPosition.left, top: menuPosition.top, width: menuPosition.width, maxHeight: menuPosition.maxHeight }}>
             <div className="border-b border-border p-2">
               <div className="flex items-center gap-2 rounded-lg border border-input bg-background px-2.5">
                 <Search className="h-4 w-4 shrink-0 text-muted-foreground" />
@@ -153,7 +153,7 @@ export function SearchableMultiSelect({
               <button type="button" onClick={() => onChange([])} disabled={!value.length} className="text-xs font-medium text-muted-foreground hover:text-foreground disabled:opacity-40">Clear selection</button>
               <button type="button" onClick={() => { setOpen(false); setQuery(''); }} className="rounded-md bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground">Done</button>
             </div>
-          </div>
+          </div>, document.body
         )}
       </div>
     </div>
