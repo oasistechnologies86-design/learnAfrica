@@ -492,16 +492,16 @@ export default function AcademicProgression() {
           <span className="text-xs tabular-nums text-muted-foreground">{recordsTotal} students</span>
         </div>
         <div className="grid gap-2 sm:grid-cols-3">
-          <select value={recordEducationType} onChange={event => { setRecordEducationType(event.target.value); setRecordPage(1); }} className={inputClass}>
+          <BrandedSelect value={recordEducationType} onChange={event => { setRecordEducationType(event.target.value); setRecordPage(1); }} className={inputClass}>
             <option value="">All education types</option><option value="tertiary">University</option><option value="shs">SHS</option>
-          </select>
-          <select value={recordAcademicYearId} onChange={event => { setRecordAcademicYearId(event.target.value); setRecordPage(1); }} className={inputClass}>
+          </BrandedSelect>
+          <BrandedSelect value={recordAcademicYearId} onChange={event => { setRecordAcademicYearId(event.target.value); setRecordPage(1); }} className={inputClass}>
             <option value="">All academic years</option>{years.map(year => <option key={year.id} value={year.id}>{year.name}</option>)}
-          </select>
-          <select value={recordAcademicGroupId} onChange={event => { setRecordAcademicGroupId(event.target.value); setRecordPage(1); }} className={inputClass}>
+          </BrandedSelect>
+          <BrandedSelect value={recordAcademicGroupId} onChange={event => { setRecordAcademicGroupId(event.target.value); setRecordPage(1); }} className={inputClass}>
             <option value="">All levels / forms</option>
             {(institution?.institution_type === 'shs' ? forms : levels).map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
-          </select>
+          </BrandedSelect>
         </div>
         <div className="flex gap-2">
           <input value={recordSearch} onChange={event => setRecordSearch(event.target.value)} onKeyDown={event => { if (event.key === 'Enter') { event.preventDefault(); setRecordPage(1); setRecordAppliedSearch(recordSearch.trim()); } }} className={inputClass} placeholder="Find student by name, email or index number" />
