@@ -81,7 +81,7 @@ export function BrandedSelect({
       const available = openAbove ? above : below;
       // Never size the menu using the space on the opposite side of the
       // trigger. A minimum larger than the available space caused clipping.
-      const maxHeight = Math.max(80, Math.min(320, available));
+      const maxHeight = Math.max(1, Math.min(320, available));
       const width = Math.min(rect.width, viewportWidth - edge * 2);
       const left = Math.max(edge, Math.min(rect.left, viewportWidth - width - edge));
       const top = openAbove
