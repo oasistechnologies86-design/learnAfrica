@@ -41,9 +41,9 @@ export default function InstructorsPage() {
   }, []);
 
   return (
-    <div className="container max-w-6xl mx-auto px-4 py-10">
+    <div className="container mx-auto w-full min-w-0 max-w-6xl overflow-x-clip px-4 py-6 sm:py-10">
       <header className="mb-8">
-        <h1 className="text-3xl font-bold flex items-center gap-2">
+        <h1 className="flex min-w-0 items-center gap-2 text-2xl font-bold sm:text-3xl">
           <GraduationCap className="h-7 w-7 text-primary" /> Our Instructors
         </h1>
         <p className="text-muted-foreground mt-2">
@@ -60,11 +60,11 @@ export default function InstructorsPage() {
       ) : instructors.length === 0 ? (
         <p className="text-muted-foreground">No instructors to show yet.</p>
       ) : (
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="grid w-full min-w-0 grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {instructors.map((inst) => (
-            <Link key={inst.id} to={`/instructors/${inst.id}`} className="block">
-              <Card className="h-full hover:shadow-lg transition-shadow">
-                <CardContent className="p-5 flex gap-4">
+            <Link key={inst.id} to={`/instructors/${inst.id}`} className="block w-full min-w-0">
+              <Card className="h-full w-full min-w-0 overflow-hidden transition-shadow hover:shadow-lg">
+                <CardContent className="flex min-w-0 items-center gap-4 p-4 sm:p-5">
                   <img
                     src={inst.avatar || '/placeholder-user.jpg'}
                     alt={inst.name}
