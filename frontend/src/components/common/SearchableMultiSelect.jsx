@@ -78,6 +78,25 @@ export function SearchableMultiSelect({
     };
   }, [open]);
 
+  useLayoutEffect(() => {
+    if (!open || !menuPosition || !menuRef.current || !triggerRef.current) return;
+    const triggerRect = triggerRef.current.getBoundingClientRect();
+    const menuHeight = menuRef.current.getBoundingClientRect().height;
+    const viewport = window.visualViewport;
+    const viewportTop = viewport?.offsetTop || 0;
+    const viewportBottom = viewportTop + (viewport?.height || window.innerHeight);
+    const edge = 8, gap = 6;
+    const below = Math.max(0, viewportBottom - triggerRect.bottom - edge - gap);
+    const above = Math.max(0, triggerRect.top - viewportTop - edge - gap);
+    const openAbove = below < 260 && above > below;
+    const top = openAbove
+      ? Math.max(viewportTop + edge, triggerRect.top - gap - menuHeight)
+      : Math.min(viewportBottom - edge - menuHeight, triggerRect.bottom + gap);
+    if (Math.abs(top - menuPosition.top) > 1) {
+      setMenuPosition(position => position ? { ...position, top } : position);
+    }
+  }, [open, menuPosition?.top, menuPosition?.maxHeight, filtered.length]);
+
   const toggle = optionValue => {
     onChange(value.includes(optionValue)
       ? value.filter(item => item !== optionValue)
