@@ -103,8 +103,8 @@ export function BrandedDatePicker({
         <span className={selected ? '' : 'text-muted-foreground'}>{displayDate(value) || placeholder}</span>
         <CalendarDays className="h-4 w-4 shrink-0 text-muted-foreground" />
       </button>
-      {open && (
-        <div role="dialog" aria-label="Choose a date" className="absolute right-0 top-full z-[90] mt-1 w-[min(20rem,calc(100vw-2rem))] rounded-xl border border-border bg-card p-3 text-card-foreground shadow-xl">
+      {open && menuPosition && typeof document !== 'undefined' && createPortal(
+        <div ref={menuRef} role="dialog" aria-label="Choose a date" className="fixed z-[10060] overflow-y-auto rounded-xl border border-border bg-card p-3 text-card-foreground shadow-xl" style={{ left: menuPosition.left, top: menuPosition.top, width: menuPosition.width, maxHeight: menuPosition.maxHeight }}>
           <div className="mb-3 flex items-center justify-between gap-2">
             <button type="button" onClick={() => setMonth(new Date(year, monthIndex - 1, 1))} aria-label="Previous month"
               className="rounded-lg p-2 hover:bg-muted"><ChevronLeft className="h-4 w-4" /></button>
@@ -132,7 +132,7 @@ export function BrandedDatePicker({
               className="inline-flex items-center gap-1 rounded-md px-2 py-1.5 text-xs font-medium text-muted-foreground hover:bg-muted"><X className="h-3 w-3" /> Clear</button>
             <button type="button" onClick={() => setOpen(false)} className="rounded-md px-3 py-1.5 text-xs font-semibold text-primary hover:bg-primary/10">Cancel</button>
           </div>
-        </div>
+        </div>, document.body
       )}
       {name && <input type="hidden" name={name} value={value || ''} />}
     </div>
