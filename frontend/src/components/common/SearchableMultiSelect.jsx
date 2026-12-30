@@ -1,4 +1,5 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Check, ChevronDown, Search, X } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
@@ -15,6 +16,10 @@ export function SearchableMultiSelect({
   value = [],
   onChange,
 }) {
+  const rootRef = useRef(null);
+  const triggerRef = useRef(null);
+  const menuRef = useRef(null);
+  const [menuPosition, setMenuPosition] = useState(null);
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
   const selected = useMemo(() => options.filter(option => value.includes(option.value)), [options, value]);
@@ -22,6 +27,75 @@ export function SearchableMultiSelect({
     const q = query.trim().toLowerCase();
     return q ? options.filter(option => `${option.label} ${option.description || ''}`.toLowerCase().includes(q)) : options;
   }, [options, query]);
+
+  useEffect(() => {
+    if (!open) return undefined;
+    const onPointerDown = event => {
+      if (!rootRef.current?.contains(event.target) && !menuRef.current?.contains(event.target)) setOpen(false);
+    };
+    const onKeyDown = event => { if (event.key === 'Escape') setOpen(false); };
+    document.addEventListener('pointerdown', onPointerDown);
+    document.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('pointerdown', onPointerDown);
+      document.removeEventListener('keydown', onKeyDown);
+    };
+  }, [open]);
+
+  useLayoutEffect(() => {
+    if (!open) { setMenuPosition(null); return undefined; }
+    const updatePosition = () => {
+      const trigger = triggerRef.current;
+      if (!trigger) return;
+      const rect = trigger.getBoundingClientRect();
+      const viewport = window.visualViewport;
+      const viewportTop = viewport?.offsetTop || 0;
+      const viewportHeight = viewport?.height || window.innerHeight;
+      const viewportWidth = viewport?.width || window.innerWidth;
+      const viewportBottom = viewportTop + viewportHeight;
+      const edge = 8, gap = 6;
+      const below = Math.max(0, viewportBottom - rect.bottom - edge - gap);
+      const above = Math.max(0, rect.top - viewportTop - edge - gap);
+      const openAbove = below < 260 && above > below;
+      const width = Math.min(rect.width, viewportWidth - edge * 2);
+      const maxHeight = Math.max(80, Math.min(340, openAbove ? above : below));
+      setMenuPosition({
+        left: Math.max(edge, Math.min(rect.left, viewportWidth - width - edge)),
+        top: openAbove ? Math.max(viewportTop + edge, rect.top - gap - maxHeight) : Math.min(viewportBottom - edge - maxHeight, rect.bottom + gap),
+        width, maxHeight,
+      });
+    };
+    updatePosition();
+    window.addEventListener('resize', updatePosition);
+    window.addEventListener('scroll', updatePosition, true);
+    window.visualViewport?.addEventListener('resize', updatePosition);
+    window.visualViewport?.addEventListener('scroll', updatePosition);
+    return () => {
+      window.removeEventListener('resize', updatePosition);
+      window.removeEventListener('scroll', updatePosition, true);
+      window.visualViewport?.removeEventListener('resize', updatePosition);
+      window.visualViewport?.removeEventListener('scroll', updatePosition);
+    };
+  }, [open]);
+
+  useLayoutEffect(() => {
+    if (!open || !menuPosition || !menuRef.current || !triggerRef.current) return;
+    const triggerRect = triggerRef.current.getBoundingClientRect();
+    const menuHeight = menuRef.current.getBoundingClientRect().height;
+    const viewport = window.visualViewport;
+    const viewportTop = viewport?.offsetTop || 0;
+    const viewportBottom = viewportTop + (viewport?.height || window.innerHeight);
+    const edge = 8, gap = 6;
+    const below = Math.max(0, viewportBottom - triggerRect.bottom - edge - gap);
+    const above = Math.max(0, triggerRect.top - viewportTop - edge - gap);
+    const openAbove = below < 260 && above > below;
+    const top = openAbove
+      ? Math.max(viewportTop + edge, triggerRect.top - gap - menuHeight)
+      : Math.min(viewportBottom - edge - menuHeight, triggerRect.bottom + gap);
+    if (Math.abs(top - menuPosition.top) > 1) {
+      setMenuPosition(position => position ? { ...position, top } : position);
+    }
+  }, [open, menuPosition?.top, menuPosition?.maxHeight, filtered.length]);
 
   const toggle = optionValue => {
     onChange(value.includes(optionValue)
@@ -54,8 +128,8 @@ export function SearchableMultiSelect({
           </span>
           <ChevronDown className={cn('h-4 w-4 shrink-0 text-muted-foreground transition-transform', open && 'rotate-180')} />
         </button>
-        {open && (
-          <div className="absolute left-0 right-0 z-30 mt-1 overflow-hidden rounded-xl border border-border bg-popover text-popover-foreground shadow-xl">
+        {open && menuPosition && typeof document !== 'undefined' && createPortal(
+          <div ref={menuRef} className="fixed z-[10060] flex flex-col overflow-hidden rounded-xl border border-border bg-popover text-popover-foreground shadow-xl" style={{ left: menuPosition.left, top: menuPosition.top, width: menuPosition.width, maxHeight: menuPosition.maxHeight }}>
             <div className="border-b border-border p-2">
               <div className="flex items-center gap-2 rounded-lg border border-input bg-background px-2.5">
                 <Search className="h-4 w-4 shrink-0 text-muted-foreground" />
@@ -73,7 +147,7 @@ export function SearchableMultiSelect({
                 <span>{value.length} selected</span>
               </div>
             </div>
-            <div className="max-h-60 overflow-y-auto overscroll-contain p-1.5">
+            <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-1.5">
               {filtered.length ? filtered.map(option => {
                 const checked = value.includes(option.value);
                 return (
@@ -98,7 +172,7 @@ export function SearchableMultiSelect({
               <button type="button" onClick={() => onChange([])} disabled={!value.length} className="text-xs font-medium text-muted-foreground hover:text-foreground disabled:opacity-40">Clear selection</button>
               <button type="button" onClick={() => { setOpen(false); setQuery(''); }} className="rounded-md bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground">Done</button>
             </div>
-          </div>
+          </div>, document.body
         )}
       </div>
     </div>

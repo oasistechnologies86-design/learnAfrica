@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { CalendarDays, ChevronLeft, ChevronRight, X } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
@@ -21,6 +22,9 @@ export function BrandedDatePicker({
   id, name, min, max, 'aria-label': ariaLabel, placeholder = 'Select date',
 }) {
   const rootRef = useRef(null);
+  const triggerRef = useRef(null);
+  const menuRef = useRef(null);
+  const [menuPosition, setMenuPosition] = useState(null);
   const selected = parseISO(value);
   const [open, setOpen] = useState(false);
   const [month, setMonth] = useState(() => selected || new Date());
@@ -36,13 +40,49 @@ export function BrandedDatePicker({
 
   useEffect(() => {
     if (!open) return undefined;
-    const onPointerDown = event => { if (!rootRef.current?.contains(event.target)) setOpen(false); };
+    const onPointerDown = event => { if (!rootRef.current?.contains(event.target) && !menuRef.current?.contains(event.target)) setOpen(false); };
     const onKeyDown = event => { if (event.key === 'Escape') setOpen(false); };
     document.addEventListener('pointerdown', onPointerDown);
     document.addEventListener('keydown', onKeyDown);
     return () => {
       document.removeEventListener('pointerdown', onPointerDown);
       document.removeEventListener('keydown', onKeyDown);
+    };
+  }, [open]);
+
+  useLayoutEffect(() => {
+    if (!open) { setMenuPosition(null); return undefined; }
+    const updatePosition = () => {
+      const trigger = triggerRef.current;
+      if (!trigger) return;
+      const rect = trigger.getBoundingClientRect();
+      const viewport = window.visualViewport;
+      const viewportTop = viewport?.offsetTop || 0;
+      const viewportHeight = viewport?.height || window.innerHeight;
+      const viewportWidth = viewport?.width || window.innerWidth;
+      const viewportBottom = viewportTop + viewportHeight;
+      const edge = 8, gap = 6;
+      const below = Math.max(0, viewportBottom - rect.bottom - edge - gap);
+      const above = Math.max(0, rect.top - viewportTop - edge - gap);
+      const openAbove = below < 340 && above > below;
+      const width = Math.min(320, viewportWidth - edge * 2);
+      const maxHeight = Math.max(80, Math.min(380, openAbove ? above : below));
+      setMenuPosition({
+        left: Math.max(edge, Math.min(rect.left, viewportWidth - width - edge)),
+        top: openAbove ? Math.max(viewportTop + edge, rect.top - gap - maxHeight) : Math.min(viewportBottom - edge - maxHeight, rect.bottom + gap),
+        width, maxHeight,
+      });
+    };
+    updatePosition();
+    window.addEventListener('resize', updatePosition);
+    window.addEventListener('scroll', updatePosition, true);
+    window.visualViewport?.addEventListener('resize', updatePosition);
+    window.visualViewport?.addEventListener('scroll', updatePosition);
+    return () => {
+      window.removeEventListener('resize', updatePosition);
+      window.removeEventListener('scroll', updatePosition, true);
+      window.visualViewport?.removeEventListener('resize', updatePosition);
+      window.visualViewport?.removeEventListener('scroll', updatePosition);
     };
   }, [open]);
 
@@ -56,15 +96,15 @@ export function BrandedDatePicker({
 
   return (
     <div ref={rootRef} className="relative min-w-0">
-      <button id={id} type="button" disabled={disabled} aria-label={ariaLabel}
+      <button ref={triggerRef} id={id} type="button" disabled={disabled} aria-label={ariaLabel}
         aria-haspopup="dialog" aria-expanded={open} aria-required={required || undefined}
         onClick={() => { setMonth(selected || new Date()); setOpen(current => !current); }}
         className={cn('flex w-full items-center justify-between gap-2 rounded-lg border border-input bg-background px-3 py-2 text-sm outline-none focus-visible:ring-2 focus-visible:ring-primary text-left', className, disabled ? 'cursor-not-allowed opacity-60' : 'cursor-pointer')}>
         <span className={selected ? '' : 'text-muted-foreground'}>{displayDate(value) || placeholder}</span>
         <CalendarDays className="h-4 w-4 shrink-0 text-muted-foreground" />
       </button>
-      {open && (
-        <div role="dialog" aria-label="Choose a date" className="absolute right-0 top-full z-[90] mt-1 w-[min(20rem,calc(100vw-2rem))] rounded-xl border border-border bg-card p-3 text-card-foreground shadow-xl">
+      {open && menuPosition && typeof document !== 'undefined' && createPortal(
+        <div ref={menuRef} role="dialog" aria-label="Choose a date" className="fixed z-[10060] overflow-y-auto rounded-xl border border-border bg-card p-3 text-card-foreground shadow-xl" style={{ left: menuPosition.left, top: menuPosition.top, width: menuPosition.width, maxHeight: menuPosition.maxHeight }}>
           <div className="mb-3 flex items-center justify-between gap-2">
             <button type="button" onClick={() => setMonth(new Date(year, monthIndex - 1, 1))} aria-label="Previous month"
               className="rounded-lg p-2 hover:bg-muted"><ChevronLeft className="h-4 w-4" /></button>
@@ -92,7 +132,7 @@ export function BrandedDatePicker({
               className="inline-flex items-center gap-1 rounded-md px-2 py-1.5 text-xs font-medium text-muted-foreground hover:bg-muted"><X className="h-3 w-3" /> Clear</button>
             <button type="button" onClick={() => setOpen(false)} className="rounded-md px-3 py-1.5 text-xs font-semibold text-primary hover:bg-primary/10">Cancel</button>
           </div>
-        </div>
+        </div>, document.body
       )}
       {name && <input type="hidden" name={name} value={value || ''} />}
     </div>

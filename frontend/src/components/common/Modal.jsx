@@ -17,14 +17,14 @@ export function Modal({ isOpen, onClose, children, className }) {
   if (!isOpen) return null
 
   return (
-    <div className="fixed inset-0 z-[100] flex items-start justify-center overflow-y-auto p-4 pt-24">
+    <div className="fixed inset-0 z-[100] flex items-start justify-center overflow-y-auto overscroll-contain p-3 pt-[max(1rem,env(safe-area-inset-top))] pb-[max(1rem,env(safe-area-inset-bottom))] sm:items-center sm:p-4">
       <div
         className="fixed inset-0 bg-background/80 backdrop-blur-sm animate-in fade-in-0"
         onClick={onClose}
       />
       <div
         className={cn(
-          'relative z-50 w-full max-w-lg max-h-[80vh] overflow-y-auto rounded-xl border bg-card p-6 shadow-lg animate-in fade-in-0 zoom-in-95',
+          'relative z-50 my-auto w-full max-w-lg max-h-[calc(100dvh-2rem-env(safe-area-inset-top)-env(safe-area-inset-bottom))] overflow-y-auto overscroll-contain rounded-xl border bg-card p-4 pt-12 shadow-lg animate-in fade-in-0 zoom-in-95 sm:p-6 sm:pt-12',
           className
         )}
       >
