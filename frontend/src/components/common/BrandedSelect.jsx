@@ -68,34 +68,63 @@ export function BrandedSelect({
       const trigger = triggerRef.current;
       if (!trigger) return;
       const rect = trigger.getBoundingClientRect();
-      const viewportHeight = window.innerHeight;
-      const viewportWidth = window.innerWidth;
+      const visualViewport = window.visualViewport;
+      const viewportTop = visualViewport?.offsetTop || 0;
+      const viewportHeight = visualViewport?.height || window.innerHeight;
+      const viewportWidth = visualViewport?.width || window.innerWidth;
+      const viewportBottom = viewportTop + viewportHeight;
       const edge = 8;
       const gap = 6;
-      const below = Math.max(0, viewportHeight - rect.bottom - edge - gap);
-      const above = Math.max(0, rect.top - edge - gap);
+      const below = Math.max(0, viewportBottom - rect.bottom - edge - gap);
+      const above = Math.max(0, rect.top - viewportTop - edge - gap);
       const openAbove = below < 220 && above > below;
       const available = openAbove ? above : below;
-      const maxHeight = Math.max(120, Math.min(320, available || Math.max(above, below)));
+      // Never size the menu using the space on the opposite side of the
+      // trigger. A minimum larger than the available space caused clipping.
+      const maxHeight = Math.max(80, Math.min(320, available));
       const width = Math.min(rect.width, viewportWidth - edge * 2);
       const left = Math.max(edge, Math.min(rect.left, viewportWidth - width - edge));
       const top = openAbove
-        ? Math.max(edge, rect.top - gap - maxHeight)
-        : Math.min(viewportHeight - edge - maxHeight, rect.bottom + gap);
+        ? Math.max(viewportTop + edge, rect.top - gap - maxHeight)
+        : Math.min(viewportBottom - edge - maxHeight, rect.bottom + gap);
 
-      setMenuPosition({ top, left, width, maxHeight });
+      setMenuPosition({ top, left, width, maxHeight, openAbove });
     };
 
     updatePosition();
     window.addEventListener('resize', updatePosition);
-    // Capture scroll events from nested editor scroll containers as well as
-    // the document, otherwise a fixed menu can become detached from its field.
     window.addEventListener('scroll', updatePosition, true);
+    // Mobile keyboards and browser chrome resize the visual viewport without
+    // always firing a window resize event.
+    window.visualViewport?.addEventListener('resize', updatePosition);
+    window.visualViewport?.addEventListener('scroll', updatePosition);
     return () => {
       window.removeEventListener('resize', updatePosition);
       window.removeEventListener('scroll', updatePosition, true);
+      window.visualViewport?.removeEventListener('resize', updatePosition);
+      window.visualViewport?.removeEventListener('scroll', updatePosition);
     };
   }, [open]);
+
+  // maxHeight is only a ceiling; short menus can be much shorter. Measure
+  // the rendered menu and align its actual edge to the trigger, rather than
+  // leaving a large visual gap when the menu opens above the field.
+  useLayoutEffect(() => {
+    if (!open || !menuPosition || !menuRef.current || !triggerRef.current) return;
+    const triggerRect = triggerRef.current.getBoundingClientRect();
+    const menuHeight = menuRef.current.getBoundingClientRect().height;
+    const visualViewport = window.visualViewport;
+    const viewportTop = visualViewport?.offsetTop || 0;
+    const viewportBottom = viewportTop + (visualViewport?.height || window.innerHeight);
+    const edge = 8;
+    const gap = 6;
+    const top = menuPosition.openAbove
+      ? Math.max(viewportTop + edge, triggerRect.top - gap - menuHeight)
+      : Math.min(viewportBottom - edge - menuHeight, triggerRect.bottom + gap);
+    if (Math.abs(top - menuPosition.top) > 1) {
+      setMenuPosition(position => position ? { ...position, top } : position);
+    }
+  }, [open, menuPosition?.top, menuPosition?.maxHeight, menuPosition?.openAbove]);
 
   useEffect(() => {
     if (!open) return undefined;
