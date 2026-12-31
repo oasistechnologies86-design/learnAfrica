@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { BrandedSelect } from '@/components/common/BrandedSelect';
-import { DollarSign, Users, Target, Star, TrendingUp, Percent, Info } from 'lucide-react';
+import { DollarSign, Users, Target, Star, TrendingUp, Info } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/common/Card';
 import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, PieChart, Pie, Cell, BarChart, Bar } from 'recharts';
 import StatsCard from '@/components/dashboard/StatsCard';
