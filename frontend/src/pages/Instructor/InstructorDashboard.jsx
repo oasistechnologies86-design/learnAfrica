@@ -49,8 +49,12 @@ function EarningsCard({ stats, onChanged }) {
   const [busy,    setBusy]      = useState(false);
   const [msg,     setMsg]       = useState(null);
   const [payoutMethod, setPayoutMethod] = useState(null);
-  const grossRevenue   = stats?.gross_revenue   || 0;
-  const myEarnings     = stats?.total_earnings  || 0;
+  const grossRevenue   = Number(stats?.gross_revenue || 0);
+  const myEarnings     = Number(stats?.total_earnings || 0);
+  const feeTotal       = Number(stats?.paystack_fees ?? 0);
+  const netAfterFees   = Number(stats?.net_after_paystack ?? Math.max(0, grossRevenue - feeTotal));
+  const hasShareRate   = stats?.instructor_share_pct != null && Number.isFinite(Number(stats.instructor_share_pct));
+  const instructorSharePct = hasShareRate ? Math.min(100, Math.max(0, Number(stats.instructor_share_pct))) : null;
 
   const loadSummary = () => {
     api('/api/instructor/payouts/summary')
@@ -118,6 +122,54 @@ function EarningsCard({ stats, onChanged }) {
           {showBreakdown ? <ChevronUp className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />}
         </button>
       </div>
+
+      {/* Live revenue-share and fee explanation. The percentage comes from the
+          current admin configuration; historical transaction allocations remain
+          unchanged and are represented by the recorded earnings above. */}
+      <section className="rounded-xl border border-border bg-background/70 p-4 sm:p-5 space-y-4" aria-label="Revenue share overview">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div className="min-w-0">
+            <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Your current revenue share</p>
+            <p className="mt-1 text-3xl font-bold tracking-tight text-success tabular-nums">
+              {instructorSharePct == null ? '—' : `${instructorSharePct.toLocaleString(undefined, { maximumFractionDigits: 2 })}%`}
+            </p>
+            <p className="mt-1 max-w-xl text-xs leading-relaxed text-muted-foreground">
+              Your share is calculated from eligible sales after transaction fees. Updates made by the LearnAfrica admin are reflected here automatically for future eligible payments.
+            </p>
+          </div>
+          <span className="rounded-full border border-success/30 bg-success/10 px-3 py-1 text-[11px] font-semibold text-success">
+            {hasShareRate ? 'Current admin setting' : 'Share rate unavailable'}
+          </span>
+        </div>
+        <div className="space-y-1.5">
+          <div className="h-3 overflow-hidden rounded-full bg-muted" role="img"
+            aria-label={instructorSharePct == null ? 'Revenue share rate unavailable' : `Your share is ${instructorSharePct}%`}>
+            <div className="h-full rounded-full bg-success transition-[width] duration-500"
+              style={{ width: `${instructorSharePct ?? 0}%` }} />
+          </div>
+          <div className="flex items-center justify-between text-[11px] text-muted-foreground">
+            <span className="font-semibold text-success">Your share</span>
+            <span>{instructorSharePct == null ? 'Not configured' : `${instructorSharePct}% of eligible net sales`}</span>
+          </div>
+        </div>
+        <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+          <div className="rounded-lg bg-muted/45 p-3">
+            <p className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">Gross course sales</p>
+            <p className="mt-1 text-sm font-bold tabular-nums">{formatPrice(grossRevenue)}</p>
+          </div>
+          <div className="rounded-lg bg-muted/45 p-3">
+            <p className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">Transaction fees</p>
+            <p className="mt-1 text-sm font-bold tabular-nums">{formatPrice(feeTotal)}</p>
+          </div>
+          <div className="rounded-lg bg-muted/45 p-3">
+            <p className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">Sales after fees</p>
+            <p className="mt-1 text-sm font-bold tabular-nums">{formatPrice(netAfterFees)}</p>
+          </div>
+        </div>
+        <p className="text-[11px] leading-relaxed text-muted-foreground">
+          The current rate applies to future eligible payments only. Completed transactions and earnings already recorded keep their original allocation.
+        </p>
+      </section>
 
       {/* Payout state */}
       <div className="grid grid-cols-3 gap-2 text-center">
@@ -514,6 +566,24 @@ export function InstructorDashboard() {
     api('/api/instructor/stats').then(setStats).catch(() => {});
   };
 
+  // Admin revenue-share changes are server-backed. Refresh on tab focus and
+  // periodically so an instructor dashboard already left open does not keep
+  // showing an old percentage after an admin saves a new setting.
+  useEffect(() => {
+    const syncStats = () => {
+      if (document.visibilityState === 'hidden') return;
+      api('/api/instructor/stats').then(setStats).catch(() => {});
+    };
+    window.addEventListener('focus', syncStats);
+    document.addEventListener('visibilitychange', syncStats);
+    const timer = window.setInterval(syncStats, 30000);
+    return () => {
+      window.removeEventListener('focus', syncStats);
+      document.removeEventListener('visibilitychange', syncStats);
+      window.clearInterval(timer);
+    };
+  }, []);
+
   // Pending/rejected screens are now handled by InstructorLayout at the route level.
   // This component only renders for approved instructors and admins.
 
@@ -638,15 +708,15 @@ export function InstructorDashboard() {
                 <AreaChart data={chartData} margin={{top:5,right:5,bottom:5,left:-20}}>
                   <defs>
                     <linearGradient id="enrollGrad" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="5%"  stopColor="hsl(var(--primary))" stopOpacity={0.3} />
+                      <stop offset="5%"  stopColor="var(--primary)" stopOpacity={0.3} />
                       <stop offset="95%" stopColor="hsl(var(--primary))" stopOpacity={0} />
                     </linearGradient>
                   </defs>
-                  <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
+                  <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" />
                   <XAxis dataKey="month" tick={{fontSize:11}} stroke="hsl(var(--border))" />
                   <YAxis tick={{fontSize:11}} stroke="hsl(var(--border))" />
-                  <Tooltip contentStyle={{background:'hsl(var(--background))',border:'1px solid hsl(var(--border))',borderRadius:'8px',fontSize:12}} />
-                  <Area type="monotone" dataKey="enrollments" stroke="hsl(var(--primary))" fill="url(#enrollGrad)" strokeWidth={2} />
+                  <Tooltip contentStyle={{background:'var(--popover)',border:'1px solid var(--border)',borderRadius:'8px',fontSize:12}} />
+                  <Area type="monotone" dataKey="enrollments" stroke="var(--primary)" fill="url(#enrollGrad)" strokeWidth={2} />
                 </AreaChart>
               </ResponsiveContainer>
             </div>
