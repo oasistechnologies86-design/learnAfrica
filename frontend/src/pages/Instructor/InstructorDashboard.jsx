@@ -126,49 +126,37 @@ function EarningsCard({ stats, onChanged }) {
       {/* Live revenue-share and fee explanation. The percentage comes from the
           current admin configuration; historical transaction allocations remain
           unchanged and are represented by the recorded earnings above. */}
-      <section className="rounded-xl border border-border bg-background/70 p-4 sm:p-5 space-y-4" aria-label="Revenue share overview">
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <div className="min-w-0">
-            <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Your current revenue share</p>
+      <section className="space-y-3 border-t border-border pt-4" aria-label="Revenue share overview">
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Your revenue share</p>
             <p className="mt-1 text-3xl font-bold tracking-tight text-success tabular-nums">
               {instructorSharePct == null ? '—' : `${instructorSharePct.toLocaleString(undefined, { maximumFractionDigits: 2 })}%`}
             </p>
-            <p className="mt-1 max-w-xl text-xs leading-relaxed text-muted-foreground">
-              Your share is calculated from eligible sales after transaction fees. Updates made by the LearnAfrica admin are reflected here automatically for future eligible payments.
-            </p>
           </div>
-          <span className="rounded-full border border-success/30 bg-success/10 px-3 py-1 text-[11px] font-semibold text-success">
-            {hasShareRate ? 'Current admin setting' : 'Share rate unavailable'}
-          </span>
+          <p className="max-w-sm text-xs leading-relaxed text-muted-foreground">
+            Applied to eligible sales after transaction fees. Changes affect future payments; completed transactions keep their original allocation.
+          </p>
         </div>
-        <div className="space-y-1.5">
-          <div className="h-3 overflow-hidden rounded-full bg-muted" role="img"
-            aria-label={instructorSharePct == null ? 'Revenue share rate unavailable' : `Your share is ${instructorSharePct}%`}>
-            <div className="h-full rounded-full bg-success transition-[width] duration-500"
-              style={{ width: `${instructorSharePct ?? 0}%` }} />
-          </div>
-          <div className="flex items-center justify-between text-[11px] text-muted-foreground">
-            <span className="font-semibold text-success">Your share</span>
-            <span>{instructorSharePct == null ? 'Not configured' : `${instructorSharePct}% of eligible net sales`}</span>
-          </div>
+        <div className="h-2 overflow-hidden rounded-full bg-muted" role="img"
+          aria-label={instructorSharePct == null ? 'Revenue share rate unavailable' : `Your share is ${instructorSharePct}%`}>
+          <div className="h-full rounded-full bg-success transition-[width] duration-500"
+            style={{ width: `${instructorSharePct ?? 0}%` }} />
         </div>
-        <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
-          <div className="rounded-lg bg-muted/45 p-3">
-            <p className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">Gross course sales</p>
-            <p className="mt-1 text-sm font-bold tabular-nums">{formatPrice(grossRevenue)}</p>
+        <div className="grid grid-cols-3 divide-x divide-border">
+          <div className="min-w-0 pr-2">
+            <p className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">Gross sales</p>
+            <p className="mt-1 text-sm font-semibold tabular-nums">{formatPrice(grossRevenue)}</p>
           </div>
-          <div className="rounded-lg bg-muted/45 p-3">
-            <p className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">Transaction fees</p>
-            <p className="mt-1 text-sm font-bold tabular-nums">{formatPrice(feeTotal)}</p>
+          <div className="min-w-0 px-2">
+            <p className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">Fees</p>
+            <p className="mt-1 text-sm font-semibold tabular-nums">{formatPrice(feeTotal)}</p>
           </div>
-          <div className="rounded-lg bg-muted/45 p-3">
-            <p className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">Sales after fees</p>
-            <p className="mt-1 text-sm font-bold tabular-nums">{formatPrice(netAfterFees)}</p>
+          <div className="min-w-0 pl-2">
+            <p className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">After fees</p>
+            <p className="mt-1 text-sm font-semibold tabular-nums">{formatPrice(netAfterFees)}</p>
           </div>
         </div>
-        <p className="text-[11px] leading-relaxed text-muted-foreground">
-          The current rate applies to future eligible payments only. Completed transactions and earnings already recorded keep their original allocation.
-        </p>
       </section>
 
       {/* Payout state */}
