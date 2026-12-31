@@ -143,7 +143,7 @@ function NetworkStatusNotice() {
   const offline = status === 'offline';
   return (
     <div role="status" aria-live="polite"
-      className={`fixed inset-x-0 top-0 z-[100] px-3 py-2 text-center text-xs font-semibold shadow-sm ${offline ? 'bg-amber-600 text-white' : 'bg-primary text-primary-foreground'}`}>
+      className={`sticky top-0 z-[100] w-full px-3 py-2 text-center text-xs font-semibold shadow-sm ${offline ? 'bg-amber-600 text-white' : 'bg-primary text-primary-foreground'}`}>
       {status === 'offline'
         ? 'You are offline. LearnAfrica will stay open, but changes cannot be saved until your connection returns.'
         : status === 'issue'
@@ -369,6 +369,7 @@ export default function App() {
           <DialogProvider>
           <AuthProvider>
             <AppGate>
+              <NetworkStatusNotice />
               <ErrorBoundary>
                 <AppRoutes />
               </ErrorBoundary>
