@@ -60,10 +60,9 @@ export function AnalyticsPage() {
         <CardHeader className="pb-2"><CardTitle className="text-base flex items-center gap-2"><DollarSign className="h-5 w-5 text-primary" />Earnings Summary</CardTitle><p className="text-xs text-muted-foreground">A summary of course sales and the earnings credited to you.</p></CardHeader>
         <CardContent className="space-y-3">
           <div className="rounded-xl bg-background border border-border p-4"><p className="text-xs font-bold uppercase text-muted-foreground tracking-widest">Gross course sales</p><p className="text-2xl font-bold mt-1">{formatPrice(gross)}</p></div>
-          <div className="rounded-xl bg-background border border-border p-4 space-y-3 text-sm">
-            <div className="flex justify-between gap-3"><span className="text-muted-foreground">Payment transaction fees</span><span className="font-medium tabular-nums">{formatPrice(stats?.paystack_fees || 0)}</span></div>
-            <div className="flex justify-between gap-3 border-t border-border pt-3"><span className="font-medium">Revenue after transaction fees</span><span className="font-semibold tabular-nums">{formatPrice(stats?.net_after_paystack ?? gross)}</span></div>
-            <div className="flex justify-between gap-3 border-t border-border pt-3 text-success"><span className="font-semibold">Your earnings</span><span className="font-bold tabular-nums">{formatPrice(myEarnings)}</span></div>
+          <div className="rounded-xl bg-background border border-border p-4">
+            <p className="text-xs font-bold uppercase text-muted-foreground tracking-widest">Your earnings</p>
+            <p className="mt-1 text-2xl font-bold text-success tabular-nums">{formatPrice(myEarnings)}</p>
           </div>
         </CardContent>
       </Card>
