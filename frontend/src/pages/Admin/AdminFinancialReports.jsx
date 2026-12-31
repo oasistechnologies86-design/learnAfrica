@@ -151,6 +151,7 @@ export default function AdminFinancialReports() {
       <td>${htmlEscape(row.description || '')}</td><td>${htmlEscape(row.created_at || '')}</td></tr>`).join('');
     const win = window.open('', '_blank');
     if (!win) { setError('Allow pop-ups to print or save this report as PDF.'); return; }
+    win.opener = null;
     win.document.write(`<!doctype html><html><head><title>LearnAfrica Financial Report</title>
       <style>body{font:12px Arial,sans-serif;color:#17211b;padding:24px}h1{font-size:22px}
       table{width:100%;border-collapse:collapse;margin:12px 0 24px}th,td{border:1px solid #cbd5ce;padding:6px;text-align:left}
