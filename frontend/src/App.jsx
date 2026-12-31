@@ -1,5 +1,5 @@
 import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom';
-import { lazy, Suspense, useEffect } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import { ThemeProvider } from './context/ThemeContext';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { ToastProvider } from './components/common/Toast';
@@ -107,6 +107,50 @@ function ChunkLoadRecovery() {
     return () => window.removeEventListener('vite:preloadError', handlePreloadError);
   }, []);
   return null;
+}
+
+// App-wide connection notice. It preserves the current route and form state
+// while offline; reconnecting never forces a reload or replays a pending write.
+function NetworkStatusNotice() {
+  const [status, setStatus] = useState(() => (
+    typeof navigator !== 'undefined' && navigator.onLine === false ? 'offline' : 'online'
+  ));
+
+  useEffect(() => {
+    let clearTimer;
+    const handleOffline = () => {
+      window.clearTimeout(clearTimer);
+      setStatus('offline');
+    };
+    const handleOnline = () => {
+      window.clearTimeout(clearTimer);
+      setStatus('restored');
+      clearTimer = window.setTimeout(() => setStatus('online'), 3500);
+    };
+    const handleNetworkIssue = () => {
+      if (navigator.onLine === false) setStatus('offline');
+    };
+    window.addEventListener('offline', handleOffline);
+    window.addEventListener('online', handleOnline);
+    window.addEventListener('learnafrica:network-error', handleNetworkIssue);
+    return () => {
+      window.clearTimeout(clearTimer);
+      window.removeEventListener('offline', handleOffline);
+      window.removeEventListener('online', handleOnline);
+      window.removeEventListener('learnafrica:network-error', handleNetworkIssue);
+    };
+  }, []);
+
+  if (status === 'online') return null;
+  const offline = status === 'offline';
+  return (
+    <div role="status" aria-live="polite"
+      className={`fixed inset-x-0 top-0 z-[100] px-3 py-2 text-center text-xs font-semibold shadow-sm ${offline ? 'bg-amber-600 text-white' : 'bg-primary text-primary-foreground'}`}>
+      {offline
+        ? 'You are offline. LearnAfrica will stay open, but changes cannot be saved until your connection returns.'
+        : 'Connection restored. You can continue using LearnAfrica.'}
+    </div>
+  );
 }
 
 // ── Route Guards ──────────────────────────────────────────────────────────────
