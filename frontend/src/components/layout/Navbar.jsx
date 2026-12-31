@@ -154,7 +154,7 @@ export default function Navbar({ authMode = false } = {}) {
     <>
       <header className="la-inverted-header sticky top-0 z-[60] w-full border-b border-border bg-background text-foreground shadow-sm">
         <ChristmasLights />
-        <div className={cn("container mx-auto flex w-full min-w-0 max-w-full items-center justify-between px-3 sm:px-4 gap-2 sm:gap-4", isAuthenticated ? "h-16 sm:h-[4.5rem]" : "h-16")}>
+        <div className={cn("container mx-auto flex w-full min-w-0 max-w-full items-center justify-between px-3 sm:px-4 gap-2 sm:gap-4", isAuthenticated ? "h-14 sm:h-16" : "h-16")}>
           {isAuthenticated ? (
             <div className="flex w-full min-w-0 items-center justify-between gap-2 sm:gap-4">
               <div className="flex min-w-0 flex-1 items-center gap-2.5 sm:gap-3 lg:flex-none">
