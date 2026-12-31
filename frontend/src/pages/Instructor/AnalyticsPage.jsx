@@ -70,27 +70,34 @@ export function AnalyticsPage() {
         <StatsCard title="Avg Rating"     value={stats?.average_rating ? Number(stats.average_rating).toFixed(1) : '—'} icon={Star} />
       </div>
 
-      <Card className="border-primary/20 bg-gradient-to-br from-primary/5 to-background">
-        <CardHeader className="pb-2"><CardTitle className="text-base flex items-center gap-2"><DollarSign className="h-5 w-5 text-primary" />Earnings Summary</CardTitle><p className="text-xs text-muted-foreground">A summary of course sales and the earnings credited to you.</p></CardHeader>
-        <CardContent className="space-y-3">
-          <div className="rounded-xl bg-background border border-border p-4"><p className="text-xs font-bold uppercase text-muted-foreground tracking-widest">Gross course sales</p><p className="text-2xl font-bold mt-1">{formatPrice(gross)}</p></div>
-          <div className="rounded-xl bg-background border border-border p-4">
-            <p className="text-xs font-bold uppercase text-muted-foreground tracking-widest">Transaction fee deduction</p>
-            <p className="mt-1 text-xl font-semibold tabular-nums">{formatPrice(Number(stats?.paystack_fees ?? 0))}</p>
-            <p className="mt-1 text-xs text-muted-foreground">Deducted from gross course sales before the revenue share is applied.</p>
+      <Card>
+        <CardHeader className="pb-3">
+          <CardTitle className="text-base flex items-center gap-2"><DollarSign className="h-5 w-5 text-primary" />Earnings Summary</CardTitle>
+          <p className="text-xs text-muted-foreground">How course payments are allocated after transaction fees.</p>
+        </CardHeader>
+        <CardContent className="space-y-0">
+          <div className="flex items-center justify-between gap-4 py-3">
+            <span className="text-sm text-muted-foreground">Gross course sales</span>
+            <span className="text-sm font-semibold tabular-nums">{formatPrice(gross)}</span>
           </div>
-          <div className="rounded-xl bg-background border border-border p-4">
-            <p className="text-xs font-bold uppercase text-muted-foreground tracking-widest">Sales after transaction fee</p>
-            <p className="mt-1 text-xl font-semibold tabular-nums">{formatPrice(Number(stats?.net_after_paystack ?? 0))}</p>
+          <div className="flex items-center justify-between gap-4 border-t border-border/70 py-3">
+            <div className="min-w-0">
+              <p className="text-sm text-muted-foreground">Transaction fees</p>
+              <p className="text-xs text-muted-foreground">Deducted before the revenue share is applied.</p>
+            </div>
+            <span className="shrink-0 text-sm font-semibold tabular-nums">{formatPrice(Number(stats?.paystack_fees ?? 0))}</span>
           </div>
-          <div className="rounded-xl bg-background border border-border p-4">
-            <p className="text-xs font-bold uppercase text-muted-foreground tracking-widest">Your revenue share</p>
-            <p className="mt-1 text-xl font-semibold tabular-nums">{stats?.instructor_share_pct == null ? 'Not available' : `${Number(stats.instructor_share_pct).toFixed(2)}%`}</p>
+          <div className="flex items-center justify-between gap-4 border-t border-border/70 py-3">
+            <span className="text-sm text-muted-foreground">Sales after fees</span>
+            <span className="text-sm font-semibold tabular-nums">{formatPrice(Number(stats?.net_after_paystack ?? 0))}</span>
           </div>
-          <div className="rounded-xl bg-background border border-border p-4">
-            <p className="text-xs font-bold uppercase text-muted-foreground tracking-widest">Your earnings</p>
-            <p className="mt-1 text-2xl font-bold text-success tabular-nums">{formatPrice(myEarnings)}</p>
-            <p className="mt-1 text-xs text-muted-foreground">Your share is calculated from the amount remaining after the transaction fee.</p>
+          <div className="flex items-center justify-between gap-4 border-t border-border/70 py-3">
+            <span className="text-sm text-muted-foreground">Your revenue share</span>
+            <span className="text-sm font-semibold tabular-nums">{stats?.instructor_share_pct == null ? 'Not available' : `${Number(stats.instructor_share_pct).toFixed(2)}%`}</span>
+          </div>
+          <div className="flex items-center justify-between gap-4 border-t border-border/70 pt-3">
+            <span className="text-sm font-semibold">Your earnings</span>
+            <span className="text-xl font-bold text-success tabular-nums">{formatPrice(myEarnings)}</span>
           </div>
         </CardContent>
       </Card>
