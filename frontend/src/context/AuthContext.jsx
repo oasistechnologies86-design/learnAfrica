@@ -8,6 +8,14 @@ export { AuthContext };
 // In development: empty string (Vite proxy forwards /api → localhost:5000)
 const API_BASE = import.meta.env.VITE_API_URL || '';
 
+function reportNetworkFailure() {
+  try {
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(new CustomEvent('learnafrica:network-error'));
+    }
+  } catch { /* diagnostics must never interrupt request handling */ }
+}
+
 async function api(endpoint, options = {}) {
   const token = sessionStorage.getItem('auth_token');
   const headers = { 'Content-Type': 'application/json', ...options.headers };
@@ -32,10 +40,12 @@ async function api(endpoint, options = {}) {
       try {
         res = await fetch(`${API_BASE}${endpoint}`, { ...options, headers });
       } catch {
-        throw new Error('Network error. Please check your connection. The request may not have completed; check its status before trying again.');
+        reportNetworkFailure();
+        throw new Error(typeof navigator !== 'undefined' && navigator.onLine === false ? 'You appear to be offline. Reconnect to continue; this request was not automatically repeated.' : 'Network error. The request may not have completed; check its status before trying again.');
       }
     } else {
-      throw new Error('Network error. The request may not have completed; check its status before trying again.');
+      reportNetworkFailure();
+      throw new Error(typeof navigator !== 'undefined' && navigator.onLine === false ? 'You appear to be offline. Reconnect to continue; this request was not automatically repeated.' : 'Network error. The request may not have completed; check its status before trying again.');
     }
   }
 

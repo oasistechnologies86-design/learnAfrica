@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import {
-  Camera, Globe, MapPin, CheckCircle2, Mail, UserCheck
+  Camera, Globe, MapPin, CheckCircle2, Mail, UserCheck, ShieldCheck
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { Button } from '../../components/common/Button';
