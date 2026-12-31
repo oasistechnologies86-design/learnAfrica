@@ -214,7 +214,7 @@ function EarningsCard({ stats, onChanged }) {
           <div className="flex items-center justify-between gap-3 border-t border-border pt-3"><span className="font-medium">Revenue after transaction fees</span><span className="font-semibold tabular-nums">{formatPrice(stats?.net_after_paystack ?? grossRevenue)}</span></div>
           <div className="flex items-center justify-between gap-3 text-success"><span className="font-semibold">Your earnings</span><span className="font-bold tabular-nums">{formatPrice(myEarnings)}</span></div>
         </div>
-      )}}
+      )}
     </div>
   );
 }
