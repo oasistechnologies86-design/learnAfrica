@@ -210,9 +210,7 @@ function EarningsCard({ stats, onChanged }) {
       {showBreakdown && (
         <div className="border-t border-border pt-3 space-y-3 text-sm">
           <div className="flex items-center justify-between gap-3"><span className="text-muted-foreground">Gross course sales</span><span className="font-semibold tabular-nums">{formatPrice(grossRevenue)}</span></div>
-          <div className="flex items-center justify-between gap-3"><span className="text-muted-foreground">Payment transaction fees</span><span className="font-medium tabular-nums">−{formatPrice(stats?.paystack_fees || 0)}</span></div>
-          <div className="flex items-center justify-between gap-3 border-t border-border pt-3"><span className="font-medium">Revenue after transaction fees</span><span className="font-semibold tabular-nums">{formatPrice(stats?.net_after_paystack ?? grossRevenue)}</span></div>
-          <div className="flex items-center justify-between gap-3 text-success"><span className="font-semibold">Your earnings</span><span className="font-bold tabular-nums">{formatPrice(myEarnings)}</span></div>
+          <div className="flex items-center justify-between gap-3 border-t border-border pt-3 text-success"><span className="font-semibold">Your earnings</span><span className="font-bold tabular-nums">{formatPrice(myEarnings)}</span></div>
         </div>
       )}
     </div>
