@@ -24,6 +24,7 @@ import { mergeFooterConfig, SOCIAL_NAMES, AUDIENCES } from '@/lib/footerConfig';
 import StudentsListModal from '@/components/admin/StudentsListModal';
 import CourseTransfersPage from '@/pages/Instructor/CourseTransfersPage';
 import AdminStatementRequestsTab from './AdminStatementRequestsTab';
+import AdminFinancialReports from './AdminFinancialReports';
 import EducationManagement from './EducationManagement';
 import AcademicProgression from './AcademicProgression';
 import {
@@ -1247,6 +1248,7 @@ export default function AdminPage() {
           {/* ── BROADCAST ── */}
           {tab === 'Earnings' && (
             <div className="space-y-6">
+              <Card className="p-5"><AdminFinancialReports /></Card>
               {/* Financial summary and owner-entered cash movements */}
               <Card className="p-5 space-y-5">
                 <div>
