@@ -127,9 +127,7 @@ function NetworkStatusNotice() {
       setStatus('restored');
       clearTimer = window.setTimeout(() => setStatus('online'), 3500);
     };
-    const handleNetworkIssue = () => {
-      if (navigator.onLine === false) setStatus('offline');
-    };
+    const handleNetworkIssue = () => setStatus('issue');
     window.addEventListener('offline', handleOffline);
     window.addEventListener('online', handleOnline);
     window.addEventListener('learnafrica:network-error', handleNetworkIssue);
@@ -146,9 +144,11 @@ function NetworkStatusNotice() {
   return (
     <div role="status" aria-live="polite"
       className={`fixed inset-x-0 top-0 z-[100] px-3 py-2 text-center text-xs font-semibold shadow-sm ${offline ? 'bg-amber-600 text-white' : 'bg-primary text-primary-foreground'}`}>
-      {offline
+      {status === 'offline'
         ? 'You are offline. LearnAfrica will stay open, but changes cannot be saved until your connection returns.'
-        : 'Connection restored. You can continue using LearnAfrica.'}
+        : status === 'issue'
+          ? 'The connection was interrupted. Check your internet and retry when it is stable.'
+          : 'Connection restored. You can continue using LearnAfrica.'}
     </div>
   );
 }
