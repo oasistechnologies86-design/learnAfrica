@@ -756,13 +756,35 @@ export default function PaymentPage() {
 
                 <fieldset className="space-y-2">
                   <legend className="block text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">Payment method preference</legend>
-                  <div className="grid grid-cols-2 gap-2">
+                  <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                     {[
-                      { value: 'any', label: 'Any method', detail: 'Choose at checkout', icon: Wallet },
-                      { value: 'card', label: 'Card', detail: 'Debit or credit card', icon: LockKeyhole },
-                      { value: 'mobile_money', label: 'Mobile Money', detail: 'MTN, Telecel or AT', icon: Wallet },
-                      { value: 'bank_transfer', label: 'Bank transfer', detail: 'Where available', icon: ArrowRightCircle },
-                    ].map(({ value, label, detail, icon: MethodIcon }) => {
+                      {
+                        value: 'any', label: 'Any method', detail: 'Choose securely at checkout',
+                        branding: <span className="rounded-md bg-muted px-2 py-1 text-[9px] font-bold tracking-wider text-muted-foreground">ALL METHODS</span>,
+                      },
+                      {
+                        value: 'mobile_money', label: 'Mobile Money', detail: 'Pay with your mobile wallet',
+                        branding: <span className="flex flex-wrap items-center gap-1.5" aria-label="MTN, Telecel and AT">
+                          <span className="rounded-full bg-[#FFCC00] px-2 py-1 text-[10px] font-extrabold text-[#242424]">MTN</span>
+                          <span className="rounded-full bg-[#E31B36] px-2 py-1 text-[10px] font-extrabold text-white">telecel</span>
+                          <span className="rounded-full bg-[#07529A] px-2 py-1 text-[10px] font-extrabold text-white">AT</span>
+                        </span>,
+                      },
+                      {
+                        value: 'card', label: 'Card', detail: 'Debit or credit card',
+                        branding: <span className="flex items-center gap-3" aria-label="Visa and Mastercard">
+                          <span className="text-base font-black italic tracking-tight text-[#183A72] dark:text-[#9BB8FF]">VISA</span>
+                          <span className="inline-flex items-center -space-x-2">
+                            <span className="h-4 w-4 rounded-full bg-[#EB001B]" />
+                            <span className="h-4 w-4 rounded-full bg-[#F79E1B]/95" />
+                          </span>
+                        </span>,
+                      },
+                      {
+                        value: 'bank_transfer', label: 'Bank transfer', detail: 'Instant where supported by Paystack',
+                        branding: <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-muted-foreground"><ArrowRightCircle className="h-4 w-4" />Instant transfer</span>,
+                      },
+                    ].map(({ value, label, detail, branding }) => {
                       const selected = learnerPaymentMethod === value;
                       return (
                         <button
@@ -774,29 +796,32 @@ export default function PaymentPage() {
                             try { sessionStorage.setItem(`learnafrica:payment-method:${courseId}`, value); } catch (_) {}
                           }}
                           className={cn(
-                            'flex min-h-[64px] items-center gap-2 rounded-md border px-3 py-2 text-left transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2',
+                            'flex min-h-[88px] items-center justify-between gap-3 rounded-lg border px-3.5 py-3 text-left transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2',
                             selected
-                              ? 'border-primary bg-primary/10 ring-1 ring-primary'
-                              : 'border-input bg-background hover:border-primary/50 hover:bg-muted/40'
+                              ? 'border-primary bg-primary/5 ring-1 ring-primary'
+                              : 'border-border bg-background hover:border-primary/50 hover:bg-muted/30'
                           )}
                         >
-                          <MethodIcon className={cn('h-4 w-4 shrink-0', selected ? 'text-primary' : 'text-muted-foreground')} aria-hidden="true" />
-                          <span className="min-w-0">
-                            <span className="block text-xs font-semibold text-foreground">{label}</span>
-                            <span className="mt-0.5 block text-[10px] leading-tight text-muted-foreground">{detail}</span>
+                          <span className="min-w-0 space-y-1.5">
+                            <span className="block text-sm font-semibold text-foreground">{label}</span>
+                            <span className="block text-[11px] leading-tight text-muted-foreground">{detail}</span>
+                            <span className="flex min-h-6 items-center">{branding}</span>
                           </span>
-                          {selected && <CheckCircle2 className="ml-auto h-4 w-4 shrink-0 text-primary" aria-hidden="true" />}
+                          <span className={cn('grid h-5 w-5 shrink-0 place-items-center rounded-full border-2',
+                            selected ? 'border-primary bg-primary text-primary-foreground' : 'border-muted-foreground/40')}>
+                            {selected && <span className="h-2 w-2 rounded-full bg-current" />}
+                          </span>
                         </button>
                       );
                     })}
                   </div>
-                  <p className="text-[11px] text-muted-foreground">This is your preference for the LearnAfrica receipt. Paystack securely confirms the actual method used during checkout.</p>
+                  <p className="text-[11px] leading-relaxed text-muted-foreground">This is your preferred method for checkout. Paystack securely confirms the actual payment method used.</p>
                 </fieldset>
 
                 <div className="rounded-md border border-border bg-muted/30 px-3.5 py-2.5">
                   {!appliedCoupon && !showCouponInput && (
                     <button type="button" onClick={() => setShowCouponInput(true)} aria-expanded={showCouponInput} className="flex w-full items-center justify-between text-left text-xs font-medium text-foreground transition hover:text-primary">
-                      <span className="flex items-center gap-2"><Ticket className="h-4 w-4 text-primary" />Have a coupon code?</span><span className="font-semibold text-primary">+ Add</span>
+                      <span className="flex min-w-0 items-start gap-2"><Ticket className="mt-0.5 h-4 w-4 shrink-0 text-primary" /><span><span className="block">Have a coupon code?</span><span className="mt-0.5 block text-[10px] font-normal leading-relaxed text-muted-foreground">Add your code to receive a discount if you have one.</span></span></span><span className="shrink-0 font-semibold text-primary">+ Add</span>
                     </button>
                   )}
                   {!appliedCoupon && showCouponInput && (

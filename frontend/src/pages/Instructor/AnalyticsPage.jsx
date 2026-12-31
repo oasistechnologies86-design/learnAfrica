@@ -19,18 +19,32 @@ export function AnalyticsPage() {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    api('/api/instructor/stats')
-      .then(d => setStats(d))
+    let active = true;
+    const loadStats = () => api('/api/instructor/stats')
+      .then(d => { if (active) setStats(d); })
       .catch(console.error)
-      .finally(() => setLoading(false));
+      .finally(() => { if (active) setLoading(false); });
+    loadStats();
+    const syncStats = () => {
+      if (document.visibilityState !== 'hidden') loadStats();
+    };
+    window.addEventListener('focus', syncStats);
+    document.addEventListener('visibilitychange', syncStats);
+    const timer = window.setInterval(syncStats, 30000);
+    return () => {
+      active = false;
+      window.removeEventListener('focus', syncStats);
+      document.removeEventListener('visibilitychange', syncStats);
+      window.clearInterval(timer);
+    };
   }, []);
 
   const cr = stats?.completion_rate || 0;
   const completionData = cr > 0 ? [
-    { name: 'Completed',   value: cr,                         color: 'hsl(var(--success))' },
-    { name: 'In Progress', value: Math.max(0, Math.min(40, 100 - cr - 10)), color: 'hsl(var(--primary))' },
-    { name: 'Not Started', value: Math.max(0, 100 - cr - Math.max(0, Math.min(40, 100 - cr - 10))), color: 'hsl(var(--muted))' },
-  ] : [{ name: 'No Data', value: 100, color: 'hsl(var(--muted))' }];
+    { name: 'Completed',   value: cr,                         color: 'var(--success)' },
+    { name: 'In Progress', value: Math.max(0, Math.min(40, 100 - cr - 10)), color: 'var(--primary)' },
+    { name: 'Not Started', value: Math.max(0, 100 - cr - Math.max(0, Math.min(40, 100 - cr - 10))), color: 'var(--muted)' },
+  ] : [{ name: 'No Data', value: 100, color: 'var(--muted)' }];
 
   const gross         = Number(stats?.gross_revenue ?? 0);
   const myEarnings    = Number(stats?.total_earnings ?? 0);
@@ -92,15 +106,15 @@ export function AnalyticsPage() {
                 <AreaChart data={stats.monthly_enrollments} margin={{ top: 10, right: 10, left: 0, bottom: 0 }}>
                   <defs>
                     <linearGradient id="colorE" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="5%"  stopColor="hsl(var(--primary))" stopOpacity={0.3} />
-                      <stop offset="95%" stopColor="hsl(var(--primary))" stopOpacity={0} />
+                      <stop offset="5%"  stopColor="var(--primary)" stopOpacity={0.3} />
+                      <stop offset="95%" stopColor="var(--primary)" stopOpacity={0} />
                     </linearGradient>
                   </defs>
-                  <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
-                  <XAxis dataKey="month" tick={{ fontSize: 11 }} />
-                  <YAxis tick={{ fontSize: 11 }} />
-                  <Tooltip />
-                  <Area type="monotone" dataKey="enrollments" stroke="hsl(var(--primary))" fill="url(#colorE)" strokeWidth={2} />
+                  <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" />
+                  <XAxis dataKey="month" tick={{ fontSize: 11, fill: "var(--muted-foreground)" }} stroke="var(--border)" />
+                  <YAxis tick={{ fontSize: 11, fill: "var(--muted-foreground)" }} stroke="var(--border)" />
+                  <Tooltip contentStyle={{ background: "var(--popover)", color: "var(--popover-foreground)", border: "1px solid var(--border)", borderRadius: 8, fontSize: 12 }} labelStyle={{ color: "var(--popover-foreground)" }} itemStyle={{ color: "var(--popover-foreground)" }} />
+                  <Area type="monotone" dataKey="enrollments" stroke="var(--primary)" fill="url(#colorE)" strokeWidth={2} />
                 </AreaChart>
               </ResponsiveContainer>
             ) : (
@@ -207,15 +221,15 @@ function EnrollmentsTimelineCard() {
             <AreaChart data={points}>
               <defs>
                 <linearGradient id="enrollGradient" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="5%"  stopColor="hsl(var(--primary))" stopOpacity={0.35} />
-                  <stop offset="95%" stopColor="hsl(var(--primary))" stopOpacity={0} />
+                  <stop offset="5%"  stopColor="var(--primary)" stopOpacity={0.35} />
+                  <stop offset="95%" stopColor="var(--primary)" stopOpacity={0} />
                 </linearGradient>
               </defs>
-              <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
-              <XAxis dataKey="label" stroke="hsl(var(--muted-foreground))" fontSize={11} />
-              <YAxis stroke="hsl(var(--muted-foreground))" fontSize={11} allowDecimals={false} />
-              <Tooltip contentStyle={{ background: 'hsl(var(--card))', border: '1px solid hsl(var(--border))', borderRadius: 8, fontSize: 12 }} />
-              <Area type="monotone" dataKey="count" stroke="hsl(var(--primary))" strokeWidth={2} fill="url(#enrollGradient)" />
+              <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" />
+              <XAxis dataKey="label" stroke="var(--muted-foreground)" fontSize={11} />
+              <YAxis stroke="var(--muted-foreground)" fontSize={11} allowDecimals={false} />
+              <Tooltip contentStyle={{ background: 'var(--popover)', border: '1px solid var(--border)', borderRadius: 8, fontSize: 12 }} />
+              <Area type="monotone" dataKey="count" stroke="var(--primary)" strokeWidth={2} fill="url(#enrollGradient)" />
             </AreaChart>
           </ResponsiveContainer>
         ) : (
@@ -284,15 +298,15 @@ function LessonDropoffCard() {
           <>
             <ResponsiveContainer width="100%" height={220}>
               <BarChart data={chartData}>
-                <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
-                <XAxis dataKey="name" stroke="hsl(var(--muted-foreground))" fontSize={11} />
-                <YAxis stroke="hsl(var(--muted-foreground))" fontSize={11} allowDecimals={false} />
+                <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" />
+                <XAxis dataKey="name" stroke="var(--muted-foreground)" fontSize={11} />
+                <YAxis stroke="var(--muted-foreground)" fontSize={11} allowDecimals={false} />
                 <Tooltip
-                  contentStyle={{ background: 'hsl(var(--card))', border: '1px solid hsl(var(--border))', borderRadius: 8, fontSize: 12 }}
+                  contentStyle={{ background: 'var(--popover)', border: '1px solid var(--border)', borderRadius: 8, fontSize: 12 }}
                   labelFormatter={(_, payload) => payload?.[0]?.payload?.title || ''}
                   formatter={(v) => [`${v} students reached this lesson`, '']}
                 />
-                <Bar dataKey="reached" fill="hsl(var(--primary))" radius={[6, 6, 0, 0]} />
+                <Bar dataKey="reached" fill="var(--primary)" radius={[6, 6, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
             {data.biggest_drop && (
