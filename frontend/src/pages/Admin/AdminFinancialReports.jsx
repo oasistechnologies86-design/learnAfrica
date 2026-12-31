@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { API_BASE } from '@/lib/api';
 import { Button } from '@/components/common/Button';
 import { formatPrice } from '@/lib/money';
-import { Download, FileSpreadsheet, Printer, RefreshCw } from 'lucide-react';
+import { FileSpreadsheet, Printer, RefreshCw } from 'lucide-react';
 
 const api = async (path) => {
   const token = sessionStorage.getItem('auth_token');
@@ -36,6 +36,7 @@ const rangeFor = (period) => {
 };
 
 const money = (value) => formatPrice(Number(value || 0));
+const htmlEscape = (value) => String(value ?? '').replace(/[&<>\"']/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '\"': '&quot;', "'": '&#39;' }[char]));
 
 export default function AdminFinancialReports() {
   const [instructors, setInstructors] = useState([]);
@@ -134,14 +135,14 @@ export default function AdminFinancialReports() {
     if (!report) return;
     const rows = report.transactions || [];
     const summaryRows = Object.entries(report.summary || {}).map(([key, value]) =>
-      `<tr><th>${key.replaceAll('_', ' ')}</th><td>${typeof value === 'number' ? value.toLocaleString() : value}</td></tr>`
+      `<tr><th>${htmlEscape(key.replaceAll('_', ' '))}</th><td>${htmlEscape(typeof value === 'number' ? value.toLocaleString() : value)}</td></tr>`
     ).join('');
     const transactionRows = rows.map(row => `<tr>
-      <td>${row.created_at || ''}</td><td>${row.type || ''}</td><td>${row.status || ''}</td>
-      <td>${row.user_name || ''}</td><td>${row.course_name || ''}</td><td>${row.instructor_name || ''}</td>
-      <td>${row.payment_method || ''}</td><td>${row.currency || 'GHS'} ${Number(row.amount || 0).toFixed(2)}</td>
-      <td>${row.payout_status || ''}</td></tr>`).join('');
-    const win = window.open('', '_blank', 'noopener,noreferrer');
+      <td>${htmlEscape(row.created_at || '')}</td><td>${htmlEscape(row.type || '')}</td><td>${htmlEscape(row.status || '')}</td>
+      <td>${htmlEscape(row.user_name || '')}</td><td>${htmlEscape(row.course_name || '')}</td><td>${htmlEscape(row.instructor_name || '')}</td>
+      <td>${htmlEscape(row.payment_method || '')}</td><td>${htmlEscape(row.currency || 'GHS')} ${Number(row.amount || 0).toFixed(2)}</td>
+      <td>${htmlEscape(row.payout_status || '')}</tr>`).join('');
+    const win = window.open('', '_blank');
     if (!win) { setError('Allow pop-ups to print or save this report as PDF.'); return; }
     win.document.write(`<!doctype html><html><head><title>LearnAfrica Financial Report</title>
       <style>body{font:12px Arial,sans-serif;color:#17211b;padding:24px}h1{font-size:22px}
