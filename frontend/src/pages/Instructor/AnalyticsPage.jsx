@@ -61,8 +61,22 @@ export function AnalyticsPage() {
         <CardContent className="space-y-3">
           <div className="rounded-xl bg-background border border-border p-4"><p className="text-xs font-bold uppercase text-muted-foreground tracking-widest">Gross course sales</p><p className="text-2xl font-bold mt-1">{formatPrice(gross)}</p></div>
           <div className="rounded-xl bg-background border border-border p-4">
+            <p className="text-xs font-bold uppercase text-muted-foreground tracking-widest">Transaction fee deduction</p>
+            <p className="mt-1 text-xl font-semibold tabular-nums">{formatPrice(Number(stats?.paystack_fees ?? 0))}</p>
+            <p className="mt-1 text-xs text-muted-foreground">Deducted from gross course sales before the revenue share is applied.</p>
+          </div>
+          <div className="rounded-xl bg-background border border-border p-4">
+            <p className="text-xs font-bold uppercase text-muted-foreground tracking-widest">Sales after transaction fee</p>
+            <p className="mt-1 text-xl font-semibold tabular-nums">{formatPrice(Number(stats?.net_after_paystack ?? 0))}</p>
+          </div>
+          <div className="rounded-xl bg-background border border-border p-4">
+            <p className="text-xs font-bold uppercase text-muted-foreground tracking-widest">Your revenue share</p>
+            <p className="mt-1 text-xl font-semibold tabular-nums">{stats?.instructor_share_pct == null ? 'Not available' : `${Number(stats.instructor_share_pct).toFixed(2)}%`}</p>
+          </div>
+          <div className="rounded-xl bg-background border border-border p-4">
             <p className="text-xs font-bold uppercase text-muted-foreground tracking-widest">Your earnings</p>
             <p className="mt-1 text-2xl font-bold text-success tabular-nums">{formatPrice(myEarnings)}</p>
+            <p className="mt-1 text-xs text-muted-foreground">Your share is calculated from the amount remaining after the transaction fee.</p>
           </div>
         </CardContent>
       </Card>
