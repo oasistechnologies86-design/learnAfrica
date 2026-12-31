@@ -709,12 +709,12 @@ export function InstructorDashboard() {
                   <defs>
                     <linearGradient id="enrollGrad" x1="0" y1="0" x2="0" y2="1">
                       <stop offset="5%"  stopColor="var(--primary)" stopOpacity={0.3} />
-                      <stop offset="95%" stopColor="hsl(var(--primary))" stopOpacity={0} />
+                      <stop offset="95%" stopColor="var(--primary)" stopOpacity={0} />
                     </linearGradient>
                   </defs>
                   <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" />
-                  <XAxis dataKey="month" tick={{fontSize:11}} stroke="hsl(var(--border))" />
-                  <YAxis tick={{fontSize:11}} stroke="hsl(var(--border))" />
+                  <XAxis dataKey="month" tick={{fontSize:11}} stroke="var(--border)" />
+                  <YAxis tick={{fontSize:11}} stroke="var(--border)" />
                   <Tooltip contentStyle={{background:'var(--popover)',border:'1px solid var(--border)',borderRadius:'8px',fontSize:12}} />
                   <Area type="monotone" dataKey="enrollments" stroke="var(--primary)" fill="url(#enrollGrad)" strokeWidth={2} />
                 </AreaChart>
