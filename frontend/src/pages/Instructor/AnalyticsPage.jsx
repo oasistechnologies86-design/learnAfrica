@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { BrandedSelect } from '@/components/common/BrandedSelect';
-import { DollarSign, Users, Target, Star, TrendingUp, Percent, Info } from 'lucide-react';
+import { DollarSign, Users, Target, Star, TrendingUp, Info } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/common/Card';
 import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, PieChart, Pie, Cell, BarChart, Bar } from 'recharts';
 import StatsCard from '@/components/dashboard/StatsCard';
@@ -32,16 +32,8 @@ export function AnalyticsPage() {
     { name: 'Not Started', value: Math.max(0, 100 - cr - Math.max(0, Math.min(40, 100 - cr - 10))), color: 'hsl(var(--muted))' },
   ] : [{ name: 'No Data', value: 100, color: 'hsl(var(--muted))' }];
 
-  // Percentages come from the backend's saved config (single source of truth).
-  // When it hasn't been configured we show a dash instead of inventing 50/50.
-  const splitConfigured = stats?.split_configured !== false && stats?.instructor_share_pct != null;
-  const instructorPct = splitConfigured ? Number(stats.instructor_share_pct) : null;
-  const adminPct      = splitConfigured ? Number(stats.admin_share_pct ?? stats.platform_share_pct) : null;
-  const instructorPctLabel = instructorPct == null ? '—' : instructorPct;
-  const adminPctLabel      = adminPct == null ? '—' : adminPct;
   const gross         = Number(stats?.gross_revenue ?? 0);
   const myEarnings    = Number(stats?.total_earnings ?? 0);
-  const platformCut   = Number(stats?.platform_share ?? 0);
 
   if (loading) return (
     <div className="flex h-64 items-center justify-center">
@@ -64,86 +56,13 @@ export function AnalyticsPage() {
         <StatsCard title="Avg Rating"     value={stats?.average_rating ? Number(stats.average_rating).toFixed(1) : '—'} icon={Star} />
       </div>
 
-      {/* Earnings breakdown card */}
       <Card className="border-primary/20 bg-gradient-to-br from-primary/5 to-background">
-        <CardHeader className="pb-2">
-          <CardTitle className="text-base flex items-center gap-2">
-            <DollarSign className="h-5 w-5 text-primary" />
-            Revenue Breakdown
-          </CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-5">
-          {/* Gross */}
-          <div className="flex items-center justify-between p-4 rounded-xl bg-background border border-border">
-            <div>
-              <p className="text-xs font-bold uppercase text-muted-foreground tracking-widest">Gross Revenue</p>
-              <p className="text-2xl font-bold mt-0.5">{formatPrice(gross)}</p>
-              <p className="text-xs text-muted-foreground mt-0.5">Total paid by students for your courses</p>
-            </div>
-            <TrendingUp className="h-8 w-8 text-muted-foreground/30" />
-          </div>
-
-          <div className="rounded-xl border border-border bg-background p-4 space-y-2">
-            <div className="flex items-center justify-between text-sm">
-              <span className="text-muted-foreground">Configured Paystack fee calculation</span>
-              <span className="font-semibold">{formatPrice(stats?.paystack_fees || 0)}</span>
-            </div>
-            <div className="flex items-center justify-between text-xs text-muted-foreground">
-              <span>Actual Paystack fee reported by provider</span>
-              <span>{formatPrice(stats?.paystack_fees_actual || 0)}</span>
-            </div>
-            <div className="flex items-center justify-between border-t border-border pt-2 text-sm">
-              <span className="font-medium">Revenue after Paystack transaction fees</span>
-              <span className="font-bold">{formatPrice(stats?.net_after_paystack ?? gross)}</span>
-            </div>
-            <p className="text-xs text-muted-foreground">
-              The configured fee calculation is counted once. Actual provider-reported fees are shown separately and are not added again.
-            </p>
-            {Number(stats?.paystack_fee_unverified_count || 0) > 0 && (
-              <p className="text-xs text-muted-foreground">
-                Provider fee data is unavailable for {stats.paystack_fee_unverified_count} successful transactions.
-              </p>
-            )}
-          </div>
-
-          {/* Split bar */}
-          <div className="space-y-2">
-            <div className="flex items-center justify-between text-xs font-bold uppercase tracking-widest text-muted-foreground">
-              <span>Revenue Split</span>
-              <span className="flex items-center gap-1 text-muted-foreground/60 normal-case font-normal">
-                <Info className="h-3 w-3" /> Set by platform admin
-              </span>
-            </div>
-            <div className="h-4 rounded-full overflow-hidden flex">
-              <div
-                className="bg-primary transition-all duration-700 ease-out flex items-center justify-center"
-                style={{ width: `${instructorPct || 0}%` }}>
-                {instructorPct >= 20 && <span className="text-3xs font-black text-primary-foreground">{instructorPct}%</span>}
-              </div>
-              <div
-                className="bg-muted-foreground/40 transition-all duration-700 ease-out flex items-center justify-center"
-                style={{ width: `${adminPct || 0}%` }}>
-                {adminPct >= 20 && <span className="text-3xs font-black text-white">{adminPct}%</span>}
-              </div>
-            </div>
-            <div className="flex items-center justify-between text-xs">
-              <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-full bg-primary inline-block" /> You ({instructorPctLabel}%)</span>
-              <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-full bg-muted-foreground/40 inline-block" /> Platform ({adminPctLabel}%)</span>
-            </div>
-          </div>
-
-          {/* Your earnings vs platform */}
-          <div className="grid grid-cols-2 gap-3">
-            <div className="p-4 rounded-xl bg-success/5 border border-success/20 text-center">
-              <p className="text-3xs font-bold uppercase text-success/70 tracking-widest mb-1">Instructor Share Earned</p>
-              <p className="text-xl font-bold text-success">{formatPrice(myEarnings)}</p>
-              <p className="text-2xs text-muted-foreground mt-1">{instructorPctLabel}% of revenue after the Paystack fee</p>
-            </div>
-            <div className="p-4 rounded-xl bg-muted/30 border border-border text-center">
-              <p className="text-3xs font-bold uppercase text-muted-foreground tracking-widest mb-1">Platform Share</p>
-              <p className="text-xl font-bold text-muted-foreground">{formatPrice(platformCut)}</p>
-              <p className="text-2xs text-muted-foreground mt-1">{adminPct}% of revenue after the Paystack fee</p>
-            </div>
+        <CardHeader className="pb-2"><CardTitle className="text-base flex items-center gap-2"><DollarSign className="h-5 w-5 text-primary" />Earnings Summary</CardTitle><p className="text-xs text-muted-foreground">A summary of course sales and the earnings credited to you.</p></CardHeader>
+        <CardContent className="space-y-3">
+          <div className="rounded-xl bg-background border border-border p-4"><p className="text-xs font-bold uppercase text-muted-foreground tracking-widest">Gross course sales</p><p className="text-2xl font-bold mt-1">{formatPrice(gross)}</p></div>
+          <div className="rounded-xl bg-background border border-border p-4">
+            <p className="text-xs font-bold uppercase text-muted-foreground tracking-widest">Your earnings</p>
+            <p className="mt-1 text-2xl font-bold text-success tabular-nums">{formatPrice(myEarnings)}</p>
           </div>
         </CardContent>
       </Card>

@@ -153,8 +153,9 @@ export default function Navbar({ authMode = false } = {}) {
   return (
     <>
       <header className="la-inverted-header sticky top-0 z-[60] w-full border-b border-border bg-background text-foreground shadow-sm">
+        <div className="la-header-cubes" aria-hidden="true"><span /><span /><span /><span /><span /></div>
         <ChristmasLights />
-        <div className={cn("container mx-auto flex w-full min-w-0 max-w-full items-center justify-between px-3 sm:px-4 gap-2 sm:gap-4", isAuthenticated ? "h-16 sm:h-[4.5rem]" : "h-16")}>
+        <div className={cn("container mx-auto flex w-full min-w-0 max-w-full items-center justify-between px-3 sm:px-4 gap-2 sm:gap-4", isAuthenticated ? "h-14 sm:h-16" : "h-16")}>
           {isAuthenticated ? (
             <div className="flex w-full min-w-0 items-center justify-between gap-2 sm:gap-4">
               <div className="flex min-w-0 flex-1 items-center gap-2.5 sm:gap-3 lg:flex-none">
@@ -312,7 +313,7 @@ export default function Navbar({ authMode = false } = {}) {
       {isMobileMenuOpen && (
         <div
           id="learnafrica-navigation-menu"
-          className={cn("fixed inset-x-0 bottom-0 z-[58] bg-background flex flex-col", isStudentDashboard ? "top-[6.75rem] lg:top-[4.5rem]" : isAuthenticated ? "top-16 sm:top-[4.5rem]" : "top-16")}
+          className={cn("fixed inset-x-0 bottom-0 z-[58] bg-background flex flex-col", isStudentDashboard ? "top-[5.75rem] lg:top-16" : isAuthenticated ? "top-14 sm:top-16" : "top-16")}
         >
           <div className="flex-1 overflow-y-auto">
             <div className="px-4 pt-6 pb-10 space-y-8 max-w-sm mx-auto">
