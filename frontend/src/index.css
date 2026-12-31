@@ -1793,6 +1793,19 @@ button:disabled,
 .recharts-legend-item-text {
   color: var(--muted-foreground) !important;
 }
+.recharts-legend-item-text,
+.recharts-label,
+.recharts-pie-label-text,
+.recharts-radial-bar-background-sector {
+  fill: var(--muted-foreground);
+}
+.recharts-cartesian-axis-tick-value,
+.recharts-polar-angle-axis-tick-value,
+.recharts-polar-radius-axis-tick-value,
+.recharts-label,
+.recharts-pie-label-text {
+  fill: var(--muted-foreground) !important;
+}
 .recharts-surface:focus,
 .recharts-sector:focus,
 .recharts-layer:focus {
