@@ -58,27 +58,33 @@ html.christmas-mode .la-auth-seasonal-icon::after {
   }
 }
 
-/* Lightweight seasonal falling cubes: CSS-only, decorative, and isolated to the header. */
-html.christmas-mode header.la-inverted-header .la-header-cubes {
+/* Gentle, Disney-style snowflakes drifting inside the header only. */
+html.christmas-mode header.la-inverted-header .la-header-snowfall {
   position:absolute; z-index:1; inset:0; overflow:hidden; pointer-events:none;
 }
-html.christmas-mode header.la-inverted-header .la-header-cubes span {
-  position:absolute; top:-14px; width:8px; height:8px; border:1px solid rgba(197,160,83,.55);
-  background:linear-gradient(135deg,rgba(255,255,255,.16),rgba(197,160,83,.12));
-  box-shadow:inset -2px -2px 0 rgba(197,160,83,.12);
-  transform:rotate(45deg); animation:la-header-cube-fall 12s linear infinite;
+html.christmas-mode header.la-inverted-header .la-header-snowfall span {
+  position:absolute; top:-18px; left:var(--snow-left); display:block;
+  color:rgba(255,255,255,.88); font-family:Georgia,serif; font-size:var(--snow-size);
+  line-height:1; text-shadow:0 0 5px rgba(255,255,255,.42),0 0 9px rgba(190,220,255,.22);
+  opacity:0; will-change:transform,opacity;
+  animation:la-header-snowfall var(--snow-duration) linear var(--snow-delay) infinite;
 }
-html.christmas-mode header.la-inverted-header .la-header-cubes span:nth-child(1) { left:12%; animation-duration:15s; animation-delay:-8s; }
-html.christmas-mode header.la-inverted-header .la-header-cubes span:nth-child(2) { left:31%; width:6px; height:6px; animation-duration:18s; animation-delay:-13s; }
-html.christmas-mode header.la-inverted-header .la-header-cubes span:nth-child(3) { left:57%; animation-duration:16s; animation-delay:-5s; }
-html.christmas-mode header.la-inverted-header .la-header-cubes span:nth-child(4) { left:76%; width:7px; height:7px; animation-duration:19s; animation-delay:-16s; }
-html.christmas-mode header.la-inverted-header .la-header-cubes span:nth-child(5) { left:91%; animation-duration:14s; animation-delay:-10s; }
-@keyframes la-header-cube-fall {
+html.christmas-mode header.la-inverted-header .la-header-snowfall span:nth-child(1) { --snow-left:5%; --snow-size:10px; --snow-duration:8s; --snow-delay:-5s; }
+html.christmas-mode header.la-inverted-header .la-header-snowfall span:nth-child(2) { --snow-left:16%; --snow-size:13px; --snow-duration:11s; --snow-delay:-8s; }
+html.christmas-mode header.la-inverted-header .la-header-snowfall span:nth-child(3) { --snow-left:27%; --snow-size:8px; --snow-duration:9s; --snow-delay:-3s; }
+html.christmas-mode header.la-inverted-header .la-header-snowfall span:nth-child(4) { --snow-left:39%; --snow-size:12px; --snow-duration:12s; --snow-delay:-10s; }
+html.christmas-mode header.la-inverted-header .la-header-snowfall span:nth-child(5) { --snow-left:51%; --snow-size:9px; --snow-duration:10s; --snow-delay:-6s; }
+html.christmas-mode header.la-inverted-header .la-header-snowfall span:nth-child(6) { --snow-left:63%; --snow-size:14px; --snow-duration:13s; --snow-delay:-11s; }
+html.christmas-mode header.la-inverted-header .la-header-snowfall span:nth-child(7) { --snow-left:74%; --snow-size:9px; --snow-duration:8.5s; --snow-delay:-4s; }
+html.christmas-mode header.la-inverted-header .la-header-snowfall span:nth-child(8) { --snow-left:86%; --snow-size:12px; --snow-duration:11.5s; --snow-delay:-9s; }
+html.christmas-mode header.la-inverted-header .la-header-snowfall span:nth-child(9) { --snow-left:96%; --snow-size:8px; --snow-duration:9.5s; --snow-delay:-7s; }
+@keyframes la-header-snowfall {
   0% { transform:translate3d(0,-12px,0) rotate(0deg); opacity:0; }
-  12% { opacity:.55; }
-  88% { opacity:.42; }
-  100% { transform:translate3d(10px,92px,0) rotate(260deg); opacity:0; }
+  12% { opacity:.78; }
+  55% { transform:translate3d(7px,34px,0) rotate(95deg); opacity:.72; }
+  88% { opacity:.5; }
+  100% { transform:translate3d(-5px,82px,0) rotate(180deg); opacity:0; }
 }
 @media (prefers-reduced-motion:reduce) {
-  html.christmas-mode header.la-inverted-header .la-header-cubes { display:none; }
+  html.christmas-mode header.la-inverted-header .la-header-snowfall { display:none; }
 }
