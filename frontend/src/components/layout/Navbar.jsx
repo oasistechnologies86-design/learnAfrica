@@ -312,7 +312,7 @@ export default function Navbar({ authMode = false } = {}) {
       {isMobileMenuOpen && (
         <div
           id="learnafrica-navigation-menu"
-          className={cn("fixed inset-x-0 bottom-0 z-[58] bg-background flex flex-col", isStudentDashboard ? "top-[5.75rem] lg:top-[4.5rem]" : isAuthenticated ? "top-16 sm:top-[4.5rem]" : "top-16")}
+          className={cn("fixed inset-x-0 bottom-0 z-[58] bg-background flex flex-col", isStudentDashboard ? "top-[5.75rem] lg:top-16" : isAuthenticated ? "top-14 sm:top-16" : "top-16")}
         >
           <div className="flex-1 overflow-y-auto">
             <div className="px-4 pt-6 pb-10 space-y-8 max-w-sm mx-auto">
