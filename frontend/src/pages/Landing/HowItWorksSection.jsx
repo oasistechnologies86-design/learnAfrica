@@ -13,60 +13,19 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
-  User, BookOpen, Play, Award, ArrowRight, ArrowLeft, Check, Sparkles, IdCard,
+  User, BookOpen, Play, Award, ArrowRight, ArrowLeft, Check, Sparkles, IdCard, School, CreditCard, ClipboardCheck,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useMediaQuery } from '@/lib/useMediaQuery';
 
 const STEPS = [
-  {
-    icon: User,
-    eyebrow: 'Create your account',
-    tagline: 'Choose the account that fits your goal',
-    title: 'Sign up for LearnAfrica',
-    description: 'Create your account as a student or instructor. Student accounts are free, and instructor registration follows the fee shown during sign-up.',
-    points: ['Choose student or instructor', 'Set up your profile', 'Sign in securely on any device'],
-  },
-  {
-    icon: BookOpen,
-    eyebrow: 'Explore learning',
-    tagline: 'Find a course that matches your goals',
-    title: 'Browse and choose a course',
-    description: 'Explore courses by subject and review the course details, lessons, instructor and available learning options before you enrol.',
-    points: ['Explore course subjects', 'Review course details', 'Compare free and paid courses'],
-  },
-  {
-    icon: IdCard,
-    eyebrow: 'Join a course',
-    tagline: 'Get access to your learning materials',
-    title: 'Enrol in your chosen course',
-    description: 'Join a free course or complete the payment for a paid course. Once enrolled, your course appears in your learning area.',
-    points: ['Enrol in free courses', 'Pay securely for paid courses', 'Open your course from your dashboard'],
-  },
-  {
-    icon: Play,
-    eyebrow: 'Study and practise',
-    tagline: 'Learn at a pace that works for you',
-    title: 'Work through lessons and resources',
-    description: 'Watch course videos, read learning materials, use course resources and follow your progress as you complete each lesson.',
-    points: ['Access lessons and resources', 'Study across your devices', 'Track your course progress'],
-  },
-  {
-    icon: Check,
-    eyebrow: 'Check your understanding',
-    tagline: 'Put your knowledge into practice',
-    title: 'Complete quizzes and assessments',
-    description: 'Take the quizzes and required assessments for your course. Review your results and work towards meeting the course completion requirements.',
-    points: ['Take course quizzes', 'Complete required assessments', 'Work towards the final exam'],
-  },
-  {
-    icon: Award,
-    eyebrow: 'Celebrate your progress',
-    tagline: 'Show what you have achieved',
-    title: 'Earn and share your certificate',
-    description: 'Meet the course requirements and pass the final exam to earn an eligible certificate. Share it and let others verify its authenticity.',
-    points: ['Complete the course requirements', 'Earn an eligible certificate', 'Share and verify your achievement'],
-  },
+ { icon: User, eyebrow: 'Create your account', tagline: 'Choose the account that fits your goal', title: 'Choose your LearnAfrica account', description: 'Register as a student, independent learner or instructor, choosing the account type that matches how you intend to use LearnAfrica.', points: ['Choose the correct account type', 'Enter your registration details', 'Create your account securely'] },
+ { icon: School, eyebrow: 'Verify student details', tagline: 'Provide the information needed for your learning profile', title: 'Complete your student information', description: 'Students selecting an institution provide the required institution and academic details, review them and use the verification step before completing registration. Independent learners follow the independent-learner route.', points: ['Select your institution or independent learner option', 'Provide the required academic information', 'Review and verify your details'] },
+ { icon: BookOpen, eyebrow: 'Explore learning', tagline: 'Find courses that match your goals', title: 'Browse and choose a course', description: 'Explore courses by subject and use the available course information and filters to find a suitable learning option.', points: ['Explore available subjects and courses', 'Review lessons and course details', 'Check course access and pricing'] },
+ { icon: CreditCard, eyebrow: 'Join a course', tagline: 'Get access through a secure enrolment process', title: 'Enrol in your chosen course', description: 'Join a free course or complete secure hosted payment for a paid course. Your enrolled course will appear in your learning area.', points: ['Enrol in free courses', 'Pay securely for paid courses', 'Find your course in your dashboard'] },
+ { icon: Play, eyebrow: 'Study and practise', tagline: 'Learn at a pace that works for you', title: 'Work through lessons and resources', description: 'Watch course videos, read learning materials, use course resources and follow your progress as you complete each lesson.', points: ['Access lessons and learning resources', 'Study across supported devices', 'Track your course progress'] },
+ { icon: ClipboardCheck, eyebrow: 'Check your understanding', tagline: 'Put your knowledge into practice', title: 'Complete quizzes and assessments', description: 'Take the quizzes and required assessments available in your course. Review your results and work towards the course completion requirements.', points: ['Take available course quizzes', 'Complete required assessments', 'Work towards the final examination where required'] },
+ { icon: Award, eyebrow: 'Celebrate your progress', tagline: 'Show what you have achieved', title: 'Earn and verify your certificate', description: 'Meet the course requirements and pass the required final assessment to earn an eligible certificate. Share it and allow others to verify its authenticity.', points: ['Meet the course completion requirements', 'Earn an eligible certificate', 'Share and verify your achievement'] },
 ];
 
 const AUTOPLAY_MS = 6500;
@@ -282,7 +241,7 @@ export function HowItWorksSection({ isAuthenticated }) {
         <div className="mx-auto mb-10 max-w-2xl text-center">
           <p className="text-xs font-bold uppercase tracking-[0.22em] text-primary">How it works</p>
           <h2 className="mt-3 text-3xl font-bold tracking-tight sm:text-4xl">
-            Start learning in 6 simple steps
+            Start learning in 7 simple steps
           </h2>
           <p className="mt-3 text-muted-foreground">
             From creating your account to earning a certificate, follow each stage of your learning journey.

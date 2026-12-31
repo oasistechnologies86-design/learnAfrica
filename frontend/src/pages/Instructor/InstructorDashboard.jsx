@@ -49,17 +49,8 @@ function EarningsCard({ stats, onChanged }) {
   const [busy,    setBusy]      = useState(false);
   const [msg,     setMsg]       = useState(null);
   const [payoutMethod, setPayoutMethod] = useState(null);
-  const [feePolicy, setFeePolicy] = useState(null);
   const grossRevenue   = stats?.gross_revenue   || 0;
   const myEarnings     = stats?.total_earnings  || 0;
-  const platformShare  = stats?.platform_share  || 0;
-  // Split percentages come from the saved admin config. If it isn't configured
-  // we show a dash rather than silently presenting a 50/50 that nobody chose.
-  const splitConfigured = stats?.split_configured !== false && stats?.instructor_share_pct != null;
-  const instructorPct  = splitConfigured ? Number(stats.instructor_share_pct) : null;
-  const platformPct    = splitConfigured ? Number(stats.platform_share_pct ?? stats.admin_share_pct) : null;
-  const instructorPctLabel = instructorPct == null ? '—' : instructorPct;
-  const platformPctLabel   = platformPct   == null ? '—' : platformPct;
 
   const loadSummary = () => {
     api('/api/instructor/payouts/summary')
@@ -67,9 +58,6 @@ function EarningsCard({ stats, onChanged }) {
       .catch(() => {});
   };
   useEffect(() => { loadSummary(); }, []);
-  useEffect(() => {
-    api('/api/instructor/paystack-fee-policy').then(setFeePolicy).catch(() => setFeePolicy(null));
-  }, []);
   useEffect(() => {
     api('/api/users/me/payment-method')
       .then(d => setPayoutMethod(d?.configured ? d : null))
@@ -220,53 +208,13 @@ function EarningsCard({ stats, onChanged }) {
       )}
 
       {showBreakdown && (
-        <div className="border-t border-border pt-3 space-y-2 text-sm">
-          <div className="flex justify-between text-muted-foreground">
-            <span>Gross Revenue (all sales)</span>
-            <span className="font-semibold text-foreground">{formatPrice(grossRevenue)}</span>
-          </div>
-          <div className="flex justify-between text-muted-foreground">
-            <span>Configured Paystack fee calculation</span>
-            <span className="font-medium">−{formatPrice(stats?.paystack_fees || 0)}</span>
-          </div>
-          <p className="text-[11px] text-muted-foreground -mt-1">
-            Calculated once using the saved Paystack fee policy. This is not an additional LearnAfrica fee.
-          </p>
-          <div className="flex justify-between text-muted-foreground">
-            <span>Actual Paystack fees reported by provider</span>
-            <span className="font-medium">{formatPrice(stats?.paystack_fees_actual || 0)}</span>
-          </div>
-          {Number(stats?.paystack_fee_unverified_count || 0) > 0 && (
-            <p className="text-[11px] text-muted-foreground -mt-1">
-              Provider fee data is unavailable for {stats.paystack_fee_unverified_count} successful transactions.
-            </p>
-          )}
-          {feePolicy && (
-            <div className="flex justify-between text-muted-foreground">
-              <span>Configured fee rate ({feePolicy.source === 'instructor_override' ? 'instructor override' : 'platform default'})</span>
-              <span className="font-medium">{Number(feePolicy.rate_pct || 0).toFixed(2)}% · from {feePolicy.effective_from || '—'}</span>
-            </div>
-          )}
-          <div className="flex justify-between text-muted-foreground">
-            <span>Revenue after Paystack transaction fees</span>
-            <span className="font-semibold text-foreground">{formatPrice(stats?.net_after_paystack ?? grossRevenue)}</span>
-          </div>
-          <div className="flex justify-between">
-            <span className="text-success font-medium">Your share ({instructorPctLabel}%)</span>
-            <span className="font-bold text-success">{formatPrice(myEarnings)}</span>
-          </div>
-          <div className="flex justify-between text-muted-foreground">
-            <span>Platform share ({platformPctLabel}%)</span>
-            <span className="font-medium">{formatPrice(platformShare)}</span>
-          </div>
-          {/* visual bar */}
-          <div className="flex rounded-full overflow-hidden h-2 mt-1">
-            <div className="bg-success transition-all" style={{width:`${instructorPct || 0}%`}} />
-            <div className="bg-muted transition-all" style={{width:`${platformPct || 0}%`}} />
-          </div>
-          <p className="text-2xs text-muted-foreground">Your current split applies to new sales. Earlier transactions keep the amounts recorded when they were created.</p>
+        <div className="border-t border-border pt-3 space-y-3 text-sm">
+          <div className="flex items-center justify-between gap-3"><span className="text-muted-foreground">Gross course sales</span><span className="font-semibold tabular-nums">{formatPrice(grossRevenue)}</span></div>
+          <div className="flex items-center justify-between gap-3"><span className="text-muted-foreground">Payment transaction fees</span><span className="font-medium tabular-nums">−{formatPrice(stats?.paystack_fees || 0)}</span></div>
+          <div className="flex items-center justify-between gap-3 border-t border-border pt-3"><span className="font-medium">Revenue after transaction fees</span><span className="font-semibold tabular-nums">{formatPrice(stats?.net_after_paystack ?? grossRevenue)}</span></div>
+          <div className="flex items-center justify-between gap-3 text-success"><span className="font-semibold">Your earnings</span><span className="font-bold tabular-nums">{formatPrice(myEarnings)}</span></div>
         </div>
-      )}
+      )}}
     </div>
   );
 }
