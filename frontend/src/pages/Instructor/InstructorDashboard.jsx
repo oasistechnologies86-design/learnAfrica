@@ -673,7 +673,7 @@ export function InstructorDashboard() {
                   <th className="text-right p-3 font-medium text-muted-foreground">Paystack fees</th>
                   <th className="text-right p-3 font-medium text-muted-foreground">After fees</th>
                   <th className="text-right p-3 font-medium text-muted-foreground">{isAdminViewer ? 'Instructor share' : 'Your share'}</th>
-                  <th className="text-right p-3 font-medium text-muted-foreground">{isAdminViewer ? 'LearnAfrica share' : 'Platform share'}</th>
+                  {isAdminViewer && <th className="text-right p-3 font-medium text-muted-foreground">LearnAfrica share</th>}
                   <th className="text-center p-3 font-medium text-muted-foreground">Rating</th>
                 </tr>
               </thead>
@@ -687,7 +687,7 @@ export function InstructorDashboard() {
                     <td className="p-3 text-right tabular-nums">{formatPrice(c.paystack_fees || 0)}</td>
                     <td className="p-3 text-right tabular-nums">{formatPrice(c.net_after_paystack || 0)}</td>
                     <td className="p-3 text-right font-semibold tabular-nums">{formatPrice(c.instructor_earnings || 0)}</td>
-                    <td className="p-3 text-right tabular-nums">{formatPrice(c.platform_earnings || 0)}</td>
+                    {isAdminViewer && <td className="p-3 text-right tabular-nums">{formatPrice(c.platform_earnings || 0)}</td>}
                     <td className="p-3 text-center">
                       <span className="inline-flex items-center justify-center gap-1">
                         <Star className="h-3 w-3 fill-warning text-warning" />{c.rating || '—'}
@@ -739,7 +739,7 @@ export function InstructorDashboard() {
                     <th className="py-2 pr-3 text-right">Gross</th>
                     <th className="py-2 pr-3 text-right">Paystack fee</th>
                     <th className="py-2 pr-3 text-right">Your share</th>
-                    <th className="py-2 pr-3 text-right">Platform share</th>
+                    {isAdminViewer && <th className="py-2 pr-3 text-right">LearnAfrica share</th>}
                     <th className="py-2 text-right">Status</th>
                   </tr>
                 </thead>
@@ -766,7 +766,7 @@ export function InstructorDashboard() {
                         <td className="py-3 pr-3 text-right tabular-nums">{formatPrice(tx.amount || 0)}</td>
                         <td className="py-3 pr-3 text-right text-xs tabular-nums">{fee}</td>
                         <td className="py-3 pr-3 text-right font-semibold tabular-nums">{formatPrice(tx.instructor_share || 0)}</td>
-                        <td className="py-3 pr-3 text-right tabular-nums">{formatPrice(tx.platform_share || 0)}</td>
+                        {isAdminViewer && <td className="py-3 pr-3 text-right tabular-nums">{formatPrice(tx.platform_share || 0)}</td>}
                         <td className="py-3 text-right">
                           <span className={cn('rounded-full px-2 py-1 text-2xs font-semibold',
                             ['success','completed','paid'].includes(status) ? 'bg-success/10 text-success' :
