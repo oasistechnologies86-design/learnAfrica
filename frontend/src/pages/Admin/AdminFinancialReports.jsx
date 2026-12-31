@@ -36,7 +36,7 @@ const rangeFor = (period) => {
 };
 
 const money = (value) => formatPrice(Number(value || 0));
-const htmlEscape = (value) => String(value ?? '').replace(/[&<>\"']/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '\"': '&quot;', "'": '&#39;' }[char]));
+const htmlEscape = (value) => String(value ?? '').replace(/[&<>"']/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char]));
 
 export default function AdminFinancialReports() {
   const [instructors, setInstructors] = useState([]);
