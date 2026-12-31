@@ -57,3 +57,28 @@ html.christmas-mode .la-auth-seasonal-icon::after {
     height: calc(100dvh - 4rem);
   }
 }
+
+/* Lightweight seasonal falling cubes: CSS-only, decorative, and isolated to the header. */
+html.christmas-mode header.la-inverted-header .la-header-cubes {
+  position:absolute; z-index:1; inset:0; overflow:hidden; pointer-events:none;
+}
+html.christmas-mode header.la-inverted-header .la-header-cubes span {
+  position:absolute; top:-14px; width:8px; height:8px; border:1px solid rgba(197,160,83,.55);
+  background:linear-gradient(135deg,rgba(255,255,255,.16),rgba(197,160,83,.12));
+  box-shadow:inset -2px -2px 0 rgba(197,160,83,.12);
+  transform:rotate(45deg); animation:la-header-cube-fall 12s linear infinite;
+}
+html.christmas-mode header.la-inverted-header .la-header-cubes span:nth-child(1) { left:12%; animation-duration:15s; animation-delay:-8s; }
+html.christmas-mode header.la-inverted-header .la-header-cubes span:nth-child(2) { left:31%; width:6px; height:6px; animation-duration:18s; animation-delay:-13s; }
+html.christmas-mode header.la-inverted-header .la-header-cubes span:nth-child(3) { left:57%; animation-duration:16s; animation-delay:-5s; }
+html.christmas-mode header.la-inverted-header .la-header-cubes span:nth-child(4) { left:76%; width:7px; height:7px; animation-duration:19s; animation-delay:-16s; }
+html.christmas-mode header.la-inverted-header .la-header-cubes span:nth-child(5) { left:91%; animation-duration:14s; animation-delay:-10s; }
+@keyframes la-header-cube-fall {
+  0% { transform:translate3d(0,-12px,0) rotate(0deg); opacity:0; }
+  12% { opacity:.55; }
+  88% { opacity:.42; }
+  100% { transform:translate3d(10px,92px,0) rotate(260deg); opacity:0; }
+}
+@media (prefers-reduced-motion:reduce) {
+  html.christmas-mode header.la-inverted-header .la-header-cubes { display:none; }
+}
