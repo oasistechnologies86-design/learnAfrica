@@ -141,7 +141,14 @@ export default function AdminFinancialReports() {
       <td>${htmlEscape(row.created_at || '')}</td><td>${htmlEscape(row.type || '')}</td><td>${htmlEscape(row.status || '')}</td>
       <td>${htmlEscape(row.user_name || '')}</td><td>${htmlEscape(row.course_name || '')}</td><td>${htmlEscape(row.instructor_name || '')}</td>
       <td>${htmlEscape(row.payment_method || '')}</td><td>${htmlEscape(row.currency || 'GHS')} ${Number(row.amount || 0).toFixed(2)}</td>
-      <td>${htmlEscape(row.payout_status || '')}</tr>`).join('');
+      <td>${htmlEscape(row.payout_status || '')}</td></tr>`).join('');
+    const payoutRows = (report.payouts || []).map(row => `<tr><td>${htmlEscape(row.instructor_name || '')}</td>
+      <td>${htmlEscape(row.status || '')}</td><td>${Number(row.amount || 0).toFixed(2)} ${htmlEscape(row.currency || 'GHS')}</td>
+      <td>${htmlEscape(row.method || '')}</td><td>${htmlEscape(row.requested_at || '')}</td>
+      <td>${htmlEscape(row.processed_at || '')}</td></tr>`).join('');
+    const recordRows = (report.financial_records || []).map(row => `<tr><td>${htmlEscape(row.record_type || '')}</td>
+      <td>${htmlEscape(row.category || '')}</td><td>${Number(row.amount || 0).toFixed(2)} GHS</td>
+      <td>${htmlEscape(row.description || '')}</td><td>${htmlEscape(row.created_at || '')}</td></tr>`).join('');
     const win = window.open('', '_blank');
     if (!win) { setError('Allow pop-ups to print or save this report as PDF.'); return; }
     win.document.write(`<!doctype html><html><head><title>LearnAfrica Financial Report</title>
@@ -152,6 +159,8 @@ export default function AdminFinancialReports() {
       <small>Generated ${report.generated_at} · Period ${dateFrom || 'All'} to ${dateTo || 'All'}</small>
       <h2>Executive Summary</h2><table>${summaryRows}</table>
       <h2>Transactions</h2><table><thead><tr><th>Date</th><th>Type</th><th>Status</th><th>Student</th><th>Course</th><th>Instructor</th><th>Method</th><th>Amount</th><th>Payout</th></tr></thead><tbody>${transactionRows}</tbody></table>
+      <h2>Instructor Payout Requests</h2><table><thead><tr><th>Instructor</th><th>Status</th><th>Amount</th><th>Method</th><th>Requested</th><th>Processed</th></tr></thead><tbody>${payoutRows}</tbody></table>
+      <h2>Recorded Expenses and Withdrawals</h2><table><thead><tr><th>Type</th><th>Category</th><th>Amount</th><th>Description</th><th>Date</th></tr></thead><tbody>${recordRows}</tbody></table>
       <script>window.onload=()=>window.print();</script></body></html>`);
     win.document.close();
   };
